@@ -48,7 +48,10 @@ O armazenamento estruturado local foi modelado espelhando entidades relacionais 
 ### Uso de `LocalStorage` e `SessionStorage`
 Reservados estritamente para metadados leves:
 - `nutryon:v1:session` — ponteiro de sessão ativa (`userId`, `persistAcrossRestarts`, `createdAt`), salvo em `localStorage` quando o usuário opta por manter conectado entre reinicializações do navegador, ou em `sessionStorage` para manter apenas durante a sessão corrente da aba.
-- `nutryon:v1:preferences` — preferências leves de interface/sessão em `localStorage`.
+- `nutryon:v1:preferences` — preferências leves de interface/sessão e referência configurável de hidratação por usuário em `localStorage`.
+
+### Catálogo Oficial TACO sob demanda
+O `TacoFoodRepository` (`src/persistence/local/TacoFoodRepository.ts`) carrega `src/data/taco/taco-foods.json` (597 alimentos oficiais) via `import()` dinâmico com cache em memória, isolando o catálogo em um chunk dedicado no build (~29 kB gzip) sem impactar o carregamento inicial da aplicação.
 
 ---
 

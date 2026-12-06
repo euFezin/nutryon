@@ -1,7 +1,7 @@
 {
   "name": "nutryon",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Nutryon — Acompanhamento nutricional, calculadora metabólica, rastreador de calorias (TACO) e hábitos diários.",
   "type": "module",
   "scripts": {

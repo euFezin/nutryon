@@ -4,6 +4,37 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.0.0] - 2026-12-06 — Etapa 5 (Consolidação, Testes Finais e Lançamento v1)
+
+### Adicionado
+- Teste de integração ponta a ponta multiusuário (`src/tests/ui/FullJourney.test.tsx`) validando cadastro, calculadora, ativação de plano, rastreador TACO, hábitos diários, troca de contas e isolamento completo de dados.
+
+### Corrigido
+- Serialização de gravações concorrentes por `(userId, date)` em `DailyHabitService`, eliminando perda de atualização em cliques rápidos simultâneos de água, sono e passos.
+
+### Verificado e Consolidado
+- Auditoria de fronteiras arquiteturais confirmando zero chamadas diretas de armazenamento (`IndexedDB`/`LocalStorage`/`SessionStorage`) fora de `src/persistence/local/`.
+- Auditoria de identidade confirmando uso exclusivo do nome **Nutryon** em toda a interface e preservação da declaração histórica obrigatória no `README.md` e na página `/sobre`.
+- Sincronização final da documentação técnica, nutricional, de autenticação local e versão `1.0.0` (`package.json`, `Footer`, `README.md` e `docs/*`).
+
+## [0.6.0] - 2026-12-06 — Etapa 4.5 (Hábitos Diários e Consolidação do Painel)
+
+### Adicionado
+- Validadores puros de hábitos (`src/domain/tracker/habitValidators.ts`) e serviço `DailyHabitService` (`src/application/DailyHabitService.ts`) com persistência por usuário e data no IndexedDB para **água (ml)**, **sono (horas)** e **passos (contagem)**, além de referência configurável de hidratação (tratada explicitamente como sugestão, nunca como prescrição).
+- Página **Hábitos Diários** (`/habitos`) com seletor de data, botões de incremento rápido, edição manual e histórico recente clicável por data.
+- Consolidação do **Painel** (`/dashboard`) reunindo água, sono e passos de hoje (com incremento rápido de água), consumo calórico/macronutrientes do dia e meta nutricional ativa (`MacroRing`).
+- Limpeza em cascata da preferência de hidratação por usuário ao excluir a conta em `AuthService`.
+- Testes automatizados cobrindo validadores, `DailyHabitService` (isolamento por data e usuário) e fluxo integrado entre `/habitos` e `/dashboard`.
+
+## [0.5.0] - 2026-12-06 — Etapa 4.4 (Rastreador Diário de Calorias e Refeições)
+
+### Adicionado
+- Utilitários de data local (`src/domain/tracker/dateUtils.ts`) e agregador nutricional (`src/domain/tracker/mealAggregator.ts`) com totais por refeição, totais do dia e cálculo de saldo restante ou excedente frente à meta ativa.
+- Serviço `CalorieTrackerService` (`src/application/CalorieTrackerService.ts`) integrado ao catálogo oficial TACO e ao IndexedDB por usuário e data: adição de alimentos por gramagem, edição proporcional sem erro acumulado, remoção de itens e gestão de refeições personalizadas.
+- Página **Rastreador de Calorias** (`/rastreador`) e modal **AddFoodModal** com busca TACO instantânea, prévia proporcional de calorias/macronutrientes, seleção de datas, 4 refeições padrão (*Café da manhã*, *Almoço*, *Lanche*, *Jantar*) e suporte a refeições personalizadas.
+- Integração do resumo de consumo do dia no **Painel** (`/dashboard`) e novo atalho na `Navbar`.
+- Testes automatizados cobrindo agregação/datas, serviço com isolamento multiusuário e fluxo completo de interface.
+
 ## [0.4.0] - 2026-12-05 — Etapa 4.3 (Base Local Oficial da Tabela TACO)
 
 ### Adicionado

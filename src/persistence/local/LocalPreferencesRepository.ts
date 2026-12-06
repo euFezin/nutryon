@@ -13,12 +13,16 @@ export class LocalPreferencesRepository implements PreferencesRepository {
 
     try {
       const parsed = JSON.parse(raw) as Partial<UserPreferences>;
-      return {
+      const result: UserPreferences = {
         rememberSessionDefault:
           typeof parsed.rememberSessionDefault === 'boolean'
             ? parsed.rememberSessionDefault
             : DEFAULT_PREFERENCES.rememberSessionDefault,
       };
+      if (parsed.waterSuggestionByUser && typeof parsed.waterSuggestionByUser === 'object') {
+        result.waterSuggestionByUser = parsed.waterSuggestionByUser;
+      }
+      return result;
     } catch {
       return { ...DEFAULT_PREFERENCES };
     }

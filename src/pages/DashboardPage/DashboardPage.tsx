@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Droplets, Footprints, Moon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { CalorieTrackerService } from '@/application/CalorieTrackerService';
+import { DailyHabitService } from '@/application/DailyHabitService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MacroRing } from '@/components/charts/MacroRing';
-import { Badge, Button, Card } from '@/components/ui';
+import { Badge, Button, Card, ProgressBar } from '@/components/ui';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
-import type { NutritionPlan, PhysicalProfile } from '@/domain/types';
+import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
+import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
+import type {
+  DailyHabitRecord,
+  DailyMealLog,
+  NutritionPlan,
+  PhysicalProfile,
+} from '@/domain/types';
 import styles from './DashboardPage.module.css';
 
 function formatPtBrDate(date: Date): string {
@@ -20,14 +31,32 @@ function formatPtBrDate(date: Date): string {
 export function DashboardPage() {
   const { user, persistAcrossRestarts } = useAuth();
   const repositories = useRepositories();
+
   const nutritionService = useMemo(
     () => new ProfileNutritionService(repositories.profilePlans),
     [repositories.profilePlans],
   );
+  const trackerService = useMemo(
+    () => new CalorieTrackerService(repositories.mealLogs, repositories.foodCatalog),
+    [repositories.mealLogs, repositories.foodCatalog],
+  );
+  const habitService = useMemo(
+    () =>
+      new DailyHabitService(
+        repositories.dailyHabits,
+        repositories.profilePlans,
+        repositories.preferences,
+      ),
+    [repositories.dailyHabits, repositories.profilePlans, repositories.preferences],
+  );
 
+  const today = toLocalISODate();
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
-  const [loadingPlan, setLoadingPlan] = useState(true);
+  const [todayLog, setTodayLog] = useState<DailyMealLog | null>(null);
+  const [todayHabits, setTodayHabits] = useState<DailyHabitRecord | null>(null);
+  const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
@@ -35,16 +64,22 @@ export function DashboardPage() {
 
     async function load() {
       try {
-        const [savedProfile, savedPlan] = await Promise.all([
+        const [savedProfile, savedPlan, mealLog, habits, waterSuggestion] = await Promise.all([
           nutritionService.getProfile(user!.id),
           nutritionService.getActivePlan(user!.id),
+          trackerService.getDailyLog(user!.id, today),
+          habitService.getByDate(user!.id, today),
+          habitService.getWaterSuggestion(user!.id),
         ]);
         if (!mounted) return;
         setProfile(savedProfile);
         setActivePlan(savedPlan);
+        setTodayLog(mealLog);
+        setTodayHabits(habits);
+        setWaterSuggestionMl(waterSuggestion.ml);
       } finally {
         if (mounted) {
-          setLoadingPlan(false);
+          setLoading(false);
         }
       }
     }
@@ -53,7 +88,37 @@ export function DashboardPage() {
     return () => {
       mounted = false;
     };
-  }, [nutritionService, user]);
+  }, [habitService, nutritionService, today, trackerService, user]);
+
+  async function handleQuickAddWater(deltaMl: number) {
+    if (!user) return;
+    const updated = await habitService.addWaterMl(user.id, today, deltaMl);
+    setTodayHabits(updated);
+  }
+
+  const consumedToday = useMemo(
+    () =>
+      todayLog
+        ? calculateDailyTotals(todayLog.meals)
+        : { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+    [todayLog],
+  );
+
+  const balance = useMemo(
+    () =>
+      calculateDailyBalance(
+        consumedToday,
+        activePlan
+          ? {
+              targetCalories: activePlan.targetCalories,
+              proteinG: activePlan.proteinG,
+              carbsG: activePlan.carbsG,
+              fatG: activePlan.fatG,
+            }
+          : null,
+      ),
+    [consumedToday, activePlan],
+  );
 
   const firstName = user?.name.split(' ')[0] ?? 'Usuário';
   const todayFormatted = formatPtBrDate(new Date());
@@ -69,10 +134,123 @@ export function DashboardPage() {
           <div className={styles.datePill}>{todayFormatted}</div>
         </header>
 
+        <section aria-label="Hábitos de hoje" className={styles.habitsStrip}>
+          <Card compact className={styles.habitMiniCard}>
+            <div className={styles.habitMiniTop}>
+              <span>Água hoje</span>
+              <Droplets size={16} aria-hidden="true" />
+            </div>
+            <strong className={styles.habitMiniValue}>{todayHabits?.waterMl ?? 0} ml</strong>
+            <ProgressBar
+              value={todayHabits?.waterMl ?? 0}
+              max={waterSuggestionMl}
+              tone="carbs"
+              label="Água consumida hoje"
+            />
+            <span className={styles.habitMiniMeta}>
+              Referência configurável: {waterSuggestionMl} ml
+            </span>
+            <div className={styles.quickActions}>
+              <Button size="sm" onClick={() => handleQuickAddWater(250)}>
+                +250 ml
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => handleQuickAddWater(500)}>
+                +500 ml
+              </Button>
+            </div>
+          </Card>
+
+          <Card compact className={styles.habitMiniCard}>
+            <div className={styles.habitMiniTop}>
+              <span>Sono hoje</span>
+              <Moon size={16} aria-hidden="true" />
+            </div>
+            <strong className={styles.habitMiniValue}>
+              {todayHabits?.sleepHours !== null && todayHabits?.sleepHours !== undefined
+                ? `${todayHabits.sleepHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
+                : '—'}
+            </strong>
+            <span className={styles.habitMiniMeta}>
+              {todayHabits?.sleepHours !== null && todayHabits?.sleepHours !== undefined
+                ? 'Registrado para hoje'
+                : 'Nenhum registro ainda hoje'}
+            </span>
+            <div className={styles.quickActions}>
+              <Link to="/habitos">
+                <Button size="sm" variant="secondary">
+                  Registrar sono
+                </Button>
+              </Link>
+            </div>
+          </Card>
+
+          <Card compact className={styles.habitMiniCard}>
+            <div className={styles.habitMiniTop}>
+              <span>Passos hoje</span>
+              <Footprints size={16} aria-hidden="true" />
+            </div>
+            <strong className={styles.habitMiniValue}>
+              {(todayHabits?.steps ?? 0).toLocaleString('pt-BR')}
+            </strong>
+            <span className={styles.habitMiniMeta}>Passos registrados para hoje</span>
+            <div className={styles.quickActions}>
+              <Link to="/habitos">
+                <Button size="sm" variant="secondary">
+                  Atualizar passos
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        </section>
+
         <div className={styles.grid}>
           <Card>
+            <h2 className={styles.cardTitle}>Consumo de hoje</h2>
+            {loading ? (
+              <p className={styles.cardText}>Carregando registros do dia...</p>
+            ) : (
+              <>
+                <div className={styles.accountMeta}>
+                  <span>
+                    <strong>{formatNutrientValue(balance.consumed.kcal, 'kcal')}</strong>
+                    {balance.target ? ` de ${balance.target.targetCalories} kcal` : ' consumidas'}
+                  </span>
+                  {balance.remaining && (
+                    <span>
+                      {balance.exceededCalories
+                        ? `Excedente: ${formatNutrientValue(Math.abs(balance.remaining.kcal), 'kcal')}`
+                        : `Restante: ${formatNutrientValue(balance.remaining.kcal, 'kcal')}`}
+                    </span>
+                  )}
+                  <ProgressBar
+                    value={balance.consumed.kcal}
+                    max={balance.target?.targetCalories ?? Math.max(balance.consumed.kcal, 1)}
+                    tone={balance.exceededCalories ? 'danger' : 'brand'}
+                    label="Calorias consumidas hoje"
+                  />
+                  <span>
+                    P: <strong>{formatNutrientValue(balance.consumed.proteinG, 'g')}</strong> · C:{' '}
+                    <strong>{formatNutrientValue(balance.consumed.carbsG, 'g')}</strong> · G:{' '}
+                    <strong>{formatNutrientValue(balance.consumed.fatG, 'g')}</strong>
+                  </span>
+                </div>
+                <div className={styles.actions}>
+                  <Link to="/rastreador">
+                    <Button size="sm">Registrar refeições</Button>
+                  </Link>
+                  <Link to="/alimentos">
+                    <Button variant="secondary" size="sm">
+                      Consultar TACO
+                    </Button>
+                  </Link>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <Card>
             <h2 className={styles.cardTitle}>Meta nutricional ativa</h2>
-            {loadingPlan ? (
+            {loading ? (
               <p className={styles.cardText}>Carregando plano nutricional...</p>
             ) : activePlan ? (
               <>

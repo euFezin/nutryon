@@ -25,7 +25,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <p className={styles.meta}>Nutryon · v0.4</p>
+        <p className={styles.meta}>Nutryon · v1.0</p>
       </div>
     </footer>
   );

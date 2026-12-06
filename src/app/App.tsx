@@ -9,8 +9,10 @@ import { AboutPage } from '@/pages/AboutPage/AboutPage';
 import { LoginPage } from '@/pages/Auth/LoginPage';
 import { RegisterPage } from '@/pages/Auth/RegisterPage';
 import { CalculatorPage } from '@/pages/CalculatorPage/CalculatorPage';
+import { CalorieTrackerPage } from '@/pages/CalorieTrackerPage/CalorieTrackerPage';
 import { DashboardPage } from '@/pages/DashboardPage/DashboardPage';
 import { FoodDatabasePage } from '@/pages/FoodDatabasePage/FoodDatabasePage';
+import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
 import { LandingPage } from '@/pages/LandingPage/LandingPage';
@@ -57,6 +59,22 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <CalculatorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/rastreador"
+            element={
+              <ProtectedRoute>
+                <CalorieTrackerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/habitos"
+            element={
+              <ProtectedRoute>
+                <HabitsPage />
               </ProtectedRoute>
             }
           />

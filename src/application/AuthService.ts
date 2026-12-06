@@ -253,5 +253,15 @@ export class AuthService {
     await this.repositories.mealLogs.deleteAllByUserId(user.id);
     await this.repositories.users.delete(user.id);
     await this.repositories.session.clearSession();
+
+    const prefs = await this.repositories.preferences.getPreferences();
+    if (prefs.waterSuggestionByUser && user.id in prefs.waterSuggestionByUser) {
+      const rest = { ...prefs.waterSuggestionByUser };
+      delete rest[user.id];
+      await this.repositories.preferences.savePreferences({
+        ...prefs,
+        waterSuggestionByUser: rest,
+      });
+    }
   }
 }

@@ -48,9 +48,26 @@ npm run typecheck
 # Executar testes automatizados
 npm run test
 
+# Executar análise estática (ESLint)
+npm run lint
+
 # Gerar build de produção
 npm run build
 ```
+
+---
+
+## Rotas Principais
+
+- `/` — Página inicial de apresentação do Nutryon.
+- `/sobre`, `/termos`, `/privacidade` — Documentação institucional e continuidade histórica.
+- `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável).
+- `/dashboard` — Painel consolidado com hábitos do dia, consumo calórico e meta ativa.
+- `/calculadora` — Calculadora metabólica (TMB/TDEE) e recomendações por objetivo.
+- `/rastreador` — Rastreador diário de calorias e refeições integrado à tabela TACO.
+- `/habitos` — Acompanhamento diário de água, sono e passos por data.
+- `/alimentos` — Consulta completa à Tabela Nutricional TACO (4ª edição — 597 alimentos).
+- `/configuracoes` — Edição de conta, alteração de senha, sessão e exclusão em cascata.
 
 ---
 

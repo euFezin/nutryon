@@ -60,6 +60,20 @@ export function Navbar() {
                 Calculadora
               </NavLink>
               <NavLink
+                to="/rastreador"
+                className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Rastreador
+              </NavLink>
+              <NavLink
+                to="/habitos"
+                className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Hábitos
+              </NavLink>
+              <NavLink
                 to="/alimentos"
                 className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
                 onClick={() => setMenuOpen(false)}

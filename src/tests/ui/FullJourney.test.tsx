@@ -1,0 +1,145 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+function renderApp(bundle: LocalPersistenceBundle, initialEntries: string[]) {
+  return render(
+    <PersistenceProvider repositories={bundle.repositories}>
+      <AuthProvider pbkdf2Iterations={1_000}>
+        <MemoryRouter initialEntries={initialEntries}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
+    </PersistenceProvider>,
+  );
+}
+
+describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)', () => {
+  let bundle: LocalPersistenceBundle;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_e2e_${crypto.randomUUID()}`);
+  });
+
+  afterEach(async () => {
+    await bundle.dbClient.close();
+  });
+
+  it('mantém isolamento completo entre Usuário A e Usuário B ao longo de todos os módulos', async () => {
+    renderApp(bundle, ['/cadastro']);
+
+    // 1. Cadastro do Usuário A
+    fireEvent.change(await screen.findByLabelText(/^Nome$/i), {
+      target: { value: 'Alice Ferreira' },
+    });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), {
+      target: { value: 'alice@nutryon.app' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Senha$/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirmar senha/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
+    fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
+
+    expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
+
+    // 2. Calculadora metabólica + ativação de plano para Usuário A
+    fireEvent.click(screen.getByRole('link', { name: /^Calculadora$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Calculadora Metabólica e Recomendações/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '28' } });
+    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '70' } });
+    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '170' } });
+    fireEvent.change(screen.getByLabelText(/Objetivo principal/i), {
+      target: { value: 'bulking' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
+
+    const activateButtons = await screen.findAllByRole('button', { name: /Ativar este plano/i });
+    fireEvent.click(activateButtons[0]);
+    expect(await screen.findByRole('status')).toHaveTextContent(/Lean Bulk/i);
+
+    // 3. Rastreador de calorias com alimento oficial TACO
+    fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
+    const addFoodButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addFoodButtons[0]);
+
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento TACO/i), {
+      target: { value: 'arroz integral cozido' },
+    });
+    fireEvent.click(
+      await within(dialog).findByRole('option', { name: /Arroz, integral, cozido/i }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: '100 g' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
+    expect(await screen.findByText('Arroz, integral, cozido (100 g)')).toBeInTheDocument();
+
+    // 4. Hábitos diários (água e passos)
+    fireEvent.click(screen.getByRole('link', { name: /^Hábitos$/i }));
+    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+500 ml' }));
+    fireEvent.click(screen.getByRole('button', { name: '+2.500' }));
+    expect(await screen.findByText('500 ml')).toBeInTheDocument();
+    expect(await screen.findByText(/2\.500 passos/i)).toBeInTheDocument();
+
+    // 5. Logout do Usuário A e cadastro do Usuário B
+    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /Criar conta gratuita/i }));
+    fireEvent.change(await screen.findByLabelText(/^Nome$/i), {
+      target: { value: 'Bruno Costa' },
+    });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), {
+      target: { value: 'bruno@nutryon.app' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Senha$/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirmar senha/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
+    fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
+
+    // Usuário B não enxerga plano, calorias nem hábitos do Usuário A
+    expect(await screen.findByRole('heading', { name: /Olá, Bruno/i })).toBeInTheDocument();
+    expect(screen.getByText(/Você ainda não ativou uma meta nutricional/i)).toBeInTheDocument();
+    expect(screen.getByText('0 ml')).toBeInTheDocument();
+    expect(screen.getByText('0 kcal')).toBeInTheDocument();
+
+    // 6. Logout do Usuário B e retorno com Usuário A -> todos os dados intactos
+    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /Já tenho conta/i }));
+    fireEvent.change(await screen.findByLabelText(/^E-mail$/i), {
+      target: { value: 'alice@nutryon.app' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Senha$/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Entrar$/i }));
+
+    expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Lean Bulk/i)).toBeInTheDocument();
+    expect(await screen.findByText('123,5 kcal')).toBeInTheDocument();
+    expect(screen.getByText('500 ml')).toBeInTheDocument();
+    expect(screen.getByText('2.500')).toBeInTheDocument();
+  });
+});
