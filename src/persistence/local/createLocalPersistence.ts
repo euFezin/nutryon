@@ -1,0 +1,35 @@
+import type { PersistenceRepositories } from '@/persistence/contracts';
+import { IndexedDbClient, NUTRYON_DB_NAME } from './indexedDbClient';
+import { LocalDailyHabitRepository } from './LocalDailyHabitRepository';
+import { LocalMealLogRepository } from './LocalMealLogRepository';
+import { LocalPreferencesRepository } from './LocalPreferencesRepository';
+import { LocalProfilePlanRepository } from './LocalProfilePlanRepository';
+import { LocalSessionRepository } from './LocalSessionRepository';
+import { LocalUserRepository } from './LocalUserRepository';
+import { TacoFoodRepository } from './TacoFoodRepository';
+
+export interface LocalPersistenceBundle {
+  repositories: PersistenceRepositories;
+  dbClient: IndexedDbClient;
+}
+
+/**
+ * Fábrica única da camada de persistência local (v1).
+ * Na evolução futura para API + SQL, basta criar uma fábrica `createHttpPersistence`
+ * implementando o mesmo contrato `PersistenceRepositories`.
+ */
+export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalPersistenceBundle {
+  const dbClient = new IndexedDbClient(dbName);
+
+  const repositories: PersistenceRepositories = {
+    users: new LocalUserRepository(dbClient),
+    profilePlans: new LocalProfilePlanRepository(dbClient),
+    dailyHabits: new LocalDailyHabitRepository(dbClient),
+    mealLogs: new LocalMealLogRepository(dbClient),
+    session: new LocalSessionRepository(),
+    preferences: new LocalPreferencesRepository(),
+    foodCatalog: new TacoFoodRepository(),
+  };
+
+  return { repositories, dbClient };
+}

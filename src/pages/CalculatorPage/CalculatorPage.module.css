@@ -1,0 +1,218 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+}
+
+.subtitle {
+  color: var(--color-text-muted);
+  max-width: 680px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.alertError {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-danger-text);
+  font-size: 0.875rem;
+}
+
+.alertSuccess {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-border-accent);
+  color: var(--color-brand-primary);
+  font-size: 0.875rem;
+}
+
+.metricsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-4);
+}
+
+.metricLabel {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.metricValue {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.metricHint {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+  margin-top: var(--space-1);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.sectionTitle {
+  font-size: 1.3rem;
+}
+
+.sectionMeta {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.scenariosGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: var(--space-5);
+}
+
+.scenarioCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.scenarioActive {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35), var(--shadow-card);
+}
+
+.scenarioTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.scenarioTitle {
+  font-size: 1.15rem;
+  margin-bottom: var(--space-1);
+}
+
+.scenarioSummary {
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+}
+
+.calorieBox {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.calorieNumber {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.calorieSub {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.macroList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.macroRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.macroHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.macroName {
+  color: var(--color-text-secondary);
+}
+
+.macroVal {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.explanation {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.criteria {
+  font-size: 0.76rem;
+  color: var(--color-text-subtle);
+}
+
+.scenarioFooter {
+  margin-top: auto;
+}
+
+.methodology {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.methodologyTitle {
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}

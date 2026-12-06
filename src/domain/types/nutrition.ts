@@ -1,0 +1,41 @@
+export type BiologicalSex = 'male' | 'female';
+
+export type ActivityLevel =
+  | 'sedentary'
+  | 'light'
+  | 'moderate'
+  | 'active'
+  | 'very_active';
+
+export type GoalType = 'cutting' | 'maintenance' | 'bulking';
+
+export interface PhysicalProfile {
+  id: string;
+  userId: string;
+  sex: BiologicalSex;
+  ageYears: number;
+  weightKg: number;
+  heightCm: number;
+  activityLevel: ActivityLevel;
+  goal: GoalType;
+  targetWeightKg: number | null;
+  /** Sugestão configurável pelo usuário (ml/dia), nunca prescrição clínica. */
+  waterGoalMl: number | null;
+  updatedAt: string;
+}
+
+export interface NutritionPlan {
+  id: string;
+  userId: string;
+  name: string;
+  goal: GoalType;
+  strategyKey: string;
+  bmrKcal: number;
+  tdeeKcal: number;
+  targetCalories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  explanation: string;
+  createdAt: string;
+}

@@ -1,0 +1,30 @@
+import type { PreferencesRepository, UserPreferences } from '@/persistence/contracts';
+
+const PREFERENCES_KEY = 'nutryon:v1:preferences';
+
+const DEFAULT_PREFERENCES: UserPreferences = {
+  rememberSessionDefault: true,
+};
+
+export class LocalPreferencesRepository implements PreferencesRepository {
+  async getPreferences(): Promise<UserPreferences> {
+    const raw = window.localStorage.getItem(PREFERENCES_KEY);
+    if (!raw) return { ...DEFAULT_PREFERENCES };
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<UserPreferences>;
+      return {
+        rememberSessionDefault:
+          typeof parsed.rememberSessionDefault === 'boolean'
+            ? parsed.rememberSessionDefault
+            : DEFAULT_PREFERENCES.rememberSessionDefault,
+      };
+    } catch {
+      return { ...DEFAULT_PREFERENCES };
+    }
+  }
+
+  async savePreferences(preferences: UserPreferences): Promise<void> {
+    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+  }
+}

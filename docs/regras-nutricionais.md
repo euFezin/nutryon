@@ -1,0 +1,97 @@
+# Regras Nutricionais, Fórmulas e Fontes — Nutryon
+
+Este documento registra todas as fórmulas, critérios e fontes oficiais utilizadas pelo Nutryon. O sistema opera **100% por regras determinísticas transparentes**, sem Inteligência Artificial, e possui caráter **informativo e educacional**, não substituindo acompanhamento individualizado por nutricionista ou médico.
+
+---
+
+## 1. Taxa Metabólica Basal (TMB)
+
+O Nutryon utiliza a equação preditiva de **Mifflin-St Jeor (1990)**, amplamente validada na prática clínica e nutricional para adultos saudáveis:
+
+- **Sexo masculino:**
+  $$\text{TMB} = (10 \times \text{peso}_{\text{kg}}) + (6{,}25 \times \text{altura}_{\text{cm}}) - (5 \times \text{idade}_{\text{anos}}) + 5$$
+
+- **Sexo feminino:**
+  $$\text{TMB} = (10 \times \text{peso}_{\text{kg}}) + (6{,}25 \times \text{altura}_{\text{cm}}) - (5 \times \text{idade}_{\text{anos}}) - 161$$
+
+**Fonte:** Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh YO. *A new predictive equation for resting energy expenditure in healthy individuals*. Am J Clin Nutr. 1990;51(2):241-247.
+
+---
+
+## 2. Gasto Energético Total Diário (TDEE)
+
+O TDEE é obtido multiplicando a TMB pelo fator de nível de atividade física (NAF):
+
+| Nível de Atividade | Fator | Descrição de Referência |
+|---|---|---|
+| Sedentário (`sedentary`) | `1.2` | Pouco ou nenhum exercício estruturado; rotina majoritariamente sentada |
+| Leve (`light`) | `1.375` | Exercício leve ou caminhadas 1 a 3 dias/semana |
+| Moderado (`moderate`) | `1.55` | Exercício moderado 3 a 5 dias/semana |
+| Intenso (`active`) | `1.725` | Exercício intenso 6 a 7 dias/semana |
+| Muito intenso (`very_active`) | `1.9` | Treinos intensos diários combinados a trabalho físico exigente |
+
+---
+
+## 3. Recomendações Calóricas por Objetivo e Limites de Segurança
+
+Os ajustes percentuais sobre o TDEE são aplicados conforme o objetivo escolhido:
+
+| Objetivo | Estratégia | Ajuste sobre TDEE | Critério |
+|---|---|---|---|
+| **Emagrecimento (Cutting)** | Cutting Controlado | `-15%` (`0.85 × TDEE`) | Déficit sustentável que reduz perda de massa magra |
+| **Emagrecimento (Cutting)** | Cutting Moderado | `-20%` (`0.80 × TDEE`) | Déficit mais acentuado, exigindo maior atenção à aderência |
+| **Manutenção** | Manutenção | `0%` (`1.00 × TDEE`) | Equilíbrio energético para estabilização de peso |
+| **Ganho de Massa (Bulking)** | Lean Bulk | `+10%` (`1.10 × TDEE`) | Superávit controlado para minimizar acúmulo de gordura |
+| **Ganho de Massa (Bulking)** | Bulking Clássico | `+15%` (`1.15 × TDEE`) | Superávit mais amplo para foco em ganho de peso/força |
+
+### Pisos calóricos e limites de segurança
+Para evitar recomendações metabolicamente extremas:
+- **Piso calórico mínimo sugerido:** `1.200 kcal/dia` para sexo feminino e `1.500 kcal/dia` para sexo masculino (ou, se a TMB for inferior em casos específicos, nunca abaixo de `max(TMB, piso)` quando em déficit, exibindo aviso claro ao usuário caso o piso seja acionado).
+- **Proteção de carboidratos:** os carboidratos são calculados pelo saldo calórico restante após proteína e gordura, com ajuste proporcional de segurança caso o valor fique abaixo de `50 g/dia`, evitando valores negativos ou incompatíveis.
+
+---
+
+## 4. Distribuição de Macronutrientes
+
+Fatores de conversão energética padrão (Sistema Atwater):
+- **Proteínas:** `4 kcal/g`
+- **Carboidratos:** `4 kcal/g`
+- **Gorduras (Lipídios):** `9 kcal/g`
+
+Critérios por objetivo (referências de nutrição esportiva — ISSN / ACSM):
+- **Proteínas:**
+  - *Cutting:* `2,0 g/kg` de peso corporal (preservação de massa magra em déficit calórico).
+  - *Manutenção:* `1,8 g/kg` de peso corporal.
+  - *Bulking:* `1,8 g/kg` (Lean Bulk) a `2,0 g/kg` (Bulking Clássico).
+  - *Teto de proteção:* quando o peso corporal é elevado, proteínas não ultrapassam `35%` das calorias totais para manter equilíbrio com os demais macronutrientes.
+- **Gorduras (Lipídios):**
+  - *Cutting:* `0,7 g/kg` (mínimo fisiológico de `20%` das calorias totais).
+  - *Manutenção e Bulking:* `0,8 g/kg` a `0,9 g/kg` (mantido dentro da faixa de `20%` a `30%` das calorias totais).
+- **Carboidratos:**
+  - Calculados com as calorias restantes: `(caloriasAlvo - (proteína × 4 + gordura × 9)) / 4`.
+
+**Fontes de referência:**
+- Jäger R et al. *International Society of Sports Nutrition Position Stand: protein and exercise*. J Int Soc Sports Nutr. 2017;14:20.
+- Thomas DT, Erdman KA, Burke LM. *Position of the Academy of Nutrition and Dietetics, Dietitians of Canada, and the American College of Sports Medicine: Nutrition and Athletic Performance*. J Acad Nutr Diet. 2016;116(3):501-528.
+
+---
+
+## 5. Hidratação (Sugestão Configurável)
+
+O Nutryon pode exibir uma **sugestão inicial de referência** de ingestão hídrica baseada em `35 ml × peso (kg)` (arredondada para múltiplos de 50 ml), sempre editável pelo usuário.
+
+> **Importante:** Esse valor é estritamente uma **sugestão configurável de referência geral**, e **não** constitui prescrição médica ou nutricional. Necessidades hídricas variam conforme clima, intensidade de sudorese, condições clínicas e orientação profissional.
+
+---
+
+## 6. Base Nutricional — Tabela TACO (4ª Edição)
+
+- **Fonte oficial:** *Tabela Brasileira de Composição de Alimentos (TACO)*, 4ª edição revisada e ampliada — Núcleo de Estudos e Pesquisas em Alimentação (NEPA), Universidade Estadual de Campinas (UNICAMP), Campinas, 2011.
+- **Origem verificável do dataset local (`src/data/taco/taco-foods.json`):** convertido diretamente da planilha oficial distribuída pelo portal do NEPA/UNICAMP (`https://www.nepa.unicamp.br/arquivo/uploads/taco-4a-edicao/taco-4a-edicao-2/`), com **597 alimentos** em **15 grupos alimentares** (`SHA-256` da planilha original: `A66B8EC528DAEABC63BC2B015FC9BD8C6D76B941C2FC0ED93A4311D449302D14`).
+- **Unidade base:** todos os registros armazenam valores por **100 gramas da porção comestível**.
+- **Cálculo proporcional:** para uma porção informada de $g$ gramas:
+  $$\text{valor}_{\text{porção}} = \text{valor}_{100\text{g}} \times \frac{g}{100}$$
+- **Integridade de valores ausentes:**
+  - `'Tr'` (traços) na TACO é preservado como `'Tr'` e exibido como *"Traços"* (contribuindo `0` para somas numéricas com indicação visual clara).
+  - `'NA'` (não aplicável) ou `'*'` (não disponível) são preservados como `null` e exibidos como `"—"`, **nunca** inventados ou substituídos por valores estimados.
+- **Desambiguação:** cada alimento mantém sua descrição completa oficial (incluindo estado e preparo, como *cru*, *cozido*, *grelhado*, *assado*) e sua categoria TACO.

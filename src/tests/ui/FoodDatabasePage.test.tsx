@@ -1,0 +1,68 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { AuthService } from '@/application/AuthService';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+describe('FoodDatabasePage (Tabela TACO)', () => {
+  let bundle: LocalPersistenceBundle;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_taco_ui_${crypto.randomUUID()}`);
+
+    const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+    await auth.register({
+      name: 'Camila Rocha',
+      email: 'camila@nutryon.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+  });
+
+  afterEach(async () => {
+    await bundle.dbClient.close();
+  });
+
+  it('pesquisa alimentos sem acento e recalcula nutrientes ao alterar a porção em gramas', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/alimentos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Tabela Nutricional TACO/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz integral cozido' },
+    });
+
+    const option = await screen.findByRole('option', { name: /Arroz, integral, cozido/i });
+    fireEvent.click(option);
+
+    expect(screen.getByRole('heading', { name: 'Arroz, integral, cozido' })).toBeInTheDocument();
+
+    // Porção padrão de 100 g -> altera para 200 g pelo botão rápido
+    fireEvent.click(screen.getByRole('button', { name: '200 g' }));
+
+    expect(screen.getByText('247,1 kcal')).toBeInTheDocument();
+    expect(screen.getByText('51,6 g')).toBeInTheDocument();
+    // Colesterol NA na TACO aparece como "—"
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+});

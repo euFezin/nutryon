@@ -1,0 +1,70 @@
+# Nutryon
+
+O **Nutryon** é uma aplicação web voltada à nutrição, alimentação consciente e acompanhamento de hábitos relacionados à saúde e à atividade física.
+
+> "Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose."
+
+Projetado como um produto novo e independente, o Nutryon preserva a familiaridade visual em tons escuros e verde esmeralda de seu predecessor histórico, mas estabelece uma arquitetura limpa, modular e orientada a funcionalidades essenciais realmente confiáveis — **sem Inteligência Artificial** e **sem banco de dados SQL** nesta primeira versão.
+
+---
+
+## Funcionalidades Essenciais (Escopo v1)
+
+- **Calculadora Metabólica:** cálculo transparente de Taxa Metabólica Basal (TMB via Mifflin-St Jeor), Gasto Energético Total Diário (TDEE) e metas para manutenção, déficit ou superávit calórico.
+- **Recomendações Nutricionais por Regras:** distribuição determinística de calorias e macronutrientes (proteínas, carboidratos e gorduras) para *Cutting*, *Manutenção* e *Bulking*, com critérios documentados.
+- **Tabela Nutricional TACO:** base local estruturada a partir da Tabela Brasileira de Composição de Alimentos (4ª edição — NEPA/UNICAMP), com valores por 100 g, preservação de dados ausentes e cálculo proporcional em gramas.
+- **Rastreador Diário de Calorias:** organização por data e por refeições (Café da manhã, Almoço, Lanche, Jantar e refeições personalizadas), atualizando automaticamente totais e saldo restante frente às metas.
+- **Acompanhamento Diário de Hábitos:** registro por data de consumo de água (com sugestões configuráveis), horas de sono e passos.
+- **Autenticação e Persistência Local:** cadastro, login, logout, sessão persistente (entre recarregamentos e, quando configurado, entre reinicializações do navegador) e isolamento completo de dados por usuário via IndexedDB + LocalStorage/SessionStorage.
+
+---
+
+## Tecnologias
+
+- **Linguagem:** TypeScript (`strict`)
+- **Interface & Build:** React 19, Vite, React Router
+- **Estilização:** CSS Modules + Design Tokens (`src/styles/tokens.css`)
+- **Ícones:** Lucide React
+- **Persistência local (v1):** IndexedDB (dados estruturados) + LocalStorage/SessionStorage (sessão e preferências) atrás de contratos de repositório assíncronos
+- **Criptografia local (protótipo):** PBKDF2-HMAC-SHA256 com salt individual via Web Crypto API
+- **Testes:** Vitest, Testing Library, `fake-indexeddb`
+
+---
+
+## Instalação e Execução
+
+Pré-requisitos: **Node.js 20+** e **npm**.
+
+```bash
+# Instalar dependências
+npm install
+
+# Executar servidor de desenvolvimento
+npm run dev
+
+# Verificar tipos TypeScript
+npm run typecheck
+
+# Executar testes automatizados
+npm run test
+
+# Gerar build de produção
+npm run build
+```
+
+---
+
+## Documentação do Projeto
+
+- [AGENTS.md](./AGENTS.md) — Diretrizes de arquitetura, convenções e restrições para desenvolvimento e agentes.
+- [docs/arquitetura.md](./docs/arquitetura.md) — Camadas da aplicação, fluxo de dados, IndexedDB e preparação para futuro backend SQL.
+- [docs/regras-nutricionais.md](./docs/regras-nutricionais.md) — Fórmulas metabólicas, critérios de macronutrientes, limites calóricos, sugestões de hidratação e fonte oficial TACO.
+- [docs/autenticacao-local.md](./docs/autenticacao-local.md) — Funcionamento da autenticação local com PBKDF2, persistência de sessão e limitações de segurança frente à produção.
+- [docs/guia-desenvolvimento.md](./docs/guia-desenvolvimento.md) — Padrões de código, testes e evolução incremental.
+- [CHANGELOG.md](./CHANGELOG.md) — Histórico de versões e mudanças relevantes.
+
+---
+
+## Origem Histórica
+
+O Nutryon sucede historicamente o projeto [Vitracka](https://github.com/euFezin/Vitracka). Enquanto o Vitracka original foi um experimento monolítico em Python/Flask fortemente acoplado a modelos de IA, o Nutryon foi concebido do zero como um novo produto focado em simplicidade, precisão nutricional (TACO) e manutenibilidade arquitetural.

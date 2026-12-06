@@ -1,0 +1,98 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { GuestOnlyRoute } from '@/app/routing/GuestOnlyRoute';
+import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
+import { Footer } from '@/components/Footer/Footer';
+import { Navbar } from '@/components/Navbar/Navbar';
+import { AboutPage } from '@/pages/AboutPage/AboutPage';
+import { LoginPage } from '@/pages/Auth/LoginPage';
+import { RegisterPage } from '@/pages/Auth/RegisterPage';
+import { CalculatorPage } from '@/pages/CalculatorPage/CalculatorPage';
+import { DashboardPage } from '@/pages/DashboardPage/DashboardPage';
+import { FoodDatabasePage } from '@/pages/FoodDatabasePage/FoodDatabasePage';
+import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
+import { TermsPage } from '@/pages/Institutional/TermsPage';
+import { LandingPage } from '@/pages/LandingPage/LandingPage';
+import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
+
+export function AppRoutes() {
+  return (
+    <div className="app-shell">
+      <Navbar />
+      <main className="app-main">
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/sobre" element={<AboutPage />} />
+          <Route path="/termos" element={<TermsPage />} />
+          <Route path="/privacidade" element={<PrivacyPage />} />
+
+          <Route
+            path="/login"
+            element={
+              <GuestOnlyRoute>
+                <LoginPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/cadastro"
+            element={
+              <GuestOnlyRoute>
+                <RegisterPage />
+              </GuestOnlyRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/calculadora"
+            element={
+              <ProtectedRoute>
+                <CalculatorPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/alimentos"
+            element={
+              <ProtectedRoute>
+                <FoodDatabasePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <PersistenceProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </PersistenceProvider>
+  );
+}

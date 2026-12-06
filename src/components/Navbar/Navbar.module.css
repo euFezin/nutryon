@@ -1,0 +1,129 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-navbar);
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border-accent);
+}
+
+.inner {
+  min-height: var(--navbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navLink {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.navLink:hover {
+  color: var(--color-brand-primary);
+  background-color: var(--color-brand-soft);
+}
+
+.active {
+  color: var(--color-brand-primary);
+  background-color: var(--color-brand-soft);
+  font-weight: 600;
+}
+
+.ctaLink {
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
+  transition: filter var(--transition-fast);
+}
+
+.ctaLink:hover {
+  filter: brightness(1.06);
+}
+
+.logoutButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-default);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.logoutButton:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
+.menuButton {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-1);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .menuButton {
+    display: inline-flex;
+  }
+
+  .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-4);
+    background: var(--color-bg-base);
+    border-bottom: 1px solid var(--color-border-default);
+    box-shadow: var(--shadow-card);
+  }
+
+  .navOpen {
+    display: flex;
+  }
+
+  .navLink,
+  .ctaLink,
+  .logoutButton {
+    padding: var(--space-3) var(--space-4);
+    justify-content: center;
+  }
+}

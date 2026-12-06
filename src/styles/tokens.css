@@ -1,0 +1,80 @@
+:root {
+  /* Core surfaces (preserved from Vitracka dark slate identity) */
+  --color-bg-base: #0f172a;
+  --color-bg-deep: #080f1e;
+  --color-surface-1: #1e293b;
+  --color-surface-2: #172033;
+  --color-surface-elevated: #263349;
+
+  /* Borders */
+  --color-border-subtle: rgba(148, 163, 184, 0.14);
+  --color-border-default: #334155;
+  --color-border-accent: rgba(34, 197, 94, 0.32);
+
+  /* Brand accents */
+  --color-brand-primary: #22c55e;
+  --color-brand-primary-hover: #16a34a;
+  --color-brand-emerald: #10b981;
+  --color-brand-cyan: #06b6d4;
+  --color-brand-lime: #a3e635;
+  --color-brand-soft: rgba(34, 197, 94, 0.12);
+  --color-brand-text-on-primary: #0f172a;
+
+  /* Standardized macronutrient semantic colors */
+  --color-macro-protein: #22c55e;
+  --color-macro-carbs: #06b6d4;
+  --color-macro-fat: #f59e0b;
+
+  /* Typography colors */
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+
+  /* Feedback states */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-danger-soft: rgba(239, 68, 68, 0.14);
+  --color-danger-text: #fca5a5;
+  --color-info: #38bdf8;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Border radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.35);
+  --shadow-brand: 0 8px 24px rgba(34, 197, 94, 0.22);
+
+  /* Layout */
+  --container-max: 1180px;
+  --navbar-height: 4.5rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms ease;
+
+  /* Layers */
+  --z-navbar: 100;
+  --z-modal: 200;
+}
