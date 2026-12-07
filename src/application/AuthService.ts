@@ -253,6 +253,7 @@ export class AuthService {
     await this.repositories.mealLogs.deleteAllByUserId(user.id);
     await this.repositories.weightEntries.deleteAllByUserId(user.id);
     await this.repositories.customFoods.deleteAllByUserId(user.id);
+    await this.repositories.savedMeals.deleteAllByUserId(user.id);
     await this.repositories.users.delete(user.id);
     await this.repositories.session.clearSession();
 

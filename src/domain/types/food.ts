@@ -101,3 +101,29 @@ export interface DailyMealLog {
   meals: MealSection[];
   updatedAt: string;
 }
+
+export interface NutrientSnapshotPer100g {
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+export interface SavedMealItem {
+  id: string;
+  foodId: string;
+  foodSource: FoodSource;
+  foodName: string;
+  grams: number;
+  snapshotPer100g: NutrientSnapshotPer100g;
+}
+
+export interface SavedMeal {
+  id: string;
+  userId: string;
+  name: string;
+  notes: string | null;
+  items: SavedMealItem[];
+  createdAt: string;
+  updatedAt: string;
+}

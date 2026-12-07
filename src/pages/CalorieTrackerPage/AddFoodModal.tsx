@@ -21,7 +21,12 @@ export interface AddFoodModalProps {
   userId: string;
   mealName: string;
   trackerService: CalorieTrackerService;
-  onConfirm: (foodId: string, grams: number, foodSource: FoodSource) => Promise<void>;
+  onConfirm: (
+    foodId: string,
+    grams: number,
+    foodSource: FoodSource,
+    food: CatalogFood,
+  ) => Promise<void>;
   onClose: () => void;
 }
 
@@ -116,7 +121,7 @@ export function AddFoodModal({
     setError(null);
     setSaving(true);
     try {
-      await onConfirm(selectedFood.id, validGrams, selectedFood.source);
+      await onConfirm(selectedFood.id, validGrams, selectedFood.source, selectedFood);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao adicionar alimento.');

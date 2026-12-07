@@ -8,6 +8,13 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.3.0` — Refeições salvas e modelos personalizados
+- Criação, edição e exclusão de modelos reutilizáveis compostos por múltiplos alimentos (Tabela TACO e alimentos personalizados) com quantidades em gramas e recálculo proporcional em tempo real.
+- Salvamento direto de qualquer refeição já registrada no dia como modelo reutilizável (`Salvar modelo`).
+- Aplicação rápida de modelos diretamente em qualquer refeição do dia (`Usar modelo`, com opção de multiplicador `0,5x`, `1x`, `1,5x` e `2x`) preservando as referências originais (`foodId` e `foodSource`) e fallback seguro via snapshot.
+- Integração por abas dentro de `/rastreador` (**Registro do dia** | **Refeições salvas**) sem sobrecarregar a barra de navegação principal.
+- Migração aditiva do IndexedDB (`v3` -> `v4`: store `saved_meals`) com isolamento por usuário e exclusão em cascata.
+
 ### `v1.2.0` — Cadastro de alimentos personalizados
 - Cadastro, edição e exclusão de alimentos próprios do usuário com calorias, proteínas, carboidratos, gorduras e campos opcionais (fibra e sódio).
 - Suporte a cadastro **por 100 g** e **por porção** (com normalização interna para 100 g, preservação da porção informada e atalho de preenchimento rápido no rastreador), além de alerta informativo de coerência calórica (Atwater).
@@ -34,20 +41,13 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Nenhuma funcionalidade de código em andamento no momento (`v1.2.0` concluída; próxima versão planejada: `v1.3.0` — Refeições salvas e modelos personalizados).
+- Nenhuma funcionalidade de código em andamento no momento (`v1.3.0` concluída; próxima versão planejada: `v1.4.0` — Personalização das metas de macronutrientes).
 
 ---
 
 ## 3. Funcionalidades Planejadas (Série `1.x`)
 
-A ordem abaixo reflete as dependências técnicas identificadas na arquitetura atual — com **Alimentos Personalizados (`v1.2.0`)** já concluído para que **Refeições Salvas (`v1.3.0`)** suporte nativamente alimentos da TACO e alimentos cadastrados pelo usuário.
-
-### `v1.3.0` — Refeições salvas e modelos personalizados
-- Criação, edição e exclusão de modelos de refeições compostos por múltiplos alimentos (TACO e personalizados) e suas respectivas quantidades em gramas.
-- Possibilidade de salvar uma refeição já registrada no dia diretamente como modelo reutilizável.
-- Inserção rápida de uma refeição salva no registro alimentar diário preservando cada item e suas referências originais, com recálculo proporcional ao alterar quantidades.
-- Integração direta em `/rastreador` sem sobrecarregar a barra de navegação principal.
-- Migração aditiva do IndexedDB (`v3` -> `v4`: store `saved_meals`).
+A ordem abaixo reflete as dependências técnicas identificadas na arquitetura atual — preparando as metas personalizadas (`v1.4.0`) antes dos relatórios históricos (`v1.5.0`).
 
 ### `v1.4.0` — Personalização das metas de macronutrientes
 - Ajuste personalizado de proteínas, carboidratos e gorduras dentro de `/calculadora`, ampliando (sem substituir) o sistema atual de recomendações automáticas.

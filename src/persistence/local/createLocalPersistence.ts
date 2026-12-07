@@ -5,6 +5,7 @@ import { LocalDailyHabitRepository } from './LocalDailyHabitRepository';
 import { LocalMealLogRepository } from './LocalMealLogRepository';
 import { LocalPreferencesRepository } from './LocalPreferencesRepository';
 import { LocalProfilePlanRepository } from './LocalProfilePlanRepository';
+import { LocalSavedMealRepository } from './LocalSavedMealRepository';
 import { LocalSessionRepository } from './LocalSessionRepository';
 import { LocalUserRepository } from './LocalUserRepository';
 import { LocalWeightRepository } from './LocalWeightRepository';
@@ -30,6 +31,7 @@ export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalP
     mealLogs: new LocalMealLogRepository(dbClient),
     weightEntries: new LocalWeightRepository(dbClient),
     customFoods: new LocalCustomFoodRepository(dbClient),
+    savedMeals: new LocalSavedMealRepository(dbClient),
     session: new LocalSessionRepository(),
     preferences: new LocalPreferencesRepository(),
     foodCatalog: new TacoFoodRepository(),

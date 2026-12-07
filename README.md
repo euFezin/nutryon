@@ -17,6 +17,7 @@ Projetado como um produto novo e independente, o Nutryon preserva a familiaridad
 - **Acompanhamento Diário de Hábitos:** registro por data de consumo de água (com sugestões configuráveis), horas de sono e passos.
 - **Acompanhamento de Peso e Evolução Corporal (`v1.1.0`):** histórico de medições por data com observações opcionais, peso inicial e meta desejada, gráfico de evolução em SVG próprio e média móvel de 7 dias.
 - **Alimentos Personalizados (`v1.2.0`):** cadastro, edição e exclusão de alimentos próprios do usuário (por 100 g ou por porção), diferenciados visualmente dos registros oficiais da TACO e integrados diretamente à busca do rastreador diário.
+- **Refeições Salvas e Modelos Personalizados (`v1.3.0`):** criação, edição e reutilização de refeições completas combinando alimentos da TACO e personalizados, com salvamento direto a partir do dia e aplicação rápida com ajuste de porção em `/rastreador`.
 - **Autenticação e Persistência Local:** cadastro, login, logout, sessão persistente (entre recarregamentos e, quando configurado, entre reinicializações do navegador) e isolamento completo de dados por usuário via IndexedDB + LocalStorage/SessionStorage.
 
 ---
@@ -66,7 +67,7 @@ npm run build
 - `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável).
 - `/dashboard` — Painel consolidado com hábitos do dia, consumo calórico e meta ativa.
 - `/calculadora` — Calculadora metabólica (TMB/TDEE) e recomendações por objetivo.
-- `/rastreador` — Rastreador diário de calorias e refeições integrado à tabela TACO e aos alimentos personalizados.
+- `/rastreador` — Rastreador diário de calorias, refeições salvas/modelos personalizados e busca unificada (TACO + Meus alimentos).
 - `/habitos` — Acompanhamento diário de água, sono e passos por data.
 - `/evolucao` — Acompanhamento de peso corporal, gráfico de tendência e média móvel de 7 dias.
 - `/alimentos` — Consulta completa à Tabela Nutricional TACO (4ª edição — 597 alimentos) e gestão de **Meus alimentos** personalizados.

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, BookMarked, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { Badge, Button, Card, Input, ProgressBar } from '@/components/ui';
@@ -27,9 +28,14 @@ import type {
   ISODateString,
   MealSection,
   NutritionPlan,
+  SavedMeal,
 } from '@/domain/types';
 import { AddFoodModal } from './AddFoodModal';
+import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
+import { SavedMealsSection } from './SavedMealsSection';
 import styles from './CalorieTrackerPage.module.css';
+
+type TrackerTab = 'day' | 'templates';
 
 export function CalorieTrackerPage() {
   const { user } = useAuth();
@@ -50,14 +56,35 @@ export function CalorieTrackerPage() {
     [repositories.profilePlans],
   );
 
+  const savedMealService = useMemo(
+    () =>
+      new SavedMealService(
+        repositories.savedMeals,
+        repositories.foodCatalog,
+        repositories.customFoods,
+        repositories.mealLogs,
+      ),
+    [
+      repositories.savedMeals,
+      repositories.foodCatalog,
+      repositories.customFoods,
+      repositories.mealLogs,
+    ],
+  );
+
   const today = toLocalISODate();
+  const [activeTab, setActiveTab] = useState<TrackerTab>('day');
   const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
   const [dailyLog, setDailyLog] = useState<DailyMealLog | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [addingToMeal, setAddingToMeal] = useState<MealSection | null>(null);
+  const [applyingTemplateToMeal, setApplyingTemplateToMeal] = useState<MealSection | null>(null);
+  const [savingTemplateFromMeal, setSavingTemplateFromMeal] = useState<MealSection | null>(null);
   const [editingItem, setEditingItem] = useState<{
     mealId: string;
     itemId: string;
@@ -66,21 +93,29 @@ export function CalorieTrackerPage() {
 
   const [customMealName, setCustomMealName] = useState('');
 
+  const loadSavedMeals = useCallback(async () => {
+    if (!user) return;
+    const list = await savedMealService.listByUser(user.id);
+    setSavedMeals(list);
+  }, [user, savedMealService]);
+
   const loadDay = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     setError(null);
     try {
-      const [log, plan] = await Promise.all([
+      const [log, plan, templates] = await Promise.all([
         trackerService.getDailyLog(user.id, selectedDate),
         nutritionService.getActivePlan(user.id),
+        savedMealService.listByUser(user.id),
       ]);
       setDailyLog(log);
       setActivePlan(plan);
+      setSavedMeals(templates);
     } finally {
       setLoading(false);
     }
-  }, [user, selectedDate, trackerService, nutritionService]);
+  }, [user, selectedDate, trackerService, nutritionService, savedMealService]);
 
   useEffect(() => {
     void loadDay();
@@ -165,11 +200,53 @@ export function CalorieTrackerPage() {
   async function handleRemoveCustomMeal(mealId: string) {
     if (!user) return;
     setError(null);
+    setNotice(null);
     try {
       const updated = await trackerService.removeCustomMeal(user.id, selectedDate, mealId);
       setDailyLog(updated);
     } catch (err) {
       setError(err instanceof CalorieTrackerError ? err.message : 'Erro ao remover refeição.');
+    }
+  }
+
+  async function handleSaveMealAsTemplate(templateName: string, templateNotes: string | null) {
+    if (!user || !savingTemplateFromMeal) return;
+    setError(null);
+    const created = await savedMealService.createFromMealSection(
+      user.id,
+      savingTemplateFromMeal,
+      templateName,
+      templateNotes,
+    );
+    await loadSavedMeals();
+    setNotice(`Modelo "${created.name}" salvo com sucesso.`);
+  }
+
+  async function handleApplyTemplateToMeal(
+    savedMealId: string,
+    targetMealId: string,
+    scaleFactor: number = 1,
+  ) {
+    if (!user) return;
+    setError(null);
+    try {
+      const updated = await savedMealService.applyToDailyMeal(
+        user.id,
+        selectedDate,
+        targetMealId,
+        savedMealId,
+        scaleFactor,
+      );
+      setDailyLog(updated);
+      const template = savedMeals.find((m) => m.id === savedMealId);
+      const targetMeal = updated.meals.find((m) => m.id === targetMealId);
+      setNotice(
+        `Modelo "${template?.name ?? 'Refeição salva'}" adicionado em ${targetMeal?.name ?? 'refeição'}.`,
+      );
+      setActiveTab('day');
+    } catch (err) {
+      setError(err instanceof SavedMealError ? err.message : 'Erro ao aplicar refeição salva.');
+      throw err;
     }
   }
 
@@ -224,6 +301,51 @@ export function CalorieTrackerPage() {
             {error}
           </div>
         )}
+
+        {notice && (
+          <div className={styles.alertSuccess} role="status">
+            {notice}
+          </div>
+        )}
+
+        <div className={styles.tabBar} role="tablist" aria-label="Visualização do rastreador">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'day'}
+            className={`${styles.tabButton} ${activeTab === 'day' ? styles.tabButtonActive : ''}`}
+            onClick={() => setActiveTab('day')}
+          >
+            Registro do dia
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'templates'}
+            className={`${styles.tabButton} ${
+              activeTab === 'templates' ? styles.tabButtonActive : ''
+            }`}
+            onClick={() => setActiveTab('templates')}
+          >
+            Refeições salvas ({savedMeals.length})
+          </button>
+        </div>
+
+        {activeTab === 'templates' && user && dailyLog ? (
+          <SavedMealsSection
+            userId={user.id}
+            savedMeals={savedMeals}
+            dayMeals={dailyLog.meals}
+            selectedDateLabel={formatPtBrDisplayDate(selectedDate)}
+            trackerService={trackerService}
+            savedMealService={savedMealService}
+            onSavedMealsChanged={loadSavedMeals}
+            onApplyToDay={(savedMealId, targetMealId) =>
+              handleApplyTemplateToMeal(savedMealId, targetMealId, 1)
+            }
+          />
+        ) : (
+          <>
 
         <Card>
           <div className={styles.summaryGrid}>
@@ -368,6 +490,26 @@ export function CalorieTrackerPage() {
                         <Plus size={15} aria-hidden="true" />
                         Adicionar alimento
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={`Usar modelo em ${meal.name}`}
+                        onClick={() => setApplyingTemplateToMeal(meal)}
+                      >
+                        <BookMarked size={15} aria-hidden="true" />
+                        Usar modelo
+                      </Button>
+                      {meal.items.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Salvar ${meal.name} como modelo`}
+                          onClick={() => setSavingTemplateFromMeal(meal)}
+                        >
+                          <BookmarkPlus size={15} aria-hidden="true" />
+                          Salvar modelo
+                        </Button>
+                      )}
                       {meal.slot === 'custom' && (
                         <Button
                           size="sm"
@@ -490,6 +632,8 @@ export function CalorieTrackerPage() {
             </Button>
           </form>
         </Card>
+          </>
+        )}
       </div>
 
       {addingToMeal && user && (
@@ -499,6 +643,26 @@ export function CalorieTrackerPage() {
           trackerService={trackerService}
           onConfirm={handleAddFood}
           onClose={() => setAddingToMeal(null)}
+        />
+      )}
+
+      {savingTemplateFromMeal && (
+        <SaveMealTemplateModal
+          meal={savingTemplateFromMeal}
+          onConfirm={handleSaveMealAsTemplate}
+          onClose={() => setSavingTemplateFromMeal(null)}
+        />
+      )}
+
+      {applyingTemplateToMeal && (
+        <ApplySavedMealModal
+          mealName={applyingTemplateToMeal.name}
+          savedMeals={savedMeals}
+          onConfirm={(savedMealId, scaleFactor) =>
+            handleApplyTemplateToMeal(savedMealId, applyingTemplateToMeal.id, scaleFactor)
+          }
+          onOpenManageTab={() => setActiveTab('templates')}
+          onClose={() => setApplyingTemplateToMeal(null)}
         />
       )}
     </div>

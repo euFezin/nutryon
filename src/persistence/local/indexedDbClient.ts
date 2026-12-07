@@ -1,5 +1,5 @@
 export const NUTRYON_DB_NAME = 'nutryon_local_db';
-export const NUTRYON_DB_VERSION = 3;
+export const NUTRYON_DB_VERSION = 4;
 
 export const STORES = {
   USERS: 'users',
@@ -9,6 +9,7 @@ export const STORES = {
   MEAL_LOGS: 'meal_logs',
   WEIGHT_ENTRIES: 'weight_entries',
   CUSTOM_FOODS: 'custom_foods',
+  SAVED_MEALS: 'saved_meals',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -87,6 +88,11 @@ export class IndexedDbClient {
         if (!db.objectStoreNames.contains(STORES.CUSTOM_FOODS)) {
           const customFoodStore = db.createObjectStore(STORES.CUSTOM_FOODS, { keyPath: 'id' });
           customFoodStore.createIndex('by_userId', 'userId', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORES.SAVED_MEALS)) {
+          const savedMealStore = db.createObjectStore(STORES.SAVED_MEALS, { keyPath: 'id' });
+          savedMealStore.createIndex('by_userId', 'userId', { unique: false });
         }
       };
 

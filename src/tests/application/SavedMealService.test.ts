@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AuthService } from '@/application/AuthService';
+import { CustomFoodService } from '@/application/CustomFoodService';
+import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+describe('SavedMealService', () => {
+  let bundle: LocalPersistenceBundle;
+  let savedMealService: SavedMealService;
+  let customFoodService: CustomFoodService;
+  let authService: AuthService;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_saved_meal_${crypto.randomUUID()}`);
+    savedMealService = new SavedMealService(
+      bundle.repositories.savedMeals,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.mealLogs,
+    );
+    customFoodService = new CustomFoodService(bundle.repositories.customFoods);
+    authService = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+  });
+
+  afterEach(async () => {
+    await bundle.dbClient.close();
+  });
+
+  it('cria modelo misto (TACO + Personalizado), aplica ao dia com multiplicador e mantém fallback se o personalizado for excluído', async () => {
+    const tacoResults = await bundle.repositories.foodCatalog.search({
+      query: 'arroz integral cozido',
+      limit: 5,
+    });
+    const tacoFood = tacoResults[0];
+    expect(tacoFood).toBeDefined();
+
+    const customWhey = await customFoodService.create('user-1', {
+      name: 'Whey Isolado',
+      category: 'Industrializados e suplementos',
+      mode: 'perServing',
+      servingLabel: '1 scoop',
+      servingGrams: 30,
+      kcal: 120,
+      proteinG: 27,
+      carbsG: 1.5,
+      fatG: 0.6,
+    });
+
+    const created = await savedMealService.create('user-1', {
+      name: 'Pós-treino completo',
+      notes: 'Refeição padrão',
+      items: [
+        { foodId: tacoFood.id, foodSource: 'taco', grams: 150 },
+        { foodId: customWhey.id, foodSource: 'custom', grams: 30 },
+      ],
+    });
+
+    expect(created.items).toHaveLength(2);
+    expect(created.items[0].foodSource).toBe('taco');
+    expect(created.items[1].foodSource).toBe('custom');
+
+    // Aplica ao almoço com multiplicador 1x
+    const logDay1 = await savedMealService.applyToDailyMeal(
+      'user-1',
+      '2026-12-07',
+      'meal-lunch',
+      created.id,
+      1,
+    );
+    const lunch = logDay1.meals.find((m) => m.id === 'meal-lunch');
+    expect(lunch?.items).toHaveLength(2);
+    expect(lunch?.items[0].foodId).toBe(tacoFood.id);
+    expect(lunch?.items[1].foodId).toBe(customWhey.id);
+    expect(lunch?.items[1].kcal).toBe(120);
+
+    // Exclui o alimento personalizado e aplica novamente com multiplicador 2x -> usa snapshot seguro
+    await customFoodService.delete('user-1', customWhey.id);
+    const logDay2 = await savedMealService.applyToDailyMeal(
+      'user-1',
+      '2026-12-08',
+      'meal-dinner',
+      created.id,
+      2,
+    );
+    const dinner = logDay2.meals.find((m) => m.id === 'meal-dinner');
+    expect(dinner?.items).toHaveLength(2);
+    expect(dinner?.items[1].grams).toBe(60);
+    expect(dinner?.items[1].kcal).toBe(240);
+  });
+
+  it('isola modelos entre usuários e remove tudo em cascata ao excluir a conta', async () => {
+    const userA = await authService.register({
+      name: 'Usuario A',
+      email: 'a@saved.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+
+    const tacoFood = (await bundle.repositories.foodCatalog.search({ query: 'banana', limit: 1 }))[0];
+    const templateA = await savedMealService.create(userA.id, {
+      name: 'Lanche da tarde',
+      items: [{ foodId: tacoFood.id, foodSource: 'taco', grams: 100 }],
+    });
+
+    expect(await savedMealService.listByUser('user-b')).toHaveLength(0);
+    await expect(savedMealService.delete('user-b', templateA.id)).rejects.toBeInstanceOf(
+      SavedMealError,
+    );
+
+    await authService.deleteAccount({ userId: userA.id, currentPassword: 'Password123' });
+    expect(await savedMealService.listByUser(userA.id)).toHaveLength(0);
+  });
+});

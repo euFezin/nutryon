@@ -4,6 +4,19 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-12-07 — Refeições Salvas e Modelos Personalizados
+
+### Adicionado
+- Tipos de domínio (`NutrientSnapshotPer100g`, `SavedMealItem`, `SavedMeal`) e utilitários puros (`src/domain/tracker/savedMealUtils.ts`) com cálculo proporcional por item, soma de totais da refeição, derivação de snapshot por 100 g e validação completa de modelos.
+- Migração aditiva do IndexedDB (`nutryon_local_db` `v3` -> `v4`) adicionando o object store `saved_meals` (índice `by_userId`), contrato `SavedMealRepository` e `LocalSavedMealRepository`.
+- Serviço `SavedMealService` (`src/application/SavedMealService.ts`) com criação, edição, exclusão protegida por propriedade (`userId`), salvamento direto a partir de uma refeição já registrada no dia (`createFromMealSection`), aplicação atômica ao registro diário com multiplicador de porção (`applyToDailyMeal`), preservação das referências originais (`foodId` + `foodSource` TACO/Personalizado) e fallback seguro via snapshot caso um alimento personalizado tenha sido excluído.
+- Exclusão completa em cascata de `saved_meals` ao remover a conta em `AuthService`.
+- Integração direta em `/rastreador` sem sobrecarregar a barra de navegação: abas **Registro do dia** e **Refeições salvas (N)** (`SavedMealsSection`), criação e edição com recálculo em tempo real, além dos atalhos **Usar modelo** (com multiplicador `0,5x` / `1x` / `1,5x` / `2x`) e **Salvar modelo** diretamente nos cards de refeição do dia (`SavedMealModals`).
+- Testes automatizados cobrindo `savedMealUtils`, migrações reais `IndexedDB v1 -> v4` e `v3 -> v4`, `SavedMealService` (isolamento, fallback por snapshot e cascata) e fluxo completo de interface em `/rastreador`.
+
+### Documentação
+- Atualizados `ROADMAP.md`, `README.md`, `docs/arquitetura.md` (`DB v4` e `saved_meals`) e `docs/produto.md` para refletir a entrega da `v1.3.0`.
+
 ## [1.2.0] - 2026-12-07 — Cadastro de Alimentos Personalizados
 
 ### Adicionado

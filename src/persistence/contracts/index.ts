@@ -4,6 +4,7 @@ import type { FoodCatalogRepository, FoodSearchOptions } from './FoodCatalogRepo
 import type { MealLogRepository } from './MealLogRepository';
 import type { PreferencesRepository, UserPreferences } from './PreferencesRepository';
 import type { ProfilePlanRepository } from './ProfilePlanRepository';
+import type { SavedMealRepository } from './SavedMealRepository';
 import type { SessionRepository } from './SessionRepository';
 import type { UserRepository } from './UserRepository';
 import type { WeightRepository } from './WeightRepository';
@@ -16,6 +17,7 @@ export type {
   MealLogRepository,
   PreferencesRepository,
   ProfilePlanRepository,
+  SavedMealRepository,
   SessionRepository,
   UserPreferences,
   UserRepository,
@@ -29,6 +31,7 @@ export interface PersistenceRepositories {
   mealLogs: MealLogRepository;
   weightEntries: WeightRepository;
   customFoods: CustomFoodRepository;
+  savedMeals: SavedMealRepository;
   session: SessionRepository;
   preferences: PreferencesRepository;
   foodCatalog: FoodCatalogRepository;
