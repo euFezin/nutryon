@@ -15,6 +15,8 @@ Projetado como um produto novo e independente, o Nutryon preserva a familiaridad
 - **Tabela Nutricional TACO:** base local estruturada a partir da Tabela Brasileira de Composição de Alimentos (4ª edição — NEPA/UNICAMP), com valores por 100 g, preservação de dados ausentes e cálculo proporcional em gramas.
 - **Rastreador Diário de Calorias:** organização por data e por refeições (Café da manhã, Almoço, Lanche, Jantar e refeições personalizadas), atualizando automaticamente totais e saldo restante frente às metas.
 - **Acompanhamento Diário de Hábitos:** registro por data de consumo de água (com sugestões configuráveis), horas de sono e passos.
+- **Acompanhamento de Peso e Evolução Corporal (`v1.1.0`):** histórico de medições por data com observações opcionais, peso inicial e meta desejada, gráfico de evolução em SVG próprio e média móvel de 7 dias.
+- **Alimentos Personalizados (`v1.2.0`):** cadastro, edição e exclusão de alimentos próprios do usuário (por 100 g ou por porção), diferenciados visualmente dos registros oficiais da TACO e integrados diretamente à busca do rastreador diário.
 - **Autenticação e Persistência Local:** cadastro, login, logout, sessão persistente (entre recarregamentos e, quando configurado, entre reinicializações do navegador) e isolamento completo de dados por usuário via IndexedDB + LocalStorage/SessionStorage.
 
 ---
@@ -64,21 +66,32 @@ npm run build
 - `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável).
 - `/dashboard` — Painel consolidado com hábitos do dia, consumo calórico e meta ativa.
 - `/calculadora` — Calculadora metabólica (TMB/TDEE) e recomendações por objetivo.
-- `/rastreador` — Rastreador diário de calorias e refeições integrado à tabela TACO.
+- `/rastreador` — Rastreador diário de calorias e refeições integrado à tabela TACO e aos alimentos personalizados.
 - `/habitos` — Acompanhamento diário de água, sono e passos por data.
-- `/alimentos` — Consulta completa à Tabela Nutricional TACO (4ª edição — 597 alimentos).
+- `/evolucao` — Acompanhamento de peso corporal, gráfico de tendência e média móvel de 7 dias.
+- `/alimentos` — Consulta completa à Tabela Nutricional TACO (4ª edição — 597 alimentos) e gestão de **Meus alimentos** personalizados.
 - `/configuracoes` — Edição de conta, alteração de senha, sessão e exclusão em cascata.
 
 ---
 
 ## Documentação do Projeto
 
+- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas, planejadas por versão (SemVer) e escopo futuro.
+- [docs/produto.md](./docs/produto.md) — Visão do produto, público-alvo, módulos, fluxos de uso, decisões e limitações conhecidas.
 - [AGENTS.md](./AGENTS.md) — Diretrizes de arquitetura, convenções e restrições para desenvolvimento e agentes.
 - [docs/arquitetura.md](./docs/arquitetura.md) — Camadas da aplicação, fluxo de dados, IndexedDB e preparação para futuro backend SQL.
 - [docs/regras-nutricionais.md](./docs/regras-nutricionais.md) — Fórmulas metabólicas, critérios de macronutrientes, limites calóricos, sugestões de hidratação e fonte oficial TACO.
 - [docs/autenticacao-local.md](./docs/autenticacao-local.md) — Funcionamento da autenticação local com PBKDF2, persistência de sessão e limitações de segurança frente à produção.
 - [docs/guia-desenvolvimento.md](./docs/guia-desenvolvimento.md) — Padrões de código, testes e evolução incremental.
-- [CHANGELOG.md](./CHANGELOG.md) — Histórico de versões e mudanças relevantes.
+- [CHANGELOG.md](./CHANGELOG.md) — Histórico real das alterações entregues em cada versão.
+
+---
+
+## Limitações Atuais (v1.0)
+
+- **Persistência exclusivamente local:** os dados ficam armazenados no navegador atual (`IndexedDB` e `LocalStorage`/`SessionStorage`), sem sincronização entre dispositivos ou backup em nuvem nesta versão.
+- **Autenticação de prototipagem local:** o cadastro e login utilizam PBKDF2-HMAC-SHA256 com salt individual no navegador, mas **não equivalem à segurança de uma autenticação em servidor de produção**.
+- **Finalidade informativa:** os cálculos metabólicos, recomendações e estimativas configuráveis de hidratação possuem caráter educacional e não substituem orientação de nutricionista ou médico.
 
 ---
 

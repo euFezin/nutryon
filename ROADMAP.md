@@ -1,0 +1,76 @@
+# Roadmap — Nutryon
+
+> "Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose."
+
+Este documento apresenta o estado atual do **Nutryon** e a evolução planejada após a versão `1.0.0`. O projeto segue **Versionamento Semântico (SemVer)** estrito: versões **MINOR** (`1.1.0`, `1.2.0`, ...) representam novas funcionalidades retrocompatíveis, enquanto versões **PATCH** (`1.1.1`, `1.2.1`, ...) são reservadas a correções de bugs.
+
+---
+
+## 1. Funcionalidades Concluídas
+
+### `v1.2.0` — Cadastro de alimentos personalizados
+- Cadastro, edição e exclusão de alimentos próprios do usuário com calorias, proteínas, carboidratos, gorduras e campos opcionais (fibra e sódio).
+- Suporte a cadastro **por 100 g** e **por porção** (com normalização interna para 100 g, preservação da porção informada e atalho de preenchimento rápido no rastreador), além de alerta informativo de coerência calórica (Atwater).
+- Separação visual clara entre registros oficiais da TACO e alimentos personalizados (`Personalizado` vs. `TACO #código`), mantendo a base oficial TACO 100% intacta.
+- Organização de `/alimentos` em abas (`Tabela TACO` | `Meus alimentos`) e busca unificada com filtro de origem no modal do **Rastreador** (`/rastreador`).
+- Migração aditiva do IndexedDB (`v2` -> `v3`: store `custom_foods`), exclusão em cascata ao remover a conta e preservação segura via snapshot proporcional nos históricos diários caso um alimento personalizado seja excluído.
+
+### `v1.1.0` — Acompanhamento de peso e evolução corporal
+- Registro histórico de medições de peso corporal por data com observações opcionais (1 medição consolidada por data, editável e removível).
+- Definição de peso inicial e peso desejado com cálculo da diferença atual vs. meta, variação acumulada e progresso direcional.
+- Média móvel de 7 dias em janela de calendário (exibida com ao menos 3 registros na janela) acompanhada de orientação clara sobre oscilações naturais de peso.
+- Gráfico modular em SVG próprio (`WeightTrendChart`) integrado à página **Evolução** (`/evolucao`) e card resumo no **Painel** (`/dashboard`).
+- Migração aditiva do IndexedDB (`v1` -> `v2`: store `weight_entries`) preservando todos os dados da `v1.0.0`, com exclusão em cascata e suíte de testes automatizados.
+
+### `v1.0.0` — Núcleo Inicial
+- **Autenticação e persistência local por usuário:** cadastro, login, logout, sessão configurável entre recarregamentos e reinicializações do navegador (`localStorage` vs. `sessionStorage`), derivação local de senhas com PBKDF2-HMAC-SHA256 e salt individual, isolamento por `userId` no IndexedDB e exclusão completa em cascata.
+- **Calculadora metabólica e recomendações por regras:** cálculo de TMB (Mifflin-St Jeor), TDEE (5 níveis de atividade), cenários determinísticos para *Cutting*, *Manutenção* e *Bulking* com pisos calóricos de segurança e distribuição transparente de macronutrientes.
+- **Base oficial da Tabela Nutricional TACO (4ª edição — NEPA/UNICAMP):** 597 alimentos em 15 grupos alimentares, preservação fiel de valores ausentes (`null`) e traços (`Tr`), busca multi-termo sem acentos e carregamento sob demanda.
+- **Rastreador diário de calorias e refeições:** organização por data e por refeições padrão (*Café da manhã*, *Almoço*, *Lanche*, *Jantar*) + refeições personalizadas, edição proporcional em gramas e saldo restante/excedente frente à meta ativa.
+- **Acompanhamento diário de hábitos:** registro por data de água (com sugestão configurável, não prescritiva), horas de sono e contagem de passos, com histórico recente e Painel consolidado.
+- **Arquitetura em camadas e suíte de testes:** domínio puro, contratos assíncronos prontos para futura API + SQL, testes automatizados por módulo e documentação técnica completa.
+
+---
+
+## 2. Em Desenvolvimento
+
+- Nenhuma funcionalidade de código em andamento no momento (`v1.2.0` concluída; próxima versão planejada: `v1.3.0` — Refeições salvas e modelos personalizados).
+
+---
+
+## 3. Funcionalidades Planejadas (Série `1.x`)
+
+A ordem abaixo reflete as dependências técnicas identificadas na arquitetura atual — com **Alimentos Personalizados (`v1.2.0`)** já concluído para que **Refeições Salvas (`v1.3.0`)** suporte nativamente alimentos da TACO e alimentos cadastrados pelo usuário.
+
+### `v1.3.0` — Refeições salvas e modelos personalizados
+- Criação, edição e exclusão de modelos de refeições compostos por múltiplos alimentos (TACO e personalizados) e suas respectivas quantidades em gramas.
+- Possibilidade de salvar uma refeição já registrada no dia diretamente como modelo reutilizável.
+- Inserção rápida de uma refeição salva no registro alimentar diário preservando cada item e suas referências originais, com recálculo proporcional ao alterar quantidades.
+- Integração direta em `/rastreador` sem sobrecarregar a barra de navegação principal.
+- Migração aditiva do IndexedDB (`v3` -> `v4`: store `saved_meals`).
+
+### `v1.4.0` — Personalização das metas de macronutrientes
+- Ajuste personalizado de proteínas, carboidratos e gorduras dentro de `/calculadora`, ampliando (sem substituir) o sistema atual de recomendações automáticas.
+- Suporte a configuração em **porcentagens (%)** (calculando gramas a partir das calorias configuradas) e em **gramas (g)** (recalculando o total calórico coerente ou oferecendo controle claro quando o usuário desejar preservar uma meta calórica específica).
+- Validação rigorosa para impedir metas simultaneamente incompatíveis entre calorias e macronutrientes.
+
+### `v1.5.0` — Histórico nutricional e relatórios
+- Resumos semanais (7 dias) e mensais (30 dias) com médias diárias de calorias, proteínas, carboidratos e gorduras e comparação frente às metas configuradas.
+- Gráficos históricos em SVG próprio integrados à área **Evolução** (`/evolucao`).
+- **Heurística transparente de qualidade do registro:** diferenciação explícita entre *dias sem registros*, *dias com registros parciais* e *dias com registros aparentemente completos*, sem tratar limiares calóricos como prova definitiva de completude nem gerar falsa impressão de precisão.
+
+---
+
+## 4. Possíveis Melhorias Futuras
+
+- **Confirmação manual de fechamento do dia** nos relatórios nutricionais, aprimorando a heurística automática de qualidade do registro.
+- **Exportação e importação local de backup (JSON)** para permitir portabilidade manual dos dados enquanto o aplicativo operar localmente no navegador.
+- **Evolução `v2.0.0` (Backend + Banco de Dados SQL):** substituição do adaptador `src/persistence/local/` por adaptador HTTP + banco relacional e migração da autenticação para servidor de produção (somente quando planejado e aprovado).
+
+---
+
+## 5. Funcionalidades Adiadas ou Fora do Escopo Atual
+
+- **Inteligência Artificial (LLMs, chat ou recomendações generativas):** fora do escopo da série `1.x`; o Nutryon prioriza regras transparentes, auditáveis e base oficial TACO.
+- **Banco de dados SQL e sincronização em nuvem:** adiados para uma fase futura após consolidação do núcleo local da série `1.x`.
+- **Medidas antropométricas adicionais (circunferências e dobras cutâneas):** fora do escopo inicial da `v1.1.0` para manter foco e simplicidade no acompanhamento de peso corporal.

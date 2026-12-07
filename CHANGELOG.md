@@ -4,6 +4,38 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-12-07 — Cadastro de Alimentos Personalizados
+
+### Adicionado
+- Tipos de domínio (`FoodSource`, `CustomFoodNutrientsPer100g`, `CustomFood`, `CatalogFood`) e campo opcional retrocompatível `foodSource` em `MealFoodItem`.
+- Validadores e normalizador puro (`src/domain/tracker/customFoodValidators.ts`) com suporte a cadastro **por 100 g** e **por porção** (normalizando internamente para valores por 100 g enquanto preserva `servingLabel` e `servingGrams`), aviso não bloqueante de coerência calórica (Atwater) e adaptadores unificados (`tacoFoodToCatalogFood`, `customFoodToCatalogFood`).
+- Migração aditiva do IndexedDB (`nutryon_local_db` `v2` -> `v3`) adicionando o object store `custom_foods` (índice `by_userId`), contrato `CustomFoodRepository` e `LocalCustomFoodRepository`.
+- Serviço `CustomFoodService` (`src/application/CustomFoodService.ts`) com cadastro, edição, exclusão protegida por propriedade (`userId`), busca sem acento e limpeza completa em cascata ao excluir a conta em `AuthService`.
+- Unificação da busca e registro em `CalorieTrackerService` (`searchCatalog` com filtro por origem `all` / `taco` / `custom`, registro com `foodSource` e fallback seguro via snapshot proporcional caso um alimento personalizado já registrado seja excluído posteriormente).
+- Página **Alimentos** (`/alimentos`) organizada em duas abas — `Tabela TACO (597)` e `Meus alimentos` (`CustomFoodsSection`) — mantendo a base oficial da TACO 100% intacta e diferenciando visualmente registros oficiais e personalizados.
+- Atualização do `AddFoodModal` e da página `/rastreador` com filtro de origem (`Todos`, `Somente Tabela TACO`, `Somente Meus alimentos`), badge `Personalizado` e botão de atalho rápido para porção cadastrada (ex.: `1 scoop (30 g)`).
+- Testes automatizados cobrindo `customFoodValidators`, migrações reais `IndexedDB v1 -> v3` e `v2 -> v3`, `CustomFoodService` (isolamento e cascata) e fluxo completo de interface (`/alimentos` -> `/rastreador`).
+
+### Alterado
+- Rótulo do atalho na `Navbar` atualizado de *Tabela TACO* para **Alimentos** (mantendo a rota `/alimentos`).
+
+### Documentação
+- Atualizados `ROADMAP.md`, `README.md`, `docs/arquitetura.md` (`DB v3` e `custom_foods`) e `docs/produto.md` para refletir a entrega da `v1.2.0`.
+
+## [1.1.0] - 2026-12-07 — Acompanhamento de Peso e Evolução Corporal
+
+### Adicionado
+- Tipos de domínio (`WeightEntry`, `WeightGoals`) e motor analítico puro (`src/domain/weight/weightAnalytics.ts`) com validação de peso/notas, média móvel de 7 dias em janela de calendário (exigindo ao menos 3 registros na janela), variação acumulada, diferença até a meta e progresso direcional.
+- Migração aditiva do IndexedDB (`nutryon_local_db` `v1` -> `v2`) adicionando o object store `weight_entries` (`by_userId` e índice único `by_user_date`), contrato `WeightRepository` e `LocalWeightRepository`.
+- Serviço `WeightTrackingService` (`src/application/WeightTrackingService.ts`) com registro/edição por data, exclusão protegida por propriedade, definição de peso inicial e peso desejado sincronizada com `PhysicalProfile` e limpeza completa em cascata ao excluir a conta em `AuthService`.
+- Gráfico modular em SVG próprio `WeightTrendChart` (`src/components/charts/WeightTrendChart.tsx`) exibindo série diária, linha da média móvel de 7 dias, linha tracejada de meta e leitura interativa acessível.
+- Página **Acompanhamento de Peso** (`/evolucao`), atalho **Evolução** na `Navbar` e card resumo **Evolução de peso** integrado ao **Painel** (`/dashboard`), com orientação contextual sobre oscilações naturais de peso.
+- Testes automatizados cobrindo `weightAnalytics`, migração real `IndexedDB v1 -> v2`, `WeightTrackingService` (isolamento e cascata) e fluxo completo de interface (`/evolucao` -> `/dashboard`).
+
+### Documentação
+- Criado `ROADMAP.md` com planejamento pós-1.0 em SemVer estrito (`v1.1.0` a `v1.5.0`) e `docs/produto.md`.
+- Revisado `README.md`, `docs/arquitetura.md` e `docs/regras-nutricionais.md` refletindo a `v1.1.0` e o store `weight_entries` (`DB v2`).
+
 ## [1.0.0] - 2026-12-06 — Etapa 5 (Consolidação, Testes Finais e Lançamento v1)
 
 ### Adicionado

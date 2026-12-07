@@ -11,6 +11,7 @@ import { RegisterPage } from '@/pages/Auth/RegisterPage';
 import { CalculatorPage } from '@/pages/CalculatorPage/CalculatorPage';
 import { CalorieTrackerPage } from '@/pages/CalorieTrackerPage/CalorieTrackerPage';
 import { DashboardPage } from '@/pages/DashboardPage/DashboardPage';
+import { EvolutionPage } from '@/pages/EvolutionPage/EvolutionPage';
 import { FoodDatabasePage } from '@/pages/FoodDatabasePage/FoodDatabasePage';
 import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
@@ -75,6 +76,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <HabitsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/evolucao"
+            element={
+              <ProtectedRoute>
+                <EvolutionPage />
               </ProtectedRoute>
             }
           />

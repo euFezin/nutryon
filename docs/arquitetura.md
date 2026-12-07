@@ -26,14 +26,14 @@ Este documento descreve a organização modular, o fluxo de dados e a estratégi
 | Camada | Caminho | Responsabilidade | Restrições |
 |---|---|---|---|
 | **Domínio** | `src/domain/` | Tipos, cálculos metabólicos, regras nutricionais, cálculos TACO, agregações e validações | Zero dependência de React, DOM ou APIs de armazenamento |
-| **Contratos de Persistência** | `src/persistence/contracts/` | Interfaces assíncronas (`UserRepository`, `ProfilePlanRepository`, `DailyHabitRepository`, `MealLogRepository`, `SessionRepository`, `PreferencesRepository`, `FoodCatalogRepository`) | Todos os métodos retornam `Promise<T>` |
+| **Contratos de Persistência** | `src/persistence/contracts/` | Interfaces assíncronas (`UserRepository`, `ProfilePlanRepository`, `DailyHabitRepository`, `MealLogRepository`, `WeightRepository`, `CustomFoodRepository`, `SessionRepository`, `PreferencesRepository`, `FoodCatalogRepository`) | Todos os métodos retornam `Promise<T>` |
 | **Adaptador Local (v1)** | `src/persistence/local/` | Implementação sobre IndexedDB, LocalStorage/SessionStorage e Web Crypto API (PBKDF2) | Isolamento rigoroso por `userId` |
-| **Aplicação** | `src/application/` | Casos de uso (`AuthService`, `ProfileNutritionService`, `DailyHabitService`, `CalorieTrackerService`) | Depende apenas de `domain/` e `persistence/contracts/` |
+| **Aplicação** | `src/application/` | Casos de uso (`AuthService`, `ProfileNutritionService`, `DailyHabitService`, `CalorieTrackerService`, `WeightTrackingService`, `CustomFoodService`) | Depende apenas de `domain/` e `persistence/contracts/` |
 | **Interface** | `src/components/`, `src/pages/` | Renderização, formulários, acessibilidade e navegação | Nunca acessa storage diretamente |
 
 ---
 
-## 2. Esquema do IndexedDB (`nutryon_local_db`, versão 1)
+## 2. Esquema do IndexedDB (`nutryon_local_db`, versão 3)
 
 O armazenamento estruturado local foi modelado espelhando entidades relacionais para simplificar a futura migração para SQL:
 
@@ -44,6 +44,8 @@ O armazenamento estruturado local foi modelado espelhando entidades relacionais 
 | `plans` | `id` (UUID) | `by_userId` | `nutrition_plans` |
 | `daily_habits` | `id` (UUID) | `by_userId`, `by_user_date` (`[userId, date]`, unique) | `daily_habits` |
 | `meal_logs` | `id` (UUID) | `by_userId`, `by_user_date` (`[userId, date]`, unique) | `daily_meal_logs` + `meal_items` |
+| `weight_entries` *(DB v2)* | `id` (UUID) | `by_userId`, `by_user_date` (`[userId, date]`, unique) | `weight_entries` |
+| `custom_foods` *(DB v3)* | `id` (UUID) | `by_userId` | `custom_foods` |
 
 ### Uso de `LocalStorage` e `SessionStorage`
 Reservados estritamente para metadados leves:

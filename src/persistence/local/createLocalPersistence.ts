@@ -1,11 +1,13 @@
 import type { PersistenceRepositories } from '@/persistence/contracts';
 import { IndexedDbClient, NUTRYON_DB_NAME } from './indexedDbClient';
+import { LocalCustomFoodRepository } from './LocalCustomFoodRepository';
 import { LocalDailyHabitRepository } from './LocalDailyHabitRepository';
 import { LocalMealLogRepository } from './LocalMealLogRepository';
 import { LocalPreferencesRepository } from './LocalPreferencesRepository';
 import { LocalProfilePlanRepository } from './LocalProfilePlanRepository';
 import { LocalSessionRepository } from './LocalSessionRepository';
 import { LocalUserRepository } from './LocalUserRepository';
+import { LocalWeightRepository } from './LocalWeightRepository';
 import { TacoFoodRepository } from './TacoFoodRepository';
 
 export interface LocalPersistenceBundle {
@@ -26,6 +28,8 @@ export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalP
     profilePlans: new LocalProfilePlanRepository(dbClient),
     dailyHabits: new LocalDailyHabitRepository(dbClient),
     mealLogs: new LocalMealLogRepository(dbClient),
+    weightEntries: new LocalWeightRepository(dbClient),
+    customFoods: new LocalCustomFoodRepository(dbClient),
     session: new LocalSessionRepository(),
     preferences: new LocalPreferencesRepository(),
     foodCatalog: new TacoFoodRepository(),

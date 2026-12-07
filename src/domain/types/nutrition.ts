@@ -18,6 +18,7 @@ export interface PhysicalProfile {
   heightCm: number;
   activityLevel: ActivityLevel;
   goal: GoalType;
+  initialWeightKg?: number | null;
   targetWeightKg: number | null;
   /** Sugestão configurável pelo usuário (ml/dia), nunca prescrição clínica. */
   waterGoalMl: number | null;

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MacroRing } from '@/components/charts/MacroRing';
@@ -37,8 +38,13 @@ export function DashboardPage() {
     [repositories.profilePlans],
   );
   const trackerService = useMemo(
-    () => new CalorieTrackerService(repositories.mealLogs, repositories.foodCatalog),
-    [repositories.mealLogs, repositories.foodCatalog],
+    () =>
+      new CalorieTrackerService(
+        repositories.mealLogs,
+        repositories.foodCatalog,
+        repositories.customFoods,
+      ),
+    [repositories.mealLogs, repositories.foodCatalog, repositories.customFoods],
   );
   const habitService = useMemo(
     () =>
@@ -49,12 +55,22 @@ export function DashboardPage() {
       ),
     [repositories.dailyHabits, repositories.profilePlans, repositories.preferences],
   );
+  const weightService = useMemo(
+    () =>
+      new WeightTrackingService(
+        repositories.weightEntries,
+        repositories.profilePlans,
+        repositories.preferences,
+      ),
+    [repositories.weightEntries, repositories.profilePlans, repositories.preferences],
+  );
 
   const today = toLocalISODate();
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [todayLog, setTodayLog] = useState<DailyMealLog | null>(null);
   const [todayHabits, setTodayHabits] = useState<DailyHabitRecord | null>(null);
+  const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
   const [loading, setLoading] = useState(true);
 
@@ -64,19 +80,22 @@ export function DashboardPage() {
 
     async function load() {
       try {
-        const [savedProfile, savedPlan, mealLog, habits, waterSuggestion] = await Promise.all([
-          nutritionService.getProfile(user!.id),
-          nutritionService.getActivePlan(user!.id),
-          trackerService.getDailyLog(user!.id, today),
-          habitService.getByDate(user!.id, today),
-          habitService.getWaterSuggestion(user!.id),
-        ]);
+        const [savedProfile, savedPlan, mealLog, habits, waterSuggestion, weightData] =
+          await Promise.all([
+            nutritionService.getProfile(user!.id),
+            nutritionService.getActivePlan(user!.id),
+            trackerService.getDailyLog(user!.id, today),
+            habitService.getByDate(user!.id, today),
+            habitService.getWaterSuggestion(user!.id),
+            weightService.getOverview(user!.id),
+          ]);
         if (!mounted) return;
         setProfile(savedProfile);
         setActivePlan(savedPlan);
         setTodayLog(mealLog);
         setTodayHabits(habits);
         setWaterSuggestionMl(waterSuggestion.ml);
+        setWeightOverview(weightData);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -88,7 +107,7 @@ export function DashboardPage() {
     return () => {
       mounted = false;
     };
-  }, [habitService, nutritionService, today, trackerService, user]);
+  }, [habitService, nutritionService, today, trackerService, user, weightService]);
 
   async function handleQuickAddWater(deltaMl: number) {
     if (!user) return;
@@ -290,6 +309,73 @@ export function DashboardPage() {
                 <div className={styles.actions}>
                   <Link to="/calculadora">
                     <Button size="sm">Abrir calculadora metabólica</Button>
+                  </Link>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <Card>
+            <h2 className={styles.cardTitle}>Evolução de peso</h2>
+            {loading ? (
+              <p className={styles.cardText}>Carregando medições...</p>
+            ) : weightOverview && weightOverview.summary.currentWeightKg !== null ? (
+              <>
+                <div className={styles.accountMeta}>
+                  <span>
+                    <strong>Peso atual:</strong>{' '}
+                    {weightOverview.summary.currentWeightKg.toLocaleString('pt-BR', {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })}{' '}
+                    kg
+                  </span>
+                  {weightOverview.summary.latestMovingAverage7d !== null && (
+                    <span>
+                      <strong>Média móvel (7d):</strong>{' '}
+                      {weightOverview.summary.latestMovingAverage7d.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}{' '}
+                      kg
+                    </span>
+                  )}
+                  {weightOverview.summary.targetWeightKg !== null && (
+                    <span>
+                      <strong>Meta:</strong>{' '}
+                      {weightOverview.summary.targetWeightKg.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}{' '}
+                      kg
+                      {weightOverview.summary.differenceToGoalKg !== null &&
+                        ` (${
+                          weightOverview.summary.differenceToGoalKg === 0
+                            ? 'atingida'
+                            : `${Math.abs(weightOverview.summary.differenceToGoalKg).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg ${
+                                weightOverview.summary.differenceToGoalKg > 0 ? 'acima' : 'abaixo'
+                              }`
+                        })`}
+                    </span>
+                  )}
+                </div>
+                <div className={styles.actions}>
+                  <Link to="/evolucao">
+                    <Button variant="secondary" size="sm">
+                      Ver evolução completa
+                    </Button>
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={styles.cardText}>
+                  Acompanhe seu peso ao longo do tempo com gráfico de tendência e média móvel de 7
+                  dias.
+                </p>
+                <div className={styles.actions}>
+                  <Link to="/evolucao">
+                    <Button size="sm">Registrar peso</Button>
                   </Link>
                 </div>
               </>

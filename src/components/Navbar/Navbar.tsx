@@ -74,11 +74,18 @@ export function Navbar() {
                 Hábitos
               </NavLink>
               <NavLink
+                to="/evolucao"
+                className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Evolução
+              </NavLink>
+              <NavLink
                 to="/alimentos"
                 className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
                 onClick={() => setMenuOpen(false)}
               >
-                Tabela TACO
+                Alimentos
               </NavLink>
               <NavLink
                 to="/configuracoes"

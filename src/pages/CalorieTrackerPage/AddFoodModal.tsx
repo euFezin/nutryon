@@ -6,19 +6,27 @@ import {
   calculatePortionNutrients,
   formatNutrientValue,
 } from '@/domain/tracker/tacoCalculator';
-import type { TacoFood } from '@/domain/types';
+import type { CatalogFood, FoodSource } from '@/domain/types';
 import styles from './AddFoodModal.module.css';
 
 const QUICK_GRAMS = [50, 100, 150, 200];
 
+const SOURCE_OPTIONS = [
+  { value: 'all', label: 'Todos (TACO + Meus)' },
+  { value: 'taco', label: 'Somente Tabela TACO' },
+  { value: 'custom', label: 'Somente Meus alimentos' },
+];
+
 export interface AddFoodModalProps {
+  userId: string;
   mealName: string;
   trackerService: CalorieTrackerService;
-  onConfirm: (foodId: string, grams: number) => Promise<void>;
+  onConfirm: (foodId: string, grams: number, foodSource: FoodSource) => Promise<void>;
   onClose: () => void;
 }
 
 export function AddFoodModal({
+  userId,
   mealName,
   trackerService,
   onConfirm,
@@ -26,9 +34,10 @@ export function AddFoodModal({
 }: AddFoodModalProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'all' | FoodSource>('all');
   const [categories, setCategories] = useState<string[]>([]);
-  const [results, setResults] = useState<TacoFood[]>([]);
-  const [selectedFood, setSelectedFood] = useState<TacoFood | null>(null);
+  const [results, setResults] = useState<CatalogFood[]>([]);
+  const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
   const [gramsInput, setGramsInput] = useState('100');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,21 +55,22 @@ export function AddFoodModal({
   useEffect(() => {
     let mounted = true;
     async function loadCategories() {
-      const list = await trackerService.listFoodCategories();
+      const list = await trackerService.listFoodCategories(userId);
       if (mounted) setCategories(list);
     }
     void loadCategories();
     return () => {
       mounted = false;
     };
-  }, [trackerService]);
+  }, [trackerService, userId]);
 
   useEffect(() => {
     let mounted = true;
     async function runSearch() {
-      const foods = await trackerService.searchFoods({
+      const foods = await trackerService.searchCatalog(userId, {
         query,
         category: category || undefined,
+        source: sourceFilter,
         limit: 40,
       });
       if (!mounted) return;
@@ -74,7 +84,7 @@ export function AddFoodModal({
     return () => {
       mounted = false;
     };
-  }, [trackerService, query, category]);
+  }, [trackerService, userId, query, category, sourceFilter]);
 
   const categoryOptions = useMemo(
     () => [
@@ -95,7 +105,7 @@ export function AddFoodModal({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedFood) {
-      setError('Selecione um alimento da tabela TACO.');
+      setError('Selecione um alimento do catálogo.');
       return;
     }
     if (validGrams <= 0) {
@@ -106,7 +116,7 @@ export function AddFoodModal({
     setError(null);
     setSaving(true);
     try {
-      await onConfirm(selectedFood.id, validGrams);
+      await onConfirm(selectedFood.id, validGrams, selectedFood.source);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao adicionar alimento.');
@@ -133,7 +143,7 @@ export function AddFoodModal({
               Adicionar alimento em {mealName}
             </h2>
             <p className={styles.subtitle}>
-              Pesquise na Tabela TACO (4ª edição) e informe a quantidade em gramas.
+              Pesquise na Tabela TACO (4ª edição) ou nos seus alimentos personalizados.
             </p>
           </div>
           <button
@@ -148,9 +158,9 @@ export function AddFoodModal({
 
         <div className={styles.filters}>
           <Input
-            label="Pesquisar alimento TACO"
+            label="Pesquisar alimento TACO ou personalizado"
             type="search"
-            placeholder="Ex.: peito de frango grelhado, arroz integral, banana..."
+            placeholder="Ex.: peito de frango grelhado, arroz integral, whey..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
@@ -161,9 +171,15 @@ export function AddFoodModal({
             onChange={(e) => setCategory(e.target.value)}
             options={categoryOptions}
           />
+          <Select
+            label="Origem"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value as 'all' | FoodSource)}
+            options={SOURCE_OPTIONS}
+          />
         </div>
 
-        <div className={styles.results} role="listbox" aria-label="Resultados TACO">
+        <div className={styles.results} role="listbox" aria-label="Resultados de alimentos">
           {results.length === 0 ? (
             <p className={styles.empty}>Nenhum alimento encontrado para essa busca.</p>
           ) : (
@@ -176,15 +192,25 @@ export function AddFoodModal({
                   role="option"
                   aria-selected={selected}
                   className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}
-                  onClick={() => setSelectedFood(food)}
+                  onClick={() => {
+                    setSelectedFood(food);
+                    if (food.servingGrams) {
+                      setGramsInput(String(food.servingGrams));
+                    }
+                  }}
                 >
                   <div className={styles.resultTop}>
                     <span className={styles.resultName}>{food.name}</span>
-                    <span className={styles.resultCode}>TACO #{food.tacoCode}</span>
+                    {food.source === 'custom' ? (
+                      <Badge variant="warning">Personalizado</Badge>
+                    ) : (
+                      <span className={styles.resultCode}>TACO #{food.tacoCode}</span>
+                    )}
                   </div>
                   <div className={styles.resultMeta}>
                     <span>{food.category}</span>
                     {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+                    {food.brandOrNotes && <span>{food.brandOrNotes}</span>}
                     <span>{formatNutrientValue(food.per100g.kcal, 'kcal')} / 100g</span>
                   </div>
                 </button>
@@ -216,6 +242,15 @@ export function AddFoodModal({
                 required
               />
               <div className={styles.quickGrams}>
+                {selectedFood.servingGrams !== null && (
+                  <button
+                    type="button"
+                    className={styles.quickBtn}
+                    onClick={() => setGramsInput(String(selectedFood.servingGrams))}
+                  >
+                    {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams} g)
+                  </button>
+                )}
                 {QUICK_GRAMS.map((preset) => (
                   <button
                     key={preset}

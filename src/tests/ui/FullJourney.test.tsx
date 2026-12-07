@@ -119,7 +119,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     // Usuário B não enxerga plano, calorias nem hábitos do Usuário A
     expect(await screen.findByRole('heading', { name: /Olá, Bruno/i })).toBeInTheDocument();
-    expect(screen.getByText(/Você ainda não ativou uma meta nutricional/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Você ainda não ativou uma meta nutricional/i)).toBeInTheDocument();
     expect(screen.getByText('0 ml')).toBeInTheDocument();
     expect(screen.getByText('0 kcal')).toBeInTheDocument();
 

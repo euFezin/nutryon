@@ -1,4 +1,4 @@
-import type { TacoFood, TacoNutrientsPer100g, TacoNutrientValue } from '@/domain/types';
+import type { CatalogFood, TacoFood, TacoNutrientsPer100g, TacoNutrientValue } from '@/domain/types';
 
 export function normalizeSearchText(text: string): string {
   return text
@@ -40,7 +40,10 @@ export interface CalculatedPortion {
   };
 }
 
-export function calculatePortionNutrients(food: TacoFood, grams: number): CalculatedPortion {
+export function calculatePortionNutrients(
+  food: Pick<TacoFood | CatalogFood, 'per100g'>,
+  grams: number,
+): CalculatedPortion {
   if (!Number.isFinite(grams) || grams <= 0) {
     throw new Error('Informe uma quantidade válida em gramas maior que zero.');
   }

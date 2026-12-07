@@ -1,14 +1,24 @@
+import {
+  customFoodToCatalogFood,
+  tacoFoodToCatalogFood,
+} from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
-import { calculatePortionNutrients } from '@/domain/tracker/tacoCalculator';
+import {
+  calculatePortionNutrients,
+  normalizeSearchText,
+} from '@/domain/tracker/tacoCalculator';
 import type {
+  CatalogFood,
   DailyMealLog,
+  FoodSource,
   ISODateString,
   MealFoodItem,
   MealSection,
   TacoFood,
 } from '@/domain/types';
 import type {
+  CustomFoodRepository,
   FoodCatalogRepository,
   FoodSearchOptions,
   MealLogRepository,
@@ -21,6 +31,13 @@ export class CalorieTrackerError extends Error {
   }
 }
 
+export interface UnifiedCatalogSearchOptions {
+  query?: string;
+  category?: string;
+  source?: 'all' | FoodSource;
+  limit?: number;
+}
+
 const MAX_GRAMS_PER_ITEM = 5000;
 const MIN_MEAL_NAME_LENGTH = 2;
 const MAX_MEAL_NAME_LENGTH = 60;
@@ -28,10 +45,16 @@ const MAX_MEAL_NAME_LENGTH = 60;
 export class CalorieTrackerService {
   private readonly mealLogs: MealLogRepository;
   private readonly foodCatalog: FoodCatalogRepository;
+  private readonly customFoods?: CustomFoodRepository;
 
-  constructor(mealLogs: MealLogRepository, foodCatalog: FoodCatalogRepository) {
+  constructor(
+    mealLogs: MealLogRepository,
+    foodCatalog: FoodCatalogRepository,
+    customFoods?: CustomFoodRepository,
+  ) {
     this.mealLogs = mealLogs;
     this.foodCatalog = foodCatalog;
+    this.customFoods = customFoods;
   }
 
   private assertValidDate(date: ISODateString): void {
@@ -46,6 +69,25 @@ export class CalorieTrackerService {
         `Informe uma quantidade válida entre 1 e ${MAX_GRAMS_PER_ITEM} gramas.`,
       );
     }
+  }
+
+  private async resolveCatalogFood(
+    userId: string,
+    foodId: string,
+    foodSource?: FoodSource,
+  ): Promise<CatalogFood | null> {
+    const inferredSource: FoodSource =
+      foodSource ?? (foodId.startsWith('custom-') ? 'custom' : 'taco');
+
+    if (inferredSource === 'custom') {
+      if (!this.customFoods) return null;
+      const custom = await this.customFoods.getById(foodId);
+      if (!custom || custom.userId !== userId) return null;
+      return customFoodToCatalogFood(custom);
+    }
+
+    const taco = await this.foodCatalog.getById(foodId);
+    return taco ? tacoFoodToCatalogFood(taco) : null;
   }
 
   async getDailyLog(userId: string, date: ISODateString): Promise<DailyMealLog> {
@@ -70,13 +112,14 @@ export class CalorieTrackerService {
     mealId: string,
     foodId: string,
     grams: number,
+    foodSource?: FoodSource,
   ): Promise<DailyMealLog> {
     this.assertValidDate(date);
     this.assertValidGrams(grams);
 
-    const food = await this.foodCatalog.getById(foodId);
+    const food = await this.resolveCatalogFood(userId, foodId, foodSource);
     if (!food) {
-      throw new CalorieTrackerError('Alimento não encontrado na tabela TACO.');
+      throw new CalorieTrackerError('Alimento não encontrado no catálogo.');
     }
 
     const log = await this.getDailyLog(userId, date);
@@ -89,6 +132,7 @@ export class CalorieTrackerService {
     const newItem: MealFoodItem = {
       id: crypto.randomUUID(),
       foodId: food.id,
+      foodSource: food.source,
       foodName: food.name,
       grams: portion.grams,
       kcal: portion.totals.kcal,
@@ -127,7 +171,7 @@ export class CalorieTrackerService {
       throw new CalorieTrackerError('Item alimentar não encontrado.');
     }
 
-    const food = await this.foodCatalog.getById(item.foodId);
+    const food = await this.resolveCatalogFood(userId, item.foodId, item.foodSource);
     let updatedItem: MealFoodItem;
 
     if (food) {
@@ -141,6 +185,7 @@ export class CalorieTrackerService {
         fatG: portion.totals.fatG,
       };
     } else {
+      // Fallback seguro sobre snapshot salvo caso um alimento personalizado tenha sido excluído
       const ratio = newGrams / item.grams;
       updatedItem = {
         ...item,
@@ -242,11 +287,60 @@ export class CalorieTrackerService {
     return this.mealLogs.save(updatedLog);
   }
 
+  async searchCatalog(
+    userId: string,
+    options: UnifiedCatalogSearchOptions = {},
+  ): Promise<CatalogFood[]> {
+    const source = options.source ?? 'all';
+    const limit = options.limit ?? 50;
+    const query = options.query ? normalizeSearchText(options.query) : '';
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const category = options.category?.trim() || '';
+
+    const customResults: CatalogFood[] = [];
+    if ((source === 'all' || source === 'custom') && this.customFoods) {
+      const userFoods = await this.customFoods.listByUser(userId);
+      for (const food of userFoods) {
+        if (category && food.category !== category) continue;
+        if (tokens.length > 0) {
+          const blob = normalizeSearchText(
+            `${food.name} ${food.brandOrNotes ?? ''} ${food.category} ${food.servingLabel ?? ''}`,
+          );
+          if (!tokens.every((token) => blob.includes(token))) continue;
+        }
+        customResults.push(customFoodToCatalogFood(food));
+      }
+    }
+
+    const tacoResults: CatalogFood[] = [];
+    if (source === 'all' || source === 'taco') {
+      const remaining = Math.max(0, limit - customResults.length);
+      if (remaining > 0) {
+        const tacos = await this.foodCatalog.search({
+          query: options.query,
+          category: options.category,
+          limit: remaining,
+        });
+        for (const taco of tacos) {
+          tacoResults.push(tacoFoodToCatalogFood(taco));
+        }
+      }
+    }
+
+    return [...customResults, ...tacoResults].slice(0, limit);
+  }
+
   async searchFoods(options?: FoodSearchOptions): Promise<TacoFood[]> {
     return this.foodCatalog.search(options);
   }
 
-  async listFoodCategories(): Promise<string[]> {
-    return this.foodCatalog.listCategories();
+  async listFoodCategories(userId?: string): Promise<string[]> {
+    const tacoCategories = await this.foodCatalog.listCategories();
+    if (!userId || !this.customFoods) {
+      return tacoCategories;
+    }
+    const userFoods = await this.customFoods.listByUser(userId);
+    const customCategories = userFoods.map((f) => f.category);
+    return Array.from(new Set([...tacoCategories, ...customCategories]));
   }
 }

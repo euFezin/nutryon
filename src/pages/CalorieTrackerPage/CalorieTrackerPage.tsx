@@ -21,7 +21,13 @@ import {
   calculateMealTotals,
 } from '@/domain/tracker/mealAggregator';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
-import type { DailyMealLog, ISODateString, MealSection, NutritionPlan } from '@/domain/types';
+import type {
+  DailyMealLog,
+  FoodSource,
+  ISODateString,
+  MealSection,
+  NutritionPlan,
+} from '@/domain/types';
 import { AddFoodModal } from './AddFoodModal';
 import styles from './CalorieTrackerPage.module.css';
 
@@ -30,8 +36,13 @@ export function CalorieTrackerPage() {
   const repositories = useRepositories();
 
   const trackerService = useMemo(
-    () => new CalorieTrackerService(repositories.mealLogs, repositories.foodCatalog),
-    [repositories.mealLogs, repositories.foodCatalog],
+    () =>
+      new CalorieTrackerService(
+        repositories.mealLogs,
+        repositories.foodCatalog,
+        repositories.customFoods,
+      ),
+    [repositories.mealLogs, repositories.foodCatalog, repositories.customFoods],
   );
 
   const nutritionService = useMemo(
@@ -96,7 +107,7 @@ export function CalorieTrackerPage() {
     [dailyTotals, activePlan],
   );
 
-  async function handleAddFood(foodId: string, grams: number) {
+  async function handleAddFood(foodId: string, grams: number, foodSource: FoodSource) {
     if (!user || !addingToMeal) return;
     const updated = await trackerService.addFoodToMeal(
       user.id,
@@ -104,6 +115,7 @@ export function CalorieTrackerPage() {
       addingToMeal.id,
       foodId,
       grams,
+      foodSource,
     );
     setDailyLog(updated);
   }
@@ -381,7 +393,10 @@ export function CalorieTrackerPage() {
                           <div key={item.id} className={styles.itemRow}>
                             <div className={styles.itemInfo}>
                               <span className={styles.itemName}>
-                                {item.foodName} ({item.grams} g)
+                                {item.foodName} ({item.grams} g){' '}
+                                {item.foodSource === 'custom' && (
+                                  <Badge variant="warning">Personalizado</Badge>
+                                )}
                               </span>
                               <span className={styles.itemMacros}>
                                 {formatNutrientValue(item.kcal, 'kcal')} · P:{' '}
@@ -477,8 +492,9 @@ export function CalorieTrackerPage() {
         </Card>
       </div>
 
-      {addingToMeal && (
+      {addingToMeal && user && (
         <AddFoodModal
+          userId={user.id}
           mealName={addingToMeal.name}
           trackerService={trackerService}
           onConfirm={handleAddFood}

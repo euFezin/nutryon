@@ -95,3 +95,12 @@ O Nutryon pode exibir uma **sugestão inicial de referência** de ingestão híd
   - `'Tr'` (traços) na TACO é preservado como `'Tr'` e exibido como *"Traços"* (contribuindo `0` para somas numéricas com indicação visual clara).
   - `'NA'` (não aplicável) ou `'*'` (não disponível) são preservados como `null` e exibidos como `"—"`, **nunca** inventados ou substituídos por valores estimados.
 - **Desambiguação:** cada alimento mantém sua descrição completa oficial (incluindo estado e preparo, como *cru*, *cozido*, *grelhado*, *assado*) e sua categoria TACO.
+
+---
+
+## 7. Acompanhamento de Peso e Média Móvel de 7 Dias (`v1.1.0`)
+
+- **Unidade e limites:** medições registradas em quilogramas (`kg`, precisão de `0,1 kg`) dentro da faixa `30` a `300 kg`, com um registro consolidado por data por usuário.
+- **Média móvel de 7 dias:** para cada medição na data $d$, calcula-se a média aritmética simples das medições compreendidas na janela de calendário $[d - 6\text{ dias}, d]$ (inclusive).
+- **Critério mínimo de exibição:** a média móvel só é exibida quando existem **pelo menos 3 medições** dentro da janela de 7 dias, evitando que 1 ou 2 pesagens isoladas gerem uma falsa percepção de tendência.
+- **Interpretação de oscilações:** oscilações diárias de `0,5 kg` a `1,5 kg` são fisiologicamente comuns devido à hidratação, sódio, estoques de glicogênio e horário da pesagem; a tendência deve ser observada pela média móvel e evolução em semanas.

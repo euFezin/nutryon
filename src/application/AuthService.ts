@@ -251,17 +251,31 @@ export class AuthService {
     await this.repositories.profilePlans.deleteAllByUserId(user.id);
     await this.repositories.dailyHabits.deleteAllByUserId(user.id);
     await this.repositories.mealLogs.deleteAllByUserId(user.id);
+    await this.repositories.weightEntries.deleteAllByUserId(user.id);
+    await this.repositories.customFoods.deleteAllByUserId(user.id);
     await this.repositories.users.delete(user.id);
     await this.repositories.session.clearSession();
 
     const prefs = await this.repositories.preferences.getPreferences();
+    let prefsChanged = false;
+    const nextPrefs = { ...prefs };
+
     if (prefs.waterSuggestionByUser && user.id in prefs.waterSuggestionByUser) {
       const rest = { ...prefs.waterSuggestionByUser };
       delete rest[user.id];
-      await this.repositories.preferences.savePreferences({
-        ...prefs,
-        waterSuggestionByUser: rest,
-      });
+      nextPrefs.waterSuggestionByUser = rest;
+      prefsChanged = true;
+    }
+
+    if (prefs.weightGoalsByUser && user.id in prefs.weightGoalsByUser) {
+      const rest = { ...prefs.weightGoalsByUser };
+      delete rest[user.id];
+      nextPrefs.weightGoalsByUser = rest;
+      prefsChanged = true;
+    }
+
+    if (prefsChanged) {
+      await this.repositories.preferences.savePreferences(nextPrefs);
     }
   }
 }

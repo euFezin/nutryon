@@ -1,0 +1,146 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 0.85rem;
+}
+
+.readoutPrimary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--color-text-secondary);
+}
+
+.readoutPrimary strong {
+  color: var(--color-text-primary);
+}
+
+.readoutNote {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.svgWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.svg {
+  width: 100%;
+  min-width: 320px;
+  height: auto;
+  display: block;
+}
+
+.gridLine {
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-family: var(--font-body);
+}
+
+.targetLine {
+  stroke: var(--color-macro-fat);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.targetLabel {
+  fill: var(--color-macro-fat);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-body);
+}
+
+.dailyLine {
+  fill: none;
+  stroke: var(--color-macro-carbs);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.avgLine {
+  fill: none;
+  stroke: var(--color-brand-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.point {
+  fill: var(--color-bg-base);
+  stroke: var(--color-macro-carbs);
+  stroke-width: 2.5;
+  cursor: pointer;
+  transition: r var(--transition-fast);
+}
+
+.pointActive {
+  fill: var(--color-brand-primary);
+  stroke: var(--color-text-primary);
+  stroke-width: 2.5;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatchDaily {
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-macro-carbs);
+}
+
+.swatchAvg {
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+}
+
+.swatchTarget {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--color-macro-fat);
+}
+
+.empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  background: var(--color-bg-base);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-md);
+}

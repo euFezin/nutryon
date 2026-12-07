@@ -1,7 +1,11 @@
+import type { WeightGoals } from '@/domain/types';
+
 export interface UserPreferences {
   rememberSessionDefault: boolean;
   /** Sugestões de hidratação configuradas por usuário (ml/dia), nunca prescrição clínica. */
   waterSuggestionByUser?: Record<string, number>;
+  /** Metas de peso inicial e desejado configuradas por usuário. */
+  weightGoalsByUser?: Record<string, WeightGoals>;
 }
 
 export interface PreferencesRepository {
