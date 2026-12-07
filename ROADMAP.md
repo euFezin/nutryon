@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.4.0` — Personalização das metas de macronutrientes
+- Personalização completa de proteínas, carboidratos e gorduras na aba **Personalizar metas** em `/calculadora`, ampliando sem substituir as recomendações automáticas existentes.
+- Três modos coerentes pelo Sistema Atwater: **por porcentagens (%)** (soma exata de 100% determinando gramas), **em gramas livre** (soma Atwater determinando as calorias resultantes) e **em gramas com meta calórica fixa** (ajustando automaticamente o macronutriente restante para evitar qualquer contradição entre calorias e macros).
+- Presets rápidos de distribuição, validação de pisos calóricos de segurança (`1.200` / `1.500 kcal`), avisos nutricionais informativos, prévia em tempo real no `MacroRing` e restauração em um clique da recomendação automática.
+
 ### `v1.3.0` — Refeições salvas e modelos personalizados
 - Criação, edição e exclusão de modelos reutilizáveis compostos por múltiplos alimentos (Tabela TACO e alimentos personalizados) com quantidades em gramas e recálculo proporcional em tempo real.
 - Salvamento direto de qualquer refeição já registrada no dia como modelo reutilizável (`Salvar modelo`).
@@ -41,18 +46,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Nenhuma funcionalidade de código em andamento no momento (`v1.3.0` concluída; próxima versão planejada: `v1.4.0` — Personalização das metas de macronutrientes).
+- Nenhuma funcionalidade de código em andamento no momento (`v1.4.0` concluída; próxima versão planejada: `v1.5.0` — Histórico nutricional e relatórios).
 
 ---
 
 ## 3. Funcionalidades Planejadas (Série `1.x`)
-
-A ordem abaixo reflete as dependências técnicas identificadas na arquitetura atual — preparando as metas personalizadas (`v1.4.0`) antes dos relatórios históricos (`v1.5.0`).
-
-### `v1.4.0` — Personalização das metas de macronutrientes
-- Ajuste personalizado de proteínas, carboidratos e gorduras dentro de `/calculadora`, ampliando (sem substituir) o sistema atual de recomendações automáticas.
-- Suporte a configuração em **porcentagens (%)** (calculando gramas a partir das calorias configuradas) e em **gramas (g)** (recalculando o total calórico coerente ou oferecendo controle claro quando o usuário desejar preservar uma meta calórica específica).
-- Validação rigorosa para impedir metas simultaneamente incompatíveis entre calorias e macronutrientes.
 
 ### `v1.5.0` — Histórico nutricional e relatórios
 - Resumos semanais (7 dias) e mensais (30 dias) com médias diárias de calorias, proteínas, carboidratos e gorduras e comparação frente às metas configuradas.

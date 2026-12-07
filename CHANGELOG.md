@@ -4,6 +4,22 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-12-07 — Personalização das Metas de Macronutrientes
+
+### Adicionado
+- Tipos retrocompatíveis `MacroCustomizationMode`, `isCustom?` e `customizationMode?` em `NutritionPlan` (`src/domain/types/nutrition.ts`), sem necessidade de alterar o esquema do IndexedDB.
+- Motor puro de personalização de macronutrientes (`src/domain/metabolic/customMacros.ts`) garantindo coerência estrita pelo Sistema Atwater (`4 kcal/g` P e C · `9 kcal/g` G) em três modos:
+  - **Por porcentagens (`percentage`):** exige soma exata de `100%` e calcula gramas coerentes a partir da meta calórica.
+  - **Em gramas livre (`grams`):** determina automaticamente o total calórico resultante pela soma Atwater.
+  - **Em gramas com caloria fixa (`grams_locked_calories`):** preserva a meta calórica escolhida ajustando automaticamente o macronutriente restante selecionado (Carboidratos, Gorduras ou Proteínas) e bloqueando combinações sem margem fisiológica mínima.
+- Presets rápidos de distribuição, validação contra pisos calóricos de segurança (`1.200 kcal` feminino / `1.500 kcal` masculino) e avisos informativos não bloqueantes para faixas extremas de macronutrientes.
+- Método `ProfileNutritionService.activateCustomPlan` e nova aba **Personalizar metas** integrada à página **Calculadora Metabólica** (`/calculadora`, `CustomMacrosSection`), com prévia ao vivo em `MacroRing`, preenchimento a partir da recomendação atual e botão **Restaurar recomendação automática**.
+- Indicação visual `Personalizado` no card **Meta nutricional ativa** do **Painel** (`/dashboard`) quando o plano ativo foi personalizado.
+- Testes automatizados cobrindo `customMacros`, `ProfileNutritionService.activateCustomPlan` e fluxo completo de interface (`/calculadora` -> `/dashboard`).
+
+### Documentação
+- Atualizados `ROADMAP.md`, `README.md`, `docs/regras-nutricionais.md` (Seção 8) e `docs/produto.md` para refletir a entrega da `v1.4.0`.
+
 ## [1.3.0] - 2026-12-07 — Refeições Salvas e Modelos Personalizados
 
 ### Adicionado

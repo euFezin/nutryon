@@ -25,6 +25,8 @@ export interface PhysicalProfile {
   updatedAt: string;
 }
 
+export type MacroCustomizationMode = 'percentage' | 'grams' | 'grams_locked_calories';
+
 export interface NutritionPlan {
   id: string;
   userId: string;
@@ -38,5 +40,7 @@ export interface NutritionPlan {
   carbsG: number;
   fatG: number;
   explanation: string;
+  isCustom?: boolean;
+  customizationMode?: MacroCustomizationMode;
   createdAt: string;
 }

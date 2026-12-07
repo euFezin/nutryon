@@ -6,6 +6,10 @@ import {
   type MetabolicMetrics,
 } from '@/domain/metabolic/calculator';
 import {
+  evaluateCustomMacroPlan,
+  type CustomMacroPlanInput,
+} from '@/domain/metabolic/customMacros';
+import {
   generateNutritionScenarios,
   type NutritionScenario,
 } from '@/domain/metabolic/recommendations';
@@ -121,6 +125,39 @@ export class ProfileNutritionService {
       carbsG: scenario.carbsG,
       fatG: scenario.fatG,
       explanation: scenario.explanation,
+      isCustom: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    await this.repository.savePlan(plan);
+    return plan;
+  }
+
+  async activateCustomPlan(
+    userId: string,
+    input: CustomMacroPlanInput,
+  ): Promise<NutritionPlan> {
+    const evaluated = evaluateCustomMacroPlan(input);
+    if (!evaluated.valid) {
+      throw new NutritionValidationError(evaluated.error);
+    }
+
+    const resolved = evaluated.plan;
+    const plan: NutritionPlan = {
+      id: crypto.randomUUID(),
+      userId,
+      name: resolved.name,
+      goal: resolved.goal,
+      strategyKey: resolved.strategyKey,
+      bmrKcal: input.bmrKcal,
+      tdeeKcal: input.tdeeKcal,
+      targetCalories: resolved.targetCalories,
+      proteinG: resolved.proteinG,
+      carbsG: resolved.carbsG,
+      fatG: resolved.fatG,
+      explanation: resolved.explanation,
+      isCustom: true,
+      customizationMode: resolved.customizationMode,
       createdAt: new Date().toISOString(),
     };
 

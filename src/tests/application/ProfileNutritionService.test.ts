@@ -61,4 +61,50 @@ describe('ProfileNutritionService', () => {
       }),
     ).rejects.toBeInstanceOf(NutritionValidationError);
   });
+
+  it('ativa meta personalizada coerente e permite restaurar recomendação automática', async () => {
+    const result = await service.calculateAndSaveProfile('user-1', {
+      sex: 'male',
+      ageYears: 29,
+      weightKg: 80,
+      heightCm: 180,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
+
+    const custom = await service.activateCustomPlan('user-1', {
+      sex: 'male',
+      weightKg: 80,
+      bmrKcal: result.metrics.bmrKcal,
+      tdeeKcal: result.metrics.tdeeKcal,
+      goal: 'maintenance',
+      mode: 'grams',
+      name: 'Meu Plano Treino',
+      proteinG: 180,
+      carbsG: 260,
+      fatG: 70,
+    });
+
+    expect(custom.isCustom).toBe(true);
+    expect(custom.targetCalories).toBe(180 * 4 + 260 * 4 + 70 * 9);
+
+    await expect(
+      service.activateCustomPlan('user-1', {
+        sex: 'male',
+        weightKg: 80,
+        bmrKcal: result.metrics.bmrKcal,
+        tdeeKcal: result.metrics.tdeeKcal,
+        goal: 'maintenance',
+        mode: 'percentage',
+        targetCalories: 2400,
+        proteinPct: 40,
+        carbsPct: 40,
+        fatPct: 10,
+      }),
+    ).rejects.toBeInstanceOf(NutritionValidationError);
+
+    const restored = await service.activateScenario('user-1', result.metrics, result.scenarios[0]);
+    expect(restored.isCustom).toBe(false);
+    expect((await service.getActivePlan('user-1'))?.id).toBe(restored.id);
+  });
 });

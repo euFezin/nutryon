@@ -277,7 +277,8 @@ export function DashboardPage() {
                   <span>
                     <Badge variant="brand">
                       {activePlan.name} · {GOAL_LABELS[activePlan.goal].shortLabel}
-                    </Badge>
+                    </Badge>{' '}
+                    {activePlan.isCustom && <Badge variant="warning">Personalizado</Badge>}
                   </span>
                   <span>
                     TMB: <strong>{activePlan.bmrKcal} kcal</strong> · TDEE:{' '}

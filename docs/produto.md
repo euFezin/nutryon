@@ -2,7 +2,7 @@
 
 > "Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose."
 
-Este documento descreve a proposta de valor, o público-alvo, os módulos implementados até a versão **1.3.0**, os fluxos principais de utilização, as decisões de produto e as limitações conhecidas do **Nutryon**.
+Este documento descreve a proposta de valor, o público-alvo, os módulos implementados até a versão **1.4.0**, os fluxos principais de utilização, as decisões de produto e as limitações conhecidas do **Nutryon**.
 
 ---
 
@@ -17,14 +17,14 @@ O **Nutryon** é uma aplicação web focada em **organização nutricional e aco
 
 ---
 
-## 2. Principais Módulos da Aplicação (v1.3.0)
+## 2. Principais Módulos da Aplicação (v1.4.0)
 
 | Módulo | Rota | Responsabilidade Principal |
 |---|---|---|
 | **Apresentação e Institucional** | `/`, `/sobre`, `/termos`, `/privacidade` | Apresentação do Nutryon, transparência sobre funcionamento local, termos de uso, privacidade e registro da continuidade histórica com o Vitracka. |
 | **Autenticação Local** | `/cadastro`, `/login` | Criação de contas locais isoladas no navegador, login com senha derivada por PBKDF2-HMAC-SHA256 e escolha de persistência da sessão (*Manter conectado*). |
 | **Painel Consolidado** | `/dashboard` | Visão diária unificada: água, sono e passos de hoje, resumo do consumo calórico/macronutrientes, meta nutricional ativa (`MacroRing`), resumo da evolução de peso e atalhos rápidos. |
-| **Calculadora Metabólica** | `/calculadora` | Cálculo de TMB (Mifflin-St Jeor), TDEE, sugestão configurável de hidratação e recomendações determinísticas por objetivo com ativação de plano. |
+| **Calculadora Metabólica e Personalização de Macros** | `/calculadora` | Cálculo de TMB (Mifflin-St Jeor), TDEE, sugestão configurável de hidratação, recomendações determinísticas por objetivo e aba **Personalizar metas** (porcentagens, gramas livres ou gramas com caloria fixa) com coerência Atwater (`v1.4.0`). |
 | **Alimentos (TACO e Personalizados)** | `/alimentos` | Consulta completa aos 597 alimentos oficiais da TACO (4ª ed.) com filtro por 15 grupos e simulador em gramas, somada à aba **Meus alimentos** para cadastro, edição e exclusão de alimentos personalizados por 100 g ou por porção (`v1.2.0`). |
 | **Rastreador de Calorias e Refeições Salvas** | `/rastreador` | Registro alimentar diário por data (4 refeições padrão + personalizadas), busca unificada (TACO e alimentos personalizados com filtro de origem e atalho de porção), edição inline de gramas, saldo restante/excedente e gestão de **Refeições salvas** reutilizáveis (`v1.3.0`). |
 | **Hábitos Diários** | `/habitos` | Registro e consulta por data de consumo de água (com referência configurável), horas de sono e passos, além de histórico recente clicável. |
@@ -36,7 +36,7 @@ O **Nutryon** é uma aplicação web focada em **organização nutricional e aco
 ## 3. Principais Fluxos de Utilização
 
 1. **Primeiro acesso e sessão:** o usuário cria uma conta local em `/cadastro` (aceitando os Termos de Uso e escolhendo se deseja manter a sessão ativa entre reinicializações do navegador) e é direcionado ao `/dashboard`.
-2. **Definição de metas nutricionais:** em `/calculadora`, informa sexo biológico, idade, peso, altura, nível de atividade física e objetivo. O sistema calcula TMB e TDEE, apresenta cenários recomendados com explicações transparentes e permite ativar um plano nutricional.
+2. **Definição e personalização de metas nutricionais:** em `/calculadora`, informa sexo biológico, idade, peso, altura, nível de atividade física e objetivo. O sistema calcula TMB e TDEE, apresenta cenários recomendados com explicações transparentes e permite ativar uma recomendação automática ou personalizar calorias e macronutrientes (em `%`, em gramas livres ou em gramas preservando uma meta calórica fixa) com restauração rápida da recomendação original.
 3. **Consulta e cadastro de alimentos:** em `/alimentos`, o usuário pesquisa qualquer item da Tabela TACO (sem necessidade de acentos), diferencia preparos (ex.: *cru* vs. *cozido* vs. *grelhado*), simula valores nutricionais em gramas e gerencia seus próprios itens na aba **Meus alimentos** (por 100 g ou por porção) sem alterar os registros oficiais.
 4. **Registro alimentar diário e modelos reutilizáveis:** em `/rastreador`, seleciona a data desejada, adiciona alimentos da TACO ou personalizados às refeições (filtrando por origem e usando atalho de porção quando cadastrado), salva combinações frequentes como **Refeições salvas** (ou aplica modelos salvos com multiplicador de porção em um clique), ajusta gramagens diretamente na lista e acompanha quanto já consumiu frente às metas do plano ativo.
 5. **Acompanhamento de hábitos e peso corporal:** em `/habitos` (ou nos controles rápidos do `/dashboard`), registra água, sono e passos por data; em `/evolucao`, registra medições de peso com notas opcionais, acompanha a média móvel de 7 dias e compara o peso atual à meta.

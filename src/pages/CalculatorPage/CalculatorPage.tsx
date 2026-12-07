@@ -11,13 +11,17 @@ import {
   calculateMetabolicMetrics,
   type MetabolicMetrics,
 } from '@/domain/metabolic/calculator';
+import type { CustomMacroPlanInput } from '@/domain/metabolic/customMacros';
 import {
   generateNutritionScenarios,
   GOAL_LABELS,
   type NutritionScenario,
 } from '@/domain/metabolic/recommendations';
 import type { ActivityLevel, BiologicalSex, GoalType, NutritionPlan } from '@/domain/types';
+import { CustomMacrosSection } from './CustomMacrosSection';
 import styles from './CalculatorPage.module.css';
+
+type CalculatorTab = 'recommended' | 'custom';
 
 const SEX_OPTIONS = [
   { value: 'male', label: 'Masculino' },
@@ -53,6 +57,7 @@ export function CalculatorPage() {
   const [metrics, setMetrics] = useState<MetabolicMetrics | null>(null);
   const [scenarios, setScenarios] = useState<NutritionScenario[]>([]);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
+  const [activeTab, setActiveTab] = useState<CalculatorTab>('recommended');
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -163,6 +168,36 @@ export function CalculatorPage() {
     } finally {
       setActivatingKey(null);
     }
+  }
+
+  async function handleActivateCustom(input: CustomMacroPlanInput) {
+    if (!user) return;
+    setError(null);
+    setStatusMessage(null);
+    setActivatingKey('custom_macros');
+
+    try {
+      const saved = await service.activateCustomPlan(user.id, input);
+      setActivePlan(saved);
+      setStatusMessage(
+        `Meta personalizada "${saved.name}" ativada: ${saved.targetCalories} kcal (P ${saved.proteinG}g · C ${saved.carbsG}g · G ${saved.fatG}g).`,
+      );
+    } catch (err) {
+      if (err instanceof NutritionValidationError) {
+        setError(err.message);
+      } else {
+        setError('Não foi possível salvar a meta personalizada.');
+      }
+    } finally {
+      setActivatingKey(null);
+    }
+  }
+
+  async function handleRestoreRecommended() {
+    const primaryScenario = scenarios[0];
+    if (!primaryScenario) return;
+    await handleActivate(primaryScenario);
+    setActiveTab('recommended');
   }
 
   return (
@@ -299,6 +334,45 @@ export function CalculatorPage() {
               </div>
             </section>
 
+            <div className={styles.tabBar} role="tablist" aria-label="Modo de metas nutricionais">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'recommended'}
+                className={`${styles.tabButton} ${
+                  activeTab === 'recommended' ? styles.tabButtonActive : ''
+                }`}
+                onClick={() => setActiveTab('recommended')}
+              >
+                Recomendações automáticas
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'custom'}
+                className={`${styles.tabButton} ${
+                  activeTab === 'custom' ? styles.tabButtonActive : ''
+                }`}
+                onClick={() => setActiveTab('custom')}
+              >
+                Personalizar metas
+                {activePlan?.isCustom && <Badge variant="brand">Ativo</Badge>}
+              </button>
+            </div>
+
+            {activeTab === 'custom' ? (
+              <CustomMacrosSection
+                sex={sex}
+                weightKg={Number(weightKg.replace(',', '.')) || 70}
+                goal={goal}
+                metrics={metrics}
+                recommendedScenario={scenarios[0] ?? null}
+                activePlan={activePlan}
+                saving={activatingKey === 'custom_macros'}
+                onActivateCustom={handleActivateCustom}
+                onRestoreRecommended={handleRestoreRecommended}
+              />
+            ) : (
             <section aria-labelledby="recommendations-heading">
               <div className={styles.sectionHeading}>
                 <h2 id="recommendations-heading" className={styles.sectionTitle}>
@@ -417,6 +491,7 @@ export function CalculatorPage() {
                 })}
               </div>
             </section>
+            )}
           </>
         )}
 

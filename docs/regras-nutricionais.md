@@ -104,3 +104,15 @@ O Nutryon pode exibir uma **sugestão inicial de referência** de ingestão híd
 - **Média móvel de 7 dias:** para cada medição na data $d$, calcula-se a média aritmética simples das medições compreendidas na janela de calendário $[d - 6\text{ dias}, d]$ (inclusive).
 - **Critério mínimo de exibição:** a média móvel só é exibida quando existem **pelo menos 3 medições** dentro da janela de 7 dias, evitando que 1 ou 2 pesagens isoladas gerem uma falsa percepção de tendência.
 - **Interpretação de oscilações:** oscilações diárias de `0,5 kg` a `1,5 kg` são fisiologicamente comuns devido à hidratação, sódio, estoques de glicogênio e horário da pesagem; a tendência deve ser observada pela média móvel e evolução em semanas.
+
+---
+
+## 8. Personalização de Metas de Macronutrientes (`v1.4.0`)
+
+A personalização amplia o sistema automático sem substituí-lo e impede que o aplicativo apresente metas simultaneamente contraditórias entre calorias e macronutrientes:
+
+- **Coerência Atwater obrigatória:** toda meta personalizada ativada satisfaz exatamente $\text{kcal} = 4 \times P + 4 \times C + 9 \times G$.
+- **Modo Porcentagens (`percentage`):** exige soma exata de `100%` e deriva as gramas a partir da meta calórica configurada.
+- **Modo Gramas Livre (`grams`):** as gramas definidas determinam automaticamente o total calórico resultante.
+- **Modo Gramas com Meta Calórica Fixa (`grams_locked_calories`):** permite fixar a meta calórica desejada e definir dois macronutrientes em gramas enquanto o terceiro (Carboidratos, Gorduras ou Proteínas) é calculado automaticamente pelo saldo calórico restante.
+- **Limites de proteção:** preserva o piso calórico de segurança (`1.200 kcal/dia` feminino / `1.500 kcal/dia` masculino), pisos mínimos de macronutrientes (`>= 30 g` proteína, `>= 20 g` carboidratos, `>= 20 g` gorduras) e exibe avisos educativos quando escolhas válidas ficam fora das faixas fisiológicas usuais.
