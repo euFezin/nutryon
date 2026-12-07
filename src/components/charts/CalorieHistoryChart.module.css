@@ -1,0 +1,138 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 0.85rem;
+}
+
+.readoutPrimary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--color-text-secondary);
+}
+
+.readoutPrimary strong {
+  color: var(--color-text-primary);
+}
+
+.svgWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.svg {
+  width: 100%;
+  min-width: 320px;
+  height: auto;
+  display: block;
+}
+
+.gridLine {
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-family: var(--font-body);
+}
+
+.targetLine {
+  stroke: var(--color-macro-carbs);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.targetLabel {
+  fill: var(--color-macro-carbs);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-body);
+}
+
+.barComplete {
+  fill: var(--color-brand-primary);
+  opacity: 0.85;
+  cursor: pointer;
+  transition: opacity var(--transition-fast);
+}
+
+.barPartial {
+  fill: var(--color-macro-fat);
+  fill-opacity: 0.48;
+  stroke: var(--color-macro-fat);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 2;
+  cursor: pointer;
+}
+
+.barEmpty {
+  fill: var(--color-border-default);
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.barSelected {
+  opacity: 1;
+  stroke: var(--color-text-primary);
+  stroke-width: 1.75;
+  stroke-dasharray: none;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatchComplete {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--color-brand-primary);
+}
+
+.swatchPartial {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.45);
+  border: 1px dashed var(--color-macro-fat);
+}
+
+.swatchEmpty {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border-default);
+}
+
+.swatchTarget {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--color-macro-carbs);
+}

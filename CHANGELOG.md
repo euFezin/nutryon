@@ -4,6 +4,19 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] - 2026-12-07 — Histórico Nutricional e Relatórios
+
+### Adicionado
+- Motor puro de histórico nutricional e relatórios (`src/domain/reports/nutritionReport.ts`) com janelas **semanais (7 dias)** e **mensais (30 dias)**, cálculo de médias diárias de calorias, proteínas, carboidratos e gorduras, comparação frente às metas ativas e indicador de dias dentro da faixa de ±10% da meta calórica.
+- **Heurística transparente de qualidade do registro (`classifyDayRecordQuality`):** diferencia explicitamente *dias sem registros*, *dias com registros parciais (heurística)* e *dias com registros aparentemente completos (heurística)*, sem tratar limiares calóricos como prova definitiva de completude, nunca contabilizando dias vazios como zero nas médias, e preservando `confirmationSource` (`'heuristic' | 'manual_closed'`) para futuro fechamento manual do dia.
+- Serviço `NutritionReportService` (`src/application/NutritionReportService.ts`) integrado a `MealLogRepository` e `ProfilePlanRepository` com isolamento rigoroso por usuário.
+- Gráfico modular em SVG próprio `CalorieHistoryChart` (`src/components/charts/CalorieHistoryChart.tsx`) exibindo barras diárias diferenciadas por qualidade do registro, linha tracejada da meta calórica configurada e leitura interativa acessível.
+- Nova aba **Relatórios nutricionais** (`NutritionReportsSection`) integrada à página **Evolução** (`/evolucao`), com navegação de períodos, alternador explícito para incluir ou excluir dias parciais nas médias e detalhamento dia a dia.
+- Testes automatizados cobrindo `nutritionReport`, `NutritionReportService` e fluxo completo de interface em `/evolucao`.
+
+### Documentação
+- Atualizados `ROADMAP.md` (série planejada `v1.1.0`–`v1.5.0` integralmente concluída), `README.md`, `docs/arquitetura.md`, `docs/regras-nutricionais.md` (Seção 9) e `docs/produto.md` para refletir a entrega da `v1.5.0`.
+
 ## [1.4.0] - 2026-12-07 — Personalização das Metas de Macronutrientes
 
 ### Adicionado

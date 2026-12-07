@@ -2,7 +2,7 @@
 
 > "Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose."
 
-Este documento descreve a proposta de valor, o público-alvo, os módulos implementados até a versão **1.4.0**, os fluxos principais de utilização, as decisões de produto e as limitações conhecidas do **Nutryon**.
+Este documento descreve a proposta de valor, o público-alvo, os módulos implementados até a versão **1.5.0**, os fluxos principais de utilização, as decisões de produto e as limitações conhecidas do **Nutryon**.
 
 ---
 
@@ -17,7 +17,7 @@ O **Nutryon** é uma aplicação web focada em **organização nutricional e aco
 
 ---
 
-## 2. Principais Módulos da Aplicação (v1.4.0)
+## 2. Principais Módulos da Aplicação (v1.5.0)
 
 | Módulo | Rota | Responsabilidade Principal |
 |---|---|---|
@@ -28,7 +28,7 @@ O **Nutryon** é uma aplicação web focada em **organização nutricional e aco
 | **Alimentos (TACO e Personalizados)** | `/alimentos` | Consulta completa aos 597 alimentos oficiais da TACO (4ª ed.) com filtro por 15 grupos e simulador em gramas, somada à aba **Meus alimentos** para cadastro, edição e exclusão de alimentos personalizados por 100 g ou por porção (`v1.2.0`). |
 | **Rastreador de Calorias e Refeições Salvas** | `/rastreador` | Registro alimentar diário por data (4 refeições padrão + personalizadas), busca unificada (TACO e alimentos personalizados com filtro de origem e atalho de porção), edição inline de gramas, saldo restante/excedente e gestão de **Refeições salvas** reutilizáveis (`v1.3.0`). |
 | **Hábitos Diários** | `/habitos` | Registro e consulta por data de consumo de água (com referência configurável), horas de sono e passos, além de histórico recente clicável. |
-| **Evolução Corporal** | `/evolucao` | Acompanhamento de peso corporal por data com observações opcionais, peso inicial e meta desejada, gráfico de tendência em SVG próprio e média móvel de 7 dias (`v1.1.0`). |
+| **Evolução Corporal e Relatórios Nutricionais** | `/evolucao` | Aba **Peso corporal** (medições por data com notas opcionais, peso inicial/meta, gráfico SVG e média móvel de 7 dias — `v1.1.0`) e aba **Relatórios nutricionais** (resumos semanais e mensais, médias comparadas às metas, gráfico histórico SVG e heurística transparente de qualidade do registro — `v1.5.0`). |
 | **Configurações de Conta** | `/configuracoes` | Edição de nome e e-mail, alteração de senha (gerando novo salt), consulta ao modo de sessão ativa, logout e exclusão completa em cascata. |
 
 ---
@@ -39,7 +39,7 @@ O **Nutryon** é uma aplicação web focada em **organização nutricional e aco
 2. **Definição e personalização de metas nutricionais:** em `/calculadora`, informa sexo biológico, idade, peso, altura, nível de atividade física e objetivo. O sistema calcula TMB e TDEE, apresenta cenários recomendados com explicações transparentes e permite ativar uma recomendação automática ou personalizar calorias e macronutrientes (em `%`, em gramas livres ou em gramas preservando uma meta calórica fixa) com restauração rápida da recomendação original.
 3. **Consulta e cadastro de alimentos:** em `/alimentos`, o usuário pesquisa qualquer item da Tabela TACO (sem necessidade de acentos), diferencia preparos (ex.: *cru* vs. *cozido* vs. *grelhado*), simula valores nutricionais em gramas e gerencia seus próprios itens na aba **Meus alimentos** (por 100 g ou por porção) sem alterar os registros oficiais.
 4. **Registro alimentar diário e modelos reutilizáveis:** em `/rastreador`, seleciona a data desejada, adiciona alimentos da TACO ou personalizados às refeições (filtrando por origem e usando atalho de porção quando cadastrado), salva combinações frequentes como **Refeições salvas** (ou aplica modelos salvos com multiplicador de porção em um clique), ajusta gramagens diretamente na lista e acompanha quanto já consumiu frente às metas do plano ativo.
-5. **Acompanhamento de hábitos e peso corporal:** em `/habitos` (ou nos controles rápidos do `/dashboard`), registra água, sono e passos por data; em `/evolucao`, registra medições de peso com notas opcionais, acompanha a média móvel de 7 dias e compara o peso atual à meta.
+5. **Acompanhamento de hábitos, peso e relatórios históricos:** em `/habitos` (ou nos controles rápidos do `/dashboard`), registra água, sono e passos por data; em `/evolucao`, registra medições de peso com média móvel de 7 dias e consulta resumos semanais/mensais na aba **Relatórios nutricionais** comparando médias de calorias e macronutrientes frente às metas com tratamento transparente de dias sem registros ou potencialmente parciais.
 6. **Gestão da conta e isolamento:** vários usuários podem utilizar o mesmo navegador mantendo dados completamente separados por conta; a exclusão da conta em `/configuracoes` remove todos os registros vinculados àquele usuário sem afetar outras contas.
 
 ---

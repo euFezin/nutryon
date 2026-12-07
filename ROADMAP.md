@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.5.0` — Histórico nutricional e relatórios
+- Resumos **semanais (7 dias)** e **mensais (30 dias)** com navegação entre períodos anteriores e atuais integrados à aba **Relatórios nutricionais** em `/evolucao`.
+- Médias diárias de calorias, proteínas, carboidratos e gorduras com comparação explícita frente às metas configuradas (automáticas ou personalizadas) e indicador de dias dentro de ±10% da meta calórica.
+- Gráfico histórico em SVG próprio (`CalorieHistoryChart`) diferenciando visualmente *dias sem registros*, *dias com registros parciais (heurística)* e *dias com registros aparentemente completos*, acompanhado de linha tracejada da meta calórica.
+- **Heurística transparente de qualidade do registro:** dias vazios nunca entram nas médias como zero, dias potencialmente parciais ficam separados por padrão com opção explícita de inclusão nas médias e modelo preparado (`confirmationSource`) para futura confirmação manual de fechamento do dia.
+
 ### `v1.4.0` — Personalização das metas de macronutrientes
 - Personalização completa de proteínas, carboidratos e gorduras na aba **Personalizar metas** em `/calculadora`, ampliando sem substituir as recomendações automáticas existentes.
 - Três modos coerentes pelo Sistema Atwater: **por porcentagens (%)** (soma exata de 100% determinando gramas), **em gramas livre** (soma Atwater determinando as calorias resultantes) e **em gramas com meta calórica fixa** (ajustando automaticamente o macronutriente restante para evitar qualquer contradição entre calorias e macros).
@@ -46,16 +52,13 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Nenhuma funcionalidade de código em andamento no momento (`v1.4.0` concluída; próxima versão planejada: `v1.5.0` — Histórico nutricional e relatórios).
+- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.5.0`) foram concluídas e validadas.
 
 ---
 
 ## 3. Funcionalidades Planejadas (Série `1.x`)
 
-### `v1.5.0` — Histórico nutricional e relatórios
-- Resumos semanais (7 dias) e mensais (30 dias) com médias diárias de calorias, proteínas, carboidratos e gorduras e comparação frente às metas configuradas.
-- Gráficos históricos em SVG próprio integrados à área **Evolução** (`/evolucao`).
-- **Heurística transparente de qualidade do registro:** diferenciação explícita entre *dias sem registros*, *dias com registros parciais* e *dias com registros aparentemente completos*, sem tratar limiares calóricos como prova definitiva de completude nem gerar falsa impressão de precisão.
+- Nenhuma funcionalidade pendente no ciclo atual da série `1.x`. Novas evoluções seguirão a partir dos itens listados em **Possíveis Melhorias Futuras** conforme priorização.
 
 ---
 

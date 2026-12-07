@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Info, Pencil, Trash2 } from 'lucide-react';
+import { NutritionReportService } from '@/application/NutritionReportService';
 import {
   WeightTrackingError,
   WeightTrackingService,
@@ -11,8 +12,10 @@ import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
 import { Badge, Button, Card, Input, ProgressBar } from '@/components/ui';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, WeightEntry } from '@/domain/types';
+import { NutritionReportsSection } from './NutritionReportsSection';
 import styles from './EvolutionPage.module.css';
 
+type EvolutionTab = 'weight' | 'reports';
 type ChartRange = '30d' | '90d' | 'all';
 
 function formatShortBrDate(isoDate: ISODateString): string {
@@ -43,7 +46,13 @@ export function EvolutionPage() {
     [repositories.weightEntries, repositories.profilePlans, repositories.preferences],
   );
 
+  const reportService = useMemo(
+    () => new NutritionReportService(repositories.mealLogs, repositories.profilePlans),
+    [repositories.mealLogs, repositories.profilePlans],
+  );
+
   const today = toLocalISODate();
+  const [activeTab, setActiveTab] = useState<EvolutionTab>('weight');
   const [overview, setOverview] = useState<WeightOverview | null>(null);
   const [range, setRange] = useState<ChartRange>('30d');
 
@@ -187,14 +196,51 @@ export function EvolutionPage() {
       <div className={styles.wrapper}>
         <header className={styles.header}>
           <div>
-            <Badge>Evolução Corporal</Badge>
+            <Badge>
+              {activeTab === 'weight' ? 'Evolução Corporal' : 'Histórico Nutricional'}
+            </Badge>
           </div>
-          <h1 className={styles.title}>Acompanhamento de Peso</h1>
+          <h1 className={styles.title}>
+            {activeTab === 'weight'
+              ? 'Acompanhamento de Peso'
+              : 'Histórico Nutricional e Relatórios'}
+          </h1>
           <p className={styles.subtitle}>
-            Registre suas medições por data, acompanhe sua tendência com a média móvel de 7 dias e
-            compare sua evolução com a meta desejada.
+            {activeTab === 'weight'
+              ? 'Registre suas medições por data, acompanhe sua tendência com a média móvel de 7 dias e compare sua evolução com a meta desejada.'
+              : 'Consulte resumos semanais e mensais, médias diárias de calorias e macronutrientes e a comparação frente às suas metas configuradas.'}
           </p>
         </header>
+
+        <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'weight'}
+            className={`${styles.tabButton} ${
+              activeTab === 'weight' ? styles.tabButtonActive : ''
+            }`}
+            onClick={() => setActiveTab('weight')}
+          >
+            Peso corporal
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'reports'}
+            className={`${styles.tabButton} ${
+              activeTab === 'reports' ? styles.tabButtonActive : ''
+            }`}
+            onClick={() => setActiveTab('reports')}
+          >
+            Relatórios nutricionais
+          </button>
+        </div>
+
+        {activeTab === 'reports' && user ? (
+          <NutritionReportsSection userId={user.id} reportService={reportService} />
+        ) : (
+          <>
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -445,6 +491,8 @@ export function EvolutionPage() {
             </div>
           )}
         </Card>
+          </>
+        )}
       </div>
     </div>
   );

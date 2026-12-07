@@ -116,3 +116,15 @@ A personalização amplia o sistema automático sem substituí-lo e impede que o
 - **Modo Gramas Livre (`grams`):** as gramas definidas determinam automaticamente o total calórico resultante.
 - **Modo Gramas com Meta Calórica Fixa (`grams_locked_calories`):** permite fixar a meta calórica desejada e definir dois macronutrientes em gramas enquanto o terceiro (Carboidratos, Gorduras ou Proteínas) é calculado automaticamente pelo saldo calórico restante.
 - **Limites de proteção:** preserva o piso calórico de segurança (`1.200 kcal/dia` feminino / `1.500 kcal/dia` masculino), pisos mínimos de macronutrientes (`>= 30 g` proteína, `>= 20 g` carboidratos, `>= 20 g` gorduras) e exibe avisos educativos quando escolhas válidas ficam fora das faixas fisiológicas usuais.
+
+---
+
+## 9. Histórico Nutricional e Heurística de Qualidade do Registro (`v1.5.0`)
+
+Os relatórios semanais (`7 dias`) e mensais (`30 dias`) classificam cada dia da janela analisada por meio de uma **heurística transparente de qualidade do registro** (`src/domain/reports/nutritionReport.ts`), **nunca** como prova definitiva de completude alimentar:
+
+- **Sem registros (`empty`):** nenhum alimento registrado na data; **nunca** entra nas médias como consumo zero.
+- **Registro parcial — heurística (`partial_heuristic`):** dia com registros cujo total calórico ficou abaixo de `50%` da meta calórica configurada (ou, na ausência de meta ativa, apenas `1` refeição registrada). Como uma pessoa pode efetivamente ter consumido menos calorias naquele dia, o indicador é apresentado explicitamente como heurística auxiliar.
+- **Registro aparentemente completo — heurística (`apparently_complete`):** dia com consumo igual ou superior a `50%` da meta configurada (ou `>= 2` refeições quando não há meta ativa).
+- **Cálculo transparente de médias:** por padrão, as médias diárias de calorias, proteínas, carboidratos e gorduras são calculadas apenas sobre os dias *aparentemente completos*, informando explicitamente a quantidade de dias considerada; o usuário pode ativar a qualquer momento a inclusão de dias sinalizados como parciais nas médias.
+- **Evolução futura prevista:** o modelo mantém o campo `confirmationSource` (`'heuristic' | 'manual_closed'`) para suportar futuramente confirmação manual de fechamento do dia sem ruptura de dados.

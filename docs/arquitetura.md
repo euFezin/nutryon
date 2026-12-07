@@ -28,7 +28,7 @@ Este documento descreve a organização modular, o fluxo de dados e a estratégi
 | **Domínio** | `src/domain/` | Tipos, cálculos metabólicos, regras nutricionais, cálculos TACO, agregações e validações | Zero dependência de React, DOM ou APIs de armazenamento |
 | **Contratos de Persistência** | `src/persistence/contracts/` | Interfaces assíncronas (`UserRepository`, `ProfilePlanRepository`, `DailyHabitRepository`, `MealLogRepository`, `WeightRepository`, `CustomFoodRepository`, `SavedMealRepository`, `SessionRepository`, `PreferencesRepository`, `FoodCatalogRepository`) | Todos os métodos retornam `Promise<T>` |
 | **Adaptador Local (v1)** | `src/persistence/local/` | Implementação sobre IndexedDB, LocalStorage/SessionStorage e Web Crypto API (PBKDF2) | Isolamento rigoroso por `userId` |
-| **Aplicação** | `src/application/` | Casos de uso (`AuthService`, `ProfileNutritionService`, `DailyHabitService`, `CalorieTrackerService`, `WeightTrackingService`, `CustomFoodService`, `SavedMealService`) | Depende apenas de `domain/` e `persistence/contracts/` |
+| **Aplicação** | `src/application/` | Casos de uso (`AuthService`, `ProfileNutritionService`, `DailyHabitService`, `CalorieTrackerService`, `WeightTrackingService`, `CustomFoodService`, `SavedMealService`, `NutritionReportService`) | Depende apenas de `domain/` e `persistence/contracts/` |
 | **Interface** | `src/components/`, `src/pages/` | Renderização, formulários, acessibilidade e navegação | Nunca acessa storage diretamente |
 
 ---
