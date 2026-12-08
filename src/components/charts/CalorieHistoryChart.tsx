@@ -5,19 +5,13 @@ import type {
   DayRecordQuality,
 } from '@/domain/reports/nutritionReport';
 import type { ISODateString } from '@/domain/types';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './CalorieHistoryChart.module.css';
 
 export interface CalorieHistoryChartProps {
   days: DailyNutritionReportPoint[];
   targetCalories: number | null;
 }
-
-const CHART_WIDTH = 680;
-const CHART_HEIGHT = 260;
-const PAD_LEFT = 54;
-const PAD_RIGHT = 20;
-const PAD_TOP = 24;
-const PAD_BOTTOM = 34;
 
 function formatShortDate(dateStr: ISODateString): string {
   const [, m, d] = dateStr.split('-');
@@ -44,20 +38,28 @@ function getQualityBadge(quality: DayRecordQuality): {
 
 export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChartProps) {
   const [selectedDate, setSelectedDate] = useState<ISODateString | null>(null);
+  const isCompact = useMediaQuery('(max-width: 640px)');
 
   if (days.length === 0) {
     return null;
   }
 
-  const plotWidth = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
-  const plotHeight = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
+  const chartWidth = isCompact ? 340 : 680;
+  const chartHeight = isCompact ? 220 : 260;
+  const padLeft = isCompact ? 42 : 54;
+  const padRight = isCompact ? 12 : 20;
+  const padTop = isCompact ? 26 : 24;
+  const padBottom = isCompact ? 30 : 34;
+
+  const plotWidth = chartWidth - padLeft - padRight;
+  const plotHeight = chartHeight - padTop - padBottom;
 
   const maxLogged = Math.max(...days.map((d) => d.totals.kcal), 0);
   const rawMax = Math.max(maxLogged, targetCalories ?? 0, 500);
   const yMax = Math.ceil((rawMax * 1.15) / 250) * 250;
 
   const getY = (kcal: number): number => {
-    return PAD_TOP + (1 - kcal / yMax) * plotHeight;
+    return padTop + (1 - kcal / yMax) * plotHeight;
   };
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
@@ -66,11 +68,14 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
   });
 
   const step = plotWidth / days.length;
-  const barWidth = Math.max(6, Math.min(34, step * 0.62));
+  const barWidth = Math.max(isCompact ? 5 : 6, Math.min(isCompact ? 24 : 34, step * 0.64));
 
   const xLabelIndices = new Set<number>([0, days.length - 1]);
   if (days.length <= 7) {
     for (let i = 0; i < days.length; i += 1) xLabelIndices.add(i);
+  } else if (isCompact) {
+    xLabelIndices.add(Math.round((days.length - 1) / 3));
+    xLabelIndices.add(Math.round(((days.length - 1) * 2) / 3));
   } else {
     const stride = Math.ceil(days.length / 6);
     for (let i = 0; i < days.length; i += stride) xLabelIndices.add(i);
@@ -81,6 +86,12 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
   const inspected = days.find((d) => d.date === selectedDate) ?? defaultDay;
   const inspectedBadge = getQualityBadge(inspected.quality);
   const targetY = targetCalories !== null ? getY(targetCalories) : null;
+  const targetLabelY =
+    targetY !== null
+      ? targetY - 8 < padTop
+        ? targetY + 14
+        : targetY - 6
+      : null;
 
   return (
     <div className={styles.wrapper}>
@@ -113,21 +124,21 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
       <div className={styles.svgWrap}>
         <svg
           className={styles.svg}
-          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           role="img"
           aria-label={`Gráfico histórico de calorias diárias nos últimos ${days.length} dias`}
         >
           {yTicks.map((tick) => (
             <g key={tick.value}>
               <line
-                x1={PAD_LEFT}
+                x1={padLeft}
                 y1={tick.y}
-                x2={CHART_WIDTH - PAD_RIGHT}
+                x2={chartWidth - padRight}
                 y2={tick.y}
                 className={styles.gridLine}
               />
               <text
-                x={PAD_LEFT - 8}
+                x={padLeft - 7}
                 y={tick.y + 4}
                 textAnchor="end"
                 className={styles.axisText}
@@ -138,9 +149,10 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
           ))}
 
           {days.map((day, idx) => {
-            const centerX = PAD_LEFT + step * idx + step / 2;
+            const slotX = padLeft + step * idx;
+            const centerX = slotX + step / 2;
             const x = centerX - barWidth / 2;
-            const baseY = PAD_TOP + plotHeight;
+            const baseY = padTop + plotHeight;
             const isSelected = day.date === inspected.date;
 
             const isEmpty = day.quality === 'empty';
@@ -164,14 +176,9 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
                   : 'sem registros';
 
             return (
-              <rect
+              <g
                 key={day.date}
-                x={x}
-                y={y}
-                width={barWidth}
-                height={barHeight}
-                rx={3}
-                className={`${barClass} ${isSelected ? styles.barSelected : ''}`}
+                className={styles.barGroup}
                 tabIndex={0}
                 role="button"
                 aria-label={`${formatFullDate(day.date)}: ${
@@ -180,26 +187,48 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
                 onMouseEnter={() => setSelectedDate(day.date)}
                 onFocus={() => setSelectedDate(day.date)}
                 onClick={() => setSelectedDate(day.date)}
-              />
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedDate(day.date);
+                  }
+                }}
+              >
+                <rect
+                  x={slotX}
+                  y={padTop}
+                  width={step}
+                  height={plotHeight}
+                  className={styles.hitArea}
+                />
+                <rect
+                  x={x}
+                  y={y}
+                  width={barWidth}
+                  height={barHeight}
+                  rx={3}
+                  className={`${styles.barShape} ${barClass} ${isSelected ? styles.barSelected : ''}`}
+                />
+              </g>
             );
           })}
 
-          {targetY !== null && targetCalories !== null && (
-            <g>
+          {targetY !== null && targetLabelY !== null && targetCalories !== null && (
+            <g pointerEvents="none">
               <line
-                x1={PAD_LEFT}
+                x1={padLeft}
                 y1={targetY}
-                x2={CHART_WIDTH - PAD_RIGHT}
+                x2={chartWidth - padRight}
                 y2={targetY}
                 className={styles.targetLine}
               />
               <text
-                x={CHART_WIDTH - PAD_RIGHT}
-                y={Math.max(PAD_TOP + 10, targetY - 6)}
+                x={chartWidth - padRight - 2}
+                y={targetLabelY}
                 textAnchor="end"
                 className={styles.targetLabel}
               >
-                Meta: {targetCalories} kcal
+                Meta: {targetCalories.toLocaleString('pt-BR')} kcal
               </text>
             </g>
           )}
@@ -208,12 +237,12 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
             .sort((a, b) => a - b)
             .map((idx) => {
               const day = days[idx];
-              const centerX = PAD_LEFT + step * idx + step / 2;
+              const centerX = padLeft + step * idx + step / 2;
               return (
                 <text
                   key={day.date}
                   x={centerX}
-                  y={CHART_HEIGHT - 10}
+                  y={chartHeight - 10}
                   textAnchor="middle"
                   className={styles.axisText}
                 >

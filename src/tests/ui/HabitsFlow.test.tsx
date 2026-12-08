@@ -73,4 +73,32 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     expect(screen.getByText('8 h')).toBeInTheDocument();
     expect(screen.getByText('2.500')).toBeInTheDocument();
   });
+
+  it('usa atalhos de sono apenas como preenchimento rápido preservando edição manual livre', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+
+    const sleepInput = screen.getByLabelText(/Horas dormidas/i) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: /Preencher 7 horas de sono/i }));
+
+    // Apenas preenche o input, sem salvar automaticamente
+    expect(sleepInput.value).toBe('7');
+    expect(screen.getByText(/Nenhum registro de sono nesta data/i)).toBeInTheDocument();
+
+    // Permite editar manualmente para qualquer duração válida
+    fireEvent.change(sleepInput, { target: { value: '7.5' } });
+    const saveButtons = screen.getAllByRole('button', { name: /^Salvar$/i });
+    fireEvent.click(saveButtons[1]);
+
+    expect(await screen.findByText('7,5 h')).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Droplets, Footprints, Moon } from 'lucide-react';
+import { Droplets, Footprints, Moon, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
@@ -8,7 +8,7 @@ import { WeightTrackingService, type WeightOverview } from '@/application/Weight
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MacroRing } from '@/components/charts/MacroRing';
-import { Badge, Button, Card, ProgressBar } from '@/components/ui';
+import { Badge, Button, buttonClassName, Card, ProgressBar } from '@/components/ui';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
@@ -21,12 +21,26 @@ import type {
 } from '@/domain/types';
 import styles from './DashboardPage.module.css';
 
+const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const decimalFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 function formatPtBrDate(date: Date): string {
   return new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
   }).format(date);
+}
+
+function formatPlanBadge(plan: NutritionPlan): string {
+  const goalShort = GOAL_LABELS[plan.goal].shortLabel;
+  if (plan.name.trim().toLowerCase() === goalShort.trim().toLowerCase()) {
+    return plan.name;
+  }
+  return `${plan.name} · ${goalShort}`;
 }
 
 export function DashboardPage() {
@@ -159,6 +173,162 @@ export function DashboardPage() {
           <div className={styles.datePill}>{todayFormatted}</div>
         </header>
 
+        <section aria-label="Resumo nutricional de hoje" className={styles.primaryGrid}>
+          <Card className={styles.primaryCard}>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>Consumo de hoje</h2>
+              {balance.remaining && (
+                <Badge variant={balance.exceededCalories ? 'warning' : 'brand'}>
+                  {balance.exceededCalories
+                    ? `Excedente: ${formatNutrientValue(Math.abs(balance.remaining.kcal), 'kcal')}`
+                    : `Restante: ${formatNutrientValue(balance.remaining.kcal, 'kcal')}`}
+                </Badge>
+              )}
+            </div>
+
+            {loading ? (
+              <p className={styles.cardText}>Carregando registros do dia...</p>
+            ) : (
+              <>
+                <div className={styles.calorieSummary}>
+                  <div className={styles.calorieHeadline}>
+                    <strong className={styles.calorieValue}>
+                      {formatNutrientValue(balance.consumed.kcal, 'kcal')}
+                    </strong>
+                    <span className={styles.calorieTarget}>
+                      {balance.target
+                        ? `de ${integerFormatter.format(balance.target.targetCalories)} kcal`
+                        : 'consumidas hoje'}
+                    </span>
+                  </div>
+
+                  <ProgressBar
+                    value={balance.consumed.kcal}
+                    max={balance.target?.targetCalories ?? Math.max(balance.consumed.kcal, 1)}
+                    tone={balance.exceededCalories ? 'danger' : 'brand'}
+                    label="Calorias consumidas hoje"
+                  />
+                </div>
+
+                <div className={styles.macroProgressList}>
+                  <div className={styles.macroProgressItem}>
+                    <div className={styles.macroProgressTop}>
+                      <span className={styles.macroName}>Proteínas</span>
+                      <strong className={styles.macroValue}>
+                        {formatNutrientValue(balance.consumed.proteinG, 'g')}
+                        {balance.target ? ` / ${integerFormatter.format(balance.target.proteinG)}g` : ''}
+                      </strong>
+                    </div>
+                    <ProgressBar
+                      value={balance.consumed.proteinG}
+                      max={balance.target?.proteinG ?? Math.max(balance.consumed.proteinG, 1)}
+                      tone="protein"
+                      label="Proteínas consumidas hoje"
+                    />
+                  </div>
+
+                  <div className={styles.macroProgressItem}>
+                    <div className={styles.macroProgressTop}>
+                      <span className={styles.macroName}>Carboidratos</span>
+                      <strong className={styles.macroValue}>
+                        {formatNutrientValue(balance.consumed.carbsG, 'g')}
+                        {balance.target ? ` / ${integerFormatter.format(balance.target.carbsG)}g` : ''}
+                      </strong>
+                    </div>
+                    <ProgressBar
+                      value={balance.consumed.carbsG}
+                      max={balance.target?.carbsG ?? Math.max(balance.consumed.carbsG, 1)}
+                      tone="carbs"
+                      label="Carboidratos consumidos hoje"
+                    />
+                  </div>
+
+                  <div className={styles.macroProgressItem}>
+                    <div className={styles.macroProgressTop}>
+                      <span className={styles.macroName}>Gorduras</span>
+                      <strong className={styles.macroValue}>
+                        {formatNutrientValue(balance.consumed.fatG, 'g')}
+                        {balance.target ? ` / ${integerFormatter.format(balance.target.fatG)}g` : ''}
+                      </strong>
+                    </div>
+                    <ProgressBar
+                      value={balance.consumed.fatG}
+                      max={balance.target?.fatG ?? Math.max(balance.consumed.fatG, 1)}
+                      tone="fat"
+                      label="Gorduras consumidas hoje"
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.cardFooter}>
+                  <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
+                    Registrar refeições
+                  </Link>
+                  <Link
+                    to="/alimentos"
+                    className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Catálogo de alimentos
+                  </Link>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <Card className={styles.primaryCard}>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>Meta nutricional ativa</h2>
+              {!loading && activePlan && (
+                <div className={styles.planBadges}>
+                  <Badge variant="brand">{formatPlanBadge(activePlan)}</Badge>
+                  {activePlan.isCustom && <Badge variant="warning">Personalizado</Badge>}
+                </div>
+              )}
+            </div>
+
+            {loading ? (
+              <p className={styles.cardText}>Carregando plano nutricional...</p>
+            ) : activePlan ? (
+              <>
+                <p className={styles.metabolicMeta}>
+                  TMB: <strong>{integerFormatter.format(activePlan.bmrKcal)} kcal</strong> · TDEE:{' '}
+                  <strong>{integerFormatter.format(activePlan.tdeeKcal)} kcal</strong>
+                </p>
+
+                <div className={styles.ringWrap}>
+                  <MacroRing
+                    calories={activePlan.targetCalories}
+                    proteinG={activePlan.proteinG}
+                    carbsG={activePlan.carbsG}
+                    fatG={activePlan.fatG}
+                  />
+                </div>
+
+                <div className={styles.cardFooter}>
+                  <Link
+                    to="/calculadora"
+                    className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Recalcular metas
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={styles.cardText}>
+                  Você ainda não ativou uma meta nutricional. Use a calculadora metabólica para
+                  estimar sua TMB, TDEE e distribuição de macronutrientes.
+                </p>
+                <div className={styles.cardFooter}>
+                  <Link to="/calculadora" className={buttonClassName({ size: 'sm' })}>
+                    Abrir calculadora metabólica
+                  </Link>
+                </div>
+              </>
+            )}
+          </Card>
+        </section>
+
         <section aria-label="Hábitos de hoje" className={styles.habitsStrip}>
           <Card compact className={styles.habitMiniCard}>
             <div className={styles.habitMiniTop}>
@@ -173,7 +343,7 @@ export function DashboardPage() {
               label="Água consumida hoje"
             />
             <span className={styles.habitMiniMeta}>
-              Referência configurável: {waterSuggestionMl} ml
+              Referência configurável: {integerFormatter.format(waterSuggestionMl)} ml
             </span>
             <div className={styles.quickActions}>
               <Button size="sm" onClick={() => handleQuickAddWater(250)}>
@@ -201,10 +371,11 @@ export function DashboardPage() {
                 : 'Nenhum registro ainda hoje'}
             </span>
             <div className={styles.quickActions}>
-              <Link to="/habitos">
-                <Button size="sm" variant="secondary">
-                  Registrar sono
-                </Button>
+              <Link
+                to="/habitos"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                Registrar sono
               </Link>
             </div>
           </Card>
@@ -219,209 +390,117 @@ export function DashboardPage() {
             </strong>
             <span className={styles.habitMiniMeta}>Passos registrados para hoje</span>
             <div className={styles.quickActions}>
-              <Link to="/habitos">
-                <Button size="sm" variant="secondary">
-                  Atualizar passos
-                </Button>
+              <Link
+                to="/habitos"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                Atualizar passos
               </Link>
             </div>
           </Card>
         </section>
 
-        <div className={styles.grid}>
-          <Card>
-            <h2 className={styles.cardTitle}>Consumo de hoje</h2>
-            {loading ? (
-              <p className={styles.cardText}>Carregando registros do dia...</p>
-            ) : (
-              <>
-                <div className={styles.accountMeta}>
-                  <span>
-                    <strong>{formatNutrientValue(balance.consumed.kcal, 'kcal')}</strong>
-                    {balance.target ? ` de ${balance.target.targetCalories} kcal` : ' consumidas'}
-                  </span>
-                  {balance.remaining && (
-                    <span>
-                      {balance.exceededCalories
-                        ? `Excedente: ${formatNutrientValue(Math.abs(balance.remaining.kcal), 'kcal')}`
-                        : `Restante: ${formatNutrientValue(balance.remaining.kcal, 'kcal')}`}
-                    </span>
-                  )}
-                  <ProgressBar
-                    value={balance.consumed.kcal}
-                    max={balance.target?.targetCalories ?? Math.max(balance.consumed.kcal, 1)}
-                    tone={balance.exceededCalories ? 'danger' : 'brand'}
-                    label="Calorias consumidas hoje"
-                  />
-                  <span>
-                    P: <strong>{formatNutrientValue(balance.consumed.proteinG, 'g')}</strong> · C:{' '}
-                    <strong>{formatNutrientValue(balance.consumed.carbsG, 'g')}</strong> · G:{' '}
-                    <strong>{formatNutrientValue(balance.consumed.fatG, 'g')}</strong>
-                  </span>
-                </div>
-                <div className={styles.actions}>
-                  <Link to="/rastreador">
-                    <Button size="sm">Registrar refeições</Button>
-                  </Link>
-                  <Link to="/alimentos">
-                    <Button variant="secondary" size="sm">
-                      Consultar TACO
-                    </Button>
-                  </Link>
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className={styles.cardTitle}>Meta nutricional ativa</h2>
-            {loading ? (
-              <p className={styles.cardText}>Carregando plano nutricional...</p>
-            ) : activePlan ? (
-              <>
-                <div className={styles.accountMeta}>
-                  <span>
-                    <Badge variant="brand">
-                      {activePlan.name} · {GOAL_LABELS[activePlan.goal].shortLabel}
-                    </Badge>{' '}
-                    {activePlan.isCustom && <Badge variant="warning">Personalizado</Badge>}
-                  </span>
-                  <span>
-                    TMB: <strong>{activePlan.bmrKcal} kcal</strong> · TDEE:{' '}
-                    <strong>{activePlan.tdeeKcal} kcal</strong>
-                  </span>
-                </div>
-
-                <MacroRing
-                  calories={activePlan.targetCalories}
-                  proteinG={activePlan.proteinG}
-                  carbsG={activePlan.carbsG}
-                  fatG={activePlan.fatG}
-                />
-
-                <div className={styles.actions} style={{ marginTop: 'var(--space-5)' }}>
-                  <Link to="/calculadora">
-                    <Button variant="secondary" size="sm">
-                      Recalcular metas
-                    </Button>
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className={styles.cardText}>
-                  Você ainda não ativou uma meta nutricional. Use a calculadora metabólica para
-                  estimar sua TMB, TDEE e distribuição de macronutrientes.
+        <Card className={styles.weightCard}>
+          <div className={styles.weightHeader}>
+            <div className={styles.weightTitleGroup}>
+              <span className={styles.weightIcon} aria-hidden="true">
+                <Scale size={18} />
+              </span>
+              <div>
+                <h2 className={styles.cardTitle}>Evolução de peso</h2>
+                <p className={styles.weightSubtitle}>
+                  Acompanhamento corporal com média móvel de 7 dias e meta desejada.
                 </p>
-                <div className={styles.actions}>
-                  <Link to="/calculadora">
-                    <Button size="sm">Abrir calculadora metabólica</Button>
-                  </Link>
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className={styles.cardTitle}>Evolução de peso</h2>
-            {loading ? (
-              <p className={styles.cardText}>Carregando medições...</p>
-            ) : weightOverview && weightOverview.summary.currentWeightKg !== null ? (
-              <>
-                <div className={styles.accountMeta}>
-                  <span>
-                    <strong>Peso atual:</strong>{' '}
-                    {weightOverview.summary.currentWeightKg.toLocaleString('pt-BR', {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}{' '}
-                    kg
-                  </span>
-                  {weightOverview.summary.latestMovingAverage7d !== null && (
-                    <span>
-                      <strong>Média móvel (7d):</strong>{' '}
-                      {weightOverview.summary.latestMovingAverage7d.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })}{' '}
-                      kg
-                    </span>
-                  )}
-                  {weightOverview.summary.targetWeightKg !== null && (
-                    <span>
-                      <strong>Meta:</strong>{' '}
-                      {weightOverview.summary.targetWeightKg.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })}{' '}
-                      kg
-                      {weightOverview.summary.differenceToGoalKg !== null &&
-                        ` (${
-                          weightOverview.summary.differenceToGoalKg === 0
-                            ? 'atingida'
-                            : `${Math.abs(weightOverview.summary.differenceToGoalKg).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg ${
-                                weightOverview.summary.differenceToGoalKg > 0 ? 'acima' : 'abaixo'
-                              }`
-                        })`}
-                    </span>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <Link to="/evolucao">
-                    <Button variant="secondary" size="sm">
-                      Ver evolução completa
-                    </Button>
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className={styles.cardText}>
-                  Acompanhe seu peso ao longo do tempo com gráfico de tendência e média móvel de 7
-                  dias.
-                </p>
-                <div className={styles.actions}>
-                  <Link to="/evolucao">
-                    <Button size="sm">Registrar peso</Button>
-                  </Link>
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className={styles.cardTitle}>Sua conta local</h2>
-            <p className={styles.cardText}>
-              Seus dados ficam isolados sob sua conta neste navegador via IndexedDB.
-            </p>
-            <div className={styles.accountMeta}>
-              <span>
-                <strong>Nome:</strong> {user?.name}
-              </span>
-              <span>
-                <strong>E-mail:</strong> {user?.email}
-              </span>
-              {profile && (
-                <span>
-                  <strong>Perfil salvo:</strong> {profile.weightKg} kg · {profile.heightCm} cm ·{' '}
-                  {profile.ageYears} anos
-                </span>
-              )}
-              <span>
-                <Badge variant="neutral">
-                  {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
-                </Badge>
-              </span>
+              </div>
             </div>
-            <div className={styles.actions}>
-              <Link to="/configuracoes">
-                <Button variant="secondary" size="sm">
-                  Gerenciar conta
-                </Button>
+
+            {!loading && (
+              <Link
+                to="/evolucao"
+                className={buttonClassName({
+                  variant:
+                    weightOverview && weightOverview.summary.currentWeightKg !== null
+                      ? 'secondary'
+                      : 'primary',
+                  size: 'sm',
+                })}
+              >
+                {weightOverview && weightOverview.summary.currentWeightKg !== null
+                  ? 'Ver evolução completa'
+                  : 'Registrar peso'}
               </Link>
+            )}
+          </div>
+
+          {loading ? (
+            <p className={styles.cardText}>Carregando medições...</p>
+          ) : weightOverview && weightOverview.summary.currentWeightKg !== null ? (
+            <div className={styles.weightStats}>
+              <div className={styles.weightStatBox}>
+                <span className={styles.weightStatLabel}>Peso atual</span>
+                <strong className={styles.weightStatValue}>
+                  {decimalFormatter.format(weightOverview.summary.currentWeightKg)} kg
+                </strong>
+              </div>
+
+              {weightOverview.summary.latestMovingAverage7d !== null && (
+                <div className={styles.weightStatBox}>
+                  <span className={styles.weightStatLabel}>Média móvel (7d)</span>
+                  <strong className={styles.weightStatValue}>
+                    {decimalFormatter.format(weightOverview.summary.latestMovingAverage7d)} kg
+                  </strong>
+                </div>
+              )}
+
+              {weightOverview.summary.targetWeightKg !== null && (
+                <div className={styles.weightStatBox}>
+                  <span className={styles.weightStatLabel}>Meta desejada</span>
+                  <strong className={styles.weightStatValue}>
+                    {decimalFormatter.format(weightOverview.summary.targetWeightKg)} kg
+                  </strong>
+                  {weightOverview.summary.differenceToGoalKg !== null && (
+                    <span className={styles.weightStatMeta}>
+                      {weightOverview.summary.differenceToGoalKg === 0
+                        ? 'Meta atingida'
+                        : `${decimalFormatter.format(Math.abs(weightOverview.summary.differenceToGoalKg))} kg ${
+                            weightOverview.summary.differenceToGoalKg > 0 ? 'acima' : 'abaixo'
+                          }`}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-          </Card>
-        </div>
+          ) : (
+            <p className={styles.weightEmpty}>
+              Acompanhe seu peso ao longo do tempo com gráfico de tendência e média móvel de 7 dias.
+            </p>
+          )}
+        </Card>
+
+        <section aria-label="Sua conta local" className={styles.accountStrip}>
+          <div className={styles.accountStripInfo}>
+            <div className={styles.accountStripTop}>
+              <strong className={styles.accountStripName}>{user?.name}</strong>
+              <span className={styles.accountStripEmail}>{user?.email}</span>
+              <Badge variant="neutral">
+                {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
+              </Badge>
+            </div>
+            <p className={styles.accountStripMeta}>
+              {profile
+                ? `Perfil salvo: ${profile.weightKg} kg · ${profile.heightCm} cm · ${profile.ageYears} anos · `
+                : ''}
+              Dados isolados localmente neste navegador via IndexedDB.
+            </p>
+          </div>
+
+          <Link
+            to="/configuracoes"
+            className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+          >
+            Gerenciar conta
+          </Link>
+        </section>
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { ChevronRight, RotateCcw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, Input, Select } from '@/components/ui';
+import { Badge, Button, Card, Input, Modal, Select } from '@/components/ui';
 import { TACO_METADATA } from '@/data/taco/metadata';
 import { TBCA_METADATA } from '@/data/tbca/metadata';
 import {
@@ -16,6 +16,7 @@ import {
   resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
 import type { CatalogFood } from '@/domain/types';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { CustomFoodsSection } from './CustomFoodsSection';
 import styles from './FoodDatabasePage.module.css';
 
@@ -47,6 +48,8 @@ export function FoodDatabasePage() {
   const [searching, setSearching] = useState(false);
   const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
   const [gramsInput, setGramsInput] = useState('100');
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const isCompactLayout = useMediaQuery('(max-width: 960px)');
   const searchSeqRef = useRef(0);
 
   useEffect(() => {
@@ -144,6 +147,7 @@ export function FoodDatabasePage() {
   function handleSelectTab(nextTab: FoodsTab) {
     setActiveTab(nextTab);
     setLimit(PAGE_SIZE);
+    setMobileDetailOpen(false);
     if (nextTab !== 'custom') {
       setSearchParams(nextTab === 'taco' ? {} : { tab: nextTab }, { replace: true });
     } else {
@@ -164,6 +168,7 @@ export function FoodDatabasePage() {
       .join(' ')
       .replace(/\bde vaca\b/i, 'vaca')
       .trim();
+    setMobileDetailOpen(false);
     setActiveTab('tbca');
     setCategory('');
     setQuery(rootTerm);
@@ -171,8 +176,162 @@ export function FoodDatabasePage() {
   }
 
   function handleCreateCustomFromFood(food: CatalogFood) {
+    setMobileDetailOpen(false);
     setCustomPrefillName(food.name);
     setActiveTab('custom');
+  }
+
+  function renderFoodDetailContent(food: CatalogFood, showHeader: boolean) {
+    return (
+      <>
+        {showHeader ? (
+          <div className={styles.detailHeader}>
+            <div className={styles.foodMeta}>
+              <Badge variant="neutral">{food.category}</Badge>
+              {food.source === 'tbca' ? (
+                <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
+              ) : (
+                <Badge variant="neutral">TACO #{food.tacoCode}</Badge>
+              )}
+              {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+            </div>
+            <h2 className={styles.detailTitle}>{food.name}</h2>
+          </div>
+        ) : food.preparation ? (
+          <div className={styles.foodMeta}>
+            <Badge variant="brand">{food.preparation}</Badge>
+          </div>
+        ) : null}
+
+        {calculatedPortion && !calculatedPortion.isLoggable && (
+          <div className={styles.alertWarning} role="note">
+            <span>
+              <strong>Dados energéticos indisponíveis nesta fonte:</strong> na TACO 4ª edição,
+              energia e macronutrientes deste item constam como <code>*</code> (análises a
+              reavaliar). Para registrar no diário com precisão, utilize o equivalente oficial na{' '}
+              <strong>TBCA/USP</strong> ou cadastre um alimento personalizado.
+            </span>
+            <div className={styles.quickGrams}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => handleSearchEquivalentInTbca(food)}
+              >
+                Buscar equivalente na TBCA/USP
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => handleCreateCustomFromFood(food)}
+              >
+                Cadastrar personalizado
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {calculatedPortion && calculatedPortion.energyStatus === 'atwater_calculated' && (
+          <div className={styles.alertInfo}>
+            Energia estimada pelo método de Atwater (4 kcal/g P/C · 9 kcal/g G) a partir dos
+            macronutrientes da fonte.
+          </div>
+        )}
+
+        <div className={styles.portionControls}>
+          <Input
+            label="Quantidade consumida"
+            type="number"
+            min={1}
+            max={5000}
+            step="1"
+            unit="g"
+            value={gramsInput}
+            onChange={(e) => setGramsInput(e.target.value)}
+            error={
+              validGrams <= 0 ? 'Informe uma quantidade maior que zero em gramas.' : undefined
+            }
+          />
+
+          <div className={styles.quickGrams} role="group" aria-label="Porções rápidas">
+            {QUICK_GRAM_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`${styles.quickButton} ${validGrams === preset ? styles.quickButtonActive : ''}`}
+                onClick={() => setGramsInput(String(preset))}
+              >
+                {preset} g
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {calculatedPortion && (
+          <>
+            <div className={styles.macroHighlights}>
+              <div className={styles.macroBox}>
+                <span className={styles.macroBoxLabel}>
+                  Energia ({calculatedPortion.grams} g)
+                  {calculatedPortion.energyStatus === 'atwater_calculated' ? ' · Atwater' : ''}
+                </span>
+                <strong className={styles.macroBoxValue}>
+                  {formatNutrientValue(calculatedPortion.nutrients.kcal, 'kcal')}
+                </strong>
+              </div>
+              <div className={`${styles.macroBox} ${styles.proteinAccent}`}>
+                <span className={styles.macroBoxLabel}>Proteínas</span>
+                <strong className={styles.macroBoxValue}>
+                  {formatNutrientValue(calculatedPortion.nutrients.proteinG, 'g')}
+                </strong>
+              </div>
+              <div className={`${styles.macroBox} ${styles.carbsAccent}`}>
+                <span className={styles.macroBoxLabel}>Carboidratos</span>
+                <strong className={styles.macroBoxValue}>
+                  {formatNutrientValue(calculatedPortion.nutrients.carbsG, 'g')}
+                </strong>
+              </div>
+              <div className={`${styles.macroBox} ${styles.fatAccent}`}>
+                <span className={styles.macroBoxLabel}>Lipídios (Gorduras)</span>
+                <strong className={styles.macroBoxValue}>
+                  {formatNutrientValue(calculatedPortion.nutrients.fatG, 'g')}
+                </strong>
+              </div>
+            </div>
+
+            <table className={styles.nutrientTable} aria-label="Detalhes nutricionais">
+              <tbody>
+                <tr>
+                  <th>Fibra alimentar</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.fiberG, 'g')}</td>
+                </tr>
+                <tr>
+                  <th>Gordura saturada</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.saturatedFatG, 'g', 2)}</td>
+                </tr>
+                <tr>
+                  <th>Colesterol</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.cholesterolMg, 'mg')}</td>
+                </tr>
+                <tr>
+                  <th>Sódio</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.sodiumMg, 'mg')}</td>
+                </tr>
+                <tr>
+                  <th>Cálcio</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.calciumMg, 'mg')}</td>
+                </tr>
+                <tr>
+                  <th>Ferro</th>
+                  <td>{formatNutrientValue(calculatedPortion.nutrients.ironMg, 'mg', 2)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </>
+        )}
+      </>
+    );
   }
 
   const hasFilters = query.trim() !== '' || category !== '';
@@ -183,7 +342,7 @@ export function FoodDatabasePage() {
       <div className={styles.wrapper}>
         <header className={styles.header}>
           <div>
-            <Badge>TACO 4ª Edição · TBCA/USP · Alimentos Personalizados</Badge>
+            <Badge>TACO · TBCA/USP · Personalizados</Badge>
           </div>
           <h1 className={styles.title}>
             {activeTab === 'taco'
@@ -287,7 +446,7 @@ export function FoodDatabasePage() {
                       </>
                     )}
                   </span>
-                  <span>Valores base: 100 g</span>
+                  <span>{isCompactLayout ? 'Toque para ver detalhes · 100 g' : 'Valores base: 100 g'}</span>
                 </div>
 
                 {foods.length === 0 ? (
@@ -312,14 +471,26 @@ export function FoodDatabasePage() {
                             role="option"
                             aria-selected={isSelected}
                             className={`${styles.foodItem} ${isSelected ? styles.foodItemActive : ''}`}
-                            onClick={() => setSelectedFood(food)}
+                            onClick={() => {
+                              setSelectedFood(food);
+                              if (isCompactLayout) {
+                                setMobileDetailOpen(true);
+                              }
+                            }}
                           >
                             <div className={styles.foodTop}>
                               <span className={styles.foodName}>{food.name}</span>
-                              <span className={styles.foodCode}>
-                                {food.source === 'tbca'
-                                  ? `TBCA ${food.tbcaCode}`
-                                  : `TACO #${food.tacoCode}`}
+                              <span className={styles.foodTopRight}>
+                                <span className={styles.foodCode}>
+                                  {food.source === 'tbca'
+                                    ? `TBCA ${food.tbcaCode}`
+                                    : `TACO #${food.tacoCode}`}
+                                </span>
+                                <ChevronRight
+                                  size={16}
+                                  className={styles.mobileChevron}
+                                  aria-hidden="true"
+                                />
                               </span>
                             </div>
                             <div className={styles.foodMeta}>
@@ -359,183 +530,38 @@ export function FoodDatabasePage() {
                 )}
               </Card>
 
-              <Card className={styles.detailCard}>
-                {selectedFood ? (
-                  <>
-                    <div className={styles.detailHeader}>
-                      <div className={styles.foodMeta}>
-                        <Badge variant="neutral">{selectedFood.category}</Badge>
-                        {selectedFood.source === 'tbca' ? (
-                          <Badge variant="brand">TBCA {selectedFood.tbcaCode}</Badge>
-                        ) : (
-                          <Badge variant="neutral">TACO #{selectedFood.tacoCode}</Badge>
-                        )}
-                        {selectedFood.preparation && (
-                          <Badge variant="brand">{selectedFood.preparation}</Badge>
-                        )}
-                      </div>
-                      <h2 className={styles.detailTitle}>{selectedFood.name}</h2>
-                    </div>
-
-                    {calculatedPortion && !calculatedPortion.isLoggable && (
-                      <div className={styles.alertWarning} role="note">
-                        <span>
-                          <strong>Dados energéticos indisponíveis nesta fonte:</strong> na TACO 4ª
-                          edição, energia e macronutrientes deste item constam como <code>*</code>{' '}
-                          (análises a reavaliar). Para registrar no diário com precisão, utilize o
-                          equivalente oficial na <strong>TBCA/USP</strong> ou cadastre um alimento
-                          personalizado.
-                        </span>
-                        <div className={styles.quickGrams}>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => handleSearchEquivalentInTbca(selectedFood)}
-                          >
-                            Buscar equivalente na TBCA/USP
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleCreateCustomFromFood(selectedFood)}
-                          >
-                            Cadastrar personalizado
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-
-                    {calculatedPortion &&
-                      calculatedPortion.energyStatus === 'atwater_calculated' && (
-                        <div className={styles.alertInfo}>
-                          Energia estimada pelo método de Atwater (4 kcal/g P/C · 9 kcal/g G) a
-                          partir dos macronutrientes da fonte.
-                        </div>
-                      )}
-
-                    <div className={styles.portionControls}>
-                      <Input
-                        label="Quantidade consumida"
-                        type="number"
-                        min={1}
-                        max={5000}
-                        step="1"
-                        unit="g"
-                        value={gramsInput}
-                        onChange={(e) => setGramsInput(e.target.value)}
-                        error={
-                          validGrams <= 0
-                            ? 'Informe uma quantidade maior que zero em gramas.'
-                            : undefined
-                        }
-                      />
-
-                      <div className={styles.quickGrams} role="group" aria-label="Porções rápidas">
-                        {QUICK_GRAM_PRESETS.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            className={`${styles.quickButton} ${validGrams === preset ? styles.quickButtonActive : ''}`}
-                            onClick={() => setGramsInput(String(preset))}
-                          >
-                            {preset} g
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {calculatedPortion && (
-                      <>
-                        <div className={styles.macroHighlights}>
-                          <div className={styles.macroBox}>
-                            <span className={styles.macroBoxLabel}>
-                              Energia ({calculatedPortion.grams} g)
-                              {calculatedPortion.energyStatus === 'atwater_calculated'
-                                ? ' · Atwater'
-                                : ''}
-                            </span>
-                            <strong className={styles.macroBoxValue}>
-                              {formatNutrientValue(calculatedPortion.nutrients.kcal, 'kcal')}
-                            </strong>
-                          </div>
-                          <div className={`${styles.macroBox} ${styles.proteinAccent}`}>
-                            <span className={styles.macroBoxLabel}>Proteínas</span>
-                            <strong className={styles.macroBoxValue}>
-                              {formatNutrientValue(calculatedPortion.nutrients.proteinG, 'g')}
-                            </strong>
-                          </div>
-                          <div className={`${styles.macroBox} ${styles.carbsAccent}`}>
-                            <span className={styles.macroBoxLabel}>Carboidratos</span>
-                            <strong className={styles.macroBoxValue}>
-                              {formatNutrientValue(calculatedPortion.nutrients.carbsG, 'g')}
-                            </strong>
-                          </div>
-                          <div className={`${styles.macroBox} ${styles.fatAccent}`}>
-                            <span className={styles.macroBoxLabel}>Lipídios (Gorduras)</span>
-                            <strong className={styles.macroBoxValue}>
-                              {formatNutrientValue(calculatedPortion.nutrients.fatG, 'g')}
-                            </strong>
-                          </div>
-                        </div>
-
-                        <table className={styles.nutrientTable} aria-label="Detalhes nutricionais">
-                          <tbody>
-                            <tr>
-                              <th>Fibra alimentar</th>
-                              <td>{formatNutrientValue(calculatedPortion.nutrients.fiberG, 'g')}</td>
-                            </tr>
-                            <tr>
-                              <th>Gordura saturada</th>
-                              <td>
-                                {formatNutrientValue(
-                                  calculatedPortion.nutrients.saturatedFatG,
-                                  'g',
-                                  2,
-                                )}
-                              </td>
-                            </tr>
-                            <tr>
-                              <th>Colesterol</th>
-                              <td>
-                                {formatNutrientValue(
-                                  calculatedPortion.nutrients.cholesterolMg,
-                                  'mg',
-                                )}
-                              </td>
-                            </tr>
-                            <tr>
-                              <th>Sódio</th>
-                              <td>
-                                {formatNutrientValue(calculatedPortion.nutrients.sodiumMg, 'mg')}
-                              </td>
-                            </tr>
-                            <tr>
-                              <th>Cálcio</th>
-                              <td>
-                                {formatNutrientValue(calculatedPortion.nutrients.calciumMg, 'mg')}
-                              </td>
-                            </tr>
-                            <tr>
-                              <th>Ferro</th>
-                              <td>
-                                {formatNutrientValue(calculatedPortion.nutrients.ironMg, 'mg', 2)}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <p className={styles.emptyState}>
-                    Selecione um alimento à esquerda para visualizar seus nutrientes e calcular
-                    porções.
-                  </p>
-                )}
-              </Card>
+              {!isCompactLayout && (
+                <Card className={styles.detailCard}>
+                  {selectedFood ? (
+                    renderFoodDetailContent(selectedFood, true)
+                  ) : (
+                    <p className={styles.emptyState}>
+                      Selecione um alimento à esquerda para visualizar seus nutrientes e calcular
+                      porções.
+                    </p>
+                  )}
+                </Card>
+              )}
             </div>
+
+            {isCompactLayout && mobileDetailOpen && selectedFood && (
+              <Modal
+                title={selectedFood.name}
+                subtitle={`${selectedFood.category} · ${
+                  selectedFood.source === 'tbca'
+                    ? `TBCA ${selectedFood.tbcaCode}`
+                    : `TACO #${selectedFood.tacoCode}`
+                }`}
+                size="md"
+                mobileMode="sheet"
+                closeLabel="Fechar detalhes do alimento"
+                onClose={() => setMobileDetailOpen(false)}
+              >
+                <div className={styles.modalDetailBody}>
+                  {renderFoodDetailContent(selectedFood, false)}
+                </div>
+              </Modal>
+            )}
 
             <Card>
               <div className={styles.sourceBox}>

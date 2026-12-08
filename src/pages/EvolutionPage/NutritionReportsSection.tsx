@@ -7,6 +7,7 @@ import {
 } from '@/application/NutritionReportService';
 import { CalorieHistoryChart } from '@/components/charts/CalorieHistoryChart';
 import { Badge, Button, Card, ProgressBar } from '@/components/ui';
+import { buttonClassName } from '@/components/ui/buttonStyles';
 import type { DayRecordQuality, ReportPeriod } from '@/domain/reports/nutritionReport';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString } from '@/domain/types';
@@ -48,6 +49,7 @@ export function NutritionReportsSection({
   const [period, setPeriod] = useState<ReportPeriod>('7d');
   const [endDate, setEndDate] = useState<ISODateString>(today);
   const [includePartial, setIncludePartial] = useState(false);
+  const [onlyLoggedDays, setOnlyLoggedDays] = useState(false);
   const [result, setResult] = useState<NutritionReportResult | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -75,6 +77,14 @@ export function NutritionReportsSection({
   const daysNewestFirst = useMemo(
     () => (result ? [...result.report.days].reverse() : []),
     [result],
+  );
+
+  const visibleDays = useMemo(
+    () =>
+      onlyLoggedDays
+        ? daysNewestFirst.filter((day) => day.quality !== 'empty')
+        : daysNewestFirst,
+    [daysNewestFirst, onlyLoggedDays],
   );
 
   if (loading || !result) {
@@ -111,7 +121,10 @@ export function NutritionReportsSection({
               type="button"
               className={`${styles.periodBtn} ${period === '7d' ? styles.periodBtnActive : ''}`}
               aria-pressed={period === '7d'}
-              onClick={() => setPeriod('7d')}
+              onClick={() => {
+                setPeriod('7d');
+                setOnlyLoggedDays(false);
+              }}
             >
               Resumo semanal (7 dias)
             </button>
@@ -119,7 +132,10 @@ export function NutritionReportsSection({
               type="button"
               className={`${styles.periodBtn} ${period === '30d' ? styles.periodBtnActive : ''}`}
               aria-pressed={period === '30d'}
-              onClick={() => setPeriod('30d')}
+              onClick={() => {
+                setPeriod('30d');
+                setOnlyLoggedDays(true);
+              }}
             >
               Resumo mensal (30 dias)
             </button>
@@ -205,8 +221,8 @@ export function NutritionReportsSection({
               Não há registros alimentares entre {formatShortBrDate(report.startDate)} e{' '}
               {formatShortBrDate(report.endDate)}.
             </span>
-            <Link to="/rastreador">
-              <Button size="sm">Registrar refeições</Button>
+            <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
+              Registrar refeições
             </Link>
           </div>
         </Card>
@@ -337,44 +353,63 @@ export function NutritionReportsSection({
       <Card>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Detalhamento por dia</h2>
-          <span className={styles.kpiMeta}>
-            {report.counts.loggedDays} de {report.totalDays} dias com algum registro
-          </span>
+          <div className={styles.detailHeaderRight}>
+            <span className={styles.kpiMeta}>
+              {report.counts.loggedDays} de {report.totalDays} dias com algum registro
+            </span>
+            {report.counts.emptyDays > 0 && (
+              <label className={styles.toggleLabel}>
+                <input
+                  type="checkbox"
+                  checked={onlyLoggedDays}
+                  onChange={(e) => setOnlyLoggedDays(e.target.checked)}
+                />
+                Mostrar apenas dias com registro
+              </label>
+            )}
+          </div>
         </div>
 
-        <div className={styles.dayList}>
-          {daysNewestFirst.map((day) => {
-            const badge = getQualityBadgeInfo(day.quality);
-            return (
-              <div key={day.date} className={styles.dayRow}>
-                <div className={styles.dayMain}>
-                  <div className={styles.dayTop}>
-                    <span className={styles.dayDate}>{formatShortBrDate(day.date)}</span>
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
+        {visibleDays.length === 0 ? (
+          <p className={styles.kpiMeta}>
+            Nenhum dia com registro neste período. Desmarque o filtro acima para visualizar todos os
+            dias.
+          </p>
+        ) : (
+          <div className={styles.dayList}>
+            {visibleDays.map((day) => {
+              const badge = getQualityBadgeInfo(day.quality);
+              return (
+                <div key={day.date} className={styles.dayRow}>
+                  <div className={styles.dayMain}>
+                    <div className={styles.dayTop}>
+                      <span className={styles.dayDate}>{formatShortBrDate(day.date)}</span>
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </div>
+                    <span className={styles.dayMacros}>
+                      {day.quality === 'empty'
+                        ? 'Nenhum alimento registrado neste dia'
+                        : `${day.itemCount} ${day.itemCount === 1 ? 'item' : 'itens'} · P: ${day.totals.proteinG}g · C: ${day.totals.carbsG}g · G: ${day.totals.fatG}g`}
+                    </span>
                   </div>
-                  <span className={styles.dayMacros}>
-                    {day.quality === 'empty'
-                      ? 'Nenhum alimento registrado neste dia'
-                      : `${day.itemCount} ${day.itemCount === 1 ? 'item' : 'itens'} · P: ${day.totals.proteinG}g · C: ${day.totals.carbsG}g · G: ${day.totals.fatG}g`}
-                  </span>
-                </div>
 
-                <div className={styles.dayKcal}>
-                  {day.quality === 'empty' ? (
-                    <span className={styles.kpiMeta}>—</span>
-                  ) : (
-                    <>
-                      <div>{Math.round(day.totals.kcal)} kcal</div>
-                      {day.caloriePctOfTarget !== null && (
-                        <div className={styles.kpiMeta}>{day.caloriePctOfTarget}% da meta</div>
-                      )}
-                    </>
-                  )}
+                  <div className={styles.dayKcal}>
+                    {day.quality === 'empty' ? (
+                      <span className={styles.kpiMeta}>—</span>
+                    ) : (
+                      <>
+                        <div>{Math.round(day.totals.kcal)} kcal</div>
+                        {day.caloriePctOfTarget !== null && (
+                          <div className={styles.kpiMeta}>{day.caloriePctOfTarget}% da meta</div>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </Card>
     </div>
   );

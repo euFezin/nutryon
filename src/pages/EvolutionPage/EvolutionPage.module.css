@@ -43,6 +43,10 @@
   gap: var(--space-4);
 }
 
+.kpiGrid > * {
+  min-width: 0;
+}
+
 .kpiCard {
   display: flex;
   flex-direction: column;
@@ -129,6 +133,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: var(--space-5);
+}
+
+.formsGrid > *,
+.formRow > * {
+  min-width: 0;
+}
+
+.formAnchor {
+  scroll-margin-top: calc(var(--navbar-height) + var(--space-4));
 }
 
 .form {
@@ -219,6 +232,14 @@
   color: var(--color-text-muted);
 }
 
+.tabRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
 .tabBar {
   display: flex;
   gap: var(--space-2);
@@ -229,10 +250,11 @@
   padding: 0.55rem 1.05rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-default);
-  background: var(--color-surface-1);
-  color: var(--color-text-secondary);
+  background: var(--color-bg-base);
+  color: var(--color-text-muted);
   font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
@@ -240,9 +262,55 @@
     background-color var(--transition-fast);
 }
 
-.tabButton:hover,
+.tabButton:hover {
+  border-color: var(--color-border-accent);
+  color: var(--color-text-primary);
+}
+
 .tabButtonActive {
   border-color: var(--color-brand-primary);
   color: var(--color-brand-primary);
-  background: var(--color-brand-soft);
+  background: rgba(34, 197, 94, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.25);
+}
+
+.mobileQuickJump {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobileQuickJump {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .kpiLabel {
+    font-size: 0.78rem;
+  }
+
+  .kpiValue {
+    font-size: 1.35rem;
+  }
+
+  .kpiMeta {
+    font-size: 0.74rem;
+  }
+
+  .formsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .historyRow {
+    padding: var(--space-3);
+  }
+
+  .historyMain {
+    min-width: 0;
+  }
 }

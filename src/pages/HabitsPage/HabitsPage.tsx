@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   Droplets,
   Footprints,
   Moon,
   RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   DailyHabitService,
@@ -14,15 +14,12 @@ import {
 } from '@/application/DailyHabitService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, Input, ProgressBar } from '@/components/ui';
-import {
-  formatPtBrDisplayDate,
-  isValidISODate,
-  shiftISODate,
-  toLocalISODate,
-} from '@/domain/tracker/dateUtils';
+import { Badge, Button, Card, DateNavigator, Input, ProgressBar } from '@/components/ui';
+import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { DailyHabitRecord, ISODateString } from '@/domain/types';
 import styles from './HabitsPage.module.css';
+
+const SLEEP_QUICK_PRESETS = [6, 7, 8] as const;
 
 function formatShortBrDate(isoDate: ISODateString): string {
   const [y, m, d] = isoDate.split('-');
@@ -54,6 +51,7 @@ export function HabitsPage() {
 
   const [waterInput, setWaterInput] = useState('0');
   const [waterSuggestionInput, setWaterSuggestionInput] = useState('2000');
+  const [waterConfigOpen, setWaterConfigOpen] = useState(false);
   const [sleepInput, setSleepInput] = useState('');
   const [stepsInput, setStepsInput] = useState('0');
 
@@ -146,6 +144,7 @@ export function HabitsPage() {
       const updated = await habitService.setWaterSuggestion(user.id, value);
       setWaterSuggestion(updated);
       setWaterSuggestionInput(String(updated.ml));
+      setWaterConfigOpen(false);
       setStatusMessage(`Sugestão de hidratação atualizada para ${updated.ml} ml/dia.`);
     } catch (err) {
       setError(
@@ -232,40 +231,13 @@ export function HabitsPage() {
             <p className={styles.subtitle}>{formatPtBrDisplayDate(selectedDate)}</p>
           </div>
 
-          <div className={styles.dateNav} aria-label="Selecionar data dos hábitos">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Dia anterior"
-              onClick={() => setSelectedDate((d) => shiftISODate(d, -1))}
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <input
-              type="date"
-              aria-label="Data dos hábitos"
-              className={styles.dateInput}
-              value={selectedDate}
-              onChange={(e) => {
-                if (isValidISODate(e.target.value)) {
-                  setSelectedDate(e.target.value);
-                }
-              }}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Próximo dia"
-              onClick={() => setSelectedDate((d) => shiftISODate(d, 1))}
-            >
-              <ChevronRight size={16} />
-            </Button>
-            {selectedDate !== today && (
-              <Button variant="ghost" size="sm" onClick={() => setSelectedDate(today)}>
-                Hoje
-              </Button>
-            )}
-          </div>
+          <DateNavigator
+            value={selectedDate}
+            today={today}
+            onChange={setSelectedDate}
+            navAriaLabel="Selecionar data dos hábitos"
+            inputAriaLabel="Data dos hábitos"
+          />
         </header>
 
         {error && (
@@ -324,46 +296,74 @@ export function HabitsPage() {
               </Button>
             </div>
 
-            <form className={styles.inlineForm} onSubmit={handleSaveWaterManual} noValidate>
-              <div className={styles.inlineInputWrap}>
-                <Input
-                  label="Definir valor exato"
-                  type="number"
-                  min={0}
-                  max={20000}
-                  step={50}
-                  unit="ml"
-                  value={waterInput}
-                  onChange={(e) => setWaterInput(e.target.value)}
-                />
-              </div>
-              <Button type="submit" size="sm" variant="secondary">
-                Salvar
-              </Button>
-            </form>
-
-            <div className={styles.suggestionBox}>
-              <form className={styles.inlineForm} onSubmit={handleSaveWaterSuggestion} noValidate>
+            <div className={styles.cardBottom}>
+              <form className={styles.inlineForm} onSubmit={handleSaveWaterManual} noValidate>
                 <div className={styles.inlineInputWrap}>
                   <Input
-                    label="Referência diária (configurável)"
+                    label="Definir valor exato"
                     type="number"
-                    min={500}
-                    max={10000}
+                    min={0}
+                    max={20000}
                     step={50}
                     unit="ml"
-                    value={waterSuggestionInput}
-                    onChange={(e) => setWaterSuggestionInput(e.target.value)}
+                    value={waterInput}
+                    onChange={(e) => setWaterInput(e.target.value)}
                   />
                 </div>
-                <Button type="submit" size="sm" variant="ghost">
-                  Ajustar
+                <Button type="submit" size="sm" variant="secondary">
+                  Salvar
                 </Button>
               </form>
-              <p className={styles.suggestionNote}>
-                Estimativa configurável de referência geral — não constitui prescrição médica ou
-                nutricional.
-              </p>
+
+              <div className={styles.suggestionBox}>
+                <button
+                  type="button"
+                  className={styles.configToggle}
+                  aria-expanded={waterConfigOpen}
+                  aria-controls="water-reference-panel"
+                  onClick={() => setWaterConfigOpen((open) => !open)}
+                >
+                  <span className={styles.configToggleLabel}>
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    Configurar referência diária
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={`${styles.configChevron} ${waterConfigOpen ? styles.configChevronOpen : ''}`}
+                  />
+                </button>
+
+                {waterConfigOpen && (
+                  <div id="water-reference-panel" className={styles.configPanel}>
+                    <form
+                      className={styles.inlineForm}
+                      onSubmit={handleSaveWaterSuggestion}
+                      noValidate
+                    >
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Referência diária (configurável)"
+                          type="number"
+                          min={500}
+                          max={10000}
+                          step={50}
+                          unit="ml"
+                          value={waterSuggestionInput}
+                          onChange={(e) => setWaterSuggestionInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Ajustar
+                      </Button>
+                    </form>
+                    <p className={styles.suggestionNote}>
+                      Estimativa configurável de referência geral — não constitui prescrição médica ou
+                      nutricional.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </Card>
 
@@ -391,32 +391,59 @@ export function HabitsPage() {
               </p>
             </div>
 
-            <form className={styles.inlineForm} onSubmit={handleSaveSleep} noValidate>
-              <div className={styles.inlineInputWrap}>
-                <Input
-                  label="Horas dormidas"
-                  type="number"
-                  min={0}
-                  max={24}
-                  step="0.5"
-                  unit="h"
-                  placeholder="Ex.: 7.5"
-                  value={sleepInput}
-                  onChange={(e) => setSleepInput(e.target.value)}
-                />
-              </div>
-              <Button type="submit" size="sm">
-                Salvar
-              </Button>
-            </form>
-
-            {currentSleep !== null && (
+            <div
+              className={styles.sleepPresets}
+              role="group"
+              aria-label="Preenchimento rápido de duração do sono"
+            >
+              <span className={styles.sleepPresetsLabel}>Preenchimento rápido:</span>
               <div className={styles.quickRow}>
-                <Button size="sm" variant="ghost" onClick={handleClearSleep}>
-                  Limpar sono
-                </Button>
+                {SLEEP_QUICK_PRESETS.map((hours) => {
+                  const parsedSleep = Number(sleepInput.replace(',', '.'));
+                  const isPresetActive = sleepInput.trim() !== '' && parsedSleep === hours;
+                  return (
+                    <button
+                      key={hours}
+                      type="button"
+                      aria-label={`Preencher ${hours} horas de sono`}
+                      className={`${styles.presetPill} ${isPresetActive ? styles.presetPillActive : ''}`}
+                      onClick={() => setSleepInput(String(hours))}
+                    >
+                      {hours}h
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
+
+            <div className={styles.cardBottom}>
+              <form className={styles.inlineForm} onSubmit={handleSaveSleep} noValidate>
+                <div className={styles.inlineInputWrap}>
+                  <Input
+                    label="Horas dormidas"
+                    type="number"
+                    min={0}
+                    max={24}
+                    step="0.5"
+                    unit="h"
+                    placeholder="Ex.: 7.5"
+                    value={sleepInput}
+                    onChange={(e) => setSleepInput(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" size="sm">
+                  Salvar
+                </Button>
+              </form>
+
+              {currentSleep !== null && (
+                <div className={styles.quickRow}>
+                  <Button size="sm" variant="ghost" onClick={handleClearSleep}>
+                    Limpar sono
+                  </Button>
+                </div>
+              )}
+            </div>
           </Card>
 
           <Card className={styles.habitCard}>
@@ -455,22 +482,24 @@ export function HabitsPage() {
               </Button>
             </div>
 
-            <form className={styles.inlineForm} onSubmit={handleSaveStepsManual} noValidate>
-              <div className={styles.inlineInputWrap}>
-                <Input
-                  label="Definir total de passos"
-                  type="number"
-                  min={0}
-                  max={200000}
-                  step={100}
-                  value={stepsInput}
-                  onChange={(e) => setStepsInput(e.target.value)}
-                />
-              </div>
-              <Button type="submit" size="sm" variant="secondary">
-                Salvar
-              </Button>
-            </form>
+            <div className={styles.cardBottom}>
+              <form className={styles.inlineForm} onSubmit={handleSaveStepsManual} noValidate>
+                <div className={styles.inlineInputWrap}>
+                  <Input
+                    label="Definir total de passos"
+                    type="number"
+                    min={0}
+                    max={200000}
+                    step={100}
+                    value={stepsInput}
+                    onChange={(e) => setStepsInput(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" size="sm" variant="secondary">
+                  Salvar
+                </Button>
+              </form>
+            </div>
           </Card>
         </div>
 

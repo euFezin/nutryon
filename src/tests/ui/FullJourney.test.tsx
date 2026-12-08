@@ -99,6 +99,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(await screen.findByText(/2\.500 passos/i)).toBeInTheDocument();
 
     // 5. Logout do Usuário A e cadastro do Usuário B
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
     expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
 
@@ -125,6 +126,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(screen.getByText('0 kcal')).toBeInTheDocument();
 
     // 6. Logout do Usuário B e retorno com Usuário A -> todos os dados intactos
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
     expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
 

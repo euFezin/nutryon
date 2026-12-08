@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { useAuth } from '@/app/providers/useAuth';
 import { GuestOnlyRoute } from '@/app/routing/GuestOnlyRoute';
 import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
 import { Footer } from '@/components/Footer/Footer';
+import { BottomNav } from '@/components/Navbar/BottomNav';
 import { Navbar } from '@/components/Navbar/Navbar';
 import { AboutPage } from '@/pages/AboutPage/AboutPage';
 import { LoginPage } from '@/pages/Auth/LoginPage';
@@ -20,8 +22,11 @@ import { LandingPage } from '@/pages/LandingPage/LandingPage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
 
 export function AppRoutes() {
+  const { user, isLoading } = useAuth();
+  const isAuthenticated = !isLoading && Boolean(user);
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''}`}>
       <Navbar />
       <main className="app-main">
         <Routes>
@@ -108,6 +113,7 @@ export function AppRoutes() {
         </Routes>
       </main>
       <Footer />
+      <BottomNav />
     </div>
   );
 }

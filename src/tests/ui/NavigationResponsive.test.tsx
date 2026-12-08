@@ -1,0 +1,278 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { AuthService } from '@/application/AuthService';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+type ChangeListener = (event: MediaQueryListEvent) => void;
+
+function createViewportController(initialWidth: number) {
+  let width = initialWidth;
+  const listeners = new Map<string, Set<ChangeListener>>();
+
+  function evaluate(query: string): boolean {
+    const match = query.match(/max-width:\s*(\d+)px/);
+    if (!match) return false;
+    return width <= Number(match[1]);
+  }
+
+  const matchMediaMock = vi.fn((query: string): MediaQueryList => {
+    if (!listeners.has(query)) {
+      listeners.set(query, new Set());
+    }
+    const queryListeners = listeners.get(query)!;
+
+    return {
+      get matches() {
+        return evaluate(query);
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          queryListeners.add(listener as ChangeListener);
+        }
+      },
+      removeEventListener: (_type: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          queryListeners.delete(listener as ChangeListener);
+        }
+      },
+      addListener: (listener: ChangeListener) => {
+        queryListeners.add(listener);
+      },
+      removeListener: (listener: ChangeListener) => {
+        queryListeners.delete(listener);
+      },
+      dispatchEvent: () => true,
+    } as MediaQueryList;
+  });
+
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: matchMediaMock,
+  });
+
+  return {
+    setWidth(nextWidth: number) {
+      width = nextWidth;
+      for (const [query, set] of listeners.entries()) {
+        const matches = evaluate(query);
+        for (const cb of set) {
+          cb({ matches, media: query } as MediaQueryListEvent);
+        }
+      }
+    },
+  };
+}
+
+describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e flash de auth)', () => {
+  let bundle: LocalPersistenceBundle;
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_nav_resp_${crypto.randomUUID()}`);
+
+    const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+    await auth.register({
+      name: 'Camila Andrade',
+      email: 'camila@nutryon.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+  });
+
+  afterEach(async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: originalMatchMedia,
+    });
+    await bundle.dbClient.close();
+  });
+
+  it('evita flash da navbar de visitante durante a hidratação inicial da sessão', async () => {
+    createViewportController(1280);
+
+    const originalGetSession = bundle.repositories.session.getSession.bind(
+      bundle.repositories.session,
+    );
+    const releases: Array<() => void> = [];
+
+    vi.spyOn(bundle.repositories.session, 'getSession').mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+      return originalGetSession();
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    // Enquanto hidrata, links de visitante NÃO devem piscar na navbar
+    expect(screen.queryByRole('link', { name: /^Entrar$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Criar conta$/i })).not.toBeInTheDocument();
+
+    act(() => {
+      releases.splice(0).forEach((release) => release());
+    });
+
+    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+  });
+
+  it('Desktop (1280px): exibe 6 links + AccountMenu com dados locais e fecha com Escape sem BottomNav', async () => {
+    createViewportController(1280);
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+
+    const trigger = screen.getByRole('button', { name: /Menu da conta/i });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: /Informações e ações da conta/i })).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    const panel = screen.getByRole('region', { name: /Informações e ações da conta/i });
+    expect(within(panel).getByText('Camila Andrade')).toBeInTheDocument();
+    expect(within(panel).getByText('camila@nutryon.app')).toBeInTheDocument();
+    expect(within(panel).getByText(/Sessão persistente ativa/i)).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: /Informações e ações da conta/i })).not.toBeInTheDocument();
+  });
+
+  it('Tablet (900px) -> Desktop (1280px): drawer só monta quando aberto e fecha automaticamente no resize', async () => {
+    const viewport = createViewportController(900);
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação principal/i })).not.toBeInTheDocument();
+
+    const menuBtn = screen.getByRole('button', { name: /Abrir menu/i });
+    fireEvent.click(menuBtn);
+
+    const drawer = screen.getByRole('navigation', { name: /Navegação principal/i });
+    expect(within(drawer).getByText('Camila Andrade')).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: /^Rastreador$/i })).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+
+    // Redimensiona para Desktop -> drawer fecha e links principais ficam inline sem duplicidade
+    act(() => {
+      viewport.setWidth(1280);
+    });
+
+    expect(screen.queryByRole('button', { name: /Fechar menu/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
+  });
+
+  it('Mobile (390px): monta BottomNav sem links duplicados, abre painel Mais com Calculadora/Alimentos/Configurações e destaca Mais ativo', async () => {
+    createViewportController(390);
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+
+    // Zero hambúrguer redundante no header autenticado mobile
+    expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
+
+    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
+    expect(within(bottomNav).getByRole('link', { name: /^Rastreador$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Evolução$/i })).toBeInTheDocument();
+
+    const moreBtn = within(bottomNav).getByRole('button', { name: /^Mais$/i });
+    fireEvent.click(moreBtn);
+
+    const sheet = screen.getByRole('dialog', { name: /Mais opções/i });
+    expect(within(sheet).getByText('Camila Andrade')).toBeInTheDocument();
+    expect(within(sheet).getByText('camila@nutryon.app')).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Calculadora/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+
+    // Navegar para Calculadora fecha o sheet automaticamente
+    fireEvent.click(within(sheet).getByRole('link', { name: /Calculadora/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Calculadora Metabólica e Recomendações/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /Mais opções/i })).not.toBeInTheDocument();
+  });
+
+  it('Mobile (390px) visitante: não monta BottomNav e abre menu de visitante sob demanda', async () => {
+    createViewportController(390);
+    await bundle.repositories.session.clearSession();
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Abrir menu/i }));
+    const nav = screen.getByRole('navigation', { name: /Navegação principal/i });
+    expect(within(nav).getByRole('link', { name: /^Entrar$/i })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /^Criar conta$/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('navigation', { name: /Navegação principal/i })).not.toBeInTheDocument();
+  });
+});

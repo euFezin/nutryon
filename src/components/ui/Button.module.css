@@ -87,3 +87,17 @@
   background: var(--color-danger);
   color: var(--color-text-primary);
 }
+
+@media (max-width: 640px) {
+  .sm {
+    min-height: 2.5rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .button {
+    white-space: normal;
+    text-align: center;
+    padding-block: 0.45rem;
+  }
+}

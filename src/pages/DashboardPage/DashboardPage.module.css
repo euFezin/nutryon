@@ -1,7 +1,7 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .header {
@@ -32,9 +32,131 @@
   text-transform: capitalize;
 }
 
+.primaryGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.primaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  font-size: 1.15rem;
+}
+
+.planBadges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cardText {
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+}
+
+.calorieSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.calorieHeadline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.calorieValue {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.calorieTarget {
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+
+.macroProgressList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.macroProgressItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.macroProgressTop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.macroName {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.macroValue {
+  font-size: 0.84rem;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.metabolicMeta {
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.metabolicMeta strong {
+  color: var(--color-text-primary);
+}
+
+.ringWrap {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.cardFooter {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
 .habitsStrip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
@@ -42,6 +164,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .habitMiniTop {
@@ -69,36 +192,161 @@
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
+  margin-top: auto;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--space-5);
-}
-
-.cardTitle {
-  font-size: 1.15rem;
-  margin-bottom: var(--space-2);
-}
-
-.cardText {
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  margin-bottom: var(--space-4);
-}
-
-.accountMeta {
+.weightCard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-  font-size: 0.9rem;
+  gap: var(--space-4);
+}
+
+.weightHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.weightTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.weightIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.weightSubtitle {
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.weightStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.weightStatBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.weightStatLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.weightStatValue {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.weightStatMeta {
+  font-size: 0.78rem;
   color: var(--color-text-secondary);
 }
 
-.actions {
+.weightEmpty {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.accountStrip {
   display: flex;
-  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.accountStripInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.accountStripTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.accountStripName {
+  font-size: 0.92rem;
+  color: var(--color-text-primary);
+}
+
+.accountStripEmail {
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+}
+
+.accountStripMeta {
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
+}
+
+@media (max-width: 960px) {
+  .primaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .habitsStrip {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .wrapper {
+    gap: var(--space-4);
+  }
+
+  .calorieValue {
+    font-size: 1.55rem;
+  }
+
+  .macroProgressList {
+    grid-template-columns: 1fr;
+  }
+
+  .macroProgressTop {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .habitsStrip {
+    grid-template-columns: 1fr;
+  }
+
+  .accountStrip {
+    padding: var(--space-3) var(--space-4);
+  }
 }

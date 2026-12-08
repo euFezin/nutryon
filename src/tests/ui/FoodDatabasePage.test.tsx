@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
@@ -64,5 +64,60 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
     expect(screen.getByText('51,6 g')).toBeInTheDocument();
     // Colesterol NA na TACO aparece como "—"
     expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('no modo compacto/mobile (<= 960px), abre o detalhe nutricional em modal ao tocar em um alimento', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: /max-width:\s*960px/.test(query),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      render(
+        <PersistenceProvider repositories={bundle.repositories}>
+          <AuthProvider pbkdf2Iterations={1_000}>
+            <MemoryRouter initialEntries={['/alimentos']}>
+              <AppRoutes />
+            </MemoryRouter>
+          </AuthProvider>
+        </PersistenceProvider>,
+      );
+
+      expect(
+        await screen.findByRole('heading', { name: /Tabela Nutricional TACO/i }),
+      ).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
+        target: { value: 'arroz integral cozido' },
+      });
+
+      const option = await screen.findByRole('option', { name: /Arroz, integral, cozido/i });
+      fireEvent.click(option);
+
+      const dialog = await screen.findByRole('dialog');
+      expect(
+        within(dialog).getByRole('heading', { name: 'Arroz, integral, cozido' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
+      expect(within(dialog).getByText('247,1 kcal')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

@@ -4,6 +4,46 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-12-08 — Reformulação Seletiva de UI/UX e Experiência Responsiva
+
+### Adicionado
+- **Navegação responsiva multiplataforma (`Navbar`, `AccountMenu` e `BottomNav`):**
+  - Barra inferior fixa (`BottomNav`) no mobile autenticado (`<= 768 px`) com 5 destinos principais (**Painel**, **Rastreador**, **Hábitos**, **Evolução** e painel **Mais**), mantendo `Calculadora`, `Alimentos`, `Configurações`, resumo da conta local e `Sair` organizados sem sobreposição de conteúdo (com suporte a `env(safe-area-inset-bottom)` e `viewport-fit=cover`).
+  - Menu popover de conta (`AccountMenu`) no desktop (`> 1024 px`) com nome, e-mail, status da sessão, `Configurações` e `Sair`, além de drawer compacto acessível em tablet/desktop estreito (`769–1024 px`).
+  - Hook reativo `useMediaQuery` (`src/hooks/useMediaQuery.ts`) sincronizado com os breakpoints de CSS, evitando links duplicados na árvore de acessibilidade.
+- **Componentes compartilhados seletivos (`Modal` e `DateNavigator`):**
+  - Componente base `Modal` (`sm` / `md` / `xl`, modos mobile `dialog` / `sheet` / `fullscreen`, bloqueio de scroll com contagem de referências, restauração de foco, fechamento por `Escape` e overlay sem `backdrop-filter: blur`).
+  - Componente `DateNavigator` reutilizado entre `/rastreador` e `/habitos`.
+  - Helper `buttonClassName` (`src/components/ui/buttonStyles.ts`) substituindo padrões inválidos `<Link><Button>` por `<a>` semanticamente válidos.
+- **Atalhos rápidos e filtros visuais sem alterar regras de negócio:**
+  - Preenchimento rápido `6h`, `7h` e `8h` em **Sono** (`/habitos`) atuando exclusivamente como prefill do campo manual `Horas dormidas` (preservando digitação livre de qualquer valor).
+  - Filtro visual opcional *"Mostrar apenas dias com registro"* no detalhamento diário dos **Relatórios nutricionais** (`/evolucao`), ativo por padrão na janela de 30 dias sem alterar médias, contagens ou gráficos.
+  - Botão rápido **`Nova medição`** no mobile em `/evolucao` com rolagem direta ao formulário de pesagem.
+
+### Alterado
+- **Fluxo alimentar (`/rastreador`, `AddFoodModal` e `SavedMealModals`):**
+  - `AddFoodModal` desktop com rodapé de confirmação fixo no painel direito; no mobile (`<= 820 px`), fluxo em 2 etapas (*Buscar e escolher* → *Definir quantidade e confirmar*) sem rolagem dupla aninhada e com todas as otimizações de desempenho da `v1.6.0` preservadas integralmente.
+  - `SaveMealTemplateModal` (`Modal size="sm"`) e `ApplySavedMealModal` (`Modal size="md"`) com dimensões proporcionais, correção de pluralização (`1 alimento`) e destaque visual ativo nos multiplicadores (`0,5x`–`2x`).
+  - Resumo calórico compacto 2×2 no mobile em `/rastreador`, badge atualizado (`TACO · TBCA/USP`) e formatação `pt-BR` consistente.
+- **Painel (`/dashboard`) e Calculadora (`/calculadora`):**
+  - Hierarquia do Painel reorganizada com **Consumo de hoje** (incluindo barras de P/C/G frente à meta) lado a lado com **Meta nutricional ativa** (badge deduplicado), faixa intermediária de **Hábitos de hoje**, card horizontal de **Evolução de peso** e faixa compacta de **Conta local** no rodapé (preservando 100% das informações sem card órfão).
+  - Formulário da Calculadora balanceado em 2 linhas no desktop, feedback `role="status"` contextual junto às ações de ativação e eliminação do overflow horizontal na aba **Personalizar metas** em `390×844`.
+- **Gráficos SVG (`WeightTrendChart` e `CalorieHistoryChart`), `/alimentos` e `/habitos`:**
+  - `viewBox` dedicado para mobile (`340×220`) nos gráficos SVG com rótulos legíveis, `Meta:` sem corte e áreas invisíveis de toque ampliadas com suporte a teclado.
+  - Detalhe nutricional em `/alimentos` exibido em `Modal` (`mobileMode="sheet"`) em telas `<= 960 px`, eliminando o painel enterrado abaixo da lista.
+  - Em `/habitos`, os 3 cards (**Água**, **Sono** e **Passos**) com mesma altura horizontalmente alinhada, bloco de configuração da referência diária de água recolhível com botão `Ajustar` em `variant="secondary"`.
+- **Configurações (`/configuracoes`), Páginas Públicas (`LandingPage`, `Auth`) e `Footer`:**
+  - `/configuracoes` em 2 colunas equilibradas no desktop exibindo o resumo do perfil físico salvo com link para `/calculadora` e descrição acessível na seção de alteração de senha.
+  - `LandingPage` com gradiente radial `.heroGlow` suave sem recorte retangular no mobile, CTAs em `<a>` válidos e copy atualizada para **TACO & TBCA/USP**.
+  - `Footer` em modo compacto nas rotas autenticadas e espaçamento refinado no mobile em `/login` e `/cadastro`.
+
+### Corrigido
+- Eliminado o flash da navbar de visitante durante a restauração inicial da sessão em rotas autenticadas.
+- Corrigidos overflow horizontal em `900×800` na `Navbar`, overflow horizontal de `23 px` em `Personalizar metas` (`390×844`), overflow do badge de cabeçalho em `/alimentos` (`390×844`), fonte `< 16 px` em inputs/selects mobile (zoom automático iOS), colisão de setas numéricas com unidades em `Input` e centralização vertical em `Select`.
+
+### Testes
+- Adicionadas suítes `src/tests/ui/SharedPrimitives.test.tsx` e `src/tests/ui/NavigationResponsive.test.tsx`, e expandidos `FoodSelectionUx.test.tsx`, `FoodDatabasePage.test.tsx`, `HabitsFlow.test.tsx`, `NutritionReportsFlow.test.tsx` e `SavedMealsFlow.test.tsx` (`40/40` arquivos, `107/107` testes).
+
 ## [1.6.0] - 2026-12-07 — Catálogo TBCA/USP, Fluxo Aprimorado e Desempenho da Seleção de Alimentos
 
 ### Adicionado

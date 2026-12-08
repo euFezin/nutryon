@@ -30,7 +30,18 @@
   border: 0;
 }
 
+@media (max-width: 768px) {
+  .app-shell-authenticated {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 640px) {
+  .app-main {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-8);
+  }
+
   .container {
     padding-inline: var(--space-4);
   }

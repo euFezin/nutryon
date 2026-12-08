@@ -1,14 +1,23 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useAuth } from '@/app/providers/useAuth';
+import { useRepositories } from '@/app/providers/useRepositories';
 import { Badge, Button, Card, Input } from '@/components/ui';
+import { buttonClassName } from '@/components/ui/buttonStyles';
+import type { PhysicalProfile } from '@/domain/types';
 import { MIN_PASSWORD_LENGTH } from '@/domain/validation/authValidators';
 import styles from './SettingsPage.module.css';
 
 export function SettingsPage() {
   const { user, persistAcrossRestarts, updateAccount, changePassword, deleteAccount, logout } =
     useAuth();
+  const { profilePlans } = useRepositories();
+  const nutritionService = useMemo(
+    () => new ProfileNutritionService(profilePlans),
+    [profilePlans],
+  );
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name ?? '');
@@ -16,6 +25,8 @@ export function SettingsPage() {
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  const [savedProfile, setSavedProfile] = useState<PhysicalProfile | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -34,6 +45,21 @@ export function SettingsPage() {
       setEmail(user.email);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let mounted = true;
+    async function loadPhysicalProfile() {
+      const profile = await nutritionService.getProfile(user!.id);
+      if (mounted) {
+        setSavedProfile(profile);
+      }
+    }
+    void loadPhysicalProfile();
+    return () => {
+      mounted = false;
+    };
+  }, [nutritionService, user]);
 
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,150 +128,188 @@ export function SettingsPage() {
           </p>
         </header>
 
-        <Card>
-          <h2 className={styles.sectionTitle}>Dados da conta</h2>
-          <p className={styles.sectionDescription}>
-            Atualize seu nome de exibição ou endereço de e-mail usado para entrar.
-          </p>
-
-          <form className={styles.form} onSubmit={handleProfileSubmit} noValidate>
-            {profileMessage && (
-              <div className={styles.alertSuccess} role="status">
-                {profileMessage}
-              </div>
-            )}
-            {profileError && (
-              <div className={styles.alertError} role="alert">
-                {profileError}
-              </div>
-            )}
-
-            <Input
-              label="Nome"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-            <Input
-              label="E-mail"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-
-            <div className={styles.formActions}>
-              <Button type="submit" disabled={savingProfile}>
-                {savingProfile ? 'Salvando...' : 'Salvar alterações'}
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        <Card>
-          <h2 className={styles.sectionTitle}>Alterar senha</h2>
-          <p className={styles.sectionDescription}>
-            Gera um novo salt individual com PBKDF2-HMAC-SHA256 no armazenamento local do navegador.
-          </p>
-
-          <form className={styles.form} onSubmit={handlePasswordSubmit} noValidate>
-            {passwordMessage && (
-              <div className={styles.alertSuccess} role="status">
-                {passwordMessage}
-              </div>
-            )}
-            {passwordError && (
-              <div className={styles.alertError} role="alert">
-                {passwordError}
-              </div>
-            )}
-
-            <Input
-              label="Senha atual"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-            />
-
-            <Input
-              label="Nova senha"
-              type="password"
-              autoComplete="new-password"
-              placeholder={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres`}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-
-            <Input
-              label="Confirmar nova senha"
-              type="password"
-              autoComplete="new-password"
-              value={confirmNewPassword}
-              onChange={(e) => setConfirmNewPassword(e.target.value)}
-              required
-            />
-
-            <div className={styles.formActions}>
-              <Button type="submit" disabled={savingPassword}>
-                {savingPassword ? 'Atualizando...' : 'Atualizar senha'}
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        <Card>
-          <h2 className={styles.sectionTitle}>Sessão atual</h2>
-          <div className={styles.sessionRow}>
-            <p className={styles.sessionInfo}>
-              Modo ativo:{' '}
-              <strong>
-                {persistAcrossRestarts
-                  ? 'Mantido entre reinicializações do navegador (localStorage)'
-                  : 'Válido apenas nesta sessão do navegador (sessionStorage)'}
-              </strong>
+        <div className={styles.grid}>
+          <Card className={styles.sectionCard}>
+            <h2 className={styles.sectionTitle}>Dados da conta</h2>
+            <p className={styles.sectionDescription}>
+              Atualize seu nome de exibição ou endereço de e-mail usado para entrar.
             </p>
-            <Button variant="secondary" onClick={handleLogout}>
-              Sair da conta
-            </Button>
-          </div>
-        </Card>
 
-        <Card className={styles.dangerCard}>
-          <h2 className={styles.sectionTitle}>Excluir conta local</h2>
-          <p className={styles.sectionDescription}>
-            Esta ação remove permanentemente sua conta, perfil, planos nutricionais, hábitos diários
-            e registros de refeições deste navegador. Outras contas salvas no mesmo navegador não
-            serão afetadas.
-          </p>
+            <form className={styles.form} onSubmit={handleProfileSubmit} noValidate>
+              {profileMessage && (
+                <div className={styles.alertSuccess} role="status">
+                  {profileMessage}
+                </div>
+              )}
+              {profileError && (
+                <div className={styles.alertError} role="alert">
+                  {profileError}
+                </div>
+              )}
 
-          <form className={styles.form} onSubmit={handleDeleteSubmit} noValidate>
-            {deleteError && (
-              <div className={styles.alertError} role="alert">
-                {deleteError}
+              <Input
+                label="Nome"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+
+              <Input
+                label="E-mail"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+
+              <div className={styles.formActions}>
+                <Button type="submit" disabled={savingProfile}>
+                  {savingProfile ? 'Salvando...' : 'Salvar alterações'}
+                </Button>
               </div>
-            )}
+            </form>
+          </Card>
 
-            <Input
-              label="Confirme sua senha atual para excluir"
-              type="password"
-              autoComplete="current-password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              required
-            />
+          <Card className={styles.sectionCard}>
+            <h2 className={styles.sectionTitle}>Alterar senha</h2>
+            <p className={styles.sectionDescription}>
+              Atualize sua senha de acesso local. Ela é protegida com criptografia individual neste
+              navegador.
+            </p>
 
-            <div className={styles.formActions}>
-              <Button type="submit" variant="danger" disabled={deleting}>
-                {deleting ? 'Excluindo...' : 'Excluir minha conta'}
+            <form className={styles.form} onSubmit={handlePasswordSubmit} noValidate>
+              {passwordMessage && (
+                <div className={styles.alertSuccess} role="status">
+                  {passwordMessage}
+                </div>
+              )}
+              {passwordError && (
+                <div className={styles.alertError} role="alert">
+                  {passwordError}
+                </div>
+              )}
+
+              <Input
+                label="Senha atual"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+
+              <Input
+                label="Nova senha"
+                type="password"
+                autoComplete="new-password"
+                placeholder={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres`}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+
+              <Input
+                label="Confirmar nova senha"
+                type="password"
+                autoComplete="new-password"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                required
+              />
+
+              <div className={styles.formActions}>
+                <Button type="submit" disabled={savingPassword}>
+                  {savingPassword ? 'Atualizando...' : 'Atualizar senha'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          <Card className={styles.sectionCard}>
+            <div className={styles.cardHeaderRow}>
+              <h2 className={styles.sectionTitle}>Sessão e perfil local</h2>
+              <Badge variant={persistAcrossRestarts ? 'brand' : 'neutral'}>
+                {persistAcrossRestarts ? 'Sessão persistente' : 'Sessão da aba'}
+              </Badge>
+            </div>
+            <p className={styles.sectionDescription}>
+              Seus dados ficam armazenados localmente neste navegador (IndexedDB) e isolados por
+              conta.
+            </p>
+
+            <div className={styles.localDetails}>
+              <div className={styles.detailBlock}>
+                <span className={styles.detailLabel}>Modo de sessão ativo</span>
+                <p className={styles.sessionInfo}>
+                  {persistAcrossRestarts
+                    ? 'Mantido entre reinicializações do navegador (localStorage)'
+                    : 'Válido apenas nesta sessão do navegador (sessionStorage)'}
+                </p>
+              </div>
+
+              <div className={styles.detailBlock}>
+                <span className={styles.detailLabel}>Perfil físico salvo</span>
+                {savedProfile ? (
+                  <p className={styles.sessionInfo}>
+                    <strong>
+                      {savedProfile.weightKg} kg · {savedProfile.heightCm} cm ·{' '}
+                      {savedProfile.ageYears} anos
+                    </strong>
+                  </p>
+                ) : (
+                  <p className={styles.sessionInfo}>
+                    Nenhum perfil físico salvo ainda. Preencha na Calculadora para ativar metas.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.sessionActions}>
+              <Link
+                to="/calculadora"
+                className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+              >
+                {savedProfile ? 'Editar perfil na Calculadora' : 'Preencher na Calculadora'}
+              </Link>
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
+                Sair da conta
               </Button>
             </div>
-          </form>
-        </Card>
+          </Card>
+
+          <Card className={`${styles.sectionCard} ${styles.dangerCard}`}>
+            <h2 className={styles.sectionTitle}>Excluir conta local</h2>
+            <p className={styles.sectionDescription}>
+              Esta ação remove permanentemente sua conta, perfil, planos nutricionais, hábitos
+              diários e registros de refeições deste navegador. Outras contas salvas no mesmo
+              navegador não serão afetadas.
+            </p>
+
+            <form className={styles.form} onSubmit={handleDeleteSubmit} noValidate>
+              {deleteError && (
+                <div className={styles.alertError} role="alert">
+                  {deleteError}
+                </div>
+              )}
+
+              <Input
+                label="Confirme sua senha atual para excluir"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                required
+              />
+
+              <div className={styles.formActions}>
+                <Button type="submit" variant="danger" disabled={deleting}>
+                  {deleting ? 'Excluindo...' : 'Excluir minha conta'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
       </div>
     </div>
   );

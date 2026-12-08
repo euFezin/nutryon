@@ -109,6 +109,10 @@
   gap: var(--space-4);
 }
 
+.kpiGrid > * {
+  min-width: 0;
+}
+
 .kpiCard {
   display: flex;
   flex-direction: column;
@@ -135,11 +139,18 @@
 
 .sectionHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
   margin-bottom: var(--space-4);
+}
+
+.detailHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .sectionTitle {
@@ -206,4 +217,35 @@
   font-weight: 700;
   font-size: 0.98rem;
   text-align: right;
+}
+
+@media (max-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .kpiLabel {
+    font-size: 0.78rem;
+  }
+
+  .kpiValue {
+    font-size: 1.3rem;
+  }
+
+  .kpiMeta {
+    font-size: 0.74rem;
+  }
+
+  .qualityStrip {
+    padding: var(--space-3);
+  }
+
+  .dayRow {
+    padding: var(--space-3);
+  }
+
+  .detailHeaderRight {
+    gap: var(--space-2) var(--space-4);
+  }
 }

@@ -192,4 +192,92 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       slowResolver.resolve?.();
     }
   });
+
+  it('no modo mobile (<= 820px), navega em 2 etapas no AddFoodModal preservando busca e gramagem ao voltar', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: /max-width:\s*(820|768)px/.test(query),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    try {
+      const trackerService = new CalorieTrackerService(
+        bundle.repositories.mealLogs,
+        bundle.repositories.foodCatalog,
+        bundle.repositories.customFoods,
+        bundle.repositories.tbcaCatalog,
+      );
+      const onConfirm = vi.fn().mockResolvedValue(undefined);
+
+      render(
+        <MemoryRouter>
+          <AddFoodModal
+            userId="user-mobile-steps"
+            mealName="Almoço"
+            trackerService={trackerService}
+            onConfirm={onConfirm}
+            onClose={() => undefined}
+          />
+        </MemoryRouter>,
+      );
+
+      const dialog = await screen.findByRole('dialog');
+
+      // Etapa 1 (browse): lista visível, botão "Adicionar à refeição" ainda não ocupa a tela
+      expect(within(dialog).getByLabelText(/Pesquisar alimento/i)).toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole('button', { name: /Adicionar à refeição/i }),
+      ).not.toBeInTheDocument();
+
+      fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+        target: { value: 'arroz integral cozido' },
+      });
+
+      const riceOption = await within(dialog).findByRole(
+        'option',
+        { name: /Arroz, integral, cozido/i },
+        { timeout: 3000 },
+      );
+      fireEvent.click(riceOption);
+
+      // Etapa 2 (confirm): exibe "Voltar aos resultados", input de gramas e CTA de confirmação
+      expect(
+        within(dialog).getByRole('button', { name: /Voltar aos resultados/i }),
+      ).toBeInTheDocument();
+      const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
+      fireEvent.change(gramsInput, { target: { value: '180' } });
+
+      // Volta para Etapa 1 -> busca preservada e atalho "Ajustar porção" disponível
+      fireEvent.click(within(dialog).getByRole('button', { name: /Voltar aos resultados/i }));
+      expect(
+        (within(dialog).getByLabelText(/Pesquisar alimento/i) as HTMLInputElement).value,
+      ).toBe('arroz integral cozido');
+
+      fireEvent.click(within(dialog).getByRole('button', { name: /Ajustar porção/i }));
+      expect(
+        (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
+      ).toBe('180');
+
+      fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
+      await waitFor(() => {
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });

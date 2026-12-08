@@ -145,8 +145,17 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
     expect(await screen.findByText('1200 kcal')).toBeInTheDocument();
     expect(screen.getByText(/Base: 2 dias com registros \(incluindo parciais\)/i)).toBeInTheDocument();
 
-    // Troca para resumo mensal (30 dias)
+    // Troca para resumo mensal (30 dias) -> ativa filtro visual de dias com registro sem alterar médias/contagens
     fireEvent.click(screen.getByRole('button', { name: /Resumo mensal \(30 dias\)/i }));
     expect(await screen.findByText(/28 sem registros/i)).toBeInTheDocument();
+    const onlyLoggedCheckbox = screen.getByLabelText(
+      /Mostrar apenas dias com registro/i,
+    ) as HTMLInputElement;
+    expect(onlyLoggedCheckbox.checked).toBe(true);
+    expect(screen.queryByText('Nenhum alimento registrado neste dia')).not.toBeInTheDocument();
+
+    // Desmarcar volta a exibir dias sem registro
+    fireEvent.click(onlyLoggedCheckbox);
+    expect(screen.getAllByText('Nenhum alimento registrado neste dia').length).toBe(28);
   });
 });

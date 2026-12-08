@@ -2,7 +2,8 @@ import { Activity, Calculator, Database, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
-import { Badge, Button, Card } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
+import { buttonClassName } from '@/components/ui/buttonStyles';
 import styles from './LandingPage.module.css';
 
 const CORE_PILLARS = [
@@ -20,9 +21,9 @@ const CORE_PILLARS = [
   },
   {
     icon: Database,
-    title: 'Tabela TACO Oficial',
+    title: 'Tabelas TACO & TBCA/USP',
     description:
-      'Base local fundamentada na Tabela Brasileira de Composição de Alimentos (4ª edição), sem valores fictícios.',
+      'Bases locais fundamentadas na TACO (4ª edição) e na TBCA/USP, além de alimentos personalizados, sem valores fictícios.',
   },
   {
     icon: Activity,
@@ -41,28 +42,30 @@ export function LandingPage() {
         <div className={styles.heroGlow} aria-hidden="true" />
         <div className={styles.heroInner}>
           <BrandLogo size="lg" />
-          <Badge>Nutrição e Hábitos · Base TACO</Badge>
+          <Badge>Nutrição e Hábitos · TACO &amp; TBCA/USP</Badge>
           <h1 className={styles.title}>
             Controle nutricional claro, <span className={styles.highlight}>sem complicação</span>
           </h1>
           <p className={styles.subtitle}>
-            O Nutryon reúne cálculo metabólico transparente, rastreamento de calorias com a tabela
-            TACO e acompanhamento diário de água, sono e passos em uma interface limpa e focada.
+            O Nutryon reúne cálculo metabólico transparente, rastreamento de calorias com as
+            tabelas TACO e TBCA/USP e acompanhamento diário de água, sono e passos em uma interface
+            limpa e focada.
           </p>
           <div className={styles.actions}>
             {user ? (
-              <Link to="/dashboard">
-                <Button size="lg">Ir para o painel</Button>
+              <Link to="/dashboard" className={buttonClassName({ size: 'lg' })}>
+                Ir para o painel
               </Link>
             ) : (
               <>
-                <Link to="/cadastro">
-                  <Button size="lg">Criar conta gratuita</Button>
+                <Link to="/cadastro" className={buttonClassName({ size: 'lg' })}>
+                  Criar conta gratuita
                 </Link>
-                <Link to="/login">
-                  <Button variant="secondary" size="lg">
-                    Já tenho conta
-                  </Button>
+                <Link
+                  to="/login"
+                  className={buttonClassName({ variant: 'secondary', size: 'lg' })}
+                >
+                  Já tenho conta
                 </Link>
               </>
             )}

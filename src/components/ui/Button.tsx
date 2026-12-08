@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes } from 'react';
-import styles from './Button.module.css';
+import { buttonClassName, type ButtonSize, type ButtonVariant } from './buttonStyles';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   fullWidth?: boolean;
 }
 
@@ -15,15 +15,7 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
-  const classes = [
-    styles.button,
-    styles[variant],
-    styles[size],
-    fullWidth ? styles.fullWidth : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const classes = buttonClassName({ variant, size, fullWidth, className });
 
   return <button type={type} className={classes} {...props} />;
 }

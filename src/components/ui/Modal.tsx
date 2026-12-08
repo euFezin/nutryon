@@ -1,0 +1,129 @@
+import { useEffect, useId, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import styles from './Modal.module.css';
+
+export type ModalSize = 'sm' | 'md' | 'xl';
+export type ModalMobileMode = 'dialog' | 'sheet' | 'fullscreen';
+
+export interface ModalProps {
+  title: string;
+  subtitle?: string;
+  titleId?: string;
+  closeLabel?: string;
+  size?: ModalSize;
+  mobileMode?: ModalMobileMode;
+  closeOnEscape?: boolean;
+  closeOnBackdrop?: boolean;
+  className?: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+let activeModalLocks = 0;
+let previousBodyOverflow = '';
+
+export function Modal({
+  title,
+  subtitle,
+  titleId,
+  closeLabel = 'Fechar janela',
+  size = 'md',
+  mobileMode = 'dialog',
+  closeOnEscape = true,
+  closeOnBackdrop = true,
+  className = '',
+  onClose,
+  children,
+}: ModalProps) {
+  const generatedTitleId = useId();
+  const resolvedTitleId = titleId ?? generatedTitleId;
+
+  useEffect(() => {
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (activeModalLocks === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    activeModalLocks += 1;
+
+    return () => {
+      activeModalLocks = Math.max(0, activeModalLocks - 1);
+      if (activeModalLocks === 0) {
+        document.body.style.overflow = previousBodyOverflow;
+      }
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!closeOnEscape) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [closeOnEscape, onClose]);
+
+  const backdropClasses = [
+    styles.backdrop,
+    mobileMode === 'sheet' ? styles.backdropSheet : '',
+    mobileMode === 'fullscreen' ? styles.backdropFullscreen : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const dialogClasses = [
+    styles.dialog,
+    styles[size],
+    mobileMode === 'sheet' ? styles.dialogSheet : '',
+    mobileMode === 'fullscreen' ? styles.dialogFullscreen : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      className={backdropClasses}
+      onClick={(event) => {
+        if (closeOnBackdrop && event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className={dialogClasses}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={resolvedTitleId}
+      >
+        <header className={styles.header}>
+          <div className={styles.headerText}>
+            <h2 id={resolvedTitleId} className={styles.title}>
+              {title}
+            </h2>
+            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            className={styles.closeButton}
+            aria-label={closeLabel}
+            onClick={onClose}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className={styles.content}>{children}</div>
+      </div>
+    </div>
+  );
+}

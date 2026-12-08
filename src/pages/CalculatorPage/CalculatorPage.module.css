@@ -19,10 +19,17 @@
   max-width: 680px;
 }
 
-.formGrid {
+.formGridPrimary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
+}
+
+.formGridGoal {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
 }
 
 .form {
@@ -127,11 +134,16 @@
     background-color var(--transition-fast);
 }
 
-.tabButton:hover,
+.tabButton:hover {
+  border-color: var(--color-border-accent);
+  color: var(--color-text-primary);
+}
+
 .tabButtonActive {
   border-color: var(--color-brand-primary);
   color: var(--color-brand-primary);
   background: var(--color-brand-soft);
+  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.35);
 }
 
 .scenariosGrid {
@@ -246,4 +258,42 @@
 .methodologyTitle {
   font-size: 1rem;
   color: var(--color-text-primary);
+}
+
+@media (max-width: 860px) {
+  .formGridPrimary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formGridGoal {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .wrapper {
+    gap: var(--space-4);
+  }
+
+  .tabBar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabButton {
+    justify-content: center;
+    text-align: center;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.84rem;
+  }
+
+  .scenarioTop {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .formGridPrimary {
+    grid-template-columns: 1fr;
+  }
 }

@@ -4,11 +4,15 @@
   padding: var(--space-8) 0;
 }
 
+.footerCompact {
+  padding: var(--space-5) 0;
+}
+
 .inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-6);
+  gap: var(--space-4) var(--space-6);
   flex-wrap: wrap;
 }
 
@@ -43,4 +47,24 @@
 .meta {
   font-size: 0.8rem;
   color: var(--color-text-subtle);
+}
+
+@media (max-width: 640px) {
+  .footer {
+    padding: var(--space-6) 0;
+  }
+
+  .footerCompact {
+    padding: var(--space-4) 0;
+  }
+
+  .inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .links {
+    gap: var(--space-3) var(--space-4);
+  }
 }

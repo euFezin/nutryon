@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.7.0` — Reformulação seletiva de UI/UX e experiência responsiva
+- **Navegação responsiva multiplataforma:** `Navbar` com `AccountMenu` no desktop (`> 1024 px`), drawer compacto no tablet (`769–1024 px`), `BottomNav` + painel **Mais** no mobile autenticado (`<= 768 px`) com folga segura (`env(safe-area-inset-bottom)`) e eliminação do flash inicial de autenticação.
+- **Primitivos compartilhados seletivos:** `Modal` (`sm` / `md` / `xl`, modos mobile `sheet` / `fullscreen` sem `backdrop-filter: blur`), `DateNavigator` único (`/rastreador` e `/habitos`), `buttonClassName` para links semanticamente válidos e refinamentos responsivos em `Input`, `Select`, `Button`, `Card` e `Badge`.
+- **Fluxo alimentar aprimorado:** `AddFoodModal` com rodapé de confirmação fixo no desktop e fluxo em 2 etapas no mobile (preservando integralmente todas as otimizações de desempenho da `v1.6.0`), `SavedMealModals` proporcionais e resumo calórico compacto em `/rastreador`.
+- **Hierarquia e clareza em Painel, Calculadora, Evolução, Alimentos, Hábitos e Configurações:** Painel orientado ao consumo do dia com barras P/C/G e faixa compacta de conta local; Calculadora sem overflow mobile e feedback contextual; gráficos SVG (`WeightTrendChart` e `CalorieHistoryChart`) legíveis no mobile com alvos de toque ampliados; detalhe modal mobile em `/alimentos`; cards alinhados e atalhos de preenchimento rápido (`6h` / `7h` / `8h`) em `/habitos`; `/configuracoes` em 2 colunas com resumo do perfil físico salvo; `LandingPage` com `.heroGlow` sem recorte e copy **TACO & TBCA/USP**; `Footer` compacto autenticado.
+
 ### `v1.6.0` — Catálogo TBCA/USP, fluxo aprimorado e desempenho da seleção de alimentos
 - Integração oficial da **TBCA/USP (versão 7.2 — FCF/USP / FoRC)** com **2.389 alimentos cotidianos e preparados** em 15 categorias carregados sob demanda (`tbca-foods`), mantendo `taco-foods.json` 100% preservado.
 - Busca unificada em três fontes (`Tabela TACO`, `TBCA/USP` e `Meus alimentos`) com identificação explícita de origem, contagem real por fonte, paginação sob demanda e aba dedicada `TBCA/USP` em `/alimentos`.
@@ -59,7 +65,7 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.6.0`) foram concluídas e validadas.
+- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.7.0`) foram concluídas e validadas.
 
 ---
 

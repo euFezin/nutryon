@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Info, Pencil, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Info, Pencil, Plus, Trash2 } from 'lucide-react';
 import { NutritionReportService } from '@/application/NutritionReportService';
 import {
   WeightTrackingError,
@@ -67,6 +67,7 @@ export function EvolutionPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [savingEntry, setSavingEntry] = useState(false);
   const [savingGoals, setSavingGoals] = useState(false);
+  const weightFormCardRef = useRef<HTMLDivElement | null>(null);
 
   const loadOverview = useCallback(async () => {
     if (!user) return;
@@ -155,12 +156,19 @@ export function EvolutionPage() {
     }
   }
 
+  function handleJumpToWeightForm() {
+    weightFormCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const weightInput = weightFormCardRef.current?.querySelector<HTMLInputElement>('input[type="number"]');
+    weightInput?.focus({ preventScroll: true });
+  }
+
   function handleSelectForEdit(entry: WeightEntry) {
     setEntryDate(entry.date);
     setEntryWeight(String(entry.weightKg));
     setEntryNotes(entry.notes ?? '');
     setError(null);
     setStatusMessage(`Editando registro de ${formatShortBrDate(entry.date)}.`);
+    weightFormCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   async function handleDeleteEntry(entryId: string) {
@@ -212,29 +220,43 @@ export function EvolutionPage() {
           </p>
         </header>
 
-        <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'weight'}
-            className={`${styles.tabButton} ${
-              activeTab === 'weight' ? styles.tabButtonActive : ''
-            }`}
-            onClick={() => setActiveTab('weight')}
-          >
-            Peso corporal
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'reports'}
-            className={`${styles.tabButton} ${
-              activeTab === 'reports' ? styles.tabButtonActive : ''
-            }`}
-            onClick={() => setActiveTab('reports')}
-          >
-            Relatórios nutricionais
-          </button>
+        <div className={styles.tabRow}>
+          <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'weight'}
+              className={`${styles.tabButton} ${
+                activeTab === 'weight' ? styles.tabButtonActive : ''
+              }`}
+              onClick={() => setActiveTab('weight')}
+            >
+              Peso corporal
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'reports'}
+              className={`${styles.tabButton} ${
+                activeTab === 'reports' ? styles.tabButtonActive : ''
+              }`}
+              onClick={() => setActiveTab('reports')}
+            >
+              Relatórios nutricionais
+            </button>
+          </div>
+
+          {activeTab === 'weight' && (
+            <Button
+              type="button"
+              size="sm"
+              className={styles.mobileQuickJump}
+              onClick={handleJumpToWeightForm}
+            >
+              <Plus size={15} aria-hidden="true" />
+              Nova medição
+            </Button>
+          )}
         </div>
 
         {activeTab === 'reports' && user ? (
@@ -357,6 +379,7 @@ export function EvolutionPage() {
         </Card>
 
         <div className={styles.formsGrid}>
+          <div ref={weightFormCardRef} id="registrar-medicao" className={styles.formAnchor}>
           <Card>
             <h2 className={styles.sectionTitle}>Registrar medição</h2>
             <form className={styles.form} onSubmit={handleRecordWeight} noValidate>
@@ -398,6 +421,7 @@ export function EvolutionPage() {
               </div>
             </form>
           </Card>
+          </div>
 
           <Card>
             <h2 className={styles.sectionTitle}>Peso inicial e meta</h2>

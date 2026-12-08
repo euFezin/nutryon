@@ -1,16 +1,22 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import styles from './Footer.module.css';
 
 export function Footer() {
+  const { user } = useAuth();
+  const isCompact = Boolean(user);
+
   return (
-    <footer className={styles.footer}>
+    <footer className={`${styles.footer} ${isCompact ? styles.footerCompact : ''}`}>
       <div className={`container ${styles.inner}`}>
         <div className={styles.brandBlock}>
           <BrandLogo size="sm" />
-          <p className={styles.tagline}>
-            Nutrição baseada em dados confiáveis e acompanhamento diário de hábitos.
-          </p>
+          {!isCompact && (
+            <p className={styles.tagline}>
+              Nutrição baseada em dados confiáveis e acompanhamento diário de hábitos.
+            </p>
+          )}
         </div>
 
         <nav className={styles.links} aria-label="Links institucionais">
@@ -25,7 +31,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <p className={styles.meta}>Nutryon · v1.6</p>
+        <p className={styles.meta}>Nutryon · v1.7</p>
       </div>
     </footer>
   );

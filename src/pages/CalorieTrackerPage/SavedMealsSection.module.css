@@ -286,8 +286,33 @@
   margin-bottom: var(--space-4);
 }
 
+@media (max-width: 768px) {
+  .gramsInput {
+    min-height: 2.5rem;
+    font-size: 1rem;
+  }
+}
+
 @media (max-width: 720px) {
   .formGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .draftInfo,
+  .searchWrap,
+  .applySelectWrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .applyControls,
+  .cardActionButtons {
+    width: 100%;
+  }
+
+  .cardActionButtons {
+    justify-content: flex-end;
   }
 }

@@ -1,19 +1,13 @@
 import { useState } from 'react';
 import type { ISODateString } from '@/domain/types';
 import type { WeightChartPoint } from '@/domain/weight/weightAnalytics';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './WeightTrendChart.module.css';
 
 export interface WeightTrendChartProps {
   points: WeightChartPoint[];
   targetWeightKg: number | null;
 }
-
-const CHART_WIDTH = 680;
-const CHART_HEIGHT = 260;
-const PAD_LEFT = 54;
-const PAD_RIGHT = 24;
-const PAD_TOP = 24;
-const PAD_BOTTOM = 34;
 
 function toUtcDay(dateStr: ISODateString): number {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -36,6 +30,7 @@ function formatKg(value: number): string {
 
 export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const isCompact = useMediaQuery('(max-width: 640px)');
 
   if (points.length === 0) {
     return (
@@ -45,8 +40,15 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
     );
   }
 
-  const plotWidth = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
-  const plotHeight = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
+  const chartWidth = isCompact ? 340 : 680;
+  const chartHeight = isCompact ? 220 : 260;
+  const padLeft = isCompact ? 42 : 54;
+  const padRight = isCompact ? 14 : 24;
+  const padTop = isCompact ? 26 : 24;
+  const padBottom = isCompact ? 30 : 34;
+
+  const plotWidth = chartWidth - padLeft - padRight;
+  const plotHeight = chartHeight - padTop - padBottom;
 
   const days = points.map((p) => toUtcDay(p.date));
   const minDay = days[0];
@@ -71,13 +73,13 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
 
   const getX = (day: number): number => {
     if (daySpan === 0) {
-      return PAD_LEFT + plotWidth / 2;
+      return padLeft + plotWidth / 2;
     }
-    return PAD_LEFT + ((day - minDay) / daySpan) * plotWidth;
+    return padLeft + ((day - minDay) / daySpan) * plotWidth;
   };
 
   const getY = (kg: number): number => {
-    return PAD_TOP + (1 - (kg - yMin) / yRange) * plotHeight;
+    return padTop + (1 - (kg - yMin) / yRange) * plotHeight;
   };
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
@@ -115,7 +117,7 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
     avgSegments.push(currentSegment.join(' '));
   }
 
-  // Rótulos de data no eixo X (até 5 pontos bem distribuídos)
+  // Rótulos de data no eixo X (até 4 pontos bem distribuídos)
   const xLabelIndices = new Set<number>([0, plotted.length - 1]);
   if (plotted.length >= 4) {
     xLabelIndices.add(Math.floor((plotted.length - 1) / 3));
@@ -128,6 +130,12 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
     plotted.find((p) => p.id === activeId) ?? plotted[plotted.length - 1];
 
   const targetY = targetWeightKg !== null ? getY(targetWeightKg) : null;
+  const targetLabelY =
+    targetY !== null
+      ? targetY - 8 < padTop
+        ? targetY + 14
+        : targetY - 6
+      : null;
 
   return (
     <div className={styles.wrapper}>
@@ -152,21 +160,21 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
       <div className={styles.svgWrap}>
         <svg
           className={styles.svg}
-          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           role="img"
           aria-label={`Gráfico de evolução do peso corporal com ${points.length} registros`}
         >
           {yTicks.map((tick) => (
             <g key={tick.value.toFixed(2)}>
               <line
-                x1={PAD_LEFT}
+                x1={padLeft}
                 y1={tick.y}
-                x2={CHART_WIDTH - PAD_RIGHT}
+                x2={chartWidth - padRight}
                 y2={tick.y}
                 className={styles.gridLine}
               />
               <text
-                x={PAD_LEFT - 8}
+                x={padLeft - 7}
                 y={tick.y + 4}
                 textAnchor="end"
                 className={styles.axisText}
@@ -179,18 +187,18 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
             </g>
           ))}
 
-          {targetY !== null && targetWeightKg !== null && (
+          {targetY !== null && targetLabelY !== null && targetWeightKg !== null && (
             <g>
               <line
-                x1={PAD_LEFT}
+                x1={padLeft}
                 y1={targetY}
-                x2={CHART_WIDTH - PAD_RIGHT}
+                x2={chartWidth - padRight}
                 y2={targetY}
                 className={styles.targetLine}
               />
               <text
-                x={CHART_WIDTH - PAD_RIGHT}
-                y={Math.max(PAD_TOP + 10, targetY - 6)}
+                x={chartWidth - padRight - 2}
+                y={targetLabelY}
                 textAnchor="end"
                 className={styles.targetLabel}
               >
@@ -207,13 +215,11 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
 
           {plotted.map((p) => {
             const isSelected = p.id === inspected.id;
+            const dotRadius = isCompact ? (isSelected ? 6.5 : 5) : isSelected ? 6 : 4.5;
             return (
-              <circle
+              <g
                 key={p.id}
-                cx={p.x}
-                cy={p.y}
-                r={isSelected ? 6 : 4.5}
-                className={`${styles.point} ${isSelected ? styles.pointActive : ''}`}
+                className={styles.pointGroup}
                 tabIndex={0}
                 role="button"
                 aria-label={`${formatFullDate(p.date)}: ${formatKg(p.weightKg)}${
@@ -224,7 +230,26 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
                 onMouseEnter={() => setActiveId(p.id)}
                 onFocus={() => setActiveId(p.id)}
                 onClick={() => setActiveId(p.id)}
-              />
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setActiveId(p.id);
+                  }
+                }}
+              >
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={isCompact ? 18 : 14}
+                  className={styles.hitArea}
+                />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={dotRadius}
+                  className={`${styles.point} ${isSelected ? styles.pointActive : ''}`}
+                />
+              </g>
             );
           })}
 
@@ -232,12 +257,18 @@ export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartPro
             .sort((a, b) => a - b)
             .map((idx) => {
               const p = plotted[idx];
+              const anchor =
+                idx === 0 && daySpan > 0
+                  ? 'start'
+                  : idx === plotted.length - 1 && daySpan > 0
+                    ? 'end'
+                    : 'middle';
               return (
                 <text
                   key={p.id}
                   x={p.x}
-                  y={CHART_HEIGHT - 10}
-                  textAnchor="middle"
+                  y={chartHeight - 10}
+                  textAnchor={anchor}
                   className={styles.axisText}
                 >
                   {formatShortDate(p.date)}

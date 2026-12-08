@@ -61,9 +61,10 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
 
     expect(await screen.findByText(/Arroz, integral, cozido \(100 g\)/i)).toBeInTheDocument();
 
-    // 2. Salva o Café da manhã como modelo reutilizável
+    // 2. Salva o Café da manhã como modelo reutilizável (verifica pluralização singular para 1 alimento)
     fireEvent.click(screen.getByRole('button', { name: /Salvar Café da manhã como modelo/i }));
     const saveDialog = await screen.findByRole('dialog');
+    expect(within(saveDialog).getByText(/O 1 alimento e sua quantidade atual/i)).toBeInTheDocument();
     fireEvent.change(within(saveDialog).getByLabelText(/Nome da refeição salva/i), {
       target: { value: 'Café da manhã padrão' },
     });
@@ -82,11 +83,19 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
 
     expect(await screen.findByText(/Arroz, integral, cozido \(200 g\)/i)).toBeInTheDocument();
 
-    // 4. Volta ao Registro do dia e aplica o modelo no Almoço usando "Usar modelo"
+    // 4. Volta ao Registro do dia e aplica o modelo no Almoço usando "Usar modelo" (verifica estado ativo da escala)
     fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Usar modelo em Almoço/i }));
 
     const applyDialog = await screen.findByRole('dialog');
+    const scale1x = within(applyDialog).getByRole('button', { name: /1x \(padrão\)/i });
+    const scale2x = within(applyDialog).getByRole('button', { name: /^2x$/i });
+    expect(scale1x).toHaveAttribute('aria-pressed', 'true');
+    expect(scale2x).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(scale2x);
+    expect(scale2x).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(scale1x);
+    expect(scale1x).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(applyDialog).getByRole('button', { name: /Aplicar modelo à refeição/i }));
 
     expect(await screen.findByText(/Arroz, integral, cozido \(200 g\)/i)).toBeInTheDocument();

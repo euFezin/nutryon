@@ -41,7 +41,18 @@
 }
 
 .hasUnit {
-  padding-right: 3.5rem;
+  padding-right: 3.75rem;
+}
+
+.hasUnit[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.hasUnit[type='number']::-webkit-outer-spin-button,
+.hasUnit[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .hasError {
@@ -65,4 +76,10 @@
 .error {
   font-size: 0.8rem;
   color: var(--color-danger-text);
+}
+
+@media (max-width: 768px) {
+  .input {
+    font-size: 1rem;
+  }
 }

@@ -60,6 +60,7 @@ export function CalculatorPage() {
   const [activeTab, setActiveTab] = useState<CalculatorTab>('recommended');
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusPlacement, setStatusPlacement] = useState<'form' | 'plan'>('form');
   const [submitting, setSubmitting] = useState(false);
   const [activatingKey, setActivatingKey] = useState<string | null>(null);
 
@@ -141,6 +142,7 @@ export function CalculatorPage() {
 
       setMetrics(result.metrics);
       setScenarios(result.scenarios);
+      setStatusPlacement('form');
       setStatusMessage('Cálculo atualizado e perfil salvo. Escolha abaixo a recomendação para ativar.');
     } catch (err) {
       if (err instanceof NutritionValidationError) {
@@ -162,6 +164,7 @@ export function CalculatorPage() {
     try {
       const saved = await service.activateScenario(user.id, metrics, scenario);
       setActivePlan(saved);
+      setStatusPlacement('plan');
       setStatusMessage(`Plano "${saved.name}" ativado com meta diária de ${saved.targetCalories} kcal.`);
     } catch {
       setError('Não foi possível salvar o plano selecionado.');
@@ -179,6 +182,7 @@ export function CalculatorPage() {
     try {
       const saved = await service.activateCustomPlan(user.id, input);
       setActivePlan(saved);
+      setStatusPlacement('plan');
       setStatusMessage(
         `Meta personalizada "${saved.name}" ativada: ${saved.targetCalories} kcal (P ${saved.proteinG}g · C ${saved.carbsG}g · G ${saved.fatG}g).`,
       );
@@ -221,13 +225,13 @@ export function CalculatorPage() {
                 {error}
               </div>
             )}
-            {statusMessage && (
+            {statusMessage && statusPlacement === 'form' && (
               <div className={styles.alertSuccess} role="status">
                 {statusMessage}
               </div>
             )}
 
-            <div className={styles.formGrid}>
+            <div className={styles.formGridPrimary}>
               <Select
                 label="Sexo biológico"
                 value={sex}
@@ -269,7 +273,9 @@ export function CalculatorPage() {
                 onChange={(e) => setHeightCm(e.target.value)}
                 required
               />
+            </div>
 
+            <div className={styles.formGridGoal}>
               <Select
                 label="Nível de atividade física"
                 value={activityLevel}
@@ -359,6 +365,12 @@ export function CalculatorPage() {
                 {activePlan?.isCustom && <Badge variant="brand">Ativo</Badge>}
               </button>
             </div>
+
+            {statusMessage && statusPlacement === 'plan' && (
+              <div className={styles.alertSuccess} role="status">
+                {statusMessage}
+              </div>
+            )}
 
             {activeTab === 'custom' ? (
               <CustomMacrosSection

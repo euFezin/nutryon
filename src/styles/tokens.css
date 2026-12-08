@@ -69,6 +69,7 @@
   /* Layout */
   --container-max: 1180px;
   --navbar-height: 4.5rem;
+  --bottom-nav-height: 4rem;
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -76,5 +77,6 @@
 
   /* Layers */
   --z-navbar: 100;
+  --z-sheet: 150;
   --z-modal: 200;
 }

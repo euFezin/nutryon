@@ -216,8 +216,8 @@ export function SavedMealsSection({
               {editingId ? 'Editar refeição salva' : 'Criar modelo de refeição'}
             </h2>
             <p className={styles.sectionSubtitle}>
-              Combine alimentos da Tabela TACO e dos seus alimentos personalizados para reutilizar
-              com um clique.
+              Combine alimentos da Tabela TACO, TBCA/USP e dos seus alimentos personalizados para
+              reutilizar com um clique.
             </p>
           </div>
           {editingId && (

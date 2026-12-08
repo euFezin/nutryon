@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BookmarkPlus, BookMarked, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, BookMarked, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
@@ -9,13 +9,8 @@ import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, Input, ProgressBar } from '@/components/ui';
-import {
-  formatPtBrDisplayDate,
-  isValidISODate,
-  shiftISODate,
-  toLocalISODate,
-} from '@/domain/tracker/dateUtils';
+import { Badge, Button, buttonClassName, Card, DateNavigator, Input, ProgressBar } from '@/components/ui';
+import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   calculateDailyBalance,
   calculateDailyTotals,
@@ -36,6 +31,12 @@ import { SavedMealsSection } from './SavedMealsSection';
 import styles from './CalorieTrackerPage.module.css';
 
 type TrackerTab = 'day' | 'templates';
+
+const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+
+function formatTargetNumber(value: number): string {
+  return integerFormatter.format(value);
+}
 
 export function CalorieTrackerPage() {
   const { user } = useAuth();
@@ -282,45 +283,18 @@ export function CalorieTrackerPage() {
       <div className={styles.wrapper}>
         <header className={styles.header}>
           <div>
-            <Badge>Rastreador Diário · Tabela TACO</Badge>
+            <Badge>Rastreador Diário · TACO · TBCA/USP</Badge>
             <h1 className={styles.title}>Rastreador de Calorias</h1>
             <p className={styles.subtitle}>{formatPtBrDisplayDate(selectedDate)}</p>
           </div>
 
-          <div className={styles.dateNav} aria-label="Selecionar data do rastreador">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Dia anterior"
-              onClick={() => setSelectedDate((d) => shiftISODate(d, -1))}
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <input
-              type="date"
-              aria-label="Data selecionada"
-              className={styles.dateInput}
-              value={selectedDate}
-              onChange={(e) => {
-                if (isValidISODate(e.target.value)) {
-                  setSelectedDate(e.target.value);
-                }
-              }}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Próximo dia"
-              onClick={() => setSelectedDate((d) => shiftISODate(d, 1))}
-            >
-              <ChevronRight size={16} />
-            </Button>
-            {selectedDate !== today && (
-              <Button variant="ghost" size="sm" onClick={() => setSelectedDate(today)}>
-                Hoje
-              </Button>
-            )}
-          </div>
+          <DateNavigator
+            value={selectedDate}
+            today={today}
+            onChange={setSelectedDate}
+            navAriaLabel="Selecionar data do rastreador"
+            inputAriaLabel="Data selecionada"
+          />
         </header>
 
         {error && (
@@ -386,7 +360,7 @@ export function CalorieTrackerPage() {
             <div className={styles.summaryStat}>
               <span className={styles.statLabel}>Meta diária</span>
               <strong className={styles.statValue}>
-                {balance.target ? `${balance.target.targetCalories} kcal` : 'Não definida'}
+                {balance.target ? `${formatTargetNumber(balance.target.targetCalories)} kcal` : 'Não definida'}
               </strong>
             </div>
 
@@ -416,7 +390,9 @@ export function CalorieTrackerPage() {
                 <span className={styles.macroBarName}>Calorias</span>
                 <span className={styles.macroBarValue}>
                   {formatNutrientValue(balance.consumed.kcal, '')}
-                  {balance.target ? ` / ${balance.target.targetCalories} kcal` : ' kcal'}
+                  {balance.target
+                    ? ` / ${formatTargetNumber(balance.target.targetCalories)} kcal`
+                    : ' kcal'}
                 </span>
               </div>
               <ProgressBar
@@ -432,7 +408,7 @@ export function CalorieTrackerPage() {
                 <span className={styles.macroBarName}>Proteínas</span>
                 <span className={styles.macroBarValue}>
                   {formatNutrientValue(balance.consumed.proteinG, 'g')}
-                  {balance.target ? ` / ${balance.target.proteinG}g` : ''}
+                  {balance.target ? ` / ${formatTargetNumber(balance.target.proteinG)}g` : ''}
                 </span>
               </div>
               <ProgressBar
@@ -448,7 +424,7 @@ export function CalorieTrackerPage() {
                 <span className={styles.macroBarName}>Carboidratos</span>
                 <span className={styles.macroBarValue}>
                   {formatNutrientValue(balance.consumed.carbsG, 'g')}
-                  {balance.target ? ` / ${balance.target.carbsG}g` : ''}
+                  {balance.target ? ` / ${formatTargetNumber(balance.target.carbsG)}g` : ''}
                 </span>
               </div>
               <ProgressBar
@@ -464,7 +440,7 @@ export function CalorieTrackerPage() {
                 <span className={styles.macroBarName}>Gorduras</span>
                 <span className={styles.macroBarValue}>
                   {formatNutrientValue(balance.consumed.fatG, 'g')}
-                  {balance.target ? ` / ${balance.target.fatG}g` : ''}
+                  {balance.target ? ` / ${formatTargetNumber(balance.target.fatG)}g` : ''}
                 </span>
               </div>
               <ProgressBar
@@ -482,10 +458,11 @@ export function CalorieTrackerPage() {
                 Ative um plano na Calculadora Metabólica para acompanhar quanto falta para suas
                 metas diárias.
               </span>
-              <Link to="/calculadora">
-                <Button size="sm" variant="secondary">
-                  Definir meta na calculadora
-                </Button>
+              <Link
+                to="/calculadora"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                Definir meta na calculadora
               </Link>
             </div>
           )}

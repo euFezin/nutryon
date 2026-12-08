@@ -20,3 +20,13 @@
 .compact {
   padding: var(--space-4);
 }
+
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .compact {
+    padding: var(--space-3);
+  }
+}

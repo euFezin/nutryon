@@ -66,7 +66,8 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('heading', { name: /Olá, Marina/i })).toBeInTheDocument();
 
-    // Logout volta para a página inicial pública
+    // Logout volta para a página inicial pública (via Menu da conta no desktop)
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
     await waitFor(() => {
       expect(screen.getByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
@@ -93,6 +94,7 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('heading', { name: /Olá, Lucas/i })).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Configurações/i })).toBeInTheDocument();
 
