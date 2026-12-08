@@ -96,6 +96,16 @@ O Nutryon pode exibir uma **sugestão inicial de referência** de ingestão híd
   - `'NA'` (não aplicável) ou `'*'` (não disponível) são preservados como `null` e exibidos como `"—"`, **nunca** inventados ou substituídos por valores estimados.
 - **Desambiguação:** cada alimento mantém sua descrição completa oficial (incluindo estado e preparo, como *cru*, *cozido*, *grelhado*, *assado*) e sua categoria TACO.
 
+### 6.1. Segunda Fonte Oficial — TBCA/USP (Versão 7.2) e Tratamento de Valores Energéticos Ausentes
+- **Fonte oficial complementar:** *Tabela Brasileira de Composição de Alimentos (TBCA)*, versão 7.2 — Universidade de São Paulo (USP) / Faculdade de Ciências Farmacêuticas (FCF) / Food Research Center (FoRC) (`https://www.tbca.net.br/`).
+- **Dataset curado local (`src/data/tbca/tbca-foods.json`):** **2.389 alimentos** em **15 categorias**, preservando códigos canônicos (`BRC...`) e ampliando a disponibilidade de alimentos cotidianos e preparados (ex.: arroz polido cozido, leites fluidos UHT integral/semidesnatado/desnatado, iogurtes, carnes, ovos, tapioca e acompanhamentos), sem alterar nem sobrescrever a TACO 4ª edição.
+- **Identificação de origem:** todo alimento exibido no catálogo ou registrado no diário/modelos indica explicitamente sua fonte (`TACO #código`, `TBCA BRC...` ou `Personalizado`).
+- **Tratamento explícito de energia ausente (`resolveFoodEnergy` em `src/domain/tracker/tacoCalculator.ts`):**
+  1. **`official`:** utiliza o valor energético numérico oficial da fonte.
+  2. **`atwater_calculated`:** quando `kcal` estiver ausente (`null` ou `'Tr'`) mas houver macronutrientes numéricos (`proteína`, `carboidratos` ou `gorduras`), calcula a estimativa energética pelo **Sistema Atwater (`4·P + 4·C + 9·G`)**, identificando explicitamente na interface que o valor é **Calculado (Atwater)** e não um valor energético oficial da fonte.
+  3. **`not_applicable`:** itens legitimamente não calóricos marcados como `NA` na TACO (`#516 Sal, dietético` e `#517 Sal, grosso`).
+  4. **`unavailable_in_source`:** registros marcados como `*` (*"Análises serão reavaliadas"*) na TACO 4ª edição sem energia nem macronutrientes (`#450 Iogurte, sabor abacaxi`, `#457 Leite, de vaca, desnatado, UHT`, `#458 Leite, de vaca, integral`, `#591 Coco, verde, cru`). O sistema **impede o registro silencioso com `0 kcal`**, sinaliza a indisponibilidade na fonte e oferece atalho direto para o equivalente oficial na **TBCA/USP** ou cadastro em **Meus alimentos**.
+
 ---
 
 ## 7. Acompanhamento de Peso e Média Móvel de 7 Dias (`v1.1.0`)

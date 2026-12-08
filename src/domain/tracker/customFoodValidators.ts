@@ -4,6 +4,7 @@ import type {
   CustomFood,
   CustomFoodNutrientsPer100g,
   TacoFood,
+  TbcaFood,
 } from '@/domain/types';
 
 export type CustomFoodEntryMode = 'per100g' | 'perServing';
@@ -240,6 +241,23 @@ export function tacoFoodToCatalogFood(food: TacoFood): CatalogFood {
     id: food.id,
     source: 'taco',
     tacoCode: food.tacoCode,
+    tbcaCode: null,
+    name: food.name,
+    category: food.category,
+    preparation: food.preparation,
+    brandOrNotes: null,
+    servingLabel: null,
+    servingGrams: null,
+    per100g: food.per100g,
+  };
+}
+
+export function tbcaFoodToCatalogFood(food: TbcaFood): CatalogFood {
+  return {
+    id: food.id,
+    source: 'tbca',
+    tacoCode: null,
+    tbcaCode: food.tbcaCode,
     name: food.name,
     category: food.category,
     preparation: food.preparation,
@@ -255,6 +273,7 @@ export function customFoodToCatalogFood(food: CustomFood): CatalogFood {
     id: food.id,
     source: 'custom',
     tacoCode: null,
+    tbcaCode: null,
     name: food.name,
     category: food.category,
     preparation: null,

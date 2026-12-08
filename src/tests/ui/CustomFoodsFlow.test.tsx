@@ -80,9 +80,7 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     fireEvent.click(addButtons[0]);
 
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/^Origem$/i), {
-      target: { value: 'custom' },
-    });
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Meus alimentos/i }));
 
     const option = await within(dialog).findByRole('option', {
       name: /Whey Concentrado Baunilha/i,

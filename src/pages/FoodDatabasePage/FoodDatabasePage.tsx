@@ -1,33 +1,53 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Card, Input, Select } from '@/components/ui';
+import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { TACO_METADATA } from '@/data/taco/metadata';
+import { TBCA_METADATA } from '@/data/tbca/metadata';
+import {
+  tacoFoodToCatalogFood,
+  tbcaFoodToCatalogFood,
+} from '@/domain/tracker/customFoodValidators';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
+  resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
-import type { TacoFood } from '@/domain/types';
+import type { CatalogFood } from '@/domain/types';
 import { CustomFoodsSection } from './CustomFoodsSection';
 import styles from './FoodDatabasePage.module.css';
 
 const QUICK_GRAM_PRESETS = [50, 100, 150, 200];
+const PAGE_SIZE = 80;
 
-type FoodsTab = 'taco' | 'custom';
+type FoodsTab = 'taco' | 'tbca' | 'custom';
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
-  const { foodCatalog, customFoods } = useRepositories();
+  const { foodCatalog, tbcaCatalog, customFoods } = useRepositories();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<FoodsTab>('taco');
+  const initialTabParam = searchParams.get('tab');
+  const initialTab: FoodsTab =
+    initialTabParam === 'custom' || initialTabParam === 'tbca' ? initialTabParam : 'taco';
+  const initialPrefill = searchParams.get('prefill') ?? '';
+
+  const [activeTab, setActiveTab] = useState<FoodsTab>(initialTab);
+  const [customPrefillName, setCustomPrefillName] = useState(initialPrefill);
   const [customCount, setCustomCount] = useState(0);
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [categories, setCategories] = useState<string[]>([]);
-  const [foods, setFoods] = useState<TacoFood[]>([]);
-  const [selectedFood, setSelectedFood] = useState<TacoFood | null>(null);
+  const [foods, setFoods] = useState<CatalogFood[]>([]);
+  const [totalMatches, setTotalMatches] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
   const [gramsInput, setGramsInput] = useState('100');
+  const searchSeqRef = useRef(0);
 
   useEffect(() => {
     if (!user) return;
@@ -43,45 +63,71 @@ export function FoodDatabasePage() {
   }, [customFoods, user]);
 
   useEffect(() => {
+    if (activeTab === 'custom') return;
     let mounted = true;
     async function loadCategories() {
-      const list = await foodCatalog.listCategories();
-      if (mounted) {
-        setCategories(list);
-      }
+      const list =
+        activeTab === 'taco'
+          ? await foodCatalog.listCategories()
+          : await tbcaCatalog.listCategories();
+      if (!mounted) return;
+      setCategories(list);
+      setCategory((prev) => (prev && !list.includes(prev) ? '' : prev));
     }
     void loadCategories();
     return () => {
       mounted = false;
     };
-  }, [foodCatalog]);
+  }, [activeTab, foodCatalog, tbcaCatalog]);
 
   useEffect(() => {
+    if (activeTab === 'custom') return;
     let mounted = true;
+    const seq = ++searchSeqRef.current;
+    setSearching(true);
+
     async function runSearch() {
-      const results = await foodCatalog.search({
-        query,
-        category: category || undefined,
-        limit: 80,
-      });
-      if (!mounted) return;
-      setFoods(results);
-      setSelectedFood((prev) => {
-        if (prev && results.some((item) => item.id === prev.id)) {
-          return prev;
-        }
-        return results[0] ?? null;
-      });
+      if (activeTab === 'taco') {
+        const res = await foodCatalog.searchWithCount({
+          query,
+          category: category || undefined,
+          limit,
+        });
+        if (!mounted || seq !== searchSeqRef.current) return;
+        const mapped = res.items.map(tacoFoodToCatalogFood);
+        setFoods(mapped);
+        setTotalMatches(res.totalMatches);
+        setSearching(false);
+        setSelectedFood((prev) => {
+          if (prev && mapped.some((item) => item.id === prev.id)) return prev;
+          return mapped[0] ?? null;
+        });
+      } else {
+        const res = await tbcaCatalog.searchWithCount({
+          query,
+          category: category || undefined,
+          limit,
+        });
+        if (!mounted || seq !== searchSeqRef.current) return;
+        const mapped = res.items.map(tbcaFoodToCatalogFood);
+        setFoods(mapped);
+        setTotalMatches(res.totalMatches);
+        setSearching(false);
+        setSelectedFood((prev) => {
+          if (prev && mapped.some((item) => item.id === prev.id)) return prev;
+          return mapped[0] ?? null;
+        });
+      }
     }
     void runSearch();
     return () => {
       mounted = false;
     };
-  }, [foodCatalog, query, category]);
+  }, [activeTab, foodCatalog, tbcaCatalog, query, category, limit]);
 
   const categoryOptions = useMemo(
     () => [
-      { value: '', label: 'Todos os grupos (15)' },
+      { value: '', label: `Todos os grupos (${categories.length})` },
       ...categories.map((cat) => ({ value: cat, label: cat })),
     ],
     [categories],
@@ -95,19 +141,61 @@ export function FoodDatabasePage() {
     return calculatePortionNutrients(selectedFood, validGrams);
   }, [selectedFood, validGrams]);
 
+  function handleSelectTab(nextTab: FoodsTab) {
+    setActiveTab(nextTab);
+    setLimit(PAGE_SIZE);
+    if (nextTab !== 'custom') {
+      setSearchParams(nextTab === 'taco' ? {} : { tab: nextTab }, { replace: true });
+    } else {
+      setSearchParams({ tab: 'custom' }, { replace: true });
+    }
+  }
+
+  function handleClearFilters() {
+    setQuery('');
+    setCategory('');
+    setLimit(PAGE_SIZE);
+  }
+
+  function handleSearchEquivalentInTbca(food: CatalogFood) {
+    const rootTerm = food.name
+      .split(',')
+      .slice(0, 2)
+      .join(' ')
+      .replace(/\bde vaca\b/i, 'vaca')
+      .trim();
+    setActiveTab('tbca');
+    setCategory('');
+    setQuery(rootTerm);
+    setLimit(PAGE_SIZE);
+  }
+
+  function handleCreateCustomFromFood(food: CatalogFood) {
+    setCustomPrefillName(food.name);
+    setActiveTab('custom');
+  }
+
+  const hasFilters = query.trim() !== '' || category !== '';
+  const hasMore = foods.length < totalMatches;
+
   return (
     <div className="container">
       <div className={styles.wrapper}>
         <header className={styles.header}>
           <div>
-            <Badge>TACO 4ª Edição · Alimentos Personalizados</Badge>
+            <Badge>TACO 4ª Edição · TBCA/USP · Alimentos Personalizados</Badge>
           </div>
           <h1 className={styles.title}>
-            {activeTab === 'taco' ? 'Tabela Nutricional TACO' : 'Meus Alimentos Personalizados'}
+            {activeTab === 'taco'
+              ? 'Tabela Nutricional TACO'
+              : activeTab === 'tbca'
+                ? 'Catálogo TBCA/USP'
+                : 'Meus Alimentos Personalizados'}
           </h1>
           <p className={styles.subtitle}>
-            Consulte os {TACO_METADATA.totalFoods} alimentos oficiais da TACO ou gerencie seus
-            próprios alimentos personalizados para usar no Rastreador de Calorias.
+            Consulte os {TACO_METADATA.totalFoods} alimentos oficiais da TACO, os{' '}
+            {TBCA_METADATA.totalFoods.toLocaleString('pt-BR')} alimentos da TBCA/USP ou gerencie
+            seus próprios alimentos personalizados para usar no Rastreador de Calorias.
           </p>
         </header>
 
@@ -117,23 +205,36 @@ export function FoodDatabasePage() {
             role="tab"
             aria-selected={activeTab === 'taco'}
             className={`${styles.tabButton} ${activeTab === 'taco' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('taco')}
+            onClick={() => handleSelectTab('taco')}
           >
             Tabela TACO ({TACO_METADATA.totalFoods})
           </button>
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'tbca'}
+            className={`${styles.tabButton} ${activeTab === 'tbca' ? styles.tabButtonActive : ''}`}
+            onClick={() => handleSelectTab('tbca')}
+          >
+            TBCA/USP ({TBCA_METADATA.totalFoods.toLocaleString('pt-BR')})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'custom'}
             className={`${styles.tabButton} ${activeTab === 'custom' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('custom')}
+            onClick={() => handleSelectTab('custom')}
           >
             Meus alimentos ({customCount})
           </button>
         </div>
 
         {activeTab === 'custom' ? (
-          <CustomFoodsSection onCountChange={setCustomCount} />
+          <CustomFoodsSection
+            key={customPrefillName || 'custom-default'}
+            initialName={customPrefillName}
+            onCountChange={setCustomCount}
+          />
         ) : (
           <>
             <Card>
@@ -141,17 +242,34 @@ export function FoodDatabasePage() {
                 <Input
                   label="Pesquisar alimento"
                   type="search"
-                  placeholder="Ex.: arroz integral cozido, frango peito grelhado, feijão carioca..."
+                  placeholder={
+                    activeTab === 'taco'
+                      ? 'Ex.: arroz integral cozido, frango peito grelhado, feijão carioca...'
+                      : 'Ex.: leite vaca integral, arroz polido cozido, iogurte grego, tapioca...'
+                  }
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setLimit(PAGE_SIZE);
+                  }}
                 />
 
                 <Select
                   label="Grupo alimentar"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setLimit(PAGE_SIZE);
+                  }}
                   options={categoryOptions}
                 />
+
+                {hasFilters && (
+                  <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Limpar filtros
+                  </Button>
+                )}
               </div>
             </Card>
 
@@ -159,9 +277,15 @@ export function FoodDatabasePage() {
               <Card>
                 <div className={styles.listMeta}>
                   <span>
-                    Exibindo <strong>{foods.length}</strong>{' '}
-                    {foods.length === 1 ? 'alimento' : 'alimentos'}
-                    {foods.length === 80 ? ' (refine a busca para resultados específicos)' : ''}
+                    {searching ? (
+                      'Buscando alimentos...'
+                    ) : (
+                      <>
+                        Exibindo <strong>{foods.length}</strong> de{' '}
+                        <strong>{totalMatches}</strong>{' '}
+                        {totalMatches === 1 ? 'alimento' : 'alimentos'}
+                      </>
+                    )}
                   </span>
                   <span>Valores base: 100 g</span>
                 </div>
@@ -171,36 +295,67 @@ export function FoodDatabasePage() {
                     Nenhum alimento encontrado para os filtros informados.
                   </p>
                 ) : (
-                  <div className={styles.foodList} role="listbox" aria-label="Alimentos TACO">
-                    {foods.map((food) => {
-                      const isSelected = selectedFood?.id === food.id;
-                      return (
-                        <button
-                          key={food.id}
+                  <>
+                    <div
+                      className={styles.foodList}
+                      role="listbox"
+                      aria-label={activeTab === 'taco' ? 'Alimentos TACO' : 'Alimentos TBCA/USP'}
+                    >
+                      {foods.map((food) => {
+                        const isSelected = selectedFood?.id === food.id;
+                        const energy = resolveFoodEnergy(food);
+
+                        return (
+                          <button
+                            key={food.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            className={`${styles.foodItem} ${isSelected ? styles.foodItemActive : ''}`}
+                            onClick={() => setSelectedFood(food)}
+                          >
+                            <div className={styles.foodTop}>
+                              <span className={styles.foodName}>{food.name}</span>
+                              <span className={styles.foodCode}>
+                                {food.source === 'tbca'
+                                  ? `TBCA ${food.tbcaCode}`
+                                  : `TACO #${food.tacoCode}`}
+                              </span>
+                            </div>
+                            <div className={styles.foodMeta}>
+                              <Badge variant="neutral">{food.category}</Badge>
+                              {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+                              {!energy.isLoggable && (
+                                <Badge variant="warning">Dados indisponíveis na fonte</Badge>
+                              )}
+                              {energy.status === 'atwater_calculated' && (
+                                <Badge variant="neutral">Calculado (Atwater)</Badge>
+                              )}
+                            </div>
+                            <div className={styles.macroPreview}>
+                              <span>{formatNutrientValue(energy.kcalPer100g, 'kcal')}</span>
+                              <span>P: {formatNutrientValue(food.per100g.proteinG, 'g')}</span>
+                              <span>C: {formatNutrientValue(food.per100g.carbsG, 'g')}</span>
+                              <span>G: {formatNutrientValue(food.per100g.fatG, 'g')}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {hasMore && (
+                      <div className={styles.loadMoreWrap}>
+                        <Button
                           type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          className={`${styles.foodItem} ${isSelected ? styles.foodItemActive : ''}`}
-                          onClick={() => setSelectedFood(food)}
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
                         >
-                          <div className={styles.foodTop}>
-                            <span className={styles.foodName}>{food.name}</span>
-                            <span className={styles.foodCode}>TACO #{food.tacoCode}</span>
-                          </div>
-                          <div className={styles.foodMeta}>
-                            <Badge variant="neutral">{food.category}</Badge>
-                            {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
-                          </div>
-                          <div className={styles.macroPreview}>
-                            <span>{formatNutrientValue(food.per100g.kcal, 'kcal')}</span>
-                            <span>P: {formatNutrientValue(food.per100g.proteinG, 'g')}</span>
-                            <span>C: {formatNutrientValue(food.per100g.carbsG, 'g')}</span>
-                            <span>G: {formatNutrientValue(food.per100g.fatG, 'g')}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          Carregar mais ({totalMatches - foods.length} restantes)
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 )}
               </Card>
 
@@ -210,13 +365,55 @@ export function FoodDatabasePage() {
                     <div className={styles.detailHeader}>
                       <div className={styles.foodMeta}>
                         <Badge variant="neutral">{selectedFood.category}</Badge>
-                        <Badge variant="neutral">TACO #{selectedFood.tacoCode}</Badge>
+                        {selectedFood.source === 'tbca' ? (
+                          <Badge variant="brand">TBCA {selectedFood.tbcaCode}</Badge>
+                        ) : (
+                          <Badge variant="neutral">TACO #{selectedFood.tacoCode}</Badge>
+                        )}
                         {selectedFood.preparation && (
                           <Badge variant="brand">{selectedFood.preparation}</Badge>
                         )}
                       </div>
                       <h2 className={styles.detailTitle}>{selectedFood.name}</h2>
                     </div>
+
+                    {calculatedPortion && !calculatedPortion.isLoggable && (
+                      <div className={styles.alertWarning} role="note">
+                        <span>
+                          <strong>Dados energéticos indisponíveis nesta fonte:</strong> na TACO 4ª
+                          edição, energia e macronutrientes deste item constam como <code>*</code>{' '}
+                          (análises a reavaliar). Para registrar no diário com precisão, utilize o
+                          equivalente oficial na <strong>TBCA/USP</strong> ou cadastre um alimento
+                          personalizado.
+                        </span>
+                        <div className={styles.quickGrams}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleSearchEquivalentInTbca(selectedFood)}
+                          >
+                            Buscar equivalente na TBCA/USP
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleCreateCustomFromFood(selectedFood)}
+                          >
+                            Cadastrar personalizado
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {calculatedPortion &&
+                      calculatedPortion.energyStatus === 'atwater_calculated' && (
+                        <div className={styles.alertInfo}>
+                          Energia estimada pelo método de Atwater (4 kcal/g P/C · 9 kcal/g G) a
+                          partir dos macronutrientes da fonte.
+                        </div>
+                      )}
 
                     <div className={styles.portionControls}>
                       <Input
@@ -255,6 +452,9 @@ export function FoodDatabasePage() {
                           <div className={styles.macroBox}>
                             <span className={styles.macroBoxLabel}>
                               Energia ({calculatedPortion.grams} g)
+                              {calculatedPortion.energyStatus === 'atwater_calculated'
+                                ? ' · Atwater'
+                                : ''}
                             </span>
                             <strong className={styles.macroBoxValue}>
                               {formatNutrientValue(calculatedPortion.nutrients.kcal, 'kcal')}
@@ -339,13 +539,28 @@ export function FoodDatabasePage() {
 
             <Card>
               <div className={styles.sourceBox}>
-                <p>
-                  <strong>Fonte oficial:</strong> {TACO_METADATA.title} — {TACO_METADATA.edition},{' '}
-                  {TACO_METADATA.institution}.
-                </p>
-                <p>
-                  <strong>Legenda de integridade:</strong> {TACO_METADATA.missingValuePolicy}
-                </p>
+                {activeTab === 'taco' ? (
+                  <>
+                    <p>
+                      <strong>Fonte oficial:</strong> {TACO_METADATA.title} —{' '}
+                      {TACO_METADATA.edition}, {TACO_METADATA.institution}.
+                    </p>
+                    <p>
+                      <strong>Legenda de integridade:</strong> {TACO_METADATA.missingValuePolicy}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>Fonte oficial:</strong> {TBCA_METADATA.title} —{' '}
+                      {TBCA_METADATA.edition}, {TBCA_METADATA.institution} ({TBCA_METADATA.portalUrl}
+                      ).
+                    </p>
+                    <p>
+                      <strong>Critérios de curadoria:</strong> {TBCA_METADATA.curationNotes}
+                    </p>
+                  </>
+                )}
               </div>
             </Card>
           </>

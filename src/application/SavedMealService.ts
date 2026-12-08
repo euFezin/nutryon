@@ -1,6 +1,7 @@
 import {
   customFoodToCatalogFood,
   tacoFoodToCatalogFood,
+  tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
@@ -16,6 +17,7 @@ import {
 import {
   calculatePortionNutrients,
   normalizeSearchText,
+  resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
 import type {
   CatalogFood,
@@ -32,6 +34,7 @@ import type {
   FoodCatalogRepository,
   MealLogRepository,
   SavedMealRepository,
+  TbcaCatalogRepository,
 } from '@/persistence/contracts';
 
 export class SavedMealError extends Error {
@@ -46,17 +49,20 @@ export class SavedMealService {
   private readonly foodCatalog: FoodCatalogRepository;
   private readonly customFoods: CustomFoodRepository;
   private readonly mealLogs: MealLogRepository;
+  private readonly tbcaCatalog?: TbcaCatalogRepository;
 
   constructor(
     savedMeals: SavedMealRepository,
     foodCatalog: FoodCatalogRepository,
     customFoods: CustomFoodRepository,
     mealLogs: MealLogRepository,
+    tbcaCatalog?: TbcaCatalogRepository,
   ) {
     this.savedMeals = savedMeals;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.mealLogs = mealLogs;
+    this.tbcaCatalog = tbcaCatalog;
   }
 
   private async resolveCatalogFood(
@@ -68,6 +74,12 @@ export class SavedMealService {
       const custom = await this.customFoods.getById(foodId);
       if (!custom || custom.userId !== userId) return null;
       return customFoodToCatalogFood(custom);
+    }
+
+    if (foodSource === 'tbca') {
+      if (!this.tbcaCatalog) return null;
+      const tbca = await this.tbcaCatalog.getById(foodId);
+      return tbca ? tbcaFoodToCatalogFood(tbca) : null;
     }
 
     const taco = await this.foodCatalog.getById(foodId);
@@ -84,6 +96,12 @@ export class SavedMealService {
       const catalogFood = await this.resolveCatalogFood(userId, draft.foodId, draft.foodSource);
 
       if (catalogFood) {
+        const energy = resolveFoodEnergy(catalogFood);
+        if (!energy.isLoggable) {
+          throw new SavedMealError(
+            `Os dados energéticos de "${catalogFood.name}" não estão disponíveis nesta fonte. Escolha um equivalente na TBCA/USP ou um alimento personalizado.`,
+          );
+        }
         resolved.push({
           id: crypto.randomUUID(),
           foodId: catalogFood.id,
@@ -168,7 +186,13 @@ export class SavedMealService {
 
     const drafts: SavedMealItemDraft[] = mealSection.items.map((item) => ({
       foodId: item.foodId,
-      foodSource: item.foodSource ?? (item.foodId.startsWith('custom-') ? 'custom' : 'taco'),
+      foodSource:
+        item.foodSource ??
+        (item.foodId.startsWith('custom-')
+          ? 'custom'
+          : item.foodId.startsWith('tbca-')
+            ? 'tbca'
+            : 'taco'),
       grams: item.grams,
       fallbackFoodName: item.foodName,
       fallbackSnapshotPer100g: deriveSnapshotPer100gFromMealItem(item),

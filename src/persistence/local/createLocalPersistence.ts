@@ -10,6 +10,7 @@ import { LocalSessionRepository } from './LocalSessionRepository';
 import { LocalUserRepository } from './LocalUserRepository';
 import { LocalWeightRepository } from './LocalWeightRepository';
 import { TacoFoodRepository } from './TacoFoodRepository';
+import { TbcaFoodRepository } from './TbcaFoodRepository';
 
 export interface LocalPersistenceBundle {
   repositories: PersistenceRepositories;
@@ -35,6 +36,7 @@ export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalP
     session: new LocalSessionRepository(),
     preferences: new LocalPreferencesRepository(),
     foodCatalog: new TacoFoodRepository(),
+    tbcaCatalog: new TbcaFoodRepository(),
   };
 
   return { repositories, dbClient };

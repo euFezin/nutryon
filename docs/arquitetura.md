@@ -26,7 +26,7 @@ Este documento descreve a organização modular, o fluxo de dados e a estratégi
 | Camada | Caminho | Responsabilidade | Restrições |
 |---|---|---|---|
 | **Domínio** | `src/domain/` | Tipos, cálculos metabólicos, regras nutricionais, cálculos TACO, agregações e validações | Zero dependência de React, DOM ou APIs de armazenamento |
-| **Contratos de Persistência** | `src/persistence/contracts/` | Interfaces assíncronas (`UserRepository`, `ProfilePlanRepository`, `DailyHabitRepository`, `MealLogRepository`, `WeightRepository`, `CustomFoodRepository`, `SavedMealRepository`, `SessionRepository`, `PreferencesRepository`, `FoodCatalogRepository`) | Todos os métodos retornam `Promise<T>` |
+| **Contratos de Persistência** | `src/persistence/contracts/` | Interfaces assíncronas (`UserRepository`, `ProfilePlanRepository`, `DailyHabitRepository`, `MealLogRepository`, `WeightRepository`, `CustomFoodRepository`, `SavedMealRepository`, `SessionRepository`, `PreferencesRepository`, `FoodCatalogRepository`, `TbcaCatalogRepository`) | Todos os métodos retornam `Promise<T>` |
 | **Adaptador Local (v1)** | `src/persistence/local/` | Implementação sobre IndexedDB, LocalStorage/SessionStorage e Web Crypto API (PBKDF2) | Isolamento rigoroso por `userId` |
 | **Aplicação** | `src/application/` | Casos de uso (`AuthService`, `ProfileNutritionService`, `DailyHabitService`, `CalorieTrackerService`, `WeightTrackingService`, `CustomFoodService`, `SavedMealService`, `NutritionReportService`) | Depende apenas de `domain/` e `persistence/contracts/` |
 | **Interface** | `src/components/`, `src/pages/` | Renderização, formulários, acessibilidade e navegação | Nunca acessa storage diretamente |
@@ -53,8 +53,9 @@ Reservados estritamente para metadados leves:
 - `nutryon:v1:session` — ponteiro de sessão ativa (`userId`, `persistAcrossRestarts`, `createdAt`), salvo em `localStorage` quando o usuário opta por manter conectado entre reinicializações do navegador, ou em `sessionStorage` para manter apenas durante a sessão corrente da aba.
 - `nutryon:v1:preferences` — preferências leves de interface/sessão e referência configurável de hidratação por usuário em `localStorage`.
 
-### Catálogo Oficial TACO sob demanda
-O `TacoFoodRepository` (`src/persistence/local/TacoFoodRepository.ts`) carrega `src/data/taco/taco-foods.json` (597 alimentos oficiais) via `import()` dinâmico com cache em memória, isolando o catálogo em um chunk dedicado no build (~29 kB gzip) sem impactar o carregamento inicial da aplicação.
+### Catálogos Oficiais sob demanda (TACO + TBCA/USP)
+- `TacoFoodRepository` (`src/persistence/local/TacoFoodRepository.ts`) carrega `src/data/taco/taco-foods.json` (**597 alimentos oficiais** da TACO 4ª ed.) via `import()` dinâmico com cache em memória em chunk isolado (~29 kB gzip).
+- `TbcaFoodRepository` (`src/persistence/local/TbcaFoodRepository.ts`) carrega `src/data/tbca/tbca-foods.json` (**2.389 alimentos cotidianos e preparados** da TBCA/USP 7.2 em formato compacto) via `import()` dinâmico com cache em memória em chunk isolado (~65 kB gzip), preservando a base TACO intocada.
 
 ---
 

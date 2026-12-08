@@ -1,99 +1,374 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
-import { CalorieTrackerService } from '@/application/CalorieTrackerService';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
+import { Plus, RotateCcw, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CalorieTrackerError,
+  CalorieTrackerService,
+  type UnifiedCatalogSearchResult,
+} from '@/application/CalorieTrackerService';
 import { Badge, Button, Input, Select } from '@/components/ui';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
+  resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
-import type { CatalogFood, FoodSource } from '@/domain/types';
+import type { CatalogFood, CustomFood, FoodSource, MealSection } from '@/domain/types';
 import styles from './AddFoodModal.module.css';
 
 const QUICK_GRAMS = [50, 100, 150, 200];
+const PAGE_SIZE = 50;
+const SEARCH_DEBOUNCE_MS = 120;
 
-const SOURCE_OPTIONS = [
-  { value: 'all', label: 'Todos (TACO + Meus)' },
-  { value: 'taco', label: 'Somente Tabela TACO' },
-  { value: 'custom', label: 'Somente Meus alimentos' },
-];
+type SourceTabValue = 'all' | FoodSource;
 
 export interface AddFoodModalProps {
   userId: string;
   mealName: string;
   trackerService: CalorieTrackerService;
+  /** Quando informados (modo diário), permite trocar a refeição de destino e criar novas refeições inline. */
+  meals?: MealSection[];
+  selectedMealId?: string;
+  onSelectMealId?: (mealId: string) => void;
+  onCreateMeal?: (mealName: string) => Promise<MealSection>;
   onConfirm: (
     foodId: string,
     grams: number,
     foodSource: FoodSource,
     food: CatalogFood,
+    targetMealId?: string,
   ) => Promise<void>;
   onClose: () => void;
 }
+
+function getSourceBadge(food: CatalogFood): {
+  label: string;
+  variant: 'brand' | 'warning' | 'neutral';
+} {
+  if (food.source === 'custom') {
+    return { label: 'Personalizado', variant: 'warning' };
+  }
+  if (food.source === 'tbca') {
+    return { label: `TBCA ${food.tbcaCode ?? ''}`.trim(), variant: 'brand' };
+  }
+  return { label: `TACO #${food.tacoCode ?? ''}`.trim(), variant: 'neutral' };
+}
+
+interface FoodResultRowProps {
+  food: CatalogFood;
+  selected: boolean;
+  onSelect: (food: CatalogFood) => void;
+}
+
+const FoodResultRow = memo(function FoodResultRow({
+  food,
+  selected,
+  onSelect,
+}: FoodResultRowProps) {
+  const energy = resolveFoodEnergy(food);
+  const sourceBadge = getSourceBadge(food);
+
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}
+      onClick={() => onSelect(food)}
+    >
+      <div className={styles.resultTop}>
+        <span className={styles.resultName}>{food.name}</span>
+        <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge>
+      </div>
+      <div className={styles.resultMeta}>
+        <span>{food.category}</span>
+        {food.preparation && <Badge variant="neutral">{food.preparation}</Badge>}
+        {food.brandOrNotes && <span>{food.brandOrNotes}</span>}
+        {!energy.isLoggable && <Badge variant="warning">Dados indisponíveis na fonte</Badge>}
+        {energy.status === 'atwater_calculated' && (
+          <Badge variant="neutral">Calculado (Atwater)</Badge>
+        )}
+      </div>
+      <div className={styles.resultMacros}>
+        <strong>{formatNutrientValue(energy.kcalPer100g, 'kcal')}</strong>
+        <span>P: {formatNutrientValue(food.per100g.proteinG, 'g')}</span>
+        <span>C: {formatNutrientValue(food.per100g.carbsG, 'g')}</span>
+        <span>G: {formatNutrientValue(food.per100g.fatG, 'g')}</span>
+        <span className={styles.resultCode}>/ 100g</span>
+      </div>
+    </button>
+  );
+});
+
+interface FoodResultsListProps {
+  items: CatalogFood[];
+  totalMatches: number;
+  selectedFoodId: string | null;
+  searching: boolean;
+  sourceFilter: SourceTabValue;
+  hasActiveFilters: boolean;
+  query: string;
+  category: string;
+  onSelectFood: (food: CatalogFood) => void;
+  onLoadMore: () => void;
+  onClearFilters: () => void;
+  onClose: () => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+}
+
+const FoodResultsList = memo(function FoodResultsList({
+  items,
+  totalMatches,
+  selectedFoodId,
+  searching,
+  sourceFilter,
+  hasActiveFilters,
+  query,
+  category,
+  onSelectFood,
+  onLoadMore,
+  onClearFilters,
+  onClose,
+  onKeyDown,
+}: FoodResultsListProps) {
+  const hasMore = items.length < totalMatches;
+
+  return (
+    <div
+      className={styles.results}
+      role="listbox"
+      aria-label="Resultados de alimentos"
+      onKeyDown={onKeyDown}
+    >
+      {searching && items.length === 0 ? (
+        <div className={styles.empty}>Carregando catálogo nutricional...</div>
+      ) : items.length === 0 ? (
+        <div className={styles.empty}>
+          <span>
+            {sourceFilter === 'custom' && !query && !category
+              ? 'Você ainda não cadastrou alimentos personalizados.'
+              : 'Nenhum alimento encontrado para os filtros informados.'}
+          </span>
+          {hasActiveFilters && (
+            <Button type="button" size="sm" variant="secondary" onClick={onClearFilters}>
+              Limpar filtros
+            </Button>
+          )}
+          {sourceFilter === 'custom' && (
+            <Link to="/alimentos?tab=custom" onClick={onClose}>
+              <Button type="button" size="sm" variant="secondary">
+                Cadastrar alimento personalizado
+              </Button>
+            </Link>
+          )}
+        </div>
+      ) : (
+        <>
+          {items.map((food) => (
+            <FoodResultRow
+              key={food.id}
+              food={food}
+              selected={selectedFoodId === food.id}
+              onSelect={onSelectFood}
+            />
+          ))}
+
+          {hasMore && (
+            <div className={styles.loadMoreWrap}>
+              <Button type="button" size="sm" variant="secondary" onClick={onLoadMore}>
+                Carregar mais resultados ({totalMatches - items.length} restantes)
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+});
 
 export function AddFoodModal({
   userId,
   mealName,
   trackerService,
+  meals,
+  selectedMealId,
+  onSelectMealId,
+  onCreateMeal,
   onConfirm,
   onClose,
 }: AddFoodModalProps) {
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<'all' | FoodSource>('all');
+  const [sourceFilter, setSourceFilter] = useState<SourceTabValue>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Pré-carregamento isolado ao ciclo de vida do modal (sempre atualizado ao reabrir o modal)
+  const [preloadedCustomFoods, setPreloadedCustomFoods] = useState<CustomFood[] | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
-  const [results, setResults] = useState<CatalogFood[]>([]);
+  const [searchResult, setSearchResult] = useState<UnifiedCatalogSearchResult>({
+    items: [],
+    totalMatches: 0,
+    tacoMatches: 0,
+    tbcaMatches: 0,
+    customMatches: 0,
+    hasMore: false,
+  });
+  const [searching, setSearching] = useState(true);
   const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
   const [gramsInput, setGramsInput] = useState('100');
+  const gramsTouchedRef = useRef(false);
+
+  const [activeMealId, setActiveMealId] = useState<string | undefined>(selectedMealId);
+  const [showCreateMeal, setShowCreateMeal] = useState(false);
+  const [newMealName, setNewMealName] = useState('');
+  const [creatingMeal, setCreatingMeal] = useState(false);
+  const [mealError, setMealError] = useState<string | null>(null);
+  const [mealNotice, setMealNotice] = useState<string | null>(null);
+
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const searchSeqRef = useRef(0);
+
+  useEffect(() => {
+    setActiveMealId(selectedMealId);
+  }, [selectedMealId]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onClose();
+        if (showCreateMeal) {
+          setShowCreateMeal(false);
+          setMealError(null);
+        } else {
+          onClose();
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, showCreateMeal]);
 
+  // Carrega os alimentos personalizados do usuário uma única vez na abertura do modal
   useEffect(() => {
     let mounted = true;
-    async function loadCategories() {
-      const list = await trackerService.listFoodCategories(userId);
-      if (mounted) setCategories(list);
+    async function loadCustomFoods() {
+      const list = await trackerService.listUserCustomFoods(userId);
+      if (mounted) {
+        setPreloadedCustomFoods(list);
+      }
     }
-    void loadCategories();
+    void loadCustomFoods();
     return () => {
       mounted = false;
     };
   }, [trackerService, userId]);
 
+  // Debounce leve somente para digitação no campo de busca (limpeza imediata quando vazio)
   useEffect(() => {
+    if (query === '') {
+      setDebouncedQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  // Busca unificada + sincronização de categorias em um único fluxo sem cascatas duplicadas
+  useEffect(() => {
+    const needsCustomFoods = sourceFilter === 'all' || sourceFilter === 'custom';
+    if (needsCustomFoods && preloadedCustomFoods === null) return;
+
     let mounted = true;
-    async function runSearch() {
-      const foods = await trackerService.searchCatalog(userId, {
-        query,
-        category: category || undefined,
-        source: sourceFilter,
-        limit: 40,
-      });
-      if (!mounted) return;
-      setResults(foods);
+    const seq = ++searchSeqRef.current;
+    const customFoodsArg = preloadedCustomFoods ?? undefined;
+
+    async function runSearchAndCategories() {
+      let availableCategories: string[];
+      let effectiveCategory = category;
+      let res: UnifiedCatalogSearchResult;
+
+      if (!category) {
+        [availableCategories, res] = await Promise.all([
+          trackerService.listCategoriesBySource(userId, sourceFilter, customFoodsArg),
+          trackerService.searchCatalogWithMeta(userId, {
+            query: debouncedQuery,
+            source: sourceFilter,
+            limit: Number.MAX_SAFE_INTEGER,
+            preloadedCustomFoods: customFoodsArg,
+          }),
+        ]);
+      } else {
+        availableCategories = await trackerService.listCategoriesBySource(
+          userId,
+          sourceFilter,
+          customFoodsArg,
+        );
+        if (!mounted || seq !== searchSeqRef.current) return;
+
+        effectiveCategory = availableCategories.includes(category) ? category : '';
+        res = await trackerService.searchCatalogWithMeta(userId, {
+          query: debouncedQuery,
+          category: effectiveCategory || undefined,
+          source: sourceFilter,
+          limit: Number.MAX_SAFE_INTEGER,
+          preloadedCustomFoods: customFoodsArg,
+        });
+      }
+
+      if (!mounted || seq !== searchSeqRef.current) return;
+
+      setCategories(availableCategories);
+      if (effectiveCategory !== category) {
+        setCategory('');
+      }
+      setSearchResult(res);
+      setSearching(false);
       setSelectedFood((prev) => {
-        if (prev && foods.some((f) => f.id === prev.id)) return prev;
-        return foods[0] ?? null;
+        if (prev && res.items.some((f) => f.id === prev.id)) {
+          return prev;
+        }
+        return res.items[0] ?? null;
       });
     }
-    void runSearch();
+
+    void runSearchAndCategories();
     return () => {
       mounted = false;
     };
-  }, [trackerService, userId, query, category, sourceFilter]);
+  }, [trackerService, userId, debouncedQuery, category, sourceFilter, preloadedCustomFoods]);
+
+  const visibleItems = useMemo(
+    () => searchResult.items.slice(0, visibleCount),
+    [searchResult.items, visibleCount],
+  );
+
+  const activeMealName = useMemo(() => {
+    if (meals && activeMealId) {
+      const found = meals.find((m) => m.id === activeMealId);
+      if (found) return found.name;
+    }
+    return mealName;
+  }, [meals, activeMealId, mealName]);
+
+  const mealOptions = useMemo(
+    () => (meals ? meals.map((m) => ({ value: m.id, label: m.name })) : []),
+    [meals],
+  );
 
   const categoryOptions = useMemo(
     () => [
-      { value: '', label: 'Todos os grupos' },
+      { value: '', label: `Todas as categorias (${categories.length})` },
       ...categories.map((cat) => ({ value: cat, label: cat })),
     ],
     [categories],
@@ -107,6 +382,79 @@ export function AddFoodModal({
     return calculatePortionNutrients(selectedFood, validGrams);
   }, [selectedFood, validGrams]);
 
+  const hasActiveFilters = query.trim() !== '' || category !== '' || sourceFilter !== 'all';
+
+  const handleSelectFood = useCallback((food: CatalogFood) => {
+    setSelectedFood(food);
+    setError(null);
+    if (!gramsTouchedRef.current) {
+      setGramsInput(food.servingGrams !== null ? String(food.servingGrams) : '100');
+    }
+  }, []);
+
+  const handleChangeSource = useCallback((nextSource: SourceTabValue) => {
+    setSourceFilter(nextSource);
+    setVisibleCount(PAGE_SIZE);
+    setError(null);
+  }, []);
+
+  const handleClearFilters = useCallback(() => {
+    setQuery('');
+    setDebouncedQuery('');
+    setCategory('');
+    setSourceFilter('all');
+    setVisibleCount(PAGE_SIZE);
+    setError(null);
+  }, []);
+
+  const handleLoadMore = useCallback(() => {
+    setVisibleCount((prev) => prev + PAGE_SIZE);
+  }, []);
+
+  const handleResultsKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (visibleItems.length === 0) return;
+      const currentIndex = selectedFood
+        ? visibleItems.findIndex((f) => f.id === selectedFood.id)
+        : -1;
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        const next = visibleItems[Math.min(visibleItems.length - 1, currentIndex + 1)];
+        if (next) handleSelectFood(next);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        const prev = visibleItems[Math.max(0, currentIndex - 1)];
+        if (prev) handleSelectFood(prev);
+      }
+    },
+    [visibleItems, selectedFood, handleSelectFood],
+  );
+
+  async function handleCreateMealInline() {
+    if (!onCreateMeal) return;
+    setMealError(null);
+    setMealNotice(null);
+    setCreatingMeal(true);
+
+    try {
+      const created = await onCreateMeal(newMealName);
+      setActiveMealId(created.id);
+      onSelectMealId?.(created.id);
+      setNewMealName('');
+      setShowCreateMeal(false);
+      setMealNotice(`Refeição "${created.name}" criada e selecionada como destino.`);
+    } catch (err) {
+      setMealError(
+        err instanceof CalorieTrackerError || err instanceof Error
+          ? err.message
+          : 'Não foi possível criar a refeição.',
+      );
+    } finally {
+      setCreatingMeal(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedFood) {
@@ -117,17 +465,41 @@ export function AddFoodModal({
       setError('Informe uma quantidade válida em gramas.');
       return;
     }
+    if (preview && !preview.isLoggable) {
+      setError(
+        'Este item não possui calorias nem macronutrientes disponíveis nesta fonte. Escolha um equivalente na TBCA/USP ou cadastre em Meus alimentos.',
+      );
+      return;
+    }
 
     setError(null);
     setSaving(true);
     try {
-      await onConfirm(selectedFood.id, validGrams, selectedFood.source, selectedFood);
+      await onConfirm(selectedFood.id, validGrams, selectedFood.source, selectedFood, activeMealId);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao adicionar alimento.');
       setSaving(false);
     }
   }
+
+  function handleSearchEquivalentInTbca() {
+    if (!selectedFood) return;
+    const rootTerm = selectedFood.name
+      .split(',')
+      .slice(0, 2)
+      .join(' ')
+      .replace(/\bde vaca\b/i, 'vaca')
+      .trim();
+    setSourceFilter('tbca');
+    setCategory('');
+    setQuery(rootTerm);
+    setDebouncedQuery(rootTerm);
+    setVisibleCount(PAGE_SIZE);
+    setError(null);
+  }
+
+  const selectedSourceBadge = selectedFood ? getSourceBadge(selectedFood) : null;
 
   return (
     <div
@@ -145,10 +517,10 @@ export function AddFoodModal({
         <header className={styles.header}>
           <div>
             <h2 id="add-food-modal-title" className={styles.title}>
-              Adicionar alimento em {mealName}
+              Adicionar alimento em {activeMealName}
             </h2>
             <p className={styles.subtitle}>
-              Pesquise na Tabela TACO (4ª edição) ou nos seus alimentos personalizados.
+              Busca unificada na Tabela TACO (4ª ed.), TBCA/USP e seus alimentos personalizados.
             </p>
           </div>
           <button
@@ -161,153 +533,343 @@ export function AddFoodModal({
           </button>
         </header>
 
-        <div className={styles.filters}>
-          <Input
-            label="Pesquisar alimento TACO ou personalizado"
-            type="search"
-            placeholder="Ex.: peito de frango grelhado, arroz integral, whey..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
-          <Select
-            label="Grupo alimentar"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            options={categoryOptions}
-          />
-          <Select
-            label="Origem"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value as 'all' | FoodSource)}
-            options={SOURCE_OPTIONS}
-          />
-        </div>
+        {meals && onCreateMeal && (
+          <div className={styles.mealTargetBar}>
+            <div className={styles.mealSelectWrap}>
+              <Select
+                label="Refeição de destino"
+                value={activeMealId ?? meals[0]?.id ?? ''}
+                onChange={(e) => {
+                  setActiveMealId(e.target.value);
+                  onSelectMealId?.(e.target.value);
+                  setMealNotice(null);
+                }}
+                options={mealOptions}
+              />
+            </div>
 
-        <div className={styles.results} role="listbox" aria-label="Resultados de alimentos">
-          {results.length === 0 ? (
-            <p className={styles.empty}>Nenhum alimento encontrado para essa busca.</p>
-          ) : (
-            results.map((food) => {
-              const selected = selectedFood?.id === food.id;
-              return (
-                <button
-                  key={food.id}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setShowCreateMeal((prev) => !prev);
+                setMealError(null);
+              }}
+            >
+              <Plus size={15} aria-hidden="true" />
+              Nova refeição
+            </Button>
+
+            {showCreateMeal && (
+              <div className={styles.inlineCreateMeal}>
+                <div className={styles.inlineCreateInput}>
+                  <Input
+                    label="Nome da nova refeição"
+                    placeholder="Ex.: Pré-treino, Pós-treino, Ceia..."
+                    value={newMealName}
+                    onChange={(e) => setNewMealName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleCreateMealInline();
+                      }
+                    }}
+                  />
+                </div>
+                <Button
                   type="button"
-                  role="option"
-                  aria-selected={selected}
-                  className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}
+                  size="sm"
+                  disabled={creatingMeal}
+                  onClick={() => void handleCreateMealInline()}
+                >
+                  {creatingMeal ? 'Criando...' : 'Criar refeição'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => {
-                    setSelectedFood(food);
-                    if (food.servingGrams) {
-                      setGramsInput(String(food.servingGrams));
-                    }
+                    setShowCreateMeal(false);
+                    setMealError(null);
                   }}
                 >
-                  <div className={styles.resultTop}>
-                    <span className={styles.resultName}>{food.name}</span>
-                    {food.source === 'custom' ? (
-                      <Badge variant="warning">Personalizado</Badge>
-                    ) : (
-                      <span className={styles.resultCode}>TACO #{food.tacoCode}</span>
-                    )}
+                  Cancelar
+                </Button>
+                {mealError && (
+                  <div className={styles.alertError} role="alert" style={{ width: '100%' }}>
+                    {mealError}
                   </div>
-                  <div className={styles.resultMeta}>
-                    <span>{food.category}</span>
-                    {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
-                    {food.brandOrNotes && <span>{food.brandOrNotes}</span>}
-                    <span>{formatNutrientValue(food.per100g.kcal, 'kcal')} / 100g</span>
-                  </div>
-                </button>
-              );
-            })
+                )}
+              </div>
+            )}
+
+            {mealNotice && (
+              <span className={styles.mealStatusNotice} role="status">
+                {mealNotice}
+              </span>
+            )}
+          </div>
+        )}
+
+        <div className={styles.sourceTabsRow}>
+          <div className={styles.sourceTabs} role="tablist" aria-label="Origem dos alimentos">
+            {(
+              [
+                { id: 'all', label: 'Todos' },
+                { id: 'taco', label: 'Tabela TACO' },
+                { id: 'tbca', label: 'TBCA/USP' },
+                { id: 'custom', label: 'Meus alimentos' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={sourceFilter === tab.id}
+                className={`${styles.sourceTab} ${
+                  sourceFilter === tab.id ? styles.sourceTabActive : ''
+                }`}
+                onClick={() => handleChangeSource(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {hasActiveFilters && (
+            <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
+              <RotateCcw size={14} aria-hidden="true" />
+              Limpar filtros
+            </Button>
           )}
         </div>
 
-        {selectedFood && (
-          <form className={styles.selectedPanel} onSubmit={handleSubmit} noValidate>
-            {error && (
-              <div className={styles.alertError} role="alert">
-                {error}
-              </div>
-            )}
+        <div className={styles.filters}>
+          <Input
+            label="Pesquisar alimento"
+            type="search"
+            placeholder="Ex.: arroz cozido, leite integral, frango grelhado, whey..."
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            autoFocus
+          />
+          <Select
+            label="Categoria"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            options={categoryOptions}
+          />
+        </div>
 
-            <h3 className={styles.selectedTitle}>{selectedFood.name}</h3>
+        <div className={styles.body}>
+          <div className={styles.resultsPane}>
+            <div className={styles.resultsMeta} aria-live="polite">
+              <span>
+                {searching
+                  ? 'Buscando alimentos...'
+                  : `Exibindo ${visibleItems.length} de ${searchResult.totalMatches} ${
+                      searchResult.totalMatches === 1 ? 'resultado' : 'resultados'
+                    }`}
+              </span>
+              {!searching && sourceFilter === 'all' && searchResult.totalMatches > 0 && (
+                <span>
+                  TACO: {searchResult.tacoMatches} · TBCA: {searchResult.tbcaMatches} · Meus:{' '}
+                  {searchResult.customMatches}
+                </span>
+              )}
+            </div>
 
-            <div className={styles.portionRow}>
-              <Input
-                label="Quantidade consumida"
-                type="number"
-                min={1}
-                max={5000}
-                step="1"
-                unit="g"
-                value={gramsInput}
-                onChange={(e) => setGramsInput(e.target.value)}
-                required
-              />
-              <div className={styles.quickGrams}>
-                {selectedFood.servingGrams !== null && (
-                  <button
-                    type="button"
-                    className={styles.quickBtn}
-                    onClick={() => setGramsInput(String(selectedFood.servingGrams))}
-                  >
-                    {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams} g)
-                  </button>
+            <FoodResultsList
+              items={visibleItems}
+              totalMatches={searchResult.totalMatches}
+              selectedFoodId={selectedFood?.id ?? null}
+              searching={searching}
+              sourceFilter={sourceFilter}
+              hasActiveFilters={hasActiveFilters}
+              query={debouncedQuery}
+              category={category}
+              onSelectFood={handleSelectFood}
+              onLoadMore={handleLoadMore}
+              onClearFilters={handleClearFilters}
+              onClose={onClose}
+              onKeyDown={handleResultsKeyDown}
+            />
+          </div>
+
+          <div className={styles.detailPane}>
+            {selectedFood ? (
+              <form className={styles.selectedPanel} onSubmit={handleSubmit} noValidate>
+                {error && (
+                  <div className={styles.alertError} role="alert">
+                    {error}
+                  </div>
                 )}
-                {QUICK_GRAMS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={styles.quickBtn}
-                    onClick={() => setGramsInput(String(preset))}
-                  >
-                    {preset} g
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            {preview && (
-              <div className={styles.previewGrid}>
-                <div className={styles.previewBox}>
-                  <span className={styles.previewLabel}>Calorias</span>
-                  <strong className={styles.previewValue}>
-                    {formatNutrientValue(preview.totals.kcal, 'kcal')}
-                  </strong>
+                <div className={styles.selectedHeader}>
+                  <div className={styles.selectedBadges}>
+                    {selectedSourceBadge && (
+                      <Badge variant={selectedSourceBadge.variant}>
+                        {selectedSourceBadge.label}
+                      </Badge>
+                    )}
+                    <Badge variant="neutral">{selectedFood.category}</Badge>
+                    {selectedFood.preparation && (
+                      <Badge variant="neutral">{selectedFood.preparation}</Badge>
+                    )}
+                  </div>
+                  <h3 className={styles.selectedTitle}>{selectedFood.name}</h3>
                 </div>
-                <div className={styles.previewBox}>
-                  <span className={styles.previewLabel}>Proteínas</span>
-                  <strong className={styles.previewValue}>
-                    {formatNutrientValue(preview.totals.proteinG, 'g')}
-                  </strong>
+
+                {preview && !preview.isLoggable && (
+                  <div className={styles.alertWarning} role="alert">
+                    <span>
+                      <strong>Dados nutricionais indisponíveis na fonte oficial:</strong> a TACO 4ª
+                      edição marca energia e macronutrientes como <code>*</code> para este registro.
+                      Para não registrar zeros incorretos, selecione um equivalente completo na{' '}
+                      <strong>TBCA/USP</strong> ou cadastre um alimento personalizado.
+                    </span>
+                    <div className={styles.quickGrams}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleSearchEquivalentInTbca}
+                      >
+                        Buscar equivalente na TBCA/USP
+                      </Button>
+                      <Link
+                        to={`/alimentos?tab=custom&prefill=${encodeURIComponent(selectedFood.name)}`}
+                        onClick={onClose}
+                      >
+                        <Button type="button" size="sm" variant="ghost">
+                          Cadastrar personalizado
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {preview && preview.energyStatus === 'atwater_calculated' && (
+                  <div className={styles.alertInfo}>
+                    Valor energético estimado pelo método de Atwater (4 kcal/g P/C e 9 kcal/g G) a
+                    partir dos macronutrientes da fonte.
+                  </div>
+                )}
+
+                <div className={styles.portionRow}>
+                  <Input
+                    label="Quantidade consumida"
+                    type="number"
+                    min={1}
+                    max={5000}
+                    step="1"
+                    unit="g"
+                    value={gramsInput}
+                    onChange={(e) => {
+                      setGramsInput(e.target.value);
+                      gramsTouchedRef.current = true;
+                    }}
+                    required
+                  />
+                  <div className={styles.quickGrams}>
+                    {selectedFood.servingGrams !== null && (
+                      <button
+                        type="button"
+                        className={`${styles.quickBtn} ${
+                          validGrams === selectedFood.servingGrams ? styles.quickBtnActive : ''
+                        }`}
+                        onClick={() => {
+                          setGramsInput(String(selectedFood.servingGrams));
+                          gramsTouchedRef.current = true;
+                        }}
+                      >
+                        {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams} g)
+                      </button>
+                    )}
+                    {QUICK_GRAMS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        className={`${styles.quickBtn} ${
+                          validGrams === preset ? styles.quickBtnActive : ''
+                        }`}
+                        onClick={() => {
+                          setGramsInput(String(preset));
+                          gramsTouchedRef.current = true;
+                        }}
+                      >
+                        {preset} g
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className={styles.previewBox}>
-                  <span className={styles.previewLabel}>Carboidratos</span>
-                  <strong className={styles.previewValue}>
-                    {formatNutrientValue(preview.totals.carbsG, 'g')}
-                  </strong>
+
+                {preview && (
+                  <div className={styles.previewGrid}>
+                    <div className={styles.previewBox}>
+                      <span className={styles.previewLabel}>
+                        Calorias
+                        {preview.energyStatus === 'atwater_calculated' ? ' (Atwater)' : ''}
+                      </span>
+                      <strong className={styles.previewValue}>
+                        {formatNutrientValue(preview.nutrients.kcal, 'kcal')}
+                      </strong>
+                    </div>
+                    <div className={`${styles.previewBox} ${styles.proteinAccent}`}>
+                      <span className={styles.previewLabel}>Proteínas</span>
+                      <strong className={styles.previewValue}>
+                        {formatNutrientValue(preview.nutrients.proteinG, 'g')}
+                      </strong>
+                    </div>
+                    <div className={`${styles.previewBox} ${styles.carbsAccent}`}>
+                      <span className={styles.previewLabel}>Carboidratos</span>
+                      <strong className={styles.previewValue}>
+                        {formatNutrientValue(preview.nutrients.carbsG, 'g')}
+                      </strong>
+                    </div>
+                    <div className={`${styles.previewBox} ${styles.fatAccent}`}>
+                      <span className={styles.previewLabel}>Gorduras</span>
+                      <strong className={styles.previewValue}>
+                        {formatNutrientValue(preview.nutrients.fatG, 'g')}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+
+                <div className={styles.footer}>
+                  <Button type="button" variant="secondary" onClick={onClose}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
+                  >
+                    {saving ? 'Adicionando...' : 'Adicionar à refeição'}
+                  </Button>
                 </div>
-                <div className={styles.previewBox}>
-                  <span className={styles.previewLabel}>Gorduras</span>
-                  <strong className={styles.previewValue}>
-                    {formatNutrientValue(preview.totals.fatG, 'g')}
-                  </strong>
+              </form>
+            ) : (
+              <div className={styles.selectedPanel}>
+                <p className={styles.empty}>
+                  Selecione um alimento à esquerda para conferir os nutrientes, ajustar a quantidade
+                  e adicionar à refeição.
+                </p>
+                <div className={styles.footer}>
+                  <Button type="button" variant="secondary" onClick={onClose}>
+                    Fechar
+                  </Button>
                 </div>
               </div>
             )}
-
-            <div className={styles.footer}>
-              <Button variant="secondary" onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={saving || validGrams <= 0}>
-                {saving ? 'Adicionando...' : 'Adicionar à refeição'}
-              </Button>
-            </div>
-          </form>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );

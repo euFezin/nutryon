@@ -16,6 +16,7 @@ import styles from './CustomFoodsSection.module.css';
 
 export interface CustomFoodsSectionProps {
   onCountChange?: (count: number) => void;
+  initialName?: string;
 }
 
 const CATEGORY_OPTIONS = CUSTOM_FOOD_CATEGORIES.map((cat) => ({
@@ -27,7 +28,7 @@ function parseNumber(raw: string): number {
   return Number(raw.replace(',', '.'));
 }
 
-export function CustomFoodsSection({ onCountChange }: CustomFoodsSectionProps) {
+export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSectionProps) {
   const { user } = useAuth();
   const repositories = useRepositories();
   const service = useMemo(
@@ -40,7 +41,7 @@ export function CustomFoodsSection({ onCountChange }: CustomFoodsSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [mode, setMode] = useState<CustomFoodEntryMode>('per100g');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName ?? '');
   const [brandOrNotes, setBrandOrNotes] = useState('');
   const [category, setCategory] = useState<string>(CUSTOM_FOOD_CATEGORIES[0]);
   const [servingLabel, setServingLabel] = useState('');

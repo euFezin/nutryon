@@ -49,6 +49,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(addButtons[0]);
 
     const addDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(addDialog).getByRole('tab', { name: /Tabela TACO/i }));
     fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
     });

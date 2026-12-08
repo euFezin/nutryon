@@ -18,6 +18,8 @@ describe('CalorieTrackerService', () => {
     service = new CalorieTrackerService(
       bundle.repositories.mealLogs,
       bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
     );
   });
 
@@ -88,5 +90,89 @@ describe('CalorieTrackerService', () => {
       customMeal!.id,
     );
     expect(afterDeleteCustom.meals.some((m) => m.name === 'Ceia')).toBe(false);
+  });
+
+  it('integra TBCA/USP na busca unificada e bloqueia registro silencioso com 0 kcal para itens TACO indisponíveis', async () => {
+    // TACO #458 (Leite, de vaca, integral) possui '*' na fonte oficial -> não deve registrar 0 kcal
+    await expect(
+      service.addFoodToMeal('user-1', '2026-12-07', 'meal-breakfast', 'taco-458', 200, 'taco'),
+    ).rejects.toBeInstanceOf(CalorieTrackerError);
+
+    // TBCA BRC0044G (Leite, vaca, integral, UHT = 65 kcal/100g) registra corretamente
+    const withTbcaMilk = await service.addFoodToMeal(
+      'user-1',
+      '2026-12-07',
+      'meal-breakfast',
+      'tbca-BRC0044G',
+      200,
+      'tbca',
+    );
+    const breakfast = withTbcaMilk.meals.find((m) => m.id === 'meal-breakfast')!;
+    expect(breakfast.items).toHaveLength(1);
+    expect(breakfast.items[0].foodSource).toBe('tbca');
+    expect(breakfast.items[0].kcal).toBe(130);
+
+    // Busca unificada informa contagem real por fonte e sinaliza hasMore sem truncar silenciosamente
+    const meta = await service.searchCatalogWithMeta('user-1', {
+      query: 'arroz cozido',
+      source: 'all',
+      limit: 5,
+    });
+    expect(meta.items).toHaveLength(5);
+    expect(meta.tacoMatches).toBeGreaterThan(0);
+    expect(meta.tbcaMatches).toBeGreaterThan(0);
+    expect(meta.totalMatches).toBe(meta.tacoMatches + meta.tbcaMatches + meta.customMatches);
+    expect(meta.hasMore).toBe(meta.totalMatches > 5);
+  });
+
+  it('preserva ordenação por relevância e consistência entre busca normal e com preloadedCustomFoods', async () => {
+    const now = new Date().toISOString();
+    await bundle.repositories.customFoods.save({
+      id: 'custom-arroz-especial',
+      userId: 'user-1',
+      name: 'Arroz cozido da casa',
+      category: 'Cereais e derivados',
+      brandOrNotes: 'Receita caseira',
+      servingLabel: null,
+      servingGrams: null,
+      per100g: { kcal: 130, proteinG: 2.5, carbsG: 28, fatG: 0.4, fiberG: 0.4, sodiumMg: 1 },
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const preloaded = await service.listUserCustomFoods('user-1');
+    const [withoutPreload, withPreload] = await Promise.all([
+      service.searchCatalogWithMeta('user-1', {
+        query: 'arroz cozido',
+        source: 'all',
+        limit: Number.MAX_SAFE_INTEGER,
+      }),
+      service.searchCatalogWithMeta('user-1', {
+        query: 'arroz cozido',
+        source: 'all',
+        limit: Number.MAX_SAFE_INTEGER,
+        preloadedCustomFoods: preloaded,
+      }),
+    ]);
+
+    expect(withPreload.totalMatches).toBe(withoutPreload.totalMatches);
+    expect(withPreload.items.map((item) => item.id)).toEqual(
+      withoutPreload.items.map((item) => item.id),
+    );
+    // Alimento personalizado que inicia exatamente com o termo buscado mantém prioridade no topo
+    expect(withPreload.items[0]?.id).toBe('custom-arroz-especial');
+
+    // Itens indisponíveis (TACO #458) continuam penalizados abaixo de equivalentes registráveis
+    const leiteRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'leite integral',
+      source: 'all',
+      limit: 50,
+    });
+    const tbcaIdx = leiteRes.items.findIndex((i) => i.id === 'tbca-BRC0044G');
+    const tacoUnavailableIdx = leiteRes.items.findIndex((i) => i.id === 'taco-458');
+    expect(tbcaIdx).toBeGreaterThanOrEqual(0);
+    if (tacoUnavailableIdx >= 0) {
+      expect(tbcaIdx).toBeLessThan(tacoUnavailableIdx);
+    }
   });
 });

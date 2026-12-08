@@ -8,7 +8,13 @@ import type { ISODateString } from './habit';
  */
 export type TacoNutrientValue = number | 'Tr' | null;
 
-export type FoodSource = 'taco' | 'custom';
+export type FoodSource = 'taco' | 'tbca' | 'custom';
+
+export type FoodEnergyStatus =
+  | 'official'
+  | 'atwater_calculated'
+  | 'not_applicable'
+  | 'unavailable_in_source';
 
 export interface TacoNutrientsPer100g {
   kcal: TacoNutrientValue;
@@ -26,6 +32,15 @@ export interface TacoNutrientsPer100g {
 export interface TacoFood {
   id: string;
   tacoCode: number;
+  name: string;
+  category: string;
+  preparation: string | null;
+  per100g: TacoNutrientsPer100g;
+}
+
+export interface TbcaFood {
+  id: string;
+  tbcaCode: string;
   name: string;
   category: string;
   preparation: string | null;
@@ -56,12 +71,13 @@ export interface CustomFood {
 
 /**
  * Representação unificada de alimento para busca e cálculo proporcional,
- * preservando distinção explícita entre Tabela TACO oficial e alimento personalizado.
+ * preservando distinção explícita entre Tabela TACO oficial, TBCA/USP e alimento personalizado.
  */
 export interface CatalogFood {
   id: string;
   source: FoodSource;
   tacoCode: number | null;
+  tbcaCode: string | null;
   name: string;
   category: string;
   preparation: string | null;

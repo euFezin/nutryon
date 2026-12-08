@@ -1,0 +1,195 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { AuthService } from '@/application/AuthService';
+import { CalorieTrackerService } from '@/application/CalorieTrackerService';
+import { AddFoodModal } from '@/pages/CalorieTrackerPage/AddFoodModal';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtros', () => {
+  let bundle: LocalPersistenceBundle;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_food_ux_${crypto.randomUUID()}`);
+
+    const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+    await auth.register({
+      name: 'Marina Rocha',
+      email: 'marina@nutryon.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+  });
+
+  afterEach(async () => {
+    await bundle.dbClient.close();
+  });
+
+  it('bloqueia registro silencioso com 0 kcal para TACO #458, oferece atalho para TBCA/USP e preserva gramagem editada ao alternar alimentos', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const dialog = await screen.findByRole('dialog');
+
+    // 1. Seleciona TACO #458 (Leite, de vaca, integral) que possui '*' na fonte oficial
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Tabela TACO/i }));
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'leite de vaca integral' },
+    });
+
+    const unavailableMilk = await within(dialog).findByRole(
+      'option',
+      { name: /Leite, de vaca, integral.*TACO #458/i },
+      { timeout: 3000 },
+    );
+    fireEvent.click(unavailableMilk);
+
+    // Exibe alerta explícito e desabilita confirmação para não registrar 0 kcal
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      /Dados nutricionais indisponíveis na fonte oficial/i,
+    );
+    expect(within(dialog).getByRole('button', { name: /Adicionar à refeição/i })).toBeDisabled();
+
+    // 2. Define gramagem manual (180 g) e aciona atalho "Buscar equivalente na TBCA/USP"
+    const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
+    fireEvent.change(gramsInput, { target: { value: '180' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Buscar equivalente na TBCA\/USP/i }));
+
+    // Confirma troca para aba TBCA/USP e encontro de Leite, vaca, integral, UHT mantendo 180 g
+    expect(within(dialog).getByRole('tab', { name: /TBCA\/USP/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const tbcaMilk = await within(dialog).findByRole(
+      'option',
+      { name: /Leite, vaca, integral, UHT/i },
+      { timeout: 3000 },
+    );
+    fireEvent.click(tbcaMilk);
+
+    expect(
+      (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
+    ).toBe('180');
+    expect(
+      within(dialog).getByRole('button', { name: /Adicionar à refeição/i }),
+    ).not.toBeDisabled();
+  });
+
+  it('exibe catálogo TBCA/USP na página /alimentos preservando a TACO intacta', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/alimentos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const tbcaTab = await screen.findByRole('tab', { name: /TBCA\/USP/i });
+    fireEvent.click(tbcaTab);
+
+    expect(await screen.findByRole('heading', { name: /Catálogo TBCA\/USP/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz polido cozido' },
+    });
+
+    const riceOptions = await screen.findAllByRole('option', {
+      name: /Arroz, polido, cozido/i,
+    });
+    expect(riceOptions.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(riceOptions[0]);
+    expect(screen.getAllByText(/TBCA BRC/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('impede que respostas lentas de buscas anteriores sobrescrevam resultados mais recentes no AddFoodModal', async () => {
+    const trackerService = new CalorieTrackerService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
+    );
+
+    const originalSearch = trackerService.searchCatalogWithMeta.bind(trackerService);
+    const slowResolver: { resolve: (() => void) | null } = { resolve: null };
+
+    vi.spyOn(trackerService, 'searchCatalogWithMeta').mockImplementation(
+      async (userId, options) => {
+        if (options?.query === 'banana') {
+          await new Promise<void>((resolve) => {
+            slowResolver.resolve = resolve;
+          });
+        }
+        return originalSearch(userId, options);
+      },
+    );
+
+    render(
+      <MemoryRouter>
+        <AddFoodModal
+          userId="user-race"
+          mealName="Almoço"
+          trackerService={trackerService}
+          onConfirm={async () => undefined}
+          onClose={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const searchInput = within(dialog).getByLabelText(/Pesquisar alimento/i);
+
+    // 1. Dispara busca "banana" (ficará pendente propositalmente)
+    fireEvent.change(searchInput, { target: { value: 'banana' } });
+    await waitFor(
+      () => {
+        expect(slowResolver.resolve).not.toBeNull();
+      },
+      { timeout: 2000 },
+    );
+
+    // 2. Antes da resposta antiga chegar, usuário limpa e busca "feijao carioca"
+    fireEvent.change(searchInput, { target: { value: 'feijao carioca' } });
+
+    try {
+      const beansOptions = await within(dialog).findAllByRole(
+        'option',
+        { name: /Feijão, carioca/i },
+        { timeout: 3000 },
+      );
+      expect(beansOptions.length).toBeGreaterThanOrEqual(1);
+
+      // 3. Agora a resposta antiga ("banana") finalmente resolve -> NÃO deve sobrescrever "feijao carioca"
+      slowResolver.resolve?.();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      expect(
+        within(dialog).getAllByRole('option', { name: /Feijão, carioca/i }).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(within(dialog).queryByRole('option', { name: /Banana/i })).not.toBeInTheDocument();
+    } finally {
+      slowResolver.resolve?.();
+    }
+  });
+});

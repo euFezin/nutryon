@@ -12,8 +12,8 @@ Projetado como um produto novo e independente, o Nutryon preserva a familiaridad
 
 - **Calculadora Metabólica:** cálculo transparente de Taxa Metabólica Basal (TMB via Mifflin-St Jeor), Gasto Energético Total Diário (TDEE) e metas para manutenção, déficit ou superávit calórico.
 - **Recomendações Nutricionais por Regras:** distribuição determinística de calorias e macronutrientes (proteínas, carboidratos e gorduras) para *Cutting*, *Manutenção* e *Bulking*, com critérios documentados.
-- **Tabela Nutricional TACO:** base local estruturada a partir da Tabela Brasileira de Composição de Alimentos (4ª edição — NEPA/UNICAMP), com valores por 100 g, preservação de dados ausentes e cálculo proporcional em gramas.
-- **Rastreador Diário de Calorias:** organização por data e por refeições (Café da manhã, Almoço, Lanche, Jantar e refeições personalizadas), atualizando automaticamente totais e saldo restante frente às metas.
+- **Catálogo Nutricional Oficial (TACO + TBCA/USP):** base local estruturada reunindo a Tabela Brasileira de Composição de Alimentos **TACO (4ª edição — NEPA/UNICAMP, 597 alimentos)** e uma seleção curada da **TBCA/USP (versão 7.2 — FCF/USP/FoRC, 2.389 alimentos cotidianos e preparados)**, com identificação explícita de origem, preservação de valores ausentes, estimativa identificada por Atwater quando aplicável e cálculo proporcional em gramas.
+- **Rastreador Diário de Calorias:** organização por data e por refeições (Café da manhã, Almoço, Lanche, Jantar e refeições personalizadas — inclusive criadas inline durante a seleção de alimentos), busca unificada (TACO + TBCA/USP + Meus alimentos), atualizando automaticamente totais e saldo restante frente às metas.
 - **Acompanhamento Diário de Hábitos:** registro por data de consumo de água (com sugestões configuráveis), horas de sono e passos.
 - **Acompanhamento de Peso e Evolução Corporal (`v1.1.0`):** histórico de medições por data com observações opcionais, peso inicial e meta desejada, gráfico de evolução em SVG próprio e média móvel de 7 dias.
 - **Alimentos Personalizados (`v1.2.0`):** cadastro, edição e exclusão de alimentos próprios do usuário (por 100 g ou por porção), diferenciados visualmente dos registros oficiais da TACO e integrados diretamente à busca do rastreador diário.
@@ -69,10 +69,10 @@ npm run build
 - `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável).
 - `/dashboard` — Painel consolidado com hábitos do dia, consumo calórico e meta ativa.
 - `/calculadora` — Calculadora metabólica (TMB/TDEE), recomendações por objetivo e personalização coerente de macronutrientes.
-- `/rastreador` — Rastreador diário de calorias, refeições salvas/modelos personalizados e busca unificada (TACO + Meus alimentos).
+- `/rastreador` — Rastreador diário de calorias, refeições salvas/modelos personalizados, criação inline de refeições e busca unificada (TACO + TBCA/USP + Meus alimentos).
 - `/habitos` — Acompanhamento diário de água, sono e passos por data.
 - `/evolucao` — Acompanhamento de peso corporal (gráfico e média móvel de 7 dias) e **Relatórios nutricionais** semanais/mensais.
-- `/alimentos` — Consulta completa à Tabela Nutricional TACO (4ª edição — 597 alimentos) e gestão de **Meus alimentos** personalizados.
+- `/alimentos` — Consulta às bases oficiais **Tabela TACO** (597 alimentos) e **TBCA/USP** (2.389 alimentos) e gestão de **Meus alimentos** personalizados.
 - `/configuracoes` — Edição de conta, alteração de senha, sessão e exclusão em cascata.
 
 ---

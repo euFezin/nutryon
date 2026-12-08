@@ -290,6 +290,9 @@ export function SavedMealsSection({
                           {item.foodSource === 'custom' && (
                             <Badge variant="warning">Personalizado</Badge>
                           )}
+                          {item.foodSource === 'tbca' && (
+                            <Badge variant="brand">TBCA/USP</Badge>
+                          )}
                         </span>
                         <span className={styles.draftMacros}>
                           {formatNutrientValue(itemTotals.kcal, 'kcal')} · P:{' '}
@@ -435,6 +438,9 @@ export function SavedMealsSection({
                             {item.foodName} ({item.grams} g){' '}
                             {item.foodSource === 'custom' && (
                               <Badge variant="warning">Personalizado</Badge>
+                            )}
+                            {item.foodSource === 'tbca' && (
+                              <Badge variant="brand">TBCA/USP</Badge>
                             )}
                           </span>
                           <span>{formatNutrientValue(itemTotals.kcal, 'kcal')}</span>

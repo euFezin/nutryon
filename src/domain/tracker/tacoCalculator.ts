@@ -1,4 +1,17 @@
-import type { CatalogFood, TacoFood, TacoNutrientsPer100g, TacoNutrientValue } from '@/domain/types';
+import type {
+  CatalogFood,
+  FoodEnergyStatus,
+  TacoFood,
+  TacoNutrientsPer100g,
+  TacoNutrientValue,
+  TbcaFood,
+} from '@/domain/types';
+
+/**
+ * Códigos oficiais da TACO 4ª ed. onde energia é legitimamente NA (não aplicável):
+ * #516 Sal, dietético e #517 Sal, grosso.
+ */
+const NON_CALORIC_TACO_CODES = new Set<number>([516, 517]);
 
 export function normalizeSearchText(text: string): string {
   return text
@@ -29,8 +42,71 @@ export function numericNutrientValue(value: TacoNutrientValue): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+export interface ResolvedFoodEnergy {
+  kcalPer100g: TacoNutrientValue;
+  status: FoodEnergyStatus;
+  /** False quando não há calorias nem macronutrientes disponíveis na fonte (ex.: itens '*' da TACO). */
+  isLoggable: boolean;
+}
+
+/**
+ * Resolve o valor energético por 100 g preservando fidelidade à fonte:
+ * 1. Usa o valor oficial quando numérico.
+ * 2. Quando ausente (null/Tr), calcula por Atwater (4P + 4C + 9G) se houver macronutrientes numéricos,
+ *    identificando explicitamente como `atwater_calculated`.
+ * 3. Identifica itens legitimamente sem valor calórico (`not_applicable`, como sal).
+ * 4. Sinaliza `unavailable_in_source` (`isLoggable: false`) quando a fonte não possui energia nem macros.
+ */
+export function resolveFoodEnergy(
+  food: Pick<TacoFood | TbcaFood | CatalogFood, 'per100g'> & { tacoCode?: number | null },
+): ResolvedFoodEnergy {
+  const p = food.per100g;
+
+  if (typeof p.kcal === 'number' && Number.isFinite(p.kcal)) {
+    return {
+      kcalPer100g: p.kcal,
+      status: 'official',
+      isLoggable: true,
+    };
+  }
+
+  const hasNumericProtein = typeof p.proteinG === 'number' && Number.isFinite(p.proteinG);
+  const hasNumericCarbs = typeof p.carbsG === 'number' && Number.isFinite(p.carbsG);
+  const hasNumericFat = typeof p.fatG === 'number' && Number.isFinite(p.fatG);
+
+  if (hasNumericProtein || hasNumericCarbs || hasNumericFat) {
+    const estimated = roundNutrient(
+      numericNutrientValue(p.proteinG) * 4 +
+        numericNutrientValue(p.carbsG) * 4 +
+        numericNutrientValue(p.fatG) * 9,
+      1,
+    );
+    return {
+      kcalPer100g: estimated,
+      status: 'atwater_calculated',
+      isLoggable: true,
+    };
+  }
+
+  if (typeof food.tacoCode === 'number' && NON_CALORIC_TACO_CODES.has(food.tacoCode)) {
+    return {
+      kcalPer100g: 0,
+      status: 'not_applicable',
+      isLoggable: true,
+    };
+  }
+
+  return {
+    kcalPer100g: null,
+    status: 'unavailable_in_source',
+    isLoggable: false,
+  };
+}
+
 export interface CalculatedPortion {
   grams: number;
+  energyStatus: FoodEnergyStatus;
+  isLoggable: boolean;
   nutrients: TacoNutrientsPer100g;
   totals: {
     kcal: number;
@@ -41,7 +117,7 @@ export interface CalculatedPortion {
 }
 
 export function calculatePortionNutrients(
-  food: Pick<TacoFood | CatalogFood, 'per100g'>,
+  food: Pick<TacoFood | TbcaFood | CatalogFood, 'per100g'> & { tacoCode?: number | null },
   grams: number,
 ): CalculatedPortion {
   if (!Number.isFinite(grams) || grams <= 0) {
@@ -49,8 +125,10 @@ export function calculatePortionNutrients(
   }
 
   const p = food.per100g;
+  const energy = resolveFoodEnergy(food);
+
   const nutrients: TacoNutrientsPer100g = {
-    kcal: scaleNutrientValue(p.kcal, grams, 1),
+    kcal: scaleNutrientValue(energy.kcalPer100g, grams, 1),
     proteinG: scaleNutrientValue(p.proteinG, grams, 1),
     carbsG: scaleNutrientValue(p.carbsG, grams, 1),
     fatG: scaleNutrientValue(p.fatG, grams, 1),
@@ -64,6 +142,8 @@ export function calculatePortionNutrients(
 
   return {
     grams: roundNutrient(grams, 1),
+    energyStatus: energy.status,
+    isLoggable: energy.isLoggable,
     nutrients,
     totals: {
       kcal: roundNutrient(numericNutrientValue(nutrients.kcal), 1),
@@ -74,6 +154,20 @@ export function calculatePortionNutrients(
   };
 }
 
+const numberFormatCache = new Map<number, Intl.NumberFormat>();
+
+function getPtBrNumberFormatter(decimals: number): Intl.NumberFormat {
+  let formatter = numberFormatCache.get(decimals);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('pt-BR', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: decimals,
+    });
+    numberFormatCache.set(decimals, formatter);
+  }
+  return formatter;
+}
+
 export function formatNutrientValue(
   value: TacoNutrientValue,
   unit: string,
@@ -81,9 +175,6 @@ export function formatNutrientValue(
 ): string {
   if (value === null) return '—';
   if (value === 'Tr') return 'Traços';
-  const formatted = value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: decimals,
-  });
+  const formatted = getPtBrNumberFormatter(decimals).format(value);
   return unit ? `${formatted} ${unit}` : formatted;
 }

@@ -1,10 +1,12 @@
 import type {
   CatalogFood,
+  FoodSource,
   MealFoodItem,
   NutrientSnapshotPer100g,
   SavedMealItem,
   TacoNutrientValue,
 } from '@/domain/types';
+import { resolveFoodEnergy } from './tacoCalculator';
 import type { MacroTotals } from './mealAggregator';
 
 export const MIN_SAVED_MEAL_NAME_LENGTH = 2;
@@ -15,7 +17,7 @@ export const MAX_SAVED_MEAL_GRAMS = 5000;
 
 export interface SavedMealItemDraft {
   foodId: string;
-  foodSource: 'taco' | 'custom';
+  foodSource: FoodSource;
   grams: number;
   /** Opcional: preservação de nome/snapshot quando o alimento de origem não existir mais no catálogo */
   fallbackFoodName?: string;
@@ -42,9 +44,12 @@ function toNumericNutrient(value: TacoNutrientValue): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-export function catalogFoodToSnapshotPer100g(food: Pick<CatalogFood, 'per100g'>): NutrientSnapshotPer100g {
+export function catalogFoodToSnapshotPer100g(
+  food: Pick<CatalogFood, 'per100g'> & { tacoCode?: number | null },
+): NutrientSnapshotPer100g {
+  const energy = resolveFoodEnergy(food);
   return {
-    kcal: round1(toNumericNutrient(food.per100g.kcal)),
+    kcal: round1(toNumericNutrient(energy.kcalPer100g)),
     proteinG: round1(toNumericNutrient(food.per100g.proteinG)),
     carbsG: round1(toNumericNutrient(food.per100g.carbsG)),
     fatG: round1(toNumericNutrient(food.per100g.fatG)),
@@ -133,7 +138,10 @@ export function validateSavedMealDraft(
 
   const normalizedItems: SavedMealItemDraft[] = [];
   for (const item of input.items) {
-    if (!item.foodId || (item.foodSource !== 'taco' && item.foodSource !== 'custom')) {
+    if (
+      !item.foodId ||
+      (item.foodSource !== 'taco' && item.foodSource !== 'tbca' && item.foodSource !== 'custom')
+    ) {
       return {
         value: null,
         error: 'Um dos alimentos informados possui referência inválida.',

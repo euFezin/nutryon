@@ -47,8 +47,14 @@ export function CalorieTrackerPage() {
         repositories.mealLogs,
         repositories.foodCatalog,
         repositories.customFoods,
+        repositories.tbcaCatalog,
       ),
-    [repositories.mealLogs, repositories.foodCatalog, repositories.customFoods],
+    [
+      repositories.mealLogs,
+      repositories.foodCatalog,
+      repositories.customFoods,
+      repositories.tbcaCatalog,
+    ],
   );
 
   const nutritionService = useMemo(
@@ -63,12 +69,14 @@ export function CalorieTrackerPage() {
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.mealLogs,
+        repositories.tbcaCatalog,
       ),
     [
       repositories.savedMeals,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.mealLogs,
+      repositories.tbcaCatalog,
     ],
   );
 
@@ -142,17 +150,36 @@ export function CalorieTrackerPage() {
     [dailyTotals, activePlan],
   );
 
-  async function handleAddFood(foodId: string, grams: number, foodSource: FoodSource) {
-    if (!user || !addingToMeal) return;
+  async function handleAddFood(
+    foodId: string,
+    grams: number,
+    foodSource: FoodSource,
+    _food?: unknown,
+    targetMealId?: string,
+  ) {
+    if (!user) return;
+    const mealId = targetMealId ?? addingToMeal?.id;
+    if (!mealId) return;
     const updated = await trackerService.addFoodToMeal(
       user.id,
       selectedDate,
-      addingToMeal.id,
+      mealId,
       foodId,
       grams,
       foodSource,
     );
     setDailyLog(updated);
+  }
+
+  async function handleCreateMealFromModal(mealName: string): Promise<MealSection> {
+    if (!user) {
+      throw new CalorieTrackerError('Sessão inválida.');
+    }
+    const updated = await trackerService.addCustomMeal(user.id, selectedDate, mealName);
+    setDailyLog(updated);
+    const created = updated.meals[updated.meals.length - 1];
+    setAddingToMeal(created);
+    return created;
   }
 
   async function handleSaveEditedGrams(event: FormEvent<HTMLFormElement>) {
@@ -539,6 +566,9 @@ export function CalorieTrackerPage() {
                                 {item.foodSource === 'custom' && (
                                   <Badge variant="warning">Personalizado</Badge>
                                 )}
+                                {item.foodSource === 'tbca' && (
+                                  <Badge variant="brand">TBCA/USP</Badge>
+                                )}
                               </span>
                               <span className={styles.itemMacros}>
                                 {formatNutrientValue(item.kcal, 'kcal')} · P:{' '}
@@ -636,10 +666,17 @@ export function CalorieTrackerPage() {
         )}
       </div>
 
-      {addingToMeal && user && (
+      {addingToMeal && user && dailyLog && (
         <AddFoodModal
           userId={user.id}
           mealName={addingToMeal.name}
+          meals={dailyLog.meals}
+          selectedMealId={addingToMeal.id}
+          onSelectMealId={(nextId) => {
+            const found = dailyLog.meals.find((m) => m.id === nextId);
+            if (found) setAddingToMeal(found);
+          }}
+          onCreateMeal={handleCreateMealFromModal}
           trackerService={trackerService}
           onConfirm={handleAddFood}
           onClose={() => setAddingToMeal(null)}

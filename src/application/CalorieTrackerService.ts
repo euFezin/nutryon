@@ -1,15 +1,18 @@
 import {
   customFoodToCatalogFood,
   tacoFoodToCatalogFood,
+  tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import {
   calculatePortionNutrients,
   normalizeSearchText,
+  resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
 import type {
   CatalogFood,
+  CustomFood,
   DailyMealLog,
   FoodSource,
   ISODateString,
@@ -22,6 +25,7 @@ import type {
   FoodCatalogRepository,
   FoodSearchOptions,
   MealLogRepository,
+  TbcaCatalogRepository,
 } from '@/persistence/contracts';
 
 export class CalorieTrackerError extends Error {
@@ -36,25 +40,74 @@ export interface UnifiedCatalogSearchOptions {
   category?: string;
   source?: 'all' | FoodSource;
   limit?: number;
+  /** Alimentos personalizados pré-carregados na sessão do modal para evitar leituras repetidas no IndexedDB. */
+  preloadedCustomFoods?: readonly CustomFood[];
+}
+
+export interface UnifiedCatalogSearchResult {
+  items: CatalogFood[];
+  totalMatches: number;
+  tacoMatches: number;
+  tbcaMatches: number;
+  customMatches: number;
+  hasMore: boolean;
 }
 
 const MAX_GRAMS_PER_ITEM = 5000;
 const MIN_MEAL_NAME_LENGTH = 2;
 const MAX_MEAL_NAME_LENGTH = 60;
+const ptBrCollator = new Intl.Collator('pt-BR');
+
+function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
+  if (explicit) return explicit;
+  if (foodId.startsWith('custom-')) return 'custom';
+  if (foodId.startsWith('tbca-')) return 'tbca';
+  return 'taco';
+}
+
+function scoreCatalogItem(food: CatalogFood, query: string, tokens: string[]): number {
+  const energy = resolveFoodEnergy(food);
+  // Penaliza alimentos sem calorias/macros na fonte para que alternativas completas apareçam primeiro
+  const availabilityBoost = energy.isLoggable ? 0 : -50;
+
+  if (tokens.length === 0) {
+    const sourceOrder = food.source === 'custom' ? 30 : food.source === 'taco' ? 20 : 10;
+    return sourceOrder + availabilityBoost;
+  }
+
+  const normalizedName = normalizeSearchText(food.name);
+  let score = 10;
+  if (normalizedName === query) {
+    score = 130;
+  } else if (normalizedName.startsWith(query)) {
+    score = 100;
+  } else if (normalizedName.startsWith(tokens[0])) {
+    score = 70;
+  } else if (tokens.every((token) => normalizedName.includes(token))) {
+    score = 45;
+  }
+
+  // Leve prioridade a alimentos personalizados cadastrados pelo próprio usuário em caso de empate
+  const customTieBoost = food.source === 'custom' ? 5 : 0;
+  return score + customTieBoost + availabilityBoost;
+}
 
 export class CalorieTrackerService {
   private readonly mealLogs: MealLogRepository;
   private readonly foodCatalog: FoodCatalogRepository;
   private readonly customFoods?: CustomFoodRepository;
+  private readonly tbcaCatalog?: TbcaCatalogRepository;
 
   constructor(
     mealLogs: MealLogRepository,
     foodCatalog: FoodCatalogRepository,
     customFoods?: CustomFoodRepository,
+    tbcaCatalog?: TbcaCatalogRepository,
   ) {
     this.mealLogs = mealLogs;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
+    this.tbcaCatalog = tbcaCatalog;
   }
 
   private assertValidDate(date: ISODateString): void {
@@ -76,14 +129,19 @@ export class CalorieTrackerService {
     foodId: string,
     foodSource?: FoodSource,
   ): Promise<CatalogFood | null> {
-    const inferredSource: FoodSource =
-      foodSource ?? (foodId.startsWith('custom-') ? 'custom' : 'taco');
+    const inferredSource = inferFoodSource(foodId, foodSource);
 
     if (inferredSource === 'custom') {
       if (!this.customFoods) return null;
       const custom = await this.customFoods.getById(foodId);
       if (!custom || custom.userId !== userId) return null;
       return customFoodToCatalogFood(custom);
+    }
+
+    if (inferredSource === 'tbca') {
+      if (!this.tbcaCatalog) return null;
+      const tbca = await this.tbcaCatalog.getById(foodId);
+      return tbca ? tbcaFoodToCatalogFood(tbca) : null;
     }
 
     const taco = await this.foodCatalog.getById(foodId);
@@ -122,13 +180,19 @@ export class CalorieTrackerService {
       throw new CalorieTrackerError('Alimento não encontrado no catálogo.');
     }
 
+    const portion = calculatePortionNutrients(food, grams);
+    if (!portion.isLoggable) {
+      throw new CalorieTrackerError(
+        `Os dados de calorias e macronutrientes de "${food.name}" não estão disponíveis nesta fonte. Utilize um equivalente na TBCA/USP ou cadastre um alimento personalizado.`,
+      );
+    }
+
     const log = await this.getDailyLog(userId, date);
     const targetMeal = log.meals.find((m) => m.id === mealId);
     if (!targetMeal) {
       throw new CalorieTrackerError('Refeição não encontrada para esta data.');
     }
 
-    const portion = calculatePortionNutrients(food, grams);
     const newItem: MealFoodItem = {
       id: crypto.randomUUID(),
       foodId: food.id,
@@ -287,60 +351,145 @@ export class CalorieTrackerService {
     return this.mealLogs.save(updatedLog);
   }
 
-  async searchCatalog(
+  async listUserCustomFoods(userId: string): Promise<CustomFood[]> {
+    if (!this.customFoods) return [];
+    return this.customFoods.listByUser(userId);
+  }
+
+  async searchCatalogWithMeta(
     userId: string,
     options: UnifiedCatalogSearchOptions = {},
-  ): Promise<CatalogFood[]> {
+  ): Promise<UnifiedCatalogSearchResult> {
     const source = options.source ?? 'all';
     const limit = options.limit ?? 50;
     const query = options.query ? normalizeSearchText(options.query) : '';
     const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
     const category = options.category?.trim() || '';
 
+    const [customAll, tacoRes, tbcaRes] = await Promise.all([
+      source === 'all' || source === 'custom'
+        ? options.preloadedCustomFoods !== undefined
+          ? Promise.resolve(options.preloadedCustomFoods)
+          : this.customFoods
+            ? this.customFoods.listByUser(userId)
+            : Promise.resolve([])
+        : Promise.resolve([]),
+      source === 'all' || source === 'taco'
+        ? this.foodCatalog.searchWithCount({
+            query: options.query,
+            category: category || undefined,
+            limit: Number.MAX_SAFE_INTEGER,
+            skipSort: true,
+          })
+        : Promise.resolve({ items: [], totalMatches: 0 }),
+      (source === 'all' || source === 'tbca') && this.tbcaCatalog
+        ? this.tbcaCatalog.searchWithCount({
+            query: options.query,
+            category: category || undefined,
+            limit: Number.MAX_SAFE_INTEGER,
+            skipSort: true,
+          })
+        : Promise.resolve({ items: [], totalMatches: 0 }),
+    ]);
+
     const customResults: CatalogFood[] = [];
-    if ((source === 'all' || source === 'custom') && this.customFoods) {
-      const userFoods = await this.customFoods.listByUser(userId);
-      for (const food of userFoods) {
-        if (category && food.category !== category) continue;
-        if (tokens.length > 0) {
-          const blob = normalizeSearchText(
-            `${food.name} ${food.brandOrNotes ?? ''} ${food.category} ${food.servingLabel ?? ''}`,
-          );
-          if (!tokens.every((token) => blob.includes(token))) continue;
-        }
-        customResults.push(customFoodToCatalogFood(food));
+    for (const food of customAll) {
+      if (category && food.category !== category) continue;
+      if (tokens.length > 0) {
+        const blob = normalizeSearchText(
+          `${food.name} ${food.brandOrNotes ?? ''} ${food.category} ${food.servingLabel ?? ''}`,
+        );
+        if (!tokens.every((token) => blob.includes(token))) continue;
       }
+      customResults.push(customFoodToCatalogFood(food));
     }
 
-    const tacoResults: CatalogFood[] = [];
-    if (source === 'all' || source === 'taco') {
-      const remaining = Math.max(0, limit - customResults.length);
-      if (remaining > 0) {
-        const tacos = await this.foodCatalog.search({
-          query: options.query,
-          category: options.category,
-          limit: remaining,
-        });
-        for (const taco of tacos) {
-          tacoResults.push(tacoFoodToCatalogFood(taco));
-        }
-      }
+    const tacoResults = tacoRes.items.map(tacoFoodToCatalogFood);
+    const tbcaResults = tbcaRes.items.map(tbcaFoodToCatalogFood);
+
+    // Pré-computa score uma única vez por item (O(N)) em vez de recalcular dentro do comparador O(N log N)
+    const combinedScored: Array<{ food: CatalogFood; score: number }> = [];
+    for (const food of customResults) {
+      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
+    }
+    for (const food of tacoResults) {
+      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
+    }
+    for (const food of tbcaResults) {
+      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
     }
 
-    return [...customResults, ...tacoResults].slice(0, limit);
+    combinedScored.sort((a, b) => {
+      const scoreDiff = b.score - a.score;
+      if (scoreDiff !== 0) return scoreDiff;
+      if (tokens.length > 0) {
+        const lenDiff = a.food.name.length - b.food.name.length;
+        if (lenDiff !== 0) return lenDiff;
+      }
+      return ptBrCollator.compare(a.food.name, b.food.name);
+    });
+
+    const totalMatches = combinedScored.length;
+    const sliced = combinedScored.slice(0, limit).map((entry) => entry.food);
+
+    return {
+      items: sliced,
+      totalMatches,
+      tacoMatches: tacoRes.totalMatches,
+      tbcaMatches: tbcaRes.totalMatches,
+      customMatches: customResults.length,
+      hasMore: totalMatches > sliced.length,
+    };
+  }
+
+  async searchCatalog(
+    userId: string,
+    options: UnifiedCatalogSearchOptions = {},
+  ): Promise<CatalogFood[]> {
+    const result = await this.searchCatalogWithMeta(userId, options);
+    return result.items;
   }
 
   async searchFoods(options?: FoodSearchOptions): Promise<TacoFood[]> {
     return this.foodCatalog.search(options);
   }
 
+  async listCategoriesBySource(
+    userId: string,
+    source: 'all' | FoodSource,
+    preloadedCustomFoods?: readonly CustomFood[],
+  ): Promise<string[]> {
+    const [tacoCats, tbcaCats, customCats] = await Promise.all([
+      source === 'all' || source === 'taco'
+        ? this.foodCatalog.listCategories()
+        : Promise.resolve<string[]>([]),
+      (source === 'all' || source === 'tbca') && this.tbcaCatalog
+        ? this.tbcaCatalog.listCategories()
+        : Promise.resolve<string[]>([]),
+      source === 'all' || source === 'custom'
+        ? preloadedCustomFoods !== undefined
+          ? Promise.resolve(preloadedCustomFoods.map((f) => f.category))
+          : this.customFoods
+            ? this.customFoods.listByUser(userId).then((items) => items.map((f) => f.category))
+            : Promise.resolve<string[]>([])
+        : Promise.resolve<string[]>([]),
+    ]);
+
+    return Array.from(new Set([...tacoCats, ...tbcaCats, ...customCats])).sort((a, b) =>
+      ptBrCollator.compare(a, b),
+    );
+  }
+
   async listFoodCategories(userId?: string): Promise<string[]> {
-    const tacoCategories = await this.foodCatalog.listCategories();
-    if (!userId || !this.customFoods) {
-      return tacoCategories;
+    if (!userId) {
+      const [tacoCategories, tbcaCategories] = await Promise.all([
+        this.foodCatalog.listCategories(),
+        this.tbcaCatalog ? this.tbcaCatalog.listCategories() : Promise.resolve<string[]>([]),
+      ]);
+      return Array.from(new Set([...tacoCategories, ...tbcaCategories])).sort((a, b) =>
+        ptBrCollator.compare(a, b),
+      );
     }
-    const userFoods = await this.customFoods.listByUser(userId);
-    const customCategories = userFoods.map((f) => f.category);
-    return Array.from(new Set([...tacoCategories, ...customCategories]));
+    return this.listCategoriesBySource(userId, 'all');
   }
 }

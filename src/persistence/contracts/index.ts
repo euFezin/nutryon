@@ -1,11 +1,12 @@
 import type { CustomFoodRepository } from './CustomFoodRepository';
 import type { DailyHabitRepository } from './DailyHabitRepository';
-import type { FoodCatalogRepository, FoodSearchOptions } from './FoodCatalogRepository';
+import type { FoodCatalogRepository, FoodSearchOptions, TacoSearchResult } from './FoodCatalogRepository';
 import type { MealLogRepository } from './MealLogRepository';
 import type { PreferencesRepository, UserPreferences } from './PreferencesRepository';
 import type { ProfilePlanRepository } from './ProfilePlanRepository';
 import type { SavedMealRepository } from './SavedMealRepository';
 import type { SessionRepository } from './SessionRepository';
+import type { TbcaCatalogRepository, TbcaSearchResult } from './TbcaCatalogRepository';
 import type { UserRepository } from './UserRepository';
 import type { WeightRepository } from './WeightRepository';
 
@@ -19,6 +20,9 @@ export type {
   ProfilePlanRepository,
   SavedMealRepository,
   SessionRepository,
+  TacoSearchResult,
+  TbcaCatalogRepository,
+  TbcaSearchResult,
   UserPreferences,
   UserRepository,
   WeightRepository,
@@ -35,4 +39,5 @@ export interface PersistenceRepositories {
   session: SessionRepository;
   preferences: PreferencesRepository;
   foodCatalog: FoodCatalogRepository;
+  tbcaCatalog: TbcaCatalogRepository;
 }

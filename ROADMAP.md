@@ -8,6 +8,13 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.6.0` — Catálogo TBCA/USP, fluxo aprimorado e desempenho da seleção de alimentos
+- Integração oficial da **TBCA/USP (versão 7.2 — FCF/USP / FoRC)** com **2.389 alimentos cotidianos e preparados** em 15 categorias carregados sob demanda (`tbca-foods`), mantendo `taco-foods.json` 100% preservado.
+- Busca unificada em três fontes (`Tabela TACO`, `TBCA/USP` e `Meus alimentos`) com identificação explícita de origem, contagem real por fonte, paginação sob demanda e aba dedicada `TBCA/USP` em `/alimentos`.
+- Resolução energética transparente (`resolveFoodEnergy`): cálculo identificado por Atwater quando há macros sem kcal, diferenciação de `NA` legítimo e bloqueio explícito de registro silencioso com `0 kcal` para itens `*` na TACO (com atalho para equivalente na TBCA/USP).
+- Atalho inline para criação de novas refeições dentro do `AddFoodModal` preservando integralmente busca, filtros, fonte, alimento selecionado e gramagem.
+- Otimizações de desempenho validadas no Chromium (`AddFoodModal`, `CalorieTrackerService`, repositórios de catálogo e `formatNutrientValue`), garantindo digitação e ajuste de gramagem responsivos sobre o catálogo ampliado de 2.986 alimentos.
+
 ### `v1.5.0` — Histórico nutricional e relatórios
 - Resumos **semanais (7 dias)** e **mensais (30 dias)** com navegação entre períodos anteriores e atuais integrados à aba **Relatórios nutricionais** em `/evolucao`.
 - Médias diárias de calorias, proteínas, carboidratos e gorduras com comparação explícita frente às metas configuradas (automáticas ou personalizadas) e indicador de dias dentro de ±10% da meta calórica.
@@ -52,7 +59,7 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.5.0`) foram concluídas e validadas.
+- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.6.0`) foram concluídas e validadas.
 
 ---
 

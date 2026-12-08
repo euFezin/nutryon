@@ -1,6 +1,10 @@
 import { normalizeSearchText } from '@/domain/tracker/tacoCalculator';
 import type { TacoFood } from '@/domain/types';
-import type { FoodCatalogRepository, FoodSearchOptions } from '@/persistence/contracts';
+import type {
+  FoodCatalogRepository,
+  FoodSearchOptions,
+  TacoSearchResult,
+} from '@/persistence/contracts';
 
 interface IndexedFood {
   food: TacoFood;
@@ -44,7 +48,7 @@ async function loadCatalog(): Promise<CatalogCache> {
 }
 
 export class TacoFoodRepository implements FoodCatalogRepository {
-  async search(options: FoodSearchOptions = {}): Promise<TacoFood[]> {
+  async searchWithCount(options: FoodSearchOptions = {}): Promise<TacoSearchResult> {
     const { indexed } = await loadCatalog();
     const query = options.query ? normalizeSearchText(options.query) : '';
     const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
@@ -78,11 +82,19 @@ export class TacoFoodRepository implements FoodCatalogRepository {
       scored.push({ food: entry.food, score });
     }
 
-    if (tokens.length > 0) {
+    if (tokens.length > 0 && !options.skipSort) {
       scored.sort((a, b) => b.score - a.score || a.food.tacoCode - b.food.tacoCode);
     }
 
-    return scored.slice(0, limit).map((item) => item.food);
+    return {
+      items: scored.slice(0, limit).map((item) => item.food),
+      totalMatches: scored.length,
+    };
+  }
+
+  async search(options: FoodSearchOptions = {}): Promise<TacoFood[]> {
+    const { items } = await this.searchWithCount(options);
+    return items;
   }
 
   async getById(id: string): Promise<TacoFood | null> {

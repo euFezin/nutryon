@@ -43,8 +43,14 @@ export function DashboardPage() {
         repositories.mealLogs,
         repositories.foodCatalog,
         repositories.customFoods,
+        repositories.tbcaCatalog,
       ),
-    [repositories.mealLogs, repositories.foodCatalog, repositories.customFoods],
+    [
+      repositories.mealLogs,
+      repositories.foodCatalog,
+      repositories.customFoods,
+      repositories.tbcaCatalog,
+    ],
   );
   const habitService = useMemo(
     () =>

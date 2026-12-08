@@ -4,6 +4,28 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] - 2026-12-07 — Catálogo TBCA/USP, Fluxo Aprimorado e Desempenho da Seleção de Alimentos
+
+### Adicionado
+- **Catálogo oficial TBCA/USP (versão 7.2 — FCF/USP / FoRC):** integração de **2.389 alimentos cotidianos e preparados** em **15 categorias** (`src/data/tbca/tbca-foods.json` e `src/data/tbca/metadata.ts`) com códigos canônicos (`BRC...`), carregados sob demanda em chunk isolado via `TbcaFoodRepository`, preservando `taco-foods.json` 100% intacto.
+- **Busca unificada em três fontes (`TACO` + `TBCA/USP` + `Meus alimentos`):** novos métodos `CalorieTrackerService.searchCatalogWithMeta` e `listCategoriesBySource` com identificação explícita de origem (`TACO #código`, `TBCA BRC...`, `Personalizado`), ranqueamento por relevância, contagem real por fonte e paginação sob demanda (*Carregar mais*).
+- **Atalho inline de criação de refeição no `AddFoodModal`:** seletor de *Refeição de destino* + botão **Nova refeição** diretamente dentro do fluxo de adição de alimentos, criando e selecionando a nova refeição sem fechar o modal nem perder busca, filtros, origem, alimento selecionado ou quantidade informada.
+- **Aba `TBCA/USP` na página `/alimentos` (`FoodDatabasePage`):** consulta completa aos alimentos da TBCA/USP com atribuição institucional, limpeza de filtros, carregamento incremental e suporte a `?tab=custom&prefill=...`.
+- **Resolução energética transparente (`resolveFoodEnergy`):** cálculo automático pelo método de Atwater (`4·P + 4·C + 9·G`) explicitamente rotulado como *Calculado (Atwater)* quando `kcal` está ausente mas há macronutrientes numéricos, diferenciação entre `NA` legítimo (ex.: sal) e `unavailable_in_source` (`*` na TACO 4ª ed.).
+
+### Corrigido
+- **Eliminação de registro silencioso com `0 kcal`:** alimentos marcados como `*` na TACO 4ª edição sem calorias nem macronutrientes (como `#458 Leite, de vaca, integral` e `#457 Leite, de vaca, desnatado, UHT`) não são mais registrados silenciosamente como `0 kcal`; o sistema bloqueia a gravação incorreta, exibe aviso fiel à fonte e oferece atalho imediato para buscar o equivalente completo na **TBCA/USP** ou cadastrar um alimento personalizado.
+- **Navegação da seleção de alimentos (`AddFoodModal`):** eliminação de áreas de rolagem aninhadas com layout de duas colunas no desktop (lista ampla à esquerda + painel de seleção/confirmação sempre visível à direita), abas de origem com limpeza automática de categoria obsoleta, feedback de carregamento, navegação por teclado (`↑`/`↓`) e preservação previsível da gramagem editada manualmente.
+
+### Desempenho
+- **Busca unificada e ordenação sem gargalos:** eliminação de ordenações duplicadas nos repositórios (`skipSort`), pré-cálculo `O(N)` de `scoreCatalogItem` antes de um único `.sort()` com `Intl.Collator('pt-BR')` reutilizável (preservando integralmente a relevância e o desempate) e paralelização de `listCategoriesBySource`.
+- **Formatação nutricional em cache (`tacoCalculator.ts`):** reutilização de instâncias de `Intl.NumberFormat('pt-BR')` por número de casas decimais em `formatNutrientValue`.
+- **Responsividade do `AddFoodModal`:** pré-carregamento dos alimentos personalizados isolado ao ciclo de vida do modal (sem consultas repetidas ao IndexedDB por tecla), debounce de `120 ms` na digitação com proteção contra race conditions (`searchSeqRef`), paginação em memória no *"Carregar mais"*, memoização da lista/cards (`React.memo`) isolando a lista de edições na gramagem e remoção de `backdrop-filter: blur(4px)` no overlay.
+
+### Testes e Documentação
+- Adicionadas suítes `src/tests/persistence/tbcaFoodRepository.test.ts` e `src/tests/ui/FoodSelectionUx.test.tsx` (incluindo proteção contra sobrescrita por buscas lentas anteriores), e expandidos `tacoCalculator.test.ts`, `CalorieTrackerService.test.ts` (incluindo consistência de ordenação com `preloadedCustomFoods`) e `CalorieTrackerFlow.test.tsx`.
+- Atualizados `ROADMAP.md`, `docs/regras-nutricionais.md`, `docs/arquitetura.md`, `docs/produto.md` e `README.md` com a fonte TBCA/USP e as regras de tratamento energético.
+
 ## [1.5.0] - 2026-12-07 — Histórico Nutricional e Relatórios
 
 ### Adicionado
