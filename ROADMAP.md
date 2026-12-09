@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.7.1` — Refinamento da busca, apresentação e experiência mobile dos alimentos
+- **Apresentação conservadora e não destrutiva (`foodPresentation.ts`):** limpeza visual de nomes TACO e TBCA no `AddFoodModal` e em `/alimentos` com `primaryName`, `secondaryDetails`, extração segura de nomes científicos (zero falsos positivos em marcas nos 2.986 itens), remoção de ruído estatístico amostral e rastreabilidade integral do registro original no detalhe — mantendo arquivos JSON, Rastreador, Refeições Salvas e IndexedDB 100% intactos.
+- **Busca unificada em 6 níveis (`foodSearch.ts`):** priorização de alimentos exatos e simples sobre preparações compostas (ex.: `Pão francês` antes de `Pão francês com geleia`, cortes de frango antes de sanduíches/tapioca, `Ovo` antes de `Macarrão com ovos`), normalização de acentos/stopwords/singular-plural, correções ortográficas evidentes (`mussarela`/`muçarela`, `mingnon`/`mignon`) e pré-indexação única sem regex por tecla.
+- **Espaço vertical no `AddFoodModal` mobile (`<= 820 px`):** controles secundários recolhíveis, abas de origem em 1 linha, rolagem vertical única e `.mobileSelectedBar` contextual, eliminando o recorte de cards de alimentos em telas móveis reais (`390×660`).
+
 ### `v1.7.0` — Reformulação seletiva de UI/UX e experiência responsiva
 - **Navegação responsiva multiplataforma:** `Navbar` com `AccountMenu` no desktop (`> 1024 px`), drawer compacto no tablet (`769–1024 px`), `BottomNav` + painel **Mais** no mobile autenticado (`<= 768 px`) com folga segura (`env(safe-area-inset-bottom)`) e eliminação do flash inicial de autenticação.
 - **Primitivos compartilhados seletivos:** `Modal` (`sm` / `md` / `xl`, modos mobile `sheet` / `fullscreen` sem `backdrop-filter: blur`), `DateNavigator` único (`/rastreador` e `/habitos`), `buttonClassName` para links semanticamente válidos e refinamentos responsivos em `Input`, `Select`, `Button`, `Card` e `Badge`.
@@ -65,7 +70,7 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.7.0`) foram concluídas e validadas.
+- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.7.1`) foram concluídas e validadas.
 
 ---
 

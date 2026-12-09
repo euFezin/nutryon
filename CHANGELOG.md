@@ -4,6 +4,24 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.1] - 2026-12-08 — Refinamento da Busca, Apresentação e Experiência Mobile dos Alimentos
+
+### Adicionado
+- **Formatação conservadora e não destrutiva de alimentos (`src/domain/tracker/foodPresentation.ts`):** separa de forma determinística `primaryName`, `secondaryDetails`, `scientificName`, `originalName` e `isPreparedComposite` sem alterar os registros originais da TACO, TBCA/USP ou do IndexedDB. Remove apenas ruído estatístico de amostragem (`(média de diferentes amostras)` etc.) e nomes científicos latinos das listas de resultados (auditado sobre todos os 2.986 alimentos com zero falsos positivos em marcas), expande abreviações telegráficas (`c/` → `com `, `s/` → `sem `) e preserva rastreabilidade completa no painel de detalhe (`Registro na fonte:` / `Registro original na fonte:`).
+- **Motor unificado de busca e ranqueamento em 6 níveis (`src/domain/tracker/foodSearch.ts`):** prioriza correspondência exata no nome principal, correspondência exata no nome completo, prefixos simples antes de preparações compostas, correspondências parciais de alimentos simples, preparações compostas contendo o termo e correspondências em descrições/categoria/código.
+- **Normalização linguística segura na busca:** suporte a buscas com e sem acento, remoção segura de stopwords gramaticais (`de`, `da`, `do`...), singularização PT-BR com lista de invariantes (`ovos` → `ovo`, `bananas` → `banana`, preservando `frances`, `minas`, `simples`, `arroz`) e correções ortográficas evidentes (`mussarela`/`muçarela`, `iogurte`/`yogurte`, `mingnon`/`mignon`), sem equivalências semânticas artificiais.
+
+### Alterado
+- **Pré-indexação compartilhada sem custo por tecla:** `TacoFoodRepository`, `TbcaFoodRepository` e `CalorieTrackerService` passam a reutilizar entradas pré-indexadas no carregamento dos catálogos (`loadCatalog`), mantendo zero regex/parsing por tecla digitada e preservando todas as otimizações de desempenho da `v1.6.0` (debounce `120 ms`, `searchSeqRef`, `preloadedCustomFoods`, `visibleCount` e `React.memo`).
+- **Apresentação limpa no `AddFoodModal` e em `/alimentos` (`FoodDatabasePage`):** exibe `primaryName` em destaque e `secondaryDetails` em linha secundária limpa, mantendo intacta a apresentação e persistência dos itens já registrados em `/rastreador` e `Refeições salvas`.
+- **Orçamento vertical aprimorado no `AddFoodModal` mobile (`<= 820 px`):** cabeçalho mais enxuto, campo `Pesquisar alimento` no topo, abas de origem em 1 única linha compacta (`Todos`, `TACO`, `TBCA/USP`, `Meus`), bloco recolhível para *Refeição de destino* + *Categoria*, rolagem vertical única sem fresta travada e exibição contextual de `.mobileSelectedBar` apenas ao retornar da etapa de porção — eliminando o recorte de cards de alimento em viewports móveis reais (validado em `390×660`).
+
+### Corrigido
+- Corrigida a ordenação de pesquisas como `"pão francês"` / `"pao frances"` (que antes exibia preparações como `Pão francês, c/ geleia` à frente do próprio `Pão francês`), `"peito de frango"` (cortes simples antes de `Tapioca`/`Croissant`/`Sanduíche`), `"ovos"` (`Ovo...` antes de `Macarrão com ovos`) e `"leite integral"` (`Leite...` antes de `Coalhada leite integral`).
+
+### Testes
+- Adicionadas suítes `src/tests/domain/foodPresentation.test.ts` (incluindo invariantes auditados nos 2.986 alimentos reais) e `src/tests/domain/foodSearch.test.ts`, e expandidos `CalorieTrackerService.test.ts` e `FoodSelectionUx.test.tsx` (`42/42` arquivos, `119/119` testes).
+
 ## [1.7.0] - 2026-12-08 — Reformulação Seletiva de UI/UX e Experiência Responsiva
 
 ### Adicionado
