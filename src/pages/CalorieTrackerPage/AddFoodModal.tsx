@@ -8,7 +8,14 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ArrowLeft, ArrowRight, Plus, RotateCcw } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
@@ -16,6 +23,7 @@ import {
   type UnifiedCatalogSearchResult,
 } from '@/application/CalorieTrackerService';
 import { Badge, Button, buttonClassName, Input, Modal, Select } from '@/components/ui';
+import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
@@ -77,6 +85,7 @@ const FoodResultRow = memo(function FoodResultRow({
 }: FoodResultRowProps) {
   const energy = resolveFoodEnergy(food);
   const sourceBadge = getSourceBadge(food);
+  const display = formatFoodDisplay(food);
 
   return (
     <button
@@ -87,13 +96,15 @@ const FoodResultRow = memo(function FoodResultRow({
       onClick={() => onSelect(food)}
     >
       <div className={styles.resultTop}>
-        <span className={styles.resultName}>{food.name}</span>
+        <span className={styles.resultName}>{display.primaryName}</span>
         <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge>
       </div>
+      {display.secondaryDetails && (
+        <span className={styles.resultDetails}>{display.secondaryDetails}</span>
+      )}
       <div className={styles.resultMeta}>
         <span>{food.category}</span>
         {food.preparation && <Badge variant="neutral">{food.preparation}</Badge>}
-        {food.brandOrNotes && <span>{food.brandOrNotes}</span>}
         {!energy.isLoggable && <Badge variant="warning">Dados indisponíveis na fonte</Badge>}
         {energy.status === 'atwater_calculated' && (
           <Badge variant="neutral">Calculado (Atwater)</Badge>
@@ -214,6 +225,8 @@ export function AddFoodModal({
   isMobileLayoutRef.current = isMobileLayout;
 
   const [mobileStep, setMobileStep] = useState<MobileStep>('browse');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [hasVisitedConfirmStep, setHasVisitedConfirmStep] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -408,6 +421,7 @@ export function AddFoodModal({
       setGramsInput(food.servingGrams !== null ? String(food.servingGrams) : '100');
     }
     if (isMobileLayoutRef.current) {
+      setHasVisitedConfirmStep(true);
       setMobileStep('confirm');
     }
   }, []);
@@ -535,13 +549,101 @@ export function AddFoodModal({
   }
 
   const selectedSourceBadge = selectedFood ? getSourceBadge(selectedFood) : null;
+  const selectedDisplay = selectedFood ? formatFoodDisplay(selectedFood) : null;
   const showBrowseArea = !isMobileLayout || mobileStep === 'browse';
   const showConfirmArea = !isMobileLayout || mobileStep === 'confirm';
+  const mobileFilterSummary = meals && onCreateMeal
+    ? `${activeMealName} · ${category || 'Todas as categorias'}`
+    : category || 'Todas as categorias';
+
+  const mealTargetSection =
+    meals && onCreateMeal ? (
+      <div className={styles.mealTargetBar}>
+        <div className={styles.mealSelectWrap}>
+          <Select
+            label="Refeição de destino"
+            value={activeMealId ?? meals[0]?.id ?? ''}
+            onChange={(e) => {
+              setActiveMealId(e.target.value);
+              onSelectMealId?.(e.target.value);
+              setMealNotice(null);
+            }}
+            options={mealOptions}
+          />
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setShowCreateMeal((prev) => !prev);
+            setMealError(null);
+          }}
+        >
+          <Plus size={15} aria-hidden="true" />
+          Nova refeição
+        </Button>
+
+        {showCreateMeal && (
+          <div className={styles.inlineCreateMeal}>
+            <div className={styles.inlineCreateInput}>
+              <Input
+                label="Nome da nova refeição"
+                placeholder="Ex.: Pré-treino, Pós-treino, Ceia..."
+                value={newMealName}
+                onChange={(e) => setNewMealName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleCreateMealInline();
+                  }
+                }}
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={creatingMeal}
+              onClick={() => void handleCreateMealInline()}
+            >
+              {creatingMeal ? 'Criando...' : 'Criar refeição'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setShowCreateMeal(false);
+                setMealError(null);
+              }}
+            >
+              Cancelar
+            </Button>
+            {mealError && (
+              <div className={styles.alertError} role="alert" style={{ width: '100%' }}>
+                {mealError}
+              </div>
+            )}
+          </div>
+        )}
+
+        {mealNotice && (
+          <span className={styles.mealStatusNotice} role="status">
+            {mealNotice}
+          </span>
+        )}
+      </div>
+    ) : null;
 
   return (
     <Modal
       title={`Adicionar alimento em ${activeMealName}`}
-      subtitle="Busca unificada na Tabela TACO (4ª ed.), TBCA/USP e seus alimentos personalizados."
+      subtitle={
+        isMobileLayout
+          ? undefined
+          : 'Busca unificada na Tabela TACO (4ª ed.), TBCA/USP e seus alimentos personalizados.'
+      }
       titleId="add-food-modal-title"
       closeLabel="Fechar seleção de alimentos"
       size="xl"
@@ -550,7 +652,11 @@ export function AddFoodModal({
       className={styles.modalDialog}
       onClose={onClose}
     >
-      <div className={styles.modalInner}>
+      <div
+        className={`${styles.modalInner} ${
+          isMobileLayout && mobileStep === 'browse' ? styles.modalInnerMobileBrowse : ''
+        }`}
+      >
         {isMobileLayout && mobileStep === 'confirm' && (
           <div className={styles.mobileStepBar}>
             <Button
@@ -566,143 +672,152 @@ export function AddFoodModal({
           </div>
         )}
 
-        {meals && onCreateMeal && (
-          <div className={styles.mealTargetBar}>
-            <div className={styles.mealSelectWrap}>
-              <Select
-                label="Refeição de destino"
-                value={activeMealId ?? meals[0]?.id ?? ''}
-                onChange={(e) => {
-                  setActiveMealId(e.target.value);
-                  onSelectMealId?.(e.target.value);
-                  setMealNotice(null);
-                }}
-                options={mealOptions}
-              />
-            </div>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setShowCreateMeal((prev) => !prev);
-                setMealError(null);
-              }}
-            >
-              <Plus size={15} aria-hidden="true" />
-              Nova refeição
-            </Button>
-
-            {showCreateMeal && (
-              <div className={styles.inlineCreateMeal}>
-                <div className={styles.inlineCreateInput}>
-                  <Input
-                    label="Nome da nova refeição"
-                    placeholder="Ex.: Pré-treino, Pós-treino, Ceia..."
-                    value={newMealName}
-                    onChange={(e) => setNewMealName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleCreateMealInline();
-                      }
-                    }}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={creatingMeal}
-                  onClick={() => void handleCreateMealInline()}
-                >
-                  {creatingMeal ? 'Criando...' : 'Criar refeição'}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setShowCreateMeal(false);
-                    setMealError(null);
-                  }}
-                >
-                  Cancelar
-                </Button>
-                {mealError && (
-                  <div className={styles.alertError} role="alert" style={{ width: '100%' }}>
-                    {mealError}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {mealNotice && (
-              <span className={styles.mealStatusNotice} role="status">
-                {mealNotice}
-              </span>
-            )}
-          </div>
-        )}
+        {!isMobileLayout && mealTargetSection}
 
         {showBrowseArea && (
-          <>
-            <div className={styles.sourceTabsRow}>
+          isMobileLayout ? (
+            <div className={styles.mobileControlsStack}>
+              <Input
+                label="Pesquisar alimento"
+                type="search"
+                placeholder="Ex.: pão francês, arroz cozido, frango, whey..."
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+              />
+
               <div className={styles.sourceTabs} role="tablist" aria-label="Origem dos alimentos">
                 {(
                   [
-                    { id: 'all', label: 'Todos' },
-                    { id: 'taco', label: 'Tabela TACO' },
-                    { id: 'tbca', label: 'TBCA/USP' },
-                    { id: 'custom', label: 'Meus alimentos' },
+                    { id: 'all', label: 'Todos', mobileLabel: 'Todos' },
+                    { id: 'taco', label: 'Tabela TACO', mobileLabel: 'TACO' },
+                    { id: 'tbca', label: 'TBCA/USP', mobileLabel: 'TBCA/USP' },
+                    { id: 'custom', label: 'Meus alimentos', mobileLabel: 'Meus' },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     role="tab"
+                    aria-label={tab.label}
                     aria-selected={sourceFilter === tab.id}
                     className={`${styles.sourceTab} ${
                       sourceFilter === tab.id ? styles.sourceTabActive : ''
                     }`}
                     onClick={() => handleChangeSource(tab.id)}
                   >
-                    {tab.label}
+                    {tab.mobileLabel}
                   </button>
                 ))}
               </div>
 
-              {hasActiveFilters && (
-                <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
-                  <RotateCcw size={14} aria-hidden="true" />
-                  Limpar filtros
-                </Button>
+              <div className={styles.mobileFilterToggleRow}>
+                <button
+                  type="button"
+                  className={`${styles.mobileFilterToggle} ${
+                    category ? styles.mobileFilterToggleActive : ''
+                  }`}
+                  aria-expanded={mobileFiltersOpen}
+                  aria-controls="mobile-food-filters-panel"
+                  onClick={() => setMobileFiltersOpen((open) => !open)}
+                >
+                  <span className={styles.mobileFilterToggleText}>
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    <span className={styles.mobileFilterSummary}>{mobileFilterSummary}</span>
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={`${styles.mobileFilterChevron} ${
+                      mobileFiltersOpen ? styles.mobileFilterChevronOpen : ''
+                    }`}
+                  />
+                </button>
+
+                {hasActiveFilters && (
+                  <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Limpar
+                  </Button>
+                )}
+              </div>
+
+              {mobileFiltersOpen && (
+                <div id="mobile-food-filters-panel" className={styles.mobileFiltersPanel}>
+                  {mealTargetSection}
+                  <Select
+                    label="Categoria"
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                    options={categoryOptions}
+                  />
+                </div>
               )}
             </div>
+          ) : (
+            <>
+              <div className={styles.sourceTabsRow}>
+                <div className={styles.sourceTabs} role="tablist" aria-label="Origem dos alimentos">
+                  {(
+                    [
+                      { id: 'all', label: 'Todos' },
+                      { id: 'taco', label: 'Tabela TACO' },
+                      { id: 'tbca', label: 'TBCA/USP' },
+                      { id: 'custom', label: 'Meus alimentos' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={sourceFilter === tab.id}
+                      className={`${styles.sourceTab} ${
+                        sourceFilter === tab.id ? styles.sourceTabActive : ''
+                      }`}
+                      onClick={() => handleChangeSource(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
 
-            <div className={styles.filters}>
-              <Input
-                label="Pesquisar alimento"
-                type="search"
-                placeholder="Ex.: arroz cozido, leite integral, frango grelhado, whey..."
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                autoFocus={!isMobileLayout}
-              />
-              <Select
-                label="Categoria"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                options={categoryOptions}
-              />
-            </div>
-          </>
+                {hasActiveFilters && (
+                  <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Limpar filtros
+                  </Button>
+                )}
+              </div>
+
+              <div className={styles.filters}>
+                <Input
+                  label="Pesquisar alimento"
+                  type="search"
+                  placeholder="Ex.: pão francês, arroz cozido, leite integral, frango..."
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  autoFocus
+                />
+                <Select
+                  label="Categoria"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  options={categoryOptions}
+                />
+              </div>
+            </>
+          )
         )}
 
         <div className={`${styles.body} ${isMobileLayout ? styles.bodySinglePane : ''}`}>
@@ -740,11 +855,13 @@ export function AddFoodModal({
                 onKeyDown={handleResultsKeyDown}
               />
 
-              {isMobileLayout && selectedFood && (
+              {isMobileLayout && hasVisitedConfirmStep && selectedFood && selectedDisplay && (
                 <div className={styles.mobileSelectedBar}>
                   <div className={styles.mobileSelectedInfo}>
                     <span className={styles.mobileSelectedHint}>Selecionado</span>
-                    <strong className={styles.mobileSelectedName}>{selectedFood.name}</strong>
+                    <strong className={styles.mobileSelectedName}>
+                      {selectedDisplay.primaryName}
+                    </strong>
                   </div>
                   <Button
                     type="button"
@@ -761,7 +878,7 @@ export function AddFoodModal({
 
           {showConfirmArea && (
             <div className={styles.detailPane}>
-              {selectedFood ? (
+              {selectedFood && selectedDisplay ? (
                 <form className={styles.selectedPanel} onSubmit={handleSubmit} noValidate>
                   <div className={styles.selectedScrollBody}>
                     {error && (
@@ -782,7 +899,18 @@ export function AddFoodModal({
                           <Badge variant="neutral">{selectedFood.preparation}</Badge>
                         )}
                       </div>
-                      <h3 className={styles.selectedTitle}>{selectedFood.name}</h3>
+                      <h3 className={styles.selectedTitle}>{selectedDisplay.primaryName}</h3>
+                      {selectedDisplay.secondaryDetails && (
+                        <p className={styles.selectedDetails}>
+                          {selectedDisplay.secondaryDetails}
+                        </p>
+                      )}
+                      {(selectedDisplay.originalName !== selectedDisplay.primaryName ||
+                        selectedDisplay.scientificName) && (
+                        <p className={styles.selectedSourceNote}>
+                          Registro na fonte: {selectedDisplay.originalName}
+                        </p>
+                      )}
                     </div>
 
                     {preview && !preview.isLoggable && (

@@ -163,16 +163,84 @@ describe('CalorieTrackerService', () => {
     expect(withPreload.items[0]?.id).toBe('custom-arroz-especial');
 
     // Itens indisponíveis (TACO #458) continuam penalizados abaixo de equivalentes registráveis
+    // e "leite integral" prioriza Leites acima de derivados como "Coalhada leite integral"
     const leiteRes = await service.searchCatalogWithMeta('user-1', {
       query: 'leite integral',
       source: 'all',
       limit: 50,
     });
+    expect(leiteRes.items[0]?.name.toLowerCase().startsWith('leite')).toBe(true);
     const tbcaIdx = leiteRes.items.findIndex((i) => i.id === 'tbca-BRC0044G');
     const tacoUnavailableIdx = leiteRes.items.findIndex((i) => i.id === 'taco-458');
     expect(tbcaIdx).toBeGreaterThanOrEqual(0);
     if (tacoUnavailableIdx >= 0) {
       expect(tbcaIdx).toBeLessThan(tacoUnavailableIdx);
     }
+  });
+
+  it('prioriza Pão francês real (com e sem acento), peito de frango, plurais e variações ortográficas na busca unificada', async () => {
+    const [paoComAcento, paoSemAcento] = await Promise.all([
+      service.searchCatalogWithMeta('user-1', { query: 'pão francês', source: 'all', limit: 10 }),
+      service.searchCatalogWithMeta('user-1', { query: 'pao frances', source: 'all', limit: 10 }),
+    ]);
+
+    expect(paoComAcento.items.map((i) => i.id)).toEqual(paoSemAcento.items.map((i) => i.id));
+    // Os 2 primeiros resultados devem ser os pães franceses simples (TBCA BRC0002A e TACO #53)
+    expect(new Set([paoComAcento.items[0]?.id, paoComAcento.items[1]?.id])).toEqual(
+      new Set(['tbca-BRC0002A', 'taco-53']),
+    );
+    // Preparações como pão francês com geleia / requeijão vêm depois do alimento simples
+    const geleiaIdx = paoComAcento.items.findIndex((i) => i.id === 'tbca-BRC1158A');
+    expect(geleiaIdx).toBeGreaterThanOrEqual(2);
+
+    // "peito de frango" prioriza cortes simples antes de Tapioca/Croissant/Sanduíche
+    const peitoRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'peito de frango',
+      source: 'all',
+      limit: 10,
+    });
+    expect(peitoRes.tacoMatches).toBeGreaterThan(0);
+    expect(peitoRes.items[0]?.name.toLowerCase()).not.toContain('tapioca');
+    expect(peitoRes.items[0]?.name.toLowerCase()).not.toContain('croissant');
+    expect(peitoRes.items[0]?.name.toLowerCase()).not.toContain('sandu');
+
+    // Plurais ("ovos" e "bananas") priorizam os alimentos puros no topo
+    const ovosRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'ovos',
+      source: 'all',
+      limit: 5,
+    });
+    expect(ovosRes.items[0]?.name.toLowerCase().startsWith('ovo')).toBe(true);
+
+    const bananasRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'bananas',
+      source: 'all',
+      limit: 5,
+    });
+    expect(bananasRes.totalMatches).toBeGreaterThan(0);
+    expect(bananasRes.items[0]?.name.toLowerCase().startsWith('banana')).toBe(true);
+
+    // Ortografia evidente ("mussarela" -> "muçarela", "file mignon" -> TACO "filé mingnon")
+    const mussarelaRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'mussarela',
+      source: 'all',
+      limit: 10,
+    });
+    expect(mussarelaRes.totalMatches).toBeGreaterThan(0);
+
+    const mignonTacoRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'file mignon',
+      source: 'taco',
+      limit: 10,
+    });
+    expect(mignonTacoRes.items.some((item) => item.id === 'taco-358')).toBe(true);
+
+    // Sem equivalências semânticas indevidas: "arroz branco" não expande para "arroz polido"
+    const arrozBrancoRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'arroz branco',
+      source: 'all',
+      limit: 10,
+    });
+    expect(arrozBrancoRes.totalMatches).toBe(0);
   });
 });

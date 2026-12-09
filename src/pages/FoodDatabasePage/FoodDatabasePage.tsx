@@ -10,6 +10,7 @@ import {
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
+import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
@@ -182,6 +183,8 @@ export function FoodDatabasePage() {
   }
 
   function renderFoodDetailContent(food: CatalogFood, showHeader: boolean) {
+    const display = formatFoodDisplay(food);
+
     return (
       <>
         {showHeader ? (
@@ -195,13 +198,49 @@ export function FoodDatabasePage() {
               )}
               {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
             </div>
-            <h2 className={styles.detailTitle}>{food.name}</h2>
+            <h2 className={styles.detailTitle}>{display.primaryName}</h2>
+            {display.secondaryDetails && (
+              <p className={styles.detailSubline}>{display.secondaryDetails}</p>
+            )}
+            {(display.originalName !== display.primaryName || display.scientificName) && (
+              <p className={styles.detailSourceRef}>
+                Registro original na fonte: {display.originalName}
+                {display.scientificName ? (
+                  <>
+                    {' '}
+                    · <em>{display.scientificName}</em>
+                  </>
+                ) : null}
+              </p>
+            )}
           </div>
-        ) : food.preparation ? (
-          <div className={styles.foodMeta}>
-            <Badge variant="brand">{food.preparation}</Badge>
-          </div>
-        ) : null}
+        ) : (
+          <>
+            {(food.preparation || display.secondaryDetails) && (
+              <div className={styles.modalDetailSubheader}>
+                {food.preparation && (
+                  <div className={styles.foodMeta}>
+                    <Badge variant="brand">{food.preparation}</Badge>
+                  </div>
+                )}
+                {display.secondaryDetails && (
+                  <p className={styles.detailSubline}>{display.secondaryDetails}</p>
+                )}
+              </div>
+            )}
+            {(display.originalName !== display.primaryName || display.scientificName) && (
+              <p className={styles.detailSourceRef}>
+                Registro original na fonte: {display.originalName}
+                {display.scientificName ? (
+                  <>
+                    {' '}
+                    · <em>{display.scientificName}</em>
+                  </>
+                ) : null}
+              </p>
+            )}
+          </>
+        )}
 
         {calculatedPortion && !calculatedPortion.isLoggable && (
           <div className={styles.alertWarning} role="note">
@@ -463,6 +502,7 @@ export function FoodDatabasePage() {
                       {foods.map((food) => {
                         const isSelected = selectedFood?.id === food.id;
                         const energy = resolveFoodEnergy(food);
+                        const display = formatFoodDisplay(food);
 
                         return (
                           <button
@@ -479,7 +519,7 @@ export function FoodDatabasePage() {
                             }}
                           >
                             <div className={styles.foodTop}>
-                              <span className={styles.foodName}>{food.name}</span>
+                              <span className={styles.foodName}>{display.primaryName}</span>
                               <span className={styles.foodTopRight}>
                                 <span className={styles.foodCode}>
                                   {food.source === 'tbca'
@@ -493,6 +533,9 @@ export function FoodDatabasePage() {
                                 />
                               </span>
                             </div>
+                            {display.secondaryDetails && (
+                              <span className={styles.foodDetails}>{display.secondaryDetails}</span>
+                            )}
                             <div className={styles.foodMeta}>
                               <Badge variant="neutral">{food.category}</Badge>
                               {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
@@ -546,7 +589,7 @@ export function FoodDatabasePage() {
 
             {isCompactLayout && mobileDetailOpen && selectedFood && (
               <Modal
-                title={selectedFood.name}
+                title={formatFoodDisplay(selectedFood).primaryName}
                 subtitle={`${selectedFood.category} · ${
                   selectedFood.source === 'tbca'
                     ? `TBCA ${selectedFood.tbcaCode}`

@@ -1,4 +1,11 @@
-import { normalizeSearchText } from '@/domain/tracker/tacoCalculator';
+import {
+  compareScoredFoodEntries,
+  indexTbcaFood,
+  matchesFoodSearchEntry,
+  parseFoodSearchQuery,
+  scoreFoodSearchEntry,
+  type FoodSearchIndexEntry,
+} from '@/domain/tracker/foodSearch';
 import type { TacoNutrientValue, TbcaFood } from '@/domain/types';
 import type {
   FoodSearchOptions,
@@ -30,8 +37,7 @@ interface CompactTbcaPayload {
 
 interface IndexedTbcaFood {
   food: TbcaFood;
-  normalizedName: string;
-  normalizedSearchBlob: string;
+  index: FoodSearchIndexEntry;
   alphaRank: number;
 }
 
@@ -91,15 +97,10 @@ async function loadCatalog(): Promise<TbcaCatalogCache> {
           },
         };
 
-        const normalizedName = normalizeSearchText(name);
-        const normalizedCategory = normalizeSearchText(category);
-        const normalizedPrep = preparation ? normalizeSearchText(preparation) : '';
-        const normalizedCode = tbcaCode.toLowerCase();
-
+        const index = indexTbcaFood(food);
         indexed.push({
           food,
-          normalizedName,
-          normalizedSearchBlob: `${normalizedName} ${normalizedCategory} ${normalizedPrep} ${normalizedCode}`,
+          index,
           alphaRank: 0,
         });
         byId.set(food.id, food);
@@ -107,10 +108,10 @@ async function loadCatalog(): Promise<TbcaCatalogCache> {
 
       // Pré-calcula ordem alfabética pt-BR uma única vez para desempate O(1) nas buscas
       const alphaOrder = [...indexed].sort((a, b) =>
-        ptBrCollator.compare(a.food.name, b.food.name),
+        ptBrCollator.compare(a.index.sortName, b.index.sortName),
       );
-      alphaOrder.forEach((entry, index) => {
-        entry.alphaRank = index;
+      alphaOrder.forEach((entry, rankIndex) => {
+        entry.alphaRank = rankIndex;
       });
 
       return {
@@ -127,49 +128,51 @@ async function loadCatalog(): Promise<TbcaCatalogCache> {
 export class TbcaFoodRepository implements TbcaCatalogRepository {
   async searchWithCount(options: FoodSearchOptions = {}): Promise<TbcaSearchResult> {
     const { indexed } = await loadCatalog();
-    const query = options.query ? normalizeSearchText(options.query) : '';
-    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const parsedQuery = parseFoodSearchQuery(options.query ?? '');
+    const hasQuery = parsedQuery.meaningfulTokens.length > 0;
     const category = options.category?.trim() || '';
     const limit = options.limit ?? 50;
 
-    const scored: Array<{ entry: IndexedTbcaFood; score: number }> = [];
+    const scored: Array<{
+      item: IndexedTbcaFood;
+      entry: FoodSearchIndexEntry;
+      score: number;
+    }> = [];
 
-    for (const entry of indexed) {
-      if (category && entry.food.category !== category) {
+    for (const item of indexed) {
+      if (category && item.food.category !== category) {
         continue;
       }
 
-      if (tokens.length === 0) {
-        scored.push({ entry, score: 0 });
+      if (!hasQuery) {
+        scored.push({ item, entry: item.index, score: 0 });
         continue;
       }
 
-      const matchesAll = tokens.every((token) => entry.normalizedSearchBlob.includes(token));
-      if (!matchesAll) continue;
-
-      let score = 10;
-      if (entry.normalizedName.startsWith(query)) {
-        score = 100;
-      } else if (entry.normalizedName.startsWith(tokens[0])) {
-        score = 70;
-      } else if (tokens.every((token) => entry.normalizedName.includes(token))) {
-        score = 40;
+      if (!matchesFoodSearchEntry(item.index, parsedQuery)) {
+        continue;
       }
 
-      scored.push({ entry, score });
+      scored.push({
+        item,
+        entry: item.index,
+        score: options.skipSort ? 0 : scoreFoodSearchEntry(item.index, parsedQuery),
+      });
     }
 
-    if (tokens.length > 0 && !options.skipSort) {
+    if (hasQuery && !options.skipSort) {
       scored.sort(
         (a, b) =>
           b.score - a.score ||
-          a.entry.food.name.length - b.entry.food.name.length ||
-          a.entry.alphaRank - b.entry.alphaRank,
+          a.entry.primaryLength - b.entry.primaryLength ||
+          a.entry.secondaryLength - b.entry.secondaryLength ||
+          a.item.alphaRank - b.item.alphaRank ||
+          compareScoredFoodEntries(a, b, true),
       );
     }
 
     return {
-      items: scored.slice(0, limit).map((item) => item.entry.food),
+      items: scored.slice(0, limit).map((row) => row.item.food),
       totalMatches: scored.length,
     };
   }

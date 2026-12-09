@@ -54,7 +54,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
       target: { value: 'arroz integral cozido' },
     });
     const arrozOption = await within(addDialog).findByRole('option', {
-      name: /Arroz, integral, cozido/i,
+      name: /Arroz integral cozido/i,
     });
     fireEvent.click(arrozOption);
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));

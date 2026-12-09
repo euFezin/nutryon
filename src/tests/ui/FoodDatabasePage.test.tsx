@@ -52,10 +52,11 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
       target: { value: 'arroz integral cozido' },
     });
 
-    const option = await screen.findByRole('option', { name: /Arroz, integral, cozido/i });
+    const option = await screen.findByRole('option', { name: /Arroz integral cozido/i });
     fireEvent.click(option);
 
-    expect(screen.getByRole('heading', { name: 'Arroz, integral, cozido' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Arroz integral cozido' })).toBeInTheDocument();
+    expect(screen.getByText(/Registro original na fonte: Arroz, integral, cozido/i)).toBeInTheDocument();
 
     // Porção padrão de 100 g -> altera para 200 g pelo botão rápido
     fireEvent.click(screen.getByRole('button', { name: '200 g' }));
@@ -102,12 +103,12 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
         target: { value: 'arroz integral cozido' },
       });
 
-      const option = await screen.findByRole('option', { name: /Arroz, integral, cozido/i });
+      const option = await screen.findByRole('option', { name: /Arroz integral cozido/i });
       fireEvent.click(option);
 
       const dialog = await screen.findByRole('dialog');
       expect(
-        within(dialog).getByRole('heading', { name: 'Arroz, integral, cozido' }),
+        within(dialog).getByRole('heading', { name: 'Arroz integral cozido' }),
       ).toBeInTheDocument();
 
       fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));

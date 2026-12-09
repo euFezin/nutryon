@@ -191,8 +191,15 @@
 
 .resultName {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.resultDetails {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
 }
 
 .resultCode {
@@ -301,6 +308,89 @@
 .selectedTitle {
   font-size: 1.02rem;
   line-height: 1.3;
+}
+
+.selectedDetails {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.selectedSourceNote {
+  font-size: 0.74rem;
+  color: var(--color-text-subtle);
+  line-height: 1.4;
+}
+
+.mobileControlsStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.mobileFilterToggleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mobileFilterToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.mobileFilterToggleActive {
+  border-color: var(--color-border-accent);
+  color: var(--color-brand-primary);
+}
+
+.mobileFilterToggleText {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mobileFilterSummary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileFilterChevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.mobileFilterChevronOpen {
+  transform: rotate(180deg);
+}
+
+.mobileFiltersPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
 }
 
 .portionRow {
@@ -435,20 +525,57 @@
     gap: var(--space-2);
   }
 
+  .modalInnerMobileBrowse {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 1px;
+  }
+
+  .modalInnerMobileBrowse .body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .modalInnerMobileBrowse .resultsPane {
+    overflow: visible;
+  }
+
+  .modalInnerMobileBrowse .results {
+    flex: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .modalInnerMobileBrowse .mobileSelectedBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: var(--space-2);
+  }
+
   .mealTargetBar {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0 0;
     gap: var(--space-2);
+    border: none;
+    background: transparent;
   }
 
   .sourceTabs {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     width: 100%;
-    gap: 0.4rem;
+    gap: 0.35rem;
+    padding-bottom: 1px;
+  }
+
+  .sourceTabs::-webkit-scrollbar {
+    display: none;
   }
 
   .sourceTab {
-    padding: 0.36rem 0.68rem;
-    font-size: 0.8rem;
+    padding: 0.34rem 0.62rem;
+    font-size: 0.78rem;
   }
 
   .filters {

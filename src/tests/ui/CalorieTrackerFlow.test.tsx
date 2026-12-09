@@ -58,7 +58,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     const option = await within(dialog).findByRole(
       'option',
-      { name: /Arroz, integral, cozido/i },
+      { name: /Arroz integral cozido/i },
       { timeout: 3000 },
     );
     fireEvent.click(option);

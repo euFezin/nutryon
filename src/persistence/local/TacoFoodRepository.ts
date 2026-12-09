@@ -1,4 +1,11 @@
-import { normalizeSearchText } from '@/domain/tracker/tacoCalculator';
+import {
+  compareScoredFoodEntries,
+  indexTacoFood,
+  matchesFoodSearchEntry,
+  parseFoodSearchQuery,
+  scoreFoodSearchEntry,
+  type FoodSearchIndexEntry,
+} from '@/domain/tracker/foodSearch';
 import type { TacoFood } from '@/domain/types';
 import type {
   FoodCatalogRepository,
@@ -8,9 +15,7 @@ import type {
 
 interface IndexedFood {
   food: TacoFood;
-  normalizedName: string;
-  normalizedCategory: string;
-  normalizedSearchBlob: string;
+  index: FoodSearchIndexEntry;
 }
 
 interface CatalogCache {
@@ -25,17 +30,10 @@ async function loadCatalog(): Promise<CatalogCache> {
   if (!cachePromise) {
     cachePromise = import('@/data/taco/taco-foods.json').then((mod) => {
       const allFoods = mod.default as TacoFood[];
-      const indexed: IndexedFood[] = allFoods.map((food) => {
-        const normalizedName = normalizeSearchText(food.name);
-        const normalizedCategory = normalizeSearchText(food.category);
-        const normalizedPrep = food.preparation ? normalizeSearchText(food.preparation) : '';
-        return {
-          food,
-          normalizedName,
-          normalizedCategory,
-          normalizedSearchBlob: `${normalizedName} ${normalizedCategory} ${normalizedPrep}`,
-        };
-      });
+      const indexed: IndexedFood[] = allFoods.map((food) => ({
+        food,
+        index: indexTacoFood(food),
+      }));
 
       const byId = new Map<string, TacoFood>(allFoods.map((food) => [food.id, food]));
       const categories = Array.from(new Set(allFoods.map((food) => food.category)));
@@ -50,40 +48,39 @@ async function loadCatalog(): Promise<CatalogCache> {
 export class TacoFoodRepository implements FoodCatalogRepository {
   async searchWithCount(options: FoodSearchOptions = {}): Promise<TacoSearchResult> {
     const { indexed } = await loadCatalog();
-    const query = options.query ? normalizeSearchText(options.query) : '';
-    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const parsedQuery = parseFoodSearchQuery(options.query ?? '');
+    const hasQuery = parsedQuery.meaningfulTokens.length > 0;
     const category = options.category?.trim() || '';
     const limit = options.limit ?? 50;
 
-    const scored: Array<{ food: TacoFood; score: number }> = [];
+    const scored: Array<{ food: TacoFood; entry: FoodSearchIndexEntry; score: number }> = [];
 
-    for (const entry of indexed) {
-      if (category && entry.food.category !== category) {
+    for (const item of indexed) {
+      if (category && item.food.category !== category) {
         continue;
       }
 
-      if (tokens.length === 0) {
-        scored.push({ food: entry.food, score: 0 });
+      if (!hasQuery) {
+        scored.push({ food: item.food, entry: item.index, score: 0 });
         continue;
       }
 
-      const matchesAll = tokens.every((token) => entry.normalizedSearchBlob.includes(token));
-      if (!matchesAll) continue;
-
-      let score = 10;
-      if (entry.normalizedName.startsWith(query)) {
-        score = 100;
-      } else if (entry.normalizedName.startsWith(tokens[0])) {
-        score = 70;
-      } else if (tokens.every((token) => entry.normalizedName.includes(token))) {
-        score = 40;
+      if (!matchesFoodSearchEntry(item.index, parsedQuery)) {
+        continue;
       }
 
-      scored.push({ food: entry.food, score });
+      scored.push({
+        food: item.food,
+        entry: item.index,
+        score: options.skipSort ? 0 : scoreFoodSearchEntry(item.index, parsedQuery),
+      });
     }
 
-    if (tokens.length > 0 && !options.skipSort) {
-      scored.sort((a, b) => b.score - a.score || a.food.tacoCode - b.food.tacoCode);
+    if (hasQuery && !options.skipSort) {
+      scored.sort(
+        (a, b) =>
+          compareScoredFoodEntries(a, b, true) || a.food.tacoCode - b.food.tacoCode,
+      );
     }
 
     return {

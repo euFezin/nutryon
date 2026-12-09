@@ -4,12 +4,17 @@ import {
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
-import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import {
-  calculatePortionNutrients,
-  normalizeSearchText,
-  resolveFoodEnergy,
-} from '@/domain/tracker/tacoCalculator';
+  compareScoredFoodEntries,
+  getCatalogFoodIndexEntry,
+  indexCustomFood,
+  matchesFoodSearchEntry,
+  parseFoodSearchQuery,
+  scoreFoodSearchEntry,
+  type FoodSearchIndexEntry,
+} from '@/domain/tracker/foodSearch';
+import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
+import { calculatePortionNutrients } from '@/domain/tracker/tacoCalculator';
 import type {
   CatalogFood,
   CustomFood,
@@ -63,33 +68,6 @@ function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
   if (foodId.startsWith('custom-')) return 'custom';
   if (foodId.startsWith('tbca-')) return 'tbca';
   return 'taco';
-}
-
-function scoreCatalogItem(food: CatalogFood, query: string, tokens: string[]): number {
-  const energy = resolveFoodEnergy(food);
-  // Penaliza alimentos sem calorias/macros na fonte para que alternativas completas apareçam primeiro
-  const availabilityBoost = energy.isLoggable ? 0 : -50;
-
-  if (tokens.length === 0) {
-    const sourceOrder = food.source === 'custom' ? 30 : food.source === 'taco' ? 20 : 10;
-    return sourceOrder + availabilityBoost;
-  }
-
-  const normalizedName = normalizeSearchText(food.name);
-  let score = 10;
-  if (normalizedName === query) {
-    score = 130;
-  } else if (normalizedName.startsWith(query)) {
-    score = 100;
-  } else if (normalizedName.startsWith(tokens[0])) {
-    score = 70;
-  } else if (tokens.every((token) => normalizedName.includes(token))) {
-    score = 45;
-  }
-
-  // Leve prioridade a alimentos personalizados cadastrados pelo próprio usuário em caso de empate
-  const customTieBoost = food.source === 'custom' ? 5 : 0;
-  return score + customTieBoost + availabilityBoost;
 }
 
 export class CalorieTrackerService {
@@ -362,8 +340,8 @@ export class CalorieTrackerService {
   ): Promise<UnifiedCatalogSearchResult> {
     const source = options.source ?? 'all';
     const limit = options.limit ?? 50;
-    const query = options.query ? normalizeSearchText(options.query) : '';
-    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const parsedQuery = parseFoodSearchQuery(options.query ?? '');
+    const hasQuery = parsedQuery.meaningfulTokens.length > 0;
     const category = options.category?.trim() || '';
 
     const [customAll, tacoRes, tbcaRes] = await Promise.all([
@@ -392,52 +370,57 @@ export class CalorieTrackerService {
         : Promise.resolve({ items: [], totalMatches: 0 }),
     ]);
 
-    const customResults: CatalogFood[] = [];
+    // Pré-computa score uma única vez por item (O(N)) reutilizando os índices já cacheados
+    const combinedScored: Array<{
+      food: CatalogFood;
+      entry: FoodSearchIndexEntry;
+      score: number;
+    }> = [];
+
+    let customMatches = 0;
     for (const food of customAll) {
       if (category && food.category !== category) continue;
-      if (tokens.length > 0) {
-        const blob = normalizeSearchText(
-          `${food.name} ${food.brandOrNotes ?? ''} ${food.category} ${food.servingLabel ?? ''}`,
-        );
-        if (!tokens.every((token) => blob.includes(token))) continue;
-      }
-      customResults.push(customFoodToCatalogFood(food));
+      const entry = indexCustomFood(food);
+      if (hasQuery && !matchesFoodSearchEntry(entry, parsedQuery)) continue;
+      customMatches += 1;
+      combinedScored.push({
+        food: customFoodToCatalogFood(food),
+        entry,
+        score: scoreFoodSearchEntry(entry, parsedQuery),
+      });
     }
 
-    const tacoResults = tacoRes.items.map(tacoFoodToCatalogFood);
-    const tbcaResults = tbcaRes.items.map(tbcaFoodToCatalogFood);
-
-    // Pré-computa score uma única vez por item (O(N)) em vez de recalcular dentro do comparador O(N log N)
-    const combinedScored: Array<{ food: CatalogFood; score: number }> = [];
-    for (const food of customResults) {
-      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
-    }
-    for (const food of tacoResults) {
-      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
-    }
-    for (const food of tbcaResults) {
-      combinedScored.push({ food, score: scoreCatalogItem(food, query, tokens) });
+    for (const tacoFood of tacoRes.items) {
+      const food = tacoFoodToCatalogFood(tacoFood);
+      const entry = getCatalogFoodIndexEntry(food);
+      combinedScored.push({
+        food,
+        entry,
+        score: scoreFoodSearchEntry(entry, parsedQuery),
+      });
     }
 
-    combinedScored.sort((a, b) => {
-      const scoreDiff = b.score - a.score;
-      if (scoreDiff !== 0) return scoreDiff;
-      if (tokens.length > 0) {
-        const lenDiff = a.food.name.length - b.food.name.length;
-        if (lenDiff !== 0) return lenDiff;
-      }
-      return ptBrCollator.compare(a.food.name, b.food.name);
-    });
+    for (const tbcaFood of tbcaRes.items) {
+      const food = tbcaFoodToCatalogFood(tbcaFood);
+      const entry = getCatalogFoodIndexEntry(food);
+      combinedScored.push({
+        food,
+        entry,
+        score: scoreFoodSearchEntry(entry, parsedQuery),
+      });
+    }
+
+    combinedScored.sort((a, b) => compareScoredFoodEntries(a, b, hasQuery));
 
     const totalMatches = combinedScored.length;
-    const sliced = combinedScored.slice(0, limit).map((entry) => entry.food);
+    const sliced = combinedScored.slice(0, limit).map((row) => row.food);
 
     return {
       items: sliced,
       totalMatches,
       tacoMatches: tacoRes.totalMatches,
       tbcaMatches: tbcaRes.totalMatches,
-      customMatches: customResults.length,
+      customMatches,
       hasMore: totalMatches > sliced.length,
     };
   }

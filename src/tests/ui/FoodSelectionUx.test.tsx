@@ -59,7 +59,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     const unavailableMilk = await within(dialog).findByRole(
       'option',
-      { name: /Leite, de vaca, integral.*TACO #458/i },
+      { name: /Leite de vaca integral.*TACO #458/i },
       { timeout: 3000 },
     );
     fireEvent.click(unavailableMilk);
@@ -116,7 +116,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     });
 
     const riceOptions = await screen.findAllByRole('option', {
-      name: /Arroz, polido, cozido/i,
+      name: /Arroz polido cozido/i,
     });
     expect(riceOptions.length).toBeGreaterThanOrEqual(2);
     fireEvent.click(riceOptions[0]);
@@ -175,7 +175,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     try {
       const beansOptions = await within(dialog).findAllByRole(
         'option',
-        { name: /Feijão, carioca/i },
+        { name: /Feijão,? carioca/i },
         { timeout: 3000 },
       );
       expect(beansOptions.length).toBeGreaterThanOrEqual(1);
@@ -185,7 +185,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       await new Promise((resolve) => setTimeout(resolve, 60));
 
       expect(
-        within(dialog).getAllByRole('option', { name: /Feijão, carioca/i }).length,
+        within(dialog).getAllByRole('option', { name: /Feijão,? carioca/i }).length,
       ).toBeGreaterThanOrEqual(1);
       expect(within(dialog).queryByRole('option', { name: /Banana/i })).not.toBeInTheDocument();
     } finally {
@@ -233,11 +233,20 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
       const dialog = await screen.findByRole('dialog');
 
-      // Etapa 1 (browse): lista visível, botão "Adicionar à refeição" ainda não ocupa a tela
+      // Etapa 1 (browse): busca visível no topo, filtros secundários recolhidos e sem barra inferior antes de escolher
       expect(within(dialog).getByLabelText(/Pesquisar alimento/i)).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText(/^Categoria$/i)).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole('button', { name: /Ajustar porção/i }),
+      ).not.toBeInTheDocument();
       expect(
         within(dialog).queryByRole('button', { name: /Adicionar à refeição/i }),
       ).not.toBeInTheDocument();
+
+      // Expandir o resumo de filtros revela Categoria sob demanda
+      fireEvent.click(within(dialog).getByRole('button', { name: /Todas as categorias/i }));
+      expect(within(dialog).getByLabelText(/^Categoria$/i)).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('button', { name: /Todas as categorias/i }));
 
       fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
         target: { value: 'arroz integral cozido' },
@@ -245,7 +254,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
       const riceOption = await within(dialog).findByRole(
         'option',
-        { name: /Arroz, integral, cozido/i },
+        { name: /Arroz integral cozido/i },
         { timeout: 3000 },
       );
       fireEvent.click(riceOption);
@@ -279,5 +288,46 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
         value: originalMatchMedia,
       });
     }
+  });
+
+  it('prioriza Pão francês limpo no topo do AddFoodModal ao pesquisar "pao frances" e preserva rastreabilidade no detalhe', async () => {
+    const trackerService = new CalorieTrackerService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
+    );
+
+    render(
+      <MemoryRouter>
+        <AddFoodModal
+          userId="user-pao-ranking"
+          mealName="Café da manhã"
+          trackerService={trackerService}
+          onConfirm={async () => undefined}
+          onClose={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'pao frances' },
+    });
+
+    await waitFor(
+      () => {
+        const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
+        const options = within(listbox).getAllByRole('option');
+        expect(options.length).toBeGreaterThanOrEqual(4);
+        // Primeiro resultado deve ser Pão francês (não Pão francês com geleia)
+        expect(options[0].textContent).toMatch(/^Pão francês(?! com)/i);
+        expect(options[1].textContent).toMatch(/^Pão francês(?! com)/i);
+      },
+      { timeout: 3000 },
+    );
+
+    // Detalhe preserva referência ao registro original da fonte
+    expect(within(dialog).getByText(/Registro na fonte:/i)).toBeInTheDocument();
   });
 });
