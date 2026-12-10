@@ -1,5 +1,7 @@
+import { getGenericSupplementById } from '@/data/supplements/genericSupplements';
 import {
   customFoodToCatalogFood,
+  genericSupplementToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
@@ -74,6 +76,11 @@ export class SavedMealService {
       const custom = await this.customFoods.getById(foodId);
       if (!custom || custom.userId !== userId) return null;
       return customFoodToCatalogFood(custom);
+    }
+
+    if (foodSource === 'supplement') {
+      const supplement = getGenericSupplementById(foodId);
+      return supplement ? genericSupplementToCatalogFood(supplement) : null;
     }
 
     if (foodSource === 'tbca') {
@@ -190,9 +197,11 @@ export class SavedMealService {
         item.foodSource ??
         (item.foodId.startsWith('custom-')
           ? 'custom'
-          : item.foodId.startsWith('tbca-')
-            ? 'tbca'
-            : 'taco'),
+          : item.foodId.startsWith('supp-')
+            ? 'supplement'
+            : item.foodId.startsWith('tbca-')
+              ? 'tbca'
+              : 'taco'),
       grams: item.grams,
       fallbackFoodName: item.foodName,
       fallbackSnapshotPer100g: deriveSnapshotPer100gFromMealItem(item),

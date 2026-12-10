@@ -235,12 +235,195 @@ describe('CalorieTrackerService', () => {
     });
     expect(mignonTacoRes.items.some((item) => item.id === 'taco-358')).toBe(true);
 
-    // Sem equivalências semânticas indevidas: "arroz branco" não expande para "arroz polido"
+    // Etapa 2 (1.9.0): "arroz branco" retorna arroz tipo 1 / polido cozido no topo (acima do cru)
     const arrozBrancoRes = await service.searchCatalogWithMeta('user-1', {
       query: 'arroz branco',
       source: 'all',
       limit: 10,
     });
-    expect(arrozBrancoRes.totalMatches).toBe(0);
+    expect(arrozBrancoRes.totalMatches).toBeGreaterThan(0);
+    expect(arrozBrancoRes.items[0]?.name.toLowerCase()).toContain('cozid');
+    expect(arrozBrancoRes.items[0]?.name.toLowerCase()).not.toContain('cru');
+
+    // Preparo contextual nos 2.986 alimentos reais: cozido/grelhado acima de cru
+    const [arrozInt, feijao, peito, patinho, batataDoce, ovo, arrozCru] = await Promise.all([
+      service.searchCatalogWithMeta('user-1', { query: 'arroz integral', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'feijão carioca', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'peito de frango', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'patinho', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'batata doce', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'ovo', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'arroz integral cru', source: 'all', limit: 5 }),
+    ]);
+
+    expect(arrozInt.items[0]?.name.toLowerCase()).toContain('cozid');
+    expect(feijao.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+    const feijaoCozidoIdx = feijao.items.findIndex((i) => i.name.toLowerCase().includes('cozid'));
+    const feijaoCruIdx = feijao.items.findIndex((i) => /\bcru[ao]?\b/i.test(i.name));
+    expect(feijaoCozidoIdx).toBeGreaterThanOrEqual(0);
+    if (feijaoCruIdx >= 0) {
+      expect(feijaoCozidoIdx).toBeLessThan(feijaoCruIdx);
+    }
+    expect(peito.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+    expect(patinho.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+    expect(batataDoce.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+    expect(ovo.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+    expect(arrozCru.items[0]?.name.toLowerCase()).toMatch(/\bcru[ao]?\b/);
+
+    // Eliminação de ruído por substring ("mel" sem "vermelho"; "maçã" acima de "macarrão")
+    const melRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'mel',
+      source: 'all',
+      limit: 20,
+    });
+    expect(melRes.items.some((i) => i.name.toLowerCase().includes('vermelh'))).toBe(false);
+    expect(melRes.items[0]?.name.toLowerCase().startsWith('mel')).toBe(true);
+
+    const macaRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'maçã',
+      source: 'all',
+      limit: 5,
+    });
+    expect(macaRes.items[0]?.name.toLowerCase().startsWith('maçã')).toBe(true);
+
+    // Gênero e sinônimos regionais ("carne moída" -> acém moído cozido acima de cru; "aipim" -> mandioca)
+    const carneMoidaRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'carne moída',
+      source: 'all',
+      limit: 15,
+    });
+    const acemCozidoIdx = carneMoidaRes.items.findIndex((i) => i.id === 'taco-326');
+    const acemCruIdx = carneMoidaRes.items.findIndex((i) => i.id === 'taco-327');
+    expect(acemCozidoIdx).toBeGreaterThanOrEqual(0);
+    if (acemCruIdx >= 0) {
+      expect(acemCozidoIdx).toBeLessThan(acemCruIdx);
+    }
+
+    const aipimRes = await service.searchCatalogWithMeta('user-1', {
+      query: 'aipim',
+      source: 'all',
+      limit: 10,
+    });
+    expect(aipimRes.totalMatches).toBeGreaterThan(0);
+    expect(aipimRes.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
+  });
+
+  it('serializa mutações simultâneas na mesma data sem perder itens ou travar a fila após erro', async () => {
+    await Promise.all([
+      service.addFoodToMeal('user-1', '2026-12-10', 'meal-lunch', 'taco-1', 150, 'taco'),
+      service.addFoodToMeal('user-1', '2026-12-10', 'meal-lunch', 'taco-3', 100, 'taco'),
+      service.addCustomMeal('user-1', '2026-12-10', 'Pré-treino'),
+    ]);
+
+    const afterConcurrent = await service.getDailyLog('user-1', '2026-12-10');
+    const lunch = afterConcurrent.meals.find((m) => m.id === 'meal-lunch')!;
+    expect(lunch.items).toHaveLength(2);
+    expect(new Set(lunch.items.map((item) => item.foodId))).toEqual(new Set(['taco-1', 'taco-3']));
+    expect(afterConcurrent.meals.some((m) => m.name === 'Pré-treino')).toBe(true);
+
+    // Um erro em uma mutação enfileirada não pode bloquear mutações subsequentes na mesma data
+    await expect(
+      service.addFoodToMeal('user-1', '2026-12-10', 'meal-inexistente', 'taco-1', 100, 'taco'),
+    ).rejects.toBeInstanceOf(CalorieTrackerError);
+
+    const afterRecovery = await service.addFoodToMeal(
+      'user-1',
+      '2026-12-10',
+      'meal-dinner',
+      'taco-1',
+      120,
+      'taco',
+    );
+    expect(afterRecovery.meals.find((m) => m.id === 'meal-dinner')?.items).toHaveLength(1);
+    expect(afterRecovery.meals.find((m) => m.id === 'meal-lunch')?.items).toHaveLength(2);
+  });
+
+  it('integra os 5 suplementos genéricos na busca, coexistindo com personalizados e registrando/editando no diário', async () => {
+    // Filtro exclusivo de suplementos retorna os 5 itens auditados
+    const onlySupps = await service.searchCatalogWithMeta('user-1', {
+      source: 'supplement',
+      limit: 20,
+    });
+    expect(onlySupps.supplementMatches).toBe(5);
+    expect(onlySupps.totalMatches).toBe(5);
+    expect(onlySupps.items.every((item) => item.source === 'supplement' && item.isGenericEstimate)).toBe(
+      true,
+    );
+
+    // Busca unificada por "whey" retorna WPC, WPI e WPH; produto personalizado do usuário coexiste com prioridade
+    const now = new Date().toISOString();
+    await bundle.repositories.customFoods.save({
+      id: 'custom-whey-meu',
+      userId: 'user-1',
+      name: 'Whey Concentrado Growth Morango',
+      category: 'Industrializados e suplementos',
+      brandOrNotes: 'Growth · rótulo real',
+      servingLabel: '1 scoop',
+      servingGrams: 30,
+      per100g: { kcal: 400, proteinG: 70, carbsG: 15.3, fatG: 6.7, fiberG: null, sodiumMg: null },
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const wheySearch = await service.searchCatalogWithMeta('user-1', {
+      query: 'whey',
+      source: 'all',
+      limit: 10,
+    });
+    expect(wheySearch.customMatches).toBe(1);
+    expect(wheySearch.supplementMatches).toBe(3);
+    expect(wheySearch.totalMatches).toBe(
+      wheySearch.tacoMatches +
+        wheySearch.tbcaMatches +
+        wheySearch.supplementMatches +
+        wheySearch.customMatches,
+    );
+    // Personalizado do usuário aparece no topo sem ocultar os genéricos
+    expect(wheySearch.items[0]?.id).toBe('custom-whey-meu');
+    expect(wheySearch.items.some((item) => item.id === 'supp-wpc')).toBe(true);
+    expect(wheySearch.items.some((item) => item.id === 'supp-wpi')).toBe(true);
+    expect(wheySearch.items.some((item) => item.id === 'supp-wph')).toBe(true);
+
+    // Aliases específicos: "wpc", "wpi", "wph", "albumina", "hipercalorico", "mass gainer"
+    const [wpcRes, albuminaRes, hiperRes] = await Promise.all([
+      service.searchCatalogWithMeta('user-1', { query: 'wpc', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'albumina', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'mass gainer', source: 'all', limit: 5 }),
+    ]);
+    expect(wpcRes.items[0]?.id).toBe('supp-wpc');
+    expect(albuminaRes.items[0]?.id).toBe('supp-albumina');
+    expect(hiperRes.items[0]?.id).toBe('supp-hipercalorico');
+
+    // Categorias incluem "Suplementos (genéricos)" quando source é 'all' ou 'supplement'
+    const suppCats = await service.listCategoriesBySource('user-1', 'supplement');
+    expect(suppCats).toEqual(['Suplementos (genéricos)']);
+
+    // Registro no diário alimentar + edição de gramas preservando foodSource === 'supplement'
+    const afterAdd = await service.addFoodToMeal(
+      'user-1',
+      '2026-12-10',
+      'meal-snack',
+      'supp-wpc',
+      30,
+    );
+    const snack = afterAdd.meals.find((m) => m.id === 'meal-snack')!;
+    expect(snack.items).toHaveLength(1);
+    expect(snack.items[0].foodSource).toBe('supplement');
+    expect(snack.items[0].grams).toBe(30);
+    expect(snack.items[0].kcal).toBe(121.2);
+    expect(snack.items[0].proteinG).toBe(20.8);
+
+    const afterEdit = await service.updateFoodItemGrams(
+      'user-1',
+      '2026-12-10',
+      'meal-snack',
+      snack.items[0].id,
+      45,
+    );
+    const editedItem = afterEdit.meals.find((m) => m.id === 'meal-snack')!.items[0];
+    expect(editedItem.foodSource).toBe('supplement');
+    expect(editedItem.grams).toBe(45);
+    expect(editedItem.kcal).toBe(181.8);
+    expect(editedItem.proteinG).toBe(31.1);
   });
 });

@@ -1,6 +1,13 @@
 import { formatFoodDisplay, type FoodDisplayInfo } from '@/domain/tracker/foodPresentation';
 import { resolveFoodEnergy } from '@/domain/tracker/tacoCalculator';
-import type { CatalogFood, CustomFood, FoodSource, TacoFood, TbcaFood } from '@/domain/types';
+import type {
+  CatalogFood,
+  CustomFood,
+  FoodSource,
+  GenericSupplementFood,
+  TacoFood,
+  TbcaFood,
+} from '@/domain/types';
 
 export interface ParsedFoodSearchQuery {
   raw: string;
@@ -11,6 +18,7 @@ export interface ParsedFoodSearchQuery {
   meaningfulTokens: string[];
   singularTokens: string[];
   requestsComposite: boolean;
+  requestsRaw: boolean;
 }
 
 export interface FoodSearchIndexEntry {
@@ -18,6 +26,7 @@ export interface FoodSearchIndexEntry {
   source: FoodSource;
   display: FoodDisplayInfo;
   isLoggable: boolean;
+  prefersPrepared: boolean;
   primaryPhrase: string;
   primaryMeaningfulPhrase: string;
   primarySingularPhrase: string;
@@ -34,6 +43,11 @@ export interface FoodSearchIndexEntry {
   fullSingularTokenSet: Set<string>;
   allBlob: string;
   allSingularBlob: string;
+  allTokens: string[];
+  allSingularTokens: string[];
+  allTokenSet: Set<string>;
+  allSingularTokenSet: Set<string>;
+  aliasPhrases: string[];
   primaryLength: number;
   secondaryLength: number;
   sortName: string;
@@ -67,8 +81,8 @@ const PT_BR_STOPWORDS = new Set<string>([
 ]);
 
 /**
- * Correções ortográficas evidentes (sem equivalências semânticas nesta versão).
- * Inclui "mingnon" -> "mignon" para contornar o erro tipográfico oficial na TACO #379.
+ * Correções ortográficas evidentes, correções de grafia das fontes oficiais
+ * (ex.: TACO #379 "mingnon", TBCA "madioca") e sinônimos culinários regionais inequívocos (PT-BR).
  */
 const ORTHOGRAPHIC_EQUIVALENTS: Record<string, string> = {
   mussarela: 'mucarela',
@@ -77,12 +91,45 @@ const ORTHOGRAPHIC_EQUIVALENTS: Record<string, string> = {
   yogurte: 'iogurte',
   iogurt: 'iogurte',
   mingnon: 'mignon',
+  madioca: 'mandioca',
+  aipim: 'mandioca',
+  macaxeira: 'mandioca',
+  mexerica: 'tangerina',
+  bergamota: 'tangerina',
+  jerimum: 'abobora',
   hamburgue: 'hamburguer',
   cheeseburguer: 'cheeseburger',
   cuzcuz: 'cuscuz',
   esfirra: 'esfiha',
   quibe: 'kibe',
   strogonoff: 'estrogonofe',
+};
+
+/**
+ * Normalização segura de gênero para adjetivos/particípios de preparo culinário
+ * (ex.: "carne moída" <-> "carne moído", "batata cozida" <-> "batata cozido", "crua" <-> "cru").
+ */
+const CULINARY_GENDER_EQUIVALENTS: Record<string, string> = {
+  cozida: 'cozido',
+  grelhada: 'grelhado',
+  assada: 'assado',
+  frita: 'frito',
+  crua: 'cru',
+  moida: 'moido',
+  refogada: 'refogado',
+  desfiada: 'desfiado',
+  ensopada: 'ensopado',
+  drenada: 'drenado',
+  salgada: 'salgado',
+  fresca: 'fresco',
+  inteira: 'inteiro',
+  picada: 'picado',
+  ralada: 'ralado',
+  defumada: 'defumado',
+  seca: 'seco',
+  madura: 'maduro',
+  congelada: 'congelado',
+  enlatada: 'enlatado',
 };
 
 /**
@@ -206,51 +253,46 @@ export function canonicalizeSearchToken(token: string): string {
 }
 
 /**
- * Singularização conservadora para termos em português (PT-BR).
+ * Singularização e normalização de gênero conservadoras para termos em português (PT-BR).
  * Preserva palavras invariantes como "frances", "ingles", "minas", "simples" e "arroz".
  */
 export function singularizePtBr(token: string): string {
   const canonical = canonicalizeSearchToken(token);
   if (canonical.length < 4 || INVARIANT_S_WORDS.has(canonical)) {
-    return canonical;
+    return CULINARY_GENDER_EQUIVALENTS[canonical] ?? canonical;
   }
 
+  let singular = canonical;
   if (/(?:oes|aes|aos)$/.test(canonical)) {
-    return `${canonical.slice(0, -3)}ao`;
-  }
-  if (canonical.length >= 5 && canonical.endsWith('eis')) {
-    return `${canonical.slice(0, -3)}el`;
-  }
-  if (canonical.length >= 5 && canonical.endsWith('ais')) {
-    return `${canonical.slice(0, -3)}al`;
-  }
-  if (canonical.length >= 5 && canonical.endsWith('ois')) {
-    return `${canonical.slice(0, -3)}ol`;
-  }
-  if (canonical.length >= 4 && canonical.endsWith('ns')) {
-    return `${canonical.slice(0, -2)}m`;
-  }
-  if (canonical.length >= 5 && /(?:res|zes)$/.test(canonical)) {
-    return canonical.slice(0, -2);
-  }
-  if (/[aeiou]s$/.test(canonical)) {
-    return canonical.slice(0, -1);
+    singular = `${canonical.slice(0, -3)}ao`;
+  } else if (canonical.length >= 5 && canonical.endsWith('eis')) {
+    singular = `${canonical.slice(0, -3)}el`;
+  } else if (canonical.length >= 5 && canonical.endsWith('ais')) {
+    singular = `${canonical.slice(0, -3)}al`;
+  } else if (canonical.length >= 5 && canonical.endsWith('ois')) {
+    singular = `${canonical.slice(0, -3)}ol`;
+  } else if (canonical.length >= 4 && canonical.endsWith('ns')) {
+    singular = `${canonical.slice(0, -2)}m`;
+  } else if (canonical.length >= 5 && /(?:res|zes)$/.test(canonical)) {
+    singular = canonical.slice(0, -2);
+  } else if (/[aeiou]s$/.test(canonical)) {
+    singular = canonical.slice(0, -1);
   }
 
-  return canonical;
+  return CULINARY_GENDER_EQUIVALENTS[singular] ?? singular;
 }
 
 /**
  * Normaliza uma frase para busca: remove acentos, expande "c/" e "s/",
- * substitui pontuação por espaço e aplica equivalências ortográficas evidentes.
+ * substitui pontuação por espaço e aplica equivalências ortográficas e regionais evidentes.
  */
 export function normalizeSearchPhrase(text: string): string {
   const cleaned = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/(^|[\s,(])c\/\s*/g, '$1com ')
-    .replace(/(^|[\s,(])s\/\s*/g, '$1sem ')
+    .replace(/(^|[\s,(])c\s*\/\s*/g, '$1com ')
+    .replace(/(^|[\s,(])s\s*\/\s*/g, '$1sem ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
@@ -276,6 +318,9 @@ export function parseFoodSearchQuery(rawQuery: string): ParsedFoodSearchQuery {
     const singular = singularizePtBr(token);
     return COMPOSITE_QUERY_TERMS.has(token) || COMPOSITE_QUERY_TERMS.has(singular);
   });
+  const requestsRaw =
+    rawTokens.some((token) => singularizePtBr(token) === 'cru') ||
+    normalizedPhrase.includes('in natura');
 
   return {
     raw: rawQuery,
@@ -286,6 +331,7 @@ export function parseFoodSearchQuery(rawQuery: string): ParsedFoodSearchQuery {
     meaningfulTokens,
     singularTokens,
     requestsComposite,
+    requestsRaw,
   };
 }
 
@@ -298,7 +344,79 @@ export interface IndexableFoodSource {
   brandOrNotes?: string | null;
   servingLabel?: string | null;
   codeToken?: string | null;
+  extraAliases?: readonly string[];
   isLoggable: boolean;
+}
+
+const PREPARED_PREFERRED_CATEGORIES = new Set<string>([
+  'carnes e derivados',
+  'pescados e frutos do mar',
+  'ovos e derivados',
+  'leguminosas e derivados',
+]);
+
+const CEREAL_RAW_OK_RE =
+  /^(?:aveia|pao|farinha|farelo|granola|biscoito|bolacha|torrada|bolo|cereal|flocos|fuba|polvilho|amido|germe)\b/;
+
+const TUBER_COOKED_RE = /^(?:batata|mandioca|inhame|cara)\b/;
+
+/**
+ * Indica se o alimento pertence a um grupo cujo consumo cotidiano é preparado
+ * (cozido/grelhado/assado/frito), sem penalizar frutas, hortaliças de salada,
+ * sementes, oleaginosas ou aveia consumidos crus habitualmente.
+ */
+function shouldPreferPrepared(category: string, primaryPhrase: string): boolean {
+  const catNorm = normalizeSearchPhrase(category);
+  if (PREPARED_PREFERRED_CATEGORIES.has(catNorm)) {
+    return true;
+  }
+  if (catNorm === 'cereais e derivados') {
+    return !CEREAL_RAW_OK_RE.test(primaryPhrase);
+  }
+  if (catNorm === 'verduras hortalicas e derivados' || catNorm === 'vegetais e derivados') {
+    return TUBER_COOKED_RE.test(primaryPhrase);
+  }
+  return false;
+}
+
+/**
+ * Calcula aliases culinários curados (inequívocos em PT-BR) uma única vez na indexação,
+ * sem alterar o texto original nem introduzir expansões genéricas imprecisas.
+ */
+function computeCuratedAliases(
+  primaryPhrase: string,
+  primaryTokenSet: Set<string>,
+  isPreparedComposite: boolean,
+): { extraTokens: string[]; aliasPhrases: string[] } {
+  const extraTokens: string[] = [];
+  const aliasPhrases: string[] = [];
+
+  // "Arroz, tipo 1" (TACO) e "Arroz, polido" (TBCA) correspondem cotidianamente a "arroz branco"
+  if (
+    !isPreparedComposite &&
+    /^(?:arroz tipo 1|arroz tipo 2|arroz polido)\b/.test(primaryPhrase)
+  ) {
+    extraTokens.push('branco');
+    aliasPhrases.push('arroz branco');
+  }
+
+  // "Café, infusão 10%" (TACO) e infusões de café correspondem a "café preto / coado / passado"
+  if (!isPreparedComposite && /^cafe infusao\b/.test(primaryPhrase)) {
+    extraTokens.push('preto', 'coado', 'passado');
+    aliasPhrases.push('cafe preto', 'cafe coado', 'cafe passado');
+  }
+
+  // "Frango, peito" / "Carne, frango, peito" corresponde cotidianamente a "filé de frango"
+  if (
+    !isPreparedComposite &&
+    primaryTokenSet.has('frango') &&
+    primaryTokenSet.has('peito')
+  ) {
+    extraTokens.push('file');
+    aliasPhrases.push('file frango');
+  }
+
+  return { extraTokens, aliasPhrases };
 }
 
 export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearchIndexEntry {
@@ -316,6 +434,33 @@ export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearc
   const primaryMeaningfulPhrase = primaryTokens.join(' ');
   const primarySingularPhrase = primarySingularTokens.join(' ');
 
+  const primaryTokenSet = new Set(primaryTokens);
+  const primarySingularTokenSet = new Set(primarySingularTokens);
+
+  const { extraTokens, aliasPhrases } = computeCuratedAliases(
+    primaryPhrase,
+    primaryTokenSet,
+    display.isPreparedComposite,
+  );
+  if (input.extraAliases && input.extraAliases.length > 0) {
+    for (const rawAlias of input.extraAliases) {
+      const normalizedAlias = normalizeSearchPhrase(rawAlias);
+      if (!normalizedAlias) continue;
+      const aliasTokens = extractMeaningfulTokens(normalizedAlias.split(' '));
+      const meaningfulAlias = aliasTokens.join(' ');
+      if (meaningfulAlias) {
+        aliasPhrases.push(meaningfulAlias);
+      }
+      for (const token of aliasTokens) {
+        extraTokens.push(token);
+      }
+    }
+  }
+  for (const extra of extraTokens) {
+    primaryTokenSet.add(extra);
+    primarySingularTokenSet.add(singularizePtBr(extra));
+  }
+
   const fullText = display.secondaryDetails
     ? `${display.primaryName} ${display.secondaryDetails}`
     : display.primaryName;
@@ -325,6 +470,12 @@ export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearc
   const fullSingularTokens = fullTokens.map(singularizePtBr);
   const fullMeaningfulPhrase = fullTokens.join(' ');
   const fullSingularPhrase = fullSingularTokens.join(' ');
+  const fullTokenSet = new Set(fullTokens);
+  const fullSingularTokenSet = new Set(fullSingularTokens);
+  for (const extra of extraTokens) {
+    fullTokenSet.add(extra);
+    fullSingularTokenSet.add(singularizePtBr(extra));
+  }
 
   const extraText = [
     display.originalName,
@@ -335,35 +486,43 @@ export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearc
     input.brandOrNotes ?? '',
     input.servingLabel ?? '',
     input.codeToken ?? '',
+    extraTokens.join(' '),
   ]
     .filter(Boolean)
     .join(' ');
 
   const allBlob = normalizeSearchPhrase(`${fullText} ${extraText}`);
-  const allBlobTokens = allBlob ? allBlob.split(' ') : [];
-  const allSingularBlob = allBlobTokens.map(singularizePtBr).join(' ');
+  const allTokens = allBlob ? Array.from(new Set(allBlob.split(' '))) : [];
+  const allSingularTokens = Array.from(new Set(allTokens.map(singularizePtBr)));
+  const allSingularBlob = allSingularTokens.join(' ');
 
   return {
     id: input.id,
     source: input.source,
     display,
     isLoggable: input.isLoggable,
+    prefersPrepared: shouldPreferPrepared(input.category, primaryPhrase),
     primaryPhrase,
     primaryMeaningfulPhrase,
     primarySingularPhrase,
     primaryTokens,
     primarySingularTokens,
-    primaryTokenSet: new Set(primaryTokens),
-    primarySingularTokenSet: new Set(primarySingularTokens),
+    primaryTokenSet,
+    primarySingularTokenSet,
     fullPhrase,
     fullMeaningfulPhrase,
     fullSingularPhrase,
     fullTokens,
     fullSingularTokens,
-    fullTokenSet: new Set(fullTokens),
-    fullSingularTokenSet: new Set(fullSingularTokens),
+    fullTokenSet,
+    fullSingularTokenSet,
     allBlob,
     allSingularBlob,
+    allTokens,
+    allSingularTokens,
+    allTokenSet: new Set(allTokens),
+    allSingularTokenSet: new Set(allSingularTokens),
+    aliasPhrases,
     primaryLength: display.primaryName.length,
     secondaryLength: display.secondaryDetails?.length ?? 0,
     sortName: display.primaryName,
@@ -401,6 +560,25 @@ export function indexTbcaFood(food: TbcaFood): FoodSearchIndexEntry {
     isLoggable: resolveFoodEnergy(food).isLoggable,
   });
   sharedCatalogIndex.set(food.id, entry);
+  return entry;
+}
+
+export function indexGenericSupplement(supplement: GenericSupplementFood): FoodSearchIndexEntry {
+  const existing = sharedCatalogIndex.get(supplement.id);
+  if (existing) return existing;
+
+  const entry = buildFoodSearchIndexEntry({
+    id: supplement.id,
+    source: 'supplement',
+    name: supplement.name,
+    category: supplement.category,
+    brandOrNotes: supplement.shortDescription,
+    servingLabel: supplement.servingLabel,
+    codeToken: supplement.code,
+    extraAliases: supplement.aliases,
+    isLoggable: true,
+  });
+  sharedCatalogIndex.set(supplement.id, entry);
   return entry;
 }
 
@@ -511,9 +689,34 @@ function hasAllTokensSetEquality(
   return true;
 }
 
+function tokenMatchesEntryBoundary(
+  token: string,
+  singular: string,
+  entry: FoodSearchIndexEntry,
+): boolean {
+  if (entry.allTokenSet.has(token) || entry.allSingularTokenSet.has(singular)) {
+    return true;
+  }
+
+  for (let i = 0; i < entry.allTokens.length; i += 1) {
+    if (entry.allTokens[i].startsWith(token)) {
+      return true;
+    }
+  }
+
+  for (let i = 0; i < entry.allSingularTokens.length; i += 1) {
+    if (entry.allSingularTokens[i].startsWith(singular)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * Verifica se o alimento corresponde a todos os tokens significativos da consulta
- * (incluindo correspondência por acento normalizado, singular/plural e prefixo em digitação).
+ * por fronteira de palavra completa ou prefixo de palavra (eliminando ruídos de substring
+ * interna como "mel" -> "vermelho").
  */
 export function matchesFoodSearchEntry(
   entry: FoodSearchIndexEntry,
@@ -524,7 +727,7 @@ export function matchesFoodSearchEntry(
   for (let i = 0; i < query.meaningfulTokens.length; i += 1) {
     const token = query.meaningfulTokens[i];
     const singular = query.singularTokens[i];
-    if (!entry.allBlob.includes(token) && !entry.allSingularBlob.includes(singular)) {
+    if (!tokenMatchesEntryBoundary(token, singular, entry)) {
       return false;
     }
   }
@@ -532,10 +735,12 @@ export function matchesFoodSearchEntry(
 }
 
 /**
- * Calcula pontuação de relevância seguindo estritamente a hierarquia de 6 níveis:
+ * Calcula pontuação de relevância seguindo a hierarquia de 6 níveis com
+ * ajuste contextual de preparo (cozido/grelhado > cru em grupos de cocção habitual,
+ * sem penalizar frutas, saladas ou buscas explícitas por "cru"):
  * 1. Correspondência exata com o nome principal (`600`)
  * 2. Correspondência exata com o nome completo (`500`)
- * 3. Nome principal começa com o termo pesquisado (`420` simples / `360` preparação)
+ * 3. Nome principal começa com o termo pesquisado ou casa com sinônimo culinário curado (`420` / `360`)
  * 4. Correspondência parcial com o nome principal (`300` simples / `220` preparação quando solicitado)
  * 5. Preparações e variações compostas que contenham o alimento (`170`)
  * 6. Correspondências em informações complementares, categoria, marca ou código (`100`)
@@ -547,7 +752,14 @@ export function scoreFoodSearchEntry(
   const availabilityBoost = entry.isLoggable ? 0 : -500;
 
   if (query.meaningfulTokens.length === 0) {
-    const sourceOrder = entry.source === 'custom' ? 30 : entry.source === 'taco' ? 20 : 10;
+    const sourceOrder =
+      entry.source === 'custom'
+        ? 30
+        : entry.source === 'taco'
+          ? 20
+          : entry.source === 'tbca'
+            ? 10
+            : 5;
     return sourceOrder + availabilityBoost;
   }
 
@@ -556,6 +768,7 @@ export function scoreFoodSearchEntry(
   // Avalia qualidade de correspondência no nome principal
   let allInPrimary = true;
   let allExactInPrimary = true;
+  let allExactOrSingularInPrimary = true;
   for (let i = 0; i < query.meaningfulTokens.length; i += 1) {
     const matchKind = tokenMatchesList(
       query.meaningfulTokens[i],
@@ -568,10 +781,14 @@ export function scoreFoodSearchEntry(
     if (!matchKind) {
       allInPrimary = false;
       allExactInPrimary = false;
+      allExactOrSingularInPrimary = false;
       break;
     }
     if (matchKind !== 'exact') {
       allExactInPrimary = false;
+    }
+    if (matchKind === 'prefix') {
+      allExactOrSingularInPrimary = false;
     }
   }
 
@@ -590,8 +807,15 @@ export function scoreFoodSearchEntry(
       entry.fullSingularPhrase === query.singularPhrase ||
       hasAllTokensSetEquality(query.singularTokens, entry.fullSingularTokens));
 
-  // Nível 3: Nome principal começa com o termo pesquisado
+  // Nível 3: Nome principal começa com o termo pesquisado ou corresponde a sinônimo culinário curado
+  const matchesCuratedAlias =
+    entry.aliasPhrases.length > 0 &&
+    entry.aliasPhrases.some(
+      (alias) => alias === query.meaningfulPhrase || alias === query.singularPhrase,
+    );
+
   const startsPrimary =
+    matchesCuratedAlias ||
     entry.primaryPhrase.startsWith(query.normalizedPhrase) ||
     entry.primaryMeaningfulPhrase.startsWith(query.meaningfulPhrase) ||
     entry.primarySingularPhrase.startsWith(query.singularPhrase);
@@ -642,9 +866,9 @@ export function scoreFoodSearchEntry(
     (entry.primaryTokens[0] === query.meaningfulTokens[0] ||
       entry.primarySingularTokens[0] === query.singularTokens[0])
   ) {
-    // Prioriza alimentos cujo termo principal de abertura coincide com a busca
-    // (ex.: "Leite vaca integral" acima de "Coalhada leite integral")
-    fineBonus += 20;
+    // Prioriza alimentos cujo termo principal de abertura coincide exatamente com a busca
+    // (ex.: "Maçã" acima de "Macarrão", "Leite vaca integral" acima de "Coalhada leite integral")
+    fineBonus += 22;
   }
   if (
     entry.primaryPhrase.includes(query.normalizedPhrase) ||
@@ -653,7 +877,9 @@ export function scoreFoodSearchEntry(
     fineBonus += 15;
   }
   if (allExactInPrimary) {
-    fineBonus += 12;
+    fineBonus += 24;
+  } else if (allExactOrSingularInPrimary) {
+    fineBonus += 14;
   }
   if (
     allInPrimary &&
@@ -666,6 +892,22 @@ export function scoreFoodSearchEntry(
   ) {
     fineBonus += 8;
   }
+
+  // Ajuste contextual de preparo (cozido/grelhado > cru em carnes/grãos/leguminosas/ovos/tubérculos)
+  if (query.requestsRaw) {
+    if (entry.display.preparationState === 'raw') {
+      fineBonus += 24;
+    } else if (entry.display.preparationState === 'prepared') {
+      fineBonus -= 12;
+    }
+  } else if (entry.prefersPrepared) {
+    if (entry.display.preparationState === 'prepared') {
+      fineBonus += 18;
+    } else if (entry.display.preparationState === 'raw') {
+      fineBonus -= 22;
+    }
+  }
+
   if (entry.source === 'custom') {
     fineBonus += 5;
   }

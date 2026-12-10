@@ -211,4 +211,57 @@ describe('AuthService', () => {
     expect((await bundle.repositories.dailyHabits.listByUser(userB.id)).length).toBe(1);
     expect(await authService.getCurrentUser()).toBeNull();
   });
+
+  it('preserva preferências existentes (água e metas de peso) ao realizar login e novo cadastro', async () => {
+    const userA = await authService.register({
+      name: 'Helena',
+      email: 'helena@example.com',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+
+    await bundle.repositories.preferences.savePreferences({
+      rememberSessionDefault: true,
+      waterSuggestionByUser: { [userA.id]: 2850 },
+      weightGoalsByUser: {
+        [userA.id]: { initialWeightKg: 74, targetWeightKg: 68 },
+      },
+    });
+
+    await authService.logout();
+    await authService.login({
+      email: 'helena@example.com',
+      password: 'Password123',
+      persistAcrossRestarts: false,
+    });
+
+    const prefsAfterLogin = await bundle.repositories.preferences.getPreferences();
+    expect(prefsAfterLogin.rememberSessionDefault).toBe(false);
+    expect(prefsAfterLogin.waterSuggestionByUser?.[userA.id]).toBe(2850);
+    expect(prefsAfterLogin.weightGoalsByUser?.[userA.id]).toEqual({
+      initialWeightKg: 74,
+      targetWeightKg: 68,
+    });
+
+    // Cadastrar outra conta no mesmo navegador também não pode sobrescrever preferências de userA
+    await authService.logout();
+    await authService.register({
+      name: 'Igor',
+      email: 'igor@example.com',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+
+    const prefsAfterSecondRegister = await bundle.repositories.preferences.getPreferences();
+    expect(prefsAfterSecondRegister.rememberSessionDefault).toBe(true);
+    expect(prefsAfterSecondRegister.waterSuggestionByUser?.[userA.id]).toBe(2850);
+    expect(prefsAfterSecondRegister.weightGoalsByUser?.[userA.id]).toEqual({
+      initialWeightKg: 74,
+      targetWeightKg: 68,
+    });
+  });
 });

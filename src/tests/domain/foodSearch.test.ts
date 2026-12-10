@@ -154,4 +154,73 @@ describe('foodSearch (normalização, singular/plural e ranqueamento em 6 nívei
     expect(ranked[0].id).toBe('tbca-uht');
     expect(ranked[1].id).toBe('taco-458');
   });
+
+  it('elimina ruído de substring ("mel" não casa com "vermelho") e prioriza palavra completa ("maçã" acima de "macarrão")', () => {
+    const melRanked = rankCandidates('mel', [
+      { id: 'pimentao', source: 'taco', name: 'Pimentão, vermelho, cru', category: 'Verduras, hortaliças e derivados' },
+      { id: 'goiaba', source: 'taco', name: 'Goiaba, vermelha, com casca, crua', category: 'Frutas e derivados' },
+      { id: 'mel', source: 'taco', name: 'Mel, de abelha', category: 'Produtos açucarados' },
+      { id: 'melancia', source: 'taco', name: 'Melancia, crua', category: 'Frutas e derivados' },
+    ]);
+
+    expect(melRanked.map((r) => r.id)).toEqual(['mel', 'melancia']);
+
+    const macaRanked = rankCandidates('maca', [
+      { id: 'macarrao', source: 'taco', name: 'Macarrão, trigo, cozido', category: 'Cereais e derivados' },
+      { id: 'maca-fuji', source: 'taco', name: 'Maçã, Fuji, com casca, crua', category: 'Frutas e derivados' },
+    ]);
+
+    expect(macaRanked[0].id).toBe('maca-fuji');
+  });
+
+  it('prioriza alimentos preparados sobre crus em grupos de cocção habitual, inverte quando busca "cru" e preserva frutas cruas', () => {
+    const riceItems = [
+      { id: 'arroz-cru', source: 'taco' as const, name: 'Arroz, integral, cru', category: 'Cereais e derivados' },
+      { id: 'arroz-cozido', source: 'taco' as const, name: 'Arroz, integral, cozido', category: 'Cereais e derivados' },
+    ];
+    expect(rankCandidates('arroz integral', riceItems)[0].id).toBe('arroz-cozido');
+    expect(rankCandidates('arroz integral cru', riceItems)[0].id).toBe('arroz-cru');
+
+    const chickenItems = [
+      { id: 'frango-cru', source: 'taco' as const, name: 'Frango, peito, sem pele, cru', category: 'Carnes e derivados' },
+      { id: 'frango-grelhado', source: 'taco' as const, name: 'Frango, peito, sem pele, grelhado', category: 'Carnes e derivados' },
+    ];
+    expect(rankCandidates('peito de frango', chickenItems)[0].id).toBe('frango-grelhado');
+    expect(rankCandidates('peito de frango cru', chickenItems)[0].id).toBe('frango-cru');
+
+    const bananaItems = [
+      { id: 'banana-prata', source: 'taco' as const, name: 'Banana, prata, crua', category: 'Frutas e derivados' },
+      { id: 'banana-doce', source: 'taco' as const, name: 'Banana, doce em barra', category: 'Frutas e derivados' },
+    ];
+    expect(rankCandidates('bananas', bananaItems)[0].id).toBe('banana-prata');
+  });
+
+  it('reconhece gênero de preparo, typo oficial TBCA ("Madioca") e sinônimos culinários curados ("arroz branco", "aipim", "café preto")', () => {
+    const whiteRice = rankCandidates('arroz branco', [
+      { id: 'arroz-t1-cru', source: 'taco', name: 'Arroz, tipo 1, cru', category: 'Cereais e derivados' },
+      { id: 'arroz-t1-coz', source: 'taco', name: 'Arroz, tipo 1, cozido', category: 'Cereais e derivados' },
+      { id: 'arroz-polido-coz', source: 'tbca', name: 'Arroz, polido, cozido, s/ sal, s/ óleo', category: 'Cereais e derivados' },
+    ]);
+    expect(new Set([whiteRice[0].id, whiteRice[1].id])).toEqual(
+      new Set(['arroz-t1-coz', 'arroz-polido-coz']),
+    );
+    expect(whiteRice[2].id).toBe('arroz-t1-cru');
+
+    const moida = rankCandidates('carne moida', [
+      { id: 'acem-moido', source: 'taco', name: 'Carne, bovina, acém, moído, cozido', category: 'Carnes e derivados' },
+    ]);
+    expect(moida[0]?.id).toBe('acem-moido');
+
+    const aipim = rankCandidates('aipim', [
+      { id: 'mandioca-taco', source: 'taco', name: 'Mandioca, cozida', category: 'Verduras, hortaliças e derivados' },
+      { id: 'madioca-tbca', source: 'tbca', name: 'Madioca (aipim, macaxeira), s/ casca, cozida', category: 'Vegetais e derivados' },
+    ]);
+    expect(aipim).toHaveLength(2);
+
+    const cafe = rankCandidates('café preto', [
+      { id: 'cafe-inf', source: 'taco', name: 'Café, infusão 10%', category: 'Bebidas (alcoólicas e não alcoólicas)' },
+      { id: 'cafe-po', source: 'taco', name: 'Café, pó, torrado', category: 'Miscelâneas' },
+    ]);
+    expect(cafe[0]?.id).toBe('cafe-inf');
+  });
 });

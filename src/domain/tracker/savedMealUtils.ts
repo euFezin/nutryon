@@ -140,7 +140,10 @@ export function validateSavedMealDraft(
   for (const item of input.items) {
     if (
       !item.foodId ||
-      (item.foodSource !== 'taco' && item.foodSource !== 'tbca' && item.foodSource !== 'custom')
+      (item.foodSource !== 'taco' &&
+        item.foodSource !== 'tbca' &&
+        item.foodSource !== 'supplement' &&
+        item.foodSource !== 'custom')
     ) {
       return {
         value: null,

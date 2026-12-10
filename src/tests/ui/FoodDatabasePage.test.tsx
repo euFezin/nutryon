@@ -67,7 +67,8 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
 
     // Etapa 3 (1.8.0): adiciona o alimento consultado diretamente ao Almoço de hoje via CalorieTrackerService
-    fireEvent.change(screen.getByLabelText(/Adicionar ao diário de hoje em/i), {
+    const mealSelect = await screen.findByLabelText(/Adicionar ao diário de hoje em/i);
+    fireEvent.change(mealSelect, {
       target: { value: 'meal-lunch' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Adicionar ao diário de hoje/i }));
@@ -132,5 +133,48 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
         value: originalMatchMedia,
       });
     }
+  });
+
+  it('exibe a aba Suplementos (genéricos), permite adicionar ao diário de hoje com selo persistente e pré-preenche cadastro pelo rótulo', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/alimentos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const suppTab = await screen.findByRole('tab', { name: /Suplementos \(genéricos\) \(5\)/i });
+    fireEvent.click(suppTab);
+
+    expect(
+      await screen.findByRole('heading', { name: /Suplementos \(genéricos\)/i }),
+    ).toBeInTheDocument();
+
+    const wpcOption = await screen.findByRole('option', {
+      name: /Whey Protein Concentrado \(WPC\)/i,
+    });
+    expect(wpcOption).toHaveTextContent('Genérico · Estimativa');
+    fireEvent.click(wpcOption);
+
+    // Porção padrão 30 g (1 scoop) = 121,2 kcal e 20,8 g de proteína
+    expect(screen.getByText('121,2 kcal')).toBeInTheDocument();
+    expect(screen.getByText('20,8 g')).toBeInTheDocument();
+    expect(screen.getByText(/Rótulos analisados:/i)).toBeInTheDocument();
+
+    // Adiciona diretamente ao Lanche de hoje e confirma selo persistente no /rastreador
+    const mealSelect = await screen.findByLabelText(/Adicionar ao diário de hoje em/i);
+    fireEvent.change(mealSelect, { target: { value: 'meal-snack' } });
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar ao diário de hoje/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /Whey Protein Concentrado \(WPC\) \(30 g\) adicionado em Lanche de hoje/i,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: /Ver no Rastreador/i }));
+    const loggedItem = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(30 g\)/i);
+    expect(loggedItem).toHaveTextContent('Genérico · Estimativa');
   });
 });

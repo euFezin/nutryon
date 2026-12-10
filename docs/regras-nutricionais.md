@@ -99,12 +99,17 @@ O Nutryon pode exibir uma **sugestão inicial de referência** de ingestão híd
 ### 6.1. Segunda Fonte Oficial — TBCA/USP (Versão 7.2) e Tratamento de Valores Energéticos Ausentes
 - **Fonte oficial complementar:** *Tabela Brasileira de Composição de Alimentos (TBCA)*, versão 7.2 — Universidade de São Paulo (USP) / Faculdade de Ciências Farmacêuticas (FCF) / Food Research Center (FoRC) (`https://www.tbca.net.br/`).
 - **Dataset curado local (`src/data/tbca/tbca-foods.json`):** **2.389 alimentos** em **15 categorias**, preservando códigos canônicos (`BRC...`) e ampliando a disponibilidade de alimentos cotidianos e preparados (ex.: arroz polido cozido, leites fluidos UHT integral/semidesnatado/desnatado, iogurtes, carnes, ovos, tapioca e acompanhamentos), sem alterar nem sobrescrever a TACO 4ª edição.
-- **Identificação de origem:** todo alimento exibido no catálogo ou registrado no diário/modelos indica explicitamente sua fonte (`TACO #código`, `TBCA BRC...` ou `Personalizado`).
+- **Identificação de origem:** todo alimento exibido no catálogo ou registrado no diário/modelos indica explicitamente sua fonte (`TACO #código`, `TBCA BRC...`, `Genérico · Estimativa` ou `Personalizado`).
 - **Tratamento explícito de energia ausente (`resolveFoodEnergy` em `src/domain/tracker/tacoCalculator.ts`):**
   1. **`official`:** utiliza o valor energético numérico oficial da fonte.
   2. **`atwater_calculated`:** quando `kcal` estiver ausente (`null` ou `'Tr'`) mas houver macronutrientes numéricos (`proteína`, `carboidratos` ou `gorduras`), calcula a estimativa energética pelo **Sistema Atwater (`4·P + 4·C + 9·G`)**, identificando explicitamente na interface que o valor é **Calculado (Atwater)** e não um valor energético oficial da fonte.
   3. **`not_applicable`:** itens legitimamente não calóricos marcados como `NA` na TACO (`#516 Sal, dietético` e `#517 Sal, grosso`).
   4. **`unavailable_in_source`:** registros marcados como `*` (*"Análises serão reavaliadas"*) na TACO 4ª edição sem energia nem macronutrientes (`#450 Iogurte, sabor abacaxi`, `#457 Leite, de vaca, desnatado, UHT`, `#458 Leite, de vaca, integral`, `#591 Coco, verde, cru`). O sistema **impede o registro silencioso com `0 kcal`**, sinaliza a indisponibilidade na fonte e oferece atalho direto para o equivalente oficial na **TBCA/USP** ou cadastro em **Meus alimentos**.
+
+### 6.2. Apresentação Não Destrutiva e Ranqueamento Contextual de Preparo (`v1.7.1` / `v1.9.0`)
+- **Preservação absoluta das bases oficiais:** os arquivos `taco-foods.json` (`597` registros) e `tbca-foods.json` (`2.389` registros) nunca são modificados. Toda limpeza de ruído estatístico/taxonômico (`foodPresentation.ts`) e indexação lexical (`foodSearch.ts`) ocorre de forma não destrutiva na camada de apresentação e busca, preservando `originalName` integralmente no detalhe.
+- **Correspondência por fronteira de palavra/prefixo:** a busca exige correspondência por palavra completa ou início de token (evitando ruídos de substring interna como `"mel"` retornando `"vermelho"`), com normalização de gênero culinário (`cozida`→`cozido`, `moída`→`moído`, `crua`→`cru`) e mapa fechado de sinônimos cotidianos PT-BR inequívocos (`arroz branco` → `arroz tipo 1`/`polido`; `aipim`/`macaxeira` ↔ `mandioca`; `mexerica`/`bergamota` ↔ `tangerina`; `jerimum` ↔ `abóbora`; `café preto`/`coado`/`passado` → `café infusão`; `filé de frango` → `frango peito`).
+- **Priorização contextual de preparo:** alimentos em grupos de cocção habitual (carnes, pescados, ovos, leguminosas, grãos/massas e tubérculos) priorizam versões prontas para consumo (`cozido`, `grelhado`, `assado`, `frito`, `refogado`) sobre versões cruas. Alimentos cujo consumo cru é habitual (`Frutas e derivados`, hortaliças de salada, sementes, oleaginosas e aveia) **não sofrem penalização**, e pesquisas explícitas contendo `cru`/`crua`/`in natura` invertem a prioridade para registros crus.
 
 ---
 
@@ -138,3 +143,30 @@ Os relatórios semanais (`7 dias`) e mensais (`30 dias`) classificam cada dia da
 - **Registro aparentemente completo — heurística (`apparently_complete`):** dia com consumo igual ou superior a `50%` da meta configurada (ou `>= 2` refeições quando não há meta ativa).
 - **Cálculo transparente de médias:** por padrão, as médias diárias de calorias, proteínas, carboidratos e gorduras são calculadas apenas sobre os dias *aparentemente completos*, informando explicitamente a quantidade de dias considerada; o usuário pode ativar a qualquer momento a inclusão de dias sinalizados como parciais nas médias.
 - **Evolução futura prevista:** o modelo mantém o campo `confirmationSource` (`'heuristic' | 'manual_closed'`) para suportar futuramente confirmação manual de fechamento do dia sem ruptura de dados.
+
+---
+
+## 10. Biblioteca Isolada de Suplementos Genéricos (`v1.9.0`)
+
+Como as tabelas oficiais TACO e TBCA/USP não oferecem cobertura dedicada para suplementos esportivos comerciais, o Nutryon mantém uma biblioteca isolada em `src/data/supplements/genericSupplements.ts` (sem alterar nem misturar dados com TACO ou TBCA) composta por **5 categorias representativas**, sempre identificadas visualmente com o selo **`Genérico · Estimativa`** — tanto na busca e no catálogo quanto após o registro no diário alimentar e em refeições salvas.
+
+### 10.1. Metodologia e Transparência Energética
+- **Critério de amostragem e pureza:** cada referência deriva da **média aritmética por 100 g de 4 rótulos comerciais reais** de fabricantes distintos vendidos no Brasil, verificando integridade física individual ($P + C + G \le \text{porção}_g$) e pureza de categoria:
+  - **WPH:** exclusivamente fórmulas 100% proteína hidrolisada do soro do leite (blends WPI+WPH excluídos).
+  - **Albumina:** exclusivamente clara de ovo desidratada pura (versões com maltodextrina excluídas).
+  - **Hipercalórico:** exclusivamente o pó puro (sem leite).
+- **Sem imposição artificial de Atwater:** os valores genéricos preservam a média direta das calorias e macronutrientes declarados nos rótulos (calorias arredondadas para inteiro e macronutrientes para 1 casa decimal a partir das médias exatas). Pequenas diferenças naturais (`< 1%`) frente à fórmula de Atwater ($4P + 4C + 9G$) decorrem das regras oficiais de rotulagem nutricional (**ANVISA RDC 429/2020** e **FDA**), que arredondam calorias por porção e permitem declarar gorduras `< 0,5 g/porção` como `0 g`.
+- **Coexistência com cadastro pelo rótulo:** produtos cadastrados pelo usuário em **Meus alimentos** nunca são ocultados e recebem prioridade natural na busca; pesquisas por suplementos exibem orientação contextual com atalho para cadastro exato pelo rótulo (calorias e macros sempre vazios para preenchimento direto da embalagem).
+
+### 10.2. Quadro de Referências Genéricas Auditadas
+
+| ID | Suplemento Genérico | Porção Padrão | Por 100 g (`kcal` · `P / C / G`) | Por Porção Padrão (`kcal` · `P / C / G`) | Fabricantes / Rótulos Auditados |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| `supp-wpc` | Whey Protein Concentrado (WPC) | `30 g` (`1 scoop`) | `404` · `69,2 / 16,2 / 7,2 g` | `121,2` · `20,8 / 4,9 / 2,2 g` | Growth (Baunilha, 30 g), Max Titanium (Chocolate, 30 g), Integralmédica (Baunilha, 30 g), DUX (Baunilha, 30 g) |
+| `supp-wpi` | Whey Protein Isolado (WPI) | `30 g` (`1 scoop`) | `383` · `88,1 / 6,4 / 0,4 g` | `114,9` · `26,4 / 1,9 / 0,1 g` | Growth (Natural, 30 g), Max Titanium Iso Whey (Baunilha, 30 g), Integralmédica Iso Triple Zero (Baunilha, 30 g), DUX (Baunilha, 27 g) |
+| `supp-wph` | Whey Protein Hidrolisado (WPH) | `30 g` (`1 scoop`) | `370` · `79,6 / 7,5 / 2,7 g` | `111,0` · `23,9 / 2,3 / 0,8 g` | Optimum Nutrition Platinum Hydrowhey (40 g), DUX Whey Hydro (Baunilha, 30 g), Growth Hidrolisado (Natural, 30 g), 3VS 100% Hidrolisado (Baunilha, 30 g) |
+| `supp-albumina` | Albumina (clara de ovo em pó) | `30 g` (`2 col. sopa`) | `350` · `80,7 / 6,4 / 0,0 g` | `105,0` · `24,2 / 1,9 / 0,0 g` | Naturovos (Natural, 28 g), Salto's (Natural, 14 g), Growth (Natural, 30 g), CP Ovos (Natural, 30 g) |
+| `supp-hipercalorico` | Hipercalórico (em pó, sem leite) | `160 g` (`1 porção`) | `372` · `16,1 / 74,4 / 1,1 g` | `595,2` · `25,8 / 119,0 / 1,8 g` | Max Titanium Mass 17500 (160 g), Integralmédica Sinister Mass (160 g), Probiótica Massa 3200 (129 g), Growth Hiper Mass (170 g) |
+
+### 10.3. Investigação Futura — NIH DSLD
+- A eventual integração com bases externas dedicadas a suplementos — como a **NIH Dietary Supplement Label Database (DSLD)** — permanece registrada apenas como investigação futura, condicionada à avaliação de cobertura para o mercado brasileiro, licenciamento, qualidade dos dados e impacto no tamanho do pacote offline.

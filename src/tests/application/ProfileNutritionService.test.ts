@@ -107,4 +107,41 @@ describe('ProfileNutritionService', () => {
     expect(restored.isCustom).toBe(false);
     expect((await service.getActivePlan('user-1'))?.id).toBe(restored.id);
   });
+
+  it('preserva initialWeightKg e waterGoalMl já salvos ao recalcular o perfil nutricional', async () => {
+    const first = await service.calculateAndSaveProfile('user-1', {
+      sex: 'male',
+      ageYears: 30,
+      weightKg: 84,
+      heightCm: 178,
+      activityLevel: 'moderate',
+      goal: 'cutting',
+      targetWeightKg: 76,
+    });
+
+    await bundle.repositories.profilePlans.saveProfile({
+      ...first.profile,
+      initialWeightKg: 86.5,
+      waterGoalMl: 3200,
+    });
+
+    const recalculated = await service.calculateAndSaveProfile('user-1', {
+      sex: 'male',
+      ageYears: 30,
+      weightKg: 81.2,
+      heightCm: 178,
+      activityLevel: 'active',
+      goal: 'maintenance',
+      targetWeightKg: 76,
+    });
+
+    expect(recalculated.profile.id).toBe(first.profile.id);
+    expect(recalculated.profile.weightKg).toBe(81.2);
+    expect(recalculated.profile.initialWeightKg).toBe(86.5);
+    expect(recalculated.profile.waterGoalMl).toBe(3200);
+
+    const stored = await service.getProfile('user-1');
+    expect(stored?.initialWeightKg).toBe(86.5);
+    expect(stored?.waterGoalMl).toBe(3200);
+  });
 });

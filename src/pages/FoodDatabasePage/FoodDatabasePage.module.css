@@ -60,6 +60,63 @@
   align-items: end;
 }
 
+.controlsSingle {
+  grid-template-columns: 1fr auto;
+}
+
+.supplementBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.supplementBannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 240px;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.supplementBannerText strong {
+  color: #67e8f9;
+  font-size: 0.9rem;
+}
+
+.supplementBannerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.supplementDetailNote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.supplementRange {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
 .controls > *,
 .layout > * {
   min-width: 0;
@@ -397,6 +454,7 @@
 
 @media (max-width: 960px) {
   .controls,
+  .controlsSingle,
   .layout {
     grid-template-columns: 1fr;
   }

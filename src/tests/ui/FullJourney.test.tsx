@@ -141,7 +141,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
     expect(await screen.findByText(/Ganho muscular controlado/i)).toBeInTheDocument();
-    expect(await screen.findByText('123,5 kcal')).toBeInTheDocument();
+    expect((await screen.findAllByText('123,5 kcal')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('500 ml')).toBeInTheDocument();
     expect(screen.getByText('2.500')).toBeInTheDocument();
   });

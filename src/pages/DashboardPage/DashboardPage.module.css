@@ -147,6 +147,79 @@
   white-space: nowrap;
 }
 
+.mealsBreakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mealsBreakdownHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mealsBreakdownTitle {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.mealsBreakdownCount {
+  font-size: 0.76rem;
+  color: var(--color-text-subtle);
+}
+
+.mealsBreakdownGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mealChip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.mealChip:hover {
+  border-color: var(--color-border-accent);
+}
+
+.mealChipLogged {
+  border-color: rgba(34, 197, 94, 0.24);
+}
+
+.mealChipName {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mealChipKcal {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mealChipLogged .mealChipKcal {
+  color: var(--color-text-primary);
+}
+
 .metabolicMeta {
   font-size: 0.88rem;
   color: var(--color-text-secondary);

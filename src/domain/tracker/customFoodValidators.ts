@@ -3,6 +3,7 @@ import type {
   CatalogFood,
   CustomFood,
   CustomFoodNutrientsPer100g,
+  GenericSupplementFood,
   TacoFood,
   TbcaFood,
 } from '@/domain/types';
@@ -265,6 +266,35 @@ export function tbcaFoodToCatalogFood(food: TbcaFood): CatalogFood {
     servingLabel: null,
     servingGrams: null,
     per100g: food.per100g,
+  };
+}
+
+export function genericSupplementToCatalogFood(supplement: GenericSupplementFood): CatalogFood {
+  return {
+    id: supplement.id,
+    source: 'supplement',
+    tacoCode: null,
+    tbcaCode: null,
+    name: supplement.name,
+    category: supplement.category,
+    preparation: null,
+    brandOrNotes: supplement.shortDescription,
+    servingLabel: supplement.servingLabel,
+    servingGrams: supplement.servingGrams,
+    isGenericEstimate: true,
+    referenceNote: supplement.referenceNote,
+    per100g: {
+      kcal: supplement.per100g.kcal,
+      proteinG: supplement.per100g.proteinG,
+      carbsG: supplement.per100g.carbsG,
+      fatG: supplement.per100g.fatG,
+      fiberG: supplement.per100g.fiberG,
+      sodiumMg: supplement.per100g.sodiumMg,
+      calciumMg: null,
+      ironMg: null,
+      cholesterolMg: null,
+      saturatedFatG: null,
+    },
   };
 }
 

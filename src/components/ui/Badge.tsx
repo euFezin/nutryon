@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react';
 import styles from './Badge.module.css';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?: 'brand' | 'neutral' | 'warning';
+  variant?: 'brand' | 'neutral' | 'warning' | 'info';
 }
 
 export function Badge({ variant = 'brand', className = '', ...props }: BadgeProps) {

@@ -34,6 +34,10 @@ import styles from './CustomFoodsSection.module.css';
 export interface CustomFoodsSectionProps {
   onCountChange?: (count: number) => void;
   initialName?: string;
+  initialCategory?: string;
+  initialMode?: CustomFoodEntryMode;
+  initialServingLabel?: string;
+  initialServingGrams?: string;
 }
 
 const CATEGORY_OPTIONS = CUSTOM_FOOD_CATEGORIES.map((cat) => ({
@@ -41,11 +45,28 @@ const CATEGORY_OPTIONS = CUSTOM_FOOD_CATEGORIES.map((cat) => ({
   label: cat,
 }));
 
+function resolveInitialCategory(candidate?: string): string {
+  if (
+    candidate &&
+    (CUSTOM_FOOD_CATEGORIES as readonly string[]).includes(candidate)
+  ) {
+    return candidate;
+  }
+  return CUSTOM_FOOD_CATEGORIES[0];
+}
+
 function parseNumber(raw: string): number {
   return Number(raw.replace(',', '.'));
 }
 
-export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSectionProps) {
+export function CustomFoodsSection({
+  onCountChange,
+  initialName,
+  initialCategory,
+  initialMode,
+  initialServingLabel,
+  initialServingGrams,
+}: CustomFoodsSectionProps) {
   const { user } = useAuth();
   const repositories = useRepositories();
   const { showToast } = useToast();
@@ -81,12 +102,14 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
   const [loggingSubmitting, setLoggingSubmitting] = useState(false);
   const [diaryAddedNotice, setDiaryAddedNotice] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<CustomFoodEntryMode>('per100g');
+  const [mode, setMode] = useState<CustomFoodEntryMode>(
+    initialMode === 'perServing' ? 'perServing' : 'per100g',
+  );
   const [name, setName] = useState(initialName ?? '');
   const [brandOrNotes, setBrandOrNotes] = useState('');
-  const [category, setCategory] = useState<string>(CUSTOM_FOOD_CATEGORIES[0]);
-  const [servingLabel, setServingLabel] = useState('');
-  const [servingGrams, setServingGrams] = useState('');
+  const [category, setCategory] = useState<string>(resolveInitialCategory(initialCategory));
+  const [servingLabel, setServingLabel] = useState(initialServingLabel ?? '');
+  const [servingGrams, setServingGrams] = useState(initialServingGrams ?? '');
   const [kcal, setKcal] = useState('');
   const [proteinG, setProteinG] = useState('');
   const [carbsG, setCarbsG] = useState('');
@@ -320,6 +343,13 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
         </p>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          {!editingId && initialName && initialMode === 'perServing' && (
+            <div className={styles.alertWarning} role="note">
+              Identificação e porção sugeridas pré-preenchidas. Informe calorias, proteínas,
+              carboidratos e gorduras exatamente como constam no rótulo do seu produto.
+            </div>
+          )}
+
           {error && (
             <div className={styles.alertError} role="alert">
               {error}

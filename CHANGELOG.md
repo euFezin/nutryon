@@ -4,6 +4,31 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.9.0] - 2026-12-10 — Estabilidade, Busca Contextual de Alimentos e Suplementos Genéricos
+
+### Adicionado
+- **Biblioteca isolada de suplementos genéricos auditados (`src/data/supplements/genericSupplements.ts`):** 5 referências genéricas separadas das bases oficiais TACO e TBCA/USP — **Whey Protein Concentrado (WPC)** (`30 g`), **Whey Protein Isolado (WPI)** (`30 g`), **Whey Protein Hidrolisado (WPH — 100% hidrolisado)** (`30 g`), **Albumina pura** (`30 g`) e **Hipercalórico em pó sem leite** (`160 g`) — calculadas a partir da média aritmética por 100 g de 4 rótulos comerciais brasileiros reais por categoria, com pureza de categoria auditada, faixas observadas e fontes verificáveis.
+- **Orientação contextual e cadastro pelo rótulo (`src/domain/tracker/supplementGuidance.ts`):** detector puro para pesquisas de suplementos (os 5 genéricos e outros comuns como barra de proteína, caseína, colágeno, BCAA, glutamina, pré-treino e creatina) exibindo banner orientativo sem ocultar resultados personalizados nem genéricos, com atalho direto **"Cadastrar meu produto pelo rótulo"** que pré-preenche nome, categoria (`Industrializados e suplementos`), modo por porção e porção inicial em `/alimentos?tab=custom` mantendo calorias e macronutrientes vazios.
+- **Identificação visual persistente (`Genérico · Estimativa`):** variante `info` em `Badge`, filtro `Suplementos` (`Supl.` no mobile) no `AddFoodModal`, aba dedicada **`Suplementos (genéricos)`** em `/alimentos` com registro direto no diário de hoje e preservação explícita do selo **`Genérico · Estimativa`** nos itens registrados em `/rastreador` e nos modelos de **Refeições salvas**.
+- **Resumo de refeições e variação de peso no Painel (`/dashboard`):** seção compacta **Refeições de hoje** no card *Consumo de hoje* (exibindo calorias por refeição) e comparativo frente à medição anterior abaixo de **Peso atual** no card *Evolução de peso*.
+
+### Alterado
+- **Busca contextual por estado de preparo e precisão lexical (`src/domain/tracker/foodSearch.ts` e `foodPresentation.ts`):**
+  - Extração de `preparationState` (`prepared` / `raw` / `neutral`) e `preparationLabel` (`Cozido`, `Grelhado`, `Assado`, `Frito`, `Refogado`, `Cru`) 1× na indexação, exibindo selo discreto de preparo no `AddFoodModal` e em `/alimentos`.
+  - Substituição da correspondência por substring interna por fronteira de palavra completa ou prefixo de token (`mel` não retorna mais `vermelho`; `maçã` acima de `macarrão`).
+  - Normalização segura de gênero culinário (`carne moída` ↔ `carne moído`, `batata cozida` ↔ `batata cozido`, `crua` ↔ `cru`), correção do typo `madioca` → `mandioca`, sinônimos regionais PT-BR inequívocos (`aipim`/`macaxeira` ↔ `mandioca`, `mexerica`/`bergamota` ↔ `tangerina`, `jerimum` ↔ `abóbora`) e aliases culinários curados (`arroz branco` → `arroz tipo 1`/`polido`, `café preto`/`coado`/`passado` → `café infusão`, `filé de frango` → `frango peito`).
+  - Ranqueamento contextual priorizando alimentos preparados sobre crus em grupos de cocção habitual (carnes, pescados, ovos, leguminosas, grãos/massas e tubérculos), sem penalizar frutas, hortaliças de salada, sementes ou aveia, e invertendo automaticamente quando o usuário pesquisa explicitamente por `cru`/`crua`.
+  - Limpeza adicional de ruídos laboratoriais da TBCA (`c / sal`, `(média de amostras ...)`, `cozido/10minutos` → `cozido` + `10 min`) sem modificar `taco-foods.json`, `tbca-foods.json` nem o IndexedDB `v4`.
+- **Ergonomia e respiro visual no `AddFoodModal`:** reorganização da barra *Refeição de destino* em linha única no desktop, cards de prévia nutricional em linha horizontal 2×2 (todos os 4 visíveis sem rolagem em `1440×900`, `1280×800`, `1280×720` e mobile `390×660`), e ajuste de espaçamento interno para leitura mais limpa e confortável.
+
+### Corrigido
+- **`AuthService`:** `register()` e `login()` agora leem as preferências atuais antes de salvar `rememberSessionDefault`, preservando `waterSuggestionByUser` e `weightGoalsByUser` no `localStorage`.
+- **`ProfileNutritionService.calculateAndSaveProfile()`:** preservado `initialWeightKg` do perfil existente durante recálculos nutricionais.
+- **`CalorieTrackerService`:** serialização segura (`pendingMutations` + fila `enqueue`) em todas as mutações do diário (`addFoodToMeal`, `updateFoodItemGrams`, `removeFoodItem`, `addCustomMeal`, `removeCustomMeal`), evitando perda de registros em operações simultâneas sem travar a fila após erros.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/genericSupplements.test.ts` e `src/tests/domain/supplementGuidance.test.ts`, além da expansão de `AuthService.test.ts`, `ProfileNutritionService.test.ts`, `CalorieTrackerService.test.ts`, `SavedMealService.test.ts`, `foodPresentation.test.ts`, `foodSearch.test.ts`, `FoodSelectionUx.test.tsx`, `FoodDatabasePage.test.tsx`, `SavedMealsFlow.test.tsx` e `EvolutionFlow.test.tsx` (`45/45` arquivos, `146/146` testes).
+
 ## [1.8.0] - 2026-12-09 — UX, Onboarding Progressivo e Usabilidade
 
 ### Adicionado

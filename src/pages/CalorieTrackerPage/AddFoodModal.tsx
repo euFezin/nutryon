@@ -25,6 +25,11 @@ import {
 import { Badge, Button, buttonClassName, Input, Modal, Select } from '@/components/ui';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
+  buildCustomFoodLabelPrefillUrl,
+  detectSupplementGuidance,
+  type SupplementGuidanceInfo,
+} from '@/domain/tracker/supplementGuidance';
+import {
   calculatePortionNutrients,
   formatNutrientValue,
   resolveFoodEnergy,
@@ -61,10 +66,13 @@ export interface AddFoodModalProps {
 
 function getSourceBadge(food: CatalogFood): {
   label: string;
-  variant: 'brand' | 'warning' | 'neutral';
+  variant: 'brand' | 'warning' | 'neutral' | 'info';
 } {
   if (food.source === 'custom') {
     return { label: 'Personalizado', variant: 'warning' };
+  }
+  if (food.source === 'supplement') {
+    return { label: 'Genérico · Estimativa', variant: 'info' };
   }
   if (food.source === 'tbca') {
     return { label: `TBCA ${food.tbcaCode ?? ''}`.trim(), variant: 'brand' };
@@ -104,7 +112,13 @@ const FoodResultRow = memo(function FoodResultRow({
       )}
       <div className={styles.resultMeta}>
         <span>{food.category}</span>
-        {food.preparation && <Badge variant="neutral">{food.preparation}</Badge>}
+        {display.preparationLabel ? (
+          <Badge variant={display.preparationState === 'raw' ? 'warning' : 'neutral'}>
+            {display.preparationLabel}
+          </Badge>
+        ) : (
+          food.preparation && <Badge variant="neutral">{food.preparation}</Badge>
+        )}
         {!energy.isLoggable && <Badge variant="warning">Dados indisponíveis na fonte</Badge>}
         {energy.status === 'atwater_calculated' && (
           <Badge variant="neutral">Calculado (Atwater)</Badge>
@@ -130,6 +144,7 @@ interface FoodResultsListProps {
   hasActiveFilters: boolean;
   query: string;
   category: string;
+  supplementGuidance: SupplementGuidanceInfo | null;
   onSelectFood: (food: CatalogFood) => void;
   onLoadMore: () => void;
   onClearFilters: () => void;
@@ -146,6 +161,7 @@ const FoodResultsList = memo(function FoodResultsList({
   hasActiveFilters,
   query,
   category,
+  supplementGuidance,
   onSelectFood,
   onLoadMore,
   onClearFilters,
@@ -153,6 +169,12 @@ const FoodResultsList = memo(function FoodResultsList({
   onKeyDown,
 }: FoodResultsListProps) {
   const hasMore = items.length < totalMatches;
+  const labelPrefillUrl = supplementGuidance
+    ? buildCustomFoodLabelPrefillUrl(
+        supplementGuidance.suggestedPrefill,
+        query.trim() || undefined,
+      )
+    : null;
 
   return (
     <div
@@ -161,6 +183,22 @@ const FoodResultsList = memo(function FoodResultsList({
       aria-label="Resultados de alimentos"
       onKeyDown={onKeyDown}
     >
+      {supplementGuidance && labelPrefillUrl && (
+        <div className={styles.supplementGuidance} role="note">
+          <div className={styles.supplementGuidanceText}>
+            <strong>{supplementGuidance.title}</strong>
+            <span>{supplementGuidance.description}</span>
+          </div>
+          <Link
+            to={labelPrefillUrl}
+            className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+            onClick={onClose}
+          >
+            Cadastrar meu produto pelo rótulo
+          </Link>
+        </div>
+      )}
+
       {searching && items.length === 0 ? (
         <div className={styles.empty}>Carregando catálogo nutricional...</div>
       ) : items.length === 0 ? (
@@ -241,6 +279,7 @@ export function AddFoodModal({
     totalMatches: 0,
     tacoMatches: 0,
     tbcaMatches: 0,
+    supplementMatches: 0,
     customMatches: 0,
     hasMore: false,
   });
@@ -368,7 +407,11 @@ export function AddFoodModal({
         if (prev && res.items.some((f) => f.id === prev.id)) {
           return prev;
         }
-        return res.items[0] ?? null;
+        const next = res.items[0] ?? null;
+        if (next && !gramsTouchedRef.current) {
+          setGramsInput(next.servingGrams !== null ? String(next.servingGrams) : '100');
+        }
+        return next;
       });
     }
 
@@ -550,6 +593,14 @@ export function AddFoodModal({
 
   const selectedSourceBadge = selectedFood ? getSourceBadge(selectedFood) : null;
   const selectedDisplay = selectedFood ? formatFoodDisplay(selectedFood) : null;
+  const supplementGuidance = useMemo(() => {
+    const fromQuery = detectSupplementGuidance(debouncedQuery);
+    if (fromQuery) return fromQuery;
+    if (sourceFilter === 'supplement') {
+      return detectSupplementGuidance('suplementos');
+    }
+    return null;
+  }, [debouncedQuery, sourceFilter]);
   const showBrowseArea = !isMobileLayout || mobileStep === 'browse';
   const showConfirmArea = !isMobileLayout || mobileStep === 'confirm';
   const mobileFilterSummary = meals && onCreateMeal
@@ -642,7 +693,7 @@ export function AddFoodModal({
       subtitle={
         isMobileLayout
           ? undefined
-          : 'Busca unificada na Tabela TACO (4ª ed.), TBCA/USP e seus alimentos personalizados.'
+          : 'Busca unificada na Tabela TACO (4ª ed.), TBCA/USP, suplementos genéricos e seus alimentos.'
       }
       titleId="add-food-modal-title"
       closeLabel="Fechar seleção de alimentos"
@@ -694,6 +745,7 @@ export function AddFoodModal({
                     { id: 'all', label: 'Todos', mobileLabel: 'Todos' },
                     { id: 'taco', label: 'Tabela TACO', mobileLabel: 'TACO' },
                     { id: 'tbca', label: 'TBCA/USP', mobileLabel: 'TBCA/USP' },
+                    { id: 'supplement', label: 'Suplementos', mobileLabel: 'Supl.' },
                     { id: 'custom', label: 'Meus alimentos', mobileLabel: 'Meus' },
                   ] as const
                 ).map((tab) => (
@@ -768,6 +820,7 @@ export function AddFoodModal({
                       { id: 'all', label: 'Todos' },
                       { id: 'taco', label: 'Tabela TACO' },
                       { id: 'tbca', label: 'TBCA/USP' },
+                      { id: 'supplement', label: 'Suplementos' },
                       { id: 'custom', label: 'Meus alimentos' },
                     ] as const
                   ).map((tab) => (
@@ -833,16 +886,16 @@ export function AddFoodModal({
                 </span>
                 {!searching && sourceFilter === 'all' && searchResult.totalMatches > 0 && (
                   <span className={styles.sourceCounts}>
-                    TACO: {searchResult.tacoMatches} · TBCA: {searchResult.tbcaMatches} · Meus:{' '}
-                    {searchResult.customMatches}
+                    TACO: {searchResult.tacoMatches} · TBCA: {searchResult.tbcaMatches} · Supl.:{' '}
+                    {searchResult.supplementMatches} · Meus: {searchResult.customMatches}
                   </span>
                 )}
               </div>
 
               {!searching && query.trim() === '' && sourceFilter === 'all' && (
                 <p className={styles.searchTip}>
-                  Dica: digite o que você comeu (ex.: arroz, ovo ou pão francês). A aba Todos busca
-                  nas tabelas oficiais TACO, TBCA/USP e nos seus alimentos.
+                  Dica: digite o que você comeu (ex.: arroz, ovo, pão francês ou whey). A aba Todos
+                  busca em TACO, TBCA/USP, suplementos genéricos e seus alimentos.
                 </p>
               )}
 
@@ -855,6 +908,7 @@ export function AddFoodModal({
                 hasActiveFilters={hasActiveFilters}
                 query={debouncedQuery}
                 category={category}
+                supplementGuidance={supplementGuidance}
                 onSelectFood={handleSelectFood}
                 onLoadMore={handleLoadMore}
                 onClearFilters={handleClearFilters}
@@ -902,8 +956,18 @@ export function AddFoodModal({
                           </Badge>
                         )}
                         <Badge variant="neutral">{selectedFood.category}</Badge>
-                        {selectedFood.preparation && (
-                          <Badge variant="neutral">{selectedFood.preparation}</Badge>
+                        {selectedDisplay.preparationLabel ? (
+                          <Badge
+                            variant={
+                              selectedDisplay.preparationState === 'raw' ? 'warning' : 'neutral'
+                            }
+                          >
+                            {selectedDisplay.preparationLabel}
+                          </Badge>
+                        ) : (
+                          selectedFood.preparation && (
+                            <Badge variant="neutral">{selectedFood.preparation}</Badge>
+                          )
                         )}
                       </div>
                       <h3 className={styles.selectedTitle}>{selectedDisplay.primaryName}</h3>
@@ -914,7 +978,10 @@ export function AddFoodModal({
                       )}
                       {(selectedDisplay.originalName !== selectedDisplay.primaryName ||
                         selectedDisplay.scientificName) && (
-                        <p className={styles.selectedSourceNote}>
+                        <p
+                          className={styles.selectedSourceNote}
+                          title={selectedDisplay.originalName}
+                        >
                           Registro na fonte: {selectedDisplay.originalName}
                         </p>
                       )}
@@ -1034,6 +1101,28 @@ export function AddFoodModal({
                             {formatNutrientValue(preview.nutrients.fatG, 'g')}
                           </strong>
                         </div>
+                      </div>
+                    )}
+
+                    {selectedFood.source === 'supplement' && selectedFood.referenceNote && (
+                      <div className={styles.supplementEstimateNote} role="note">
+                        <span>{selectedFood.referenceNote}</span>
+                        <Link
+                          to={buildCustomFoodLabelPrefillUrl(
+                            {
+                              name: selectedFood.name,
+                              category: 'Industrializados e suplementos',
+                              mode: 'perServing',
+                              servingLabel: selectedFood.servingLabel ?? '1 porção',
+                              servingGrams: selectedFood.servingGrams ?? 30,
+                            },
+                            selectedFood.name,
+                          )}
+                          className={styles.supplementInlineLink}
+                          onClick={onClose}
+                        >
+                          Cadastrar meu produto pelo rótulo →
+                        </Link>
                       </div>
                     )}
                   </div>

@@ -8,7 +8,7 @@ import type { ISODateString } from './habit';
  */
 export type TacoNutrientValue = number | 'Tr' | null;
 
-export type FoodSource = 'taco' | 'tbca' | 'custom';
+export type FoodSource = 'taco' | 'tbca' | 'supplement' | 'custom';
 
 export type FoodEnergyStatus =
   | 'official'
@@ -69,9 +69,40 @@ export interface CustomFood {
   updatedAt: string;
 }
 
+export interface GenericSupplementSourceRef {
+  manufacturer: string;
+  product: string;
+  flavor: string;
+  servingGrams: number;
+  kcalPerServing: number;
+  proteinPerServingG: number;
+  carbsPerServingG: number;
+  fatPerServingG: number;
+  referenceUrl: string;
+}
+
+export interface GenericSupplementFood {
+  id: string;
+  code: string;
+  name: string;
+  shortDescription: string;
+  category: string;
+  servingLabel: string;
+  servingGrams: number;
+  aliases: readonly string[];
+  per100g: CustomFoodNutrientsPer100g;
+  /** Faixas observadas por 100 g nos rótulos reais analisados (transparência nutricional). */
+  observedRangeNote: string;
+  /** Nota informativa exibida no detalhe explicando que se trata de média estimada de mercado. */
+  referenceNote: string;
+  /** Referências reais auditadas que compuseram a média representativa. */
+  sources: readonly GenericSupplementSourceRef[];
+}
+
 /**
  * Representação unificada de alimento para busca e cálculo proporcional,
- * preservando distinção explícita entre Tabela TACO oficial, TBCA/USP e alimento personalizado.
+ * preservando distinção explícita entre Tabela TACO oficial, TBCA/USP,
+ * suplemento genérico estimado e alimento personalizado.
  */
 export interface CatalogFood {
   id: string;
@@ -85,6 +116,10 @@ export interface CatalogFood {
   servingLabel: string | null;
   servingGrams: number | null;
   per100g: TacoNutrientsPer100g;
+  /** Indica referência genérica estimada a partir de média de rótulos reais (ex.: suplementos). */
+  isGenericEstimate?: boolean;
+  /** Nota sobre faixa de variação e metodologia da referência estimada. */
+  referenceNote?: string | null;
 }
 
 export type DefaultMealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';

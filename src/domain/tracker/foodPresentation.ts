@@ -1,5 +1,7 @@
 import type { CatalogFood, FoodSource } from '@/domain/types';
 
+export type FoodPreparationState = 'prepared' | 'raw' | 'neutral';
+
 export interface FoodDisplayInfo {
   /** Nome principal limpo, legível e fiel ao significado original do alimento. */
   primaryName: string;
@@ -11,6 +13,10 @@ export interface FoodDisplayInfo {
   originalName: string;
   /** Indica se o registro representa uma preparação composta (prato pronto, sanduíche, recheado ou com cobertura). */
   isPreparedComposite: boolean;
+  /** Estado de preparo inferido de forma conservadora (usado no ranqueamento contextual e em badges discretos). */
+  preparationState: FoodPreparationState;
+  /** Rótulo curto e legível do estado de preparo para exibição na UI (ex.: "Cozido", "Grelhado", "Cru"). */
+  preparationLabel: string | null;
 }
 
 export interface FoodPresentationInput {
@@ -368,7 +374,7 @@ function stripStatisticalParentheticals(input: string): string {
       const parenBlock = input.slice(i, j);
       const innerNormalized = stripDiacriticsLower(parenBlock.slice(1, depth === 0 ? -1 : undefined));
       const isStatisticalBoilerplate =
-        /^medias?\s+(?:de\s+)?(?:diferentes|vari[ao]s|divers[ao]s|\d+)\b/.test(innerNormalized);
+        /^medias?\s+(?:de\s+)?(?:diferentes|vari[ao]s|divers[ao]s|amostras|\d+)\b/.test(innerNormalized);
 
       if (isStatisticalBoilerplate) {
         // Remove o bloco estatístico e eventuais espaços sobrando
@@ -398,9 +404,9 @@ function cleanTelegraphicNotation(raw: string): string {
     .replace(/([A-Za-zÀ-ÿ0-9.)]),([A-Za-zÀ-ÿ])/g, '$1, $2')
     // Remove espaço solto antes de vírgula (ex.: "(c/ pão de hambúrguer) , c/")
     .replace(/\s+,/g, ',')
-    // Expande "c/" e "s/" preservando fronteira de palavra ou abertura de parêntese
-    .replace(/(^|[\s,(])c\/\s*/gi, '$1com ')
-    .replace(/(^|[\s,(])s\/\s*/gi, '$1sem ')
+    // Expande "c/" e "s/" (inclusive grafias espaçadas da TBCA como "c / sal") preservando fronteira
+    .replace(/(^|[\s,(])c\s*\/\s*/gi, '$1com ')
+    .replace(/(^|[\s,(])s\s*\/\s*/gi, '$1sem ')
     // Corrige espaço ausente após parêntese de fechamento seguido de palavra
     .replace(/\)([A-Za-zÀ-ÿ])/g, ') $1')
     .replace(/\s{2,}/g, ' ')
@@ -587,11 +593,72 @@ function buildPrimaryName(coreSegments: string[]): string {
   return coreSegments.join(', ');
 }
 
+/**
+ * Separa tempos de cocção acoplados por barra (ex.: "cozido/10minutos" -> "cozido" + "10 min").
+ */
+function extractCookingTimeSlash(segment: string): { base: string; extracted: string | null } {
+  const match = segment.match(
+    /^(cozid[oa]s?|assad[oa]s?|grelhad[oa]s?|frit[oa]s?)\s*\/\s*(\d+\s*min(?:utos?)?)$/i,
+  );
+  if (!match) return { base: segment, extracted: null };
+  const [, stateWord, rawDuration] = match;
+  const normalizedDuration = rawDuration.replace(/minutos?/i, ' min').replace(/\s+/g, ' ').trim();
+  return { base: stateWord, extracted: normalizedDuration };
+}
+
+/**
+ * Infere de forma conservadora o estado de preparo do alimento a partir do nome
+ * original e do campo opcional `preparation`, sem modificar os dados da fonte.
+ */
+function detectPreparationInfo(
+  rawName: string,
+  explicitPreparation?: string | null,
+): { state: FoodPreparationState; label: string | null } {
+  const normalizedName = stripDiacriticsLower(rawName);
+  const normalizedPrep = explicitPreparation ? stripDiacriticsLower(explicitPreparation) : '';
+  const combined = normalizedPrep ? `${normalizedName} ${normalizedPrep}` : normalizedName;
+
+  if (/\bgrelhad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Grelhado' };
+  }
+  if (/\bassad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Assado' };
+  }
+  if (/\bcozid[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Cozido' };
+  }
+  if (/\bfrit[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Frito' };
+  }
+  if (/\brefogad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Refogado' };
+  }
+  if (/\bensopad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Ensopado' };
+  }
+  if (/\bmexid[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Mexido' };
+  }
+  // Evita classificar o substantivo inicial "Torrada" (pão torrado) como estado se for apenas o nome do produto
+  if (!normalizedName.startsWith('torrada') && /\btorrad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Torrado' };
+  }
+  if (/\b(?:ao\s+vapor|na\s+brasa|empanad[oa]s?|milanesa|poch[eê]|grelha)\b/.test(combined)) {
+    return { state: 'prepared', label: 'Preparado' };
+  }
+  if (/\bcru[ao]?s?\b|\bin\s+natura\b/.test(combined)) {
+    return { state: 'raw', label: 'Cru' };
+  }
+
+  return { state: 'neutral', label: null };
+}
+
 function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
   const originalName = input.name;
+  const prepInfo = detectPreparationInfo(originalName, input.preparation);
 
-  // Alimentos personalizados: preserva integralmente o nome definido pelo usuário
-  if (input.source === 'custom') {
+  // Alimentos personalizados e suplementos genéricos: preserva integralmente o nome curado
+  if (input.source === 'custom' || input.source === 'supplement') {
     const trimmedName = originalName.trim();
     const notes = input.brandOrNotes?.trim() || null;
     return {
@@ -600,6 +667,8 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
       scientificName: null,
       originalName,
       isPreparedComposite: false,
+      preparationState: input.source === 'supplement' ? 'neutral' : prepInfo.state,
+      preparationLabel: null,
     };
   }
 
@@ -628,6 +697,8 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
       scientificName: null,
       originalName,
       isPreparedComposite: false,
+      preparationState: prepInfo.state,
+      preparationLabel: prepInfo.label,
     };
   }
 
@@ -646,6 +717,8 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
       scientificName: scientificParts.length > 0 ? scientificParts.join(', ') : null,
       originalName,
       isPreparedComposite: false,
+      preparationState: prepInfo.state,
+      preparationLabel: prepInfo.label,
     };
   }
 
@@ -657,9 +730,16 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
   let nonBasicAdditionCount = 0;
 
   for (let i = 1; i < contentSegments.length; i += 1) {
-    const { base, extracted } = extractInlineCookingParen(contentSegments[i]);
-    if (extracted) {
-      secondarySegments.push(extracted);
+    const { base: withoutParen, extracted: extractedParen } = extractInlineCookingParen(
+      contentSegments[i],
+    );
+    if (extractedParen) {
+      secondarySegments.push(extractedParen);
+    }
+
+    const { base, extracted: extractedTime } = extractCookingTimeSlash(withoutParen);
+    if (extractedTime) {
+      secondarySegments.push(extractedTime);
     }
 
     const baseNorm = stripDiacriticsLower(base);
@@ -707,6 +787,8 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
     scientificName,
     originalName,
     isPreparedComposite,
+    preparationState: prepInfo.state,
+    preparationLabel: prepInfo.label,
   };
 }
 
@@ -717,7 +799,7 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
 export function formatFoodDisplay(
   food: Pick<CatalogFood, 'name' | 'source' | 'brandOrNotes' | 'preparation'> | FoodPresentationInput,
 ): FoodDisplayInfo {
-  const cacheKey = `${food.source}|${food.name}|${food.brandOrNotes ?? ''}`;
+  const cacheKey = `${food.source}|${food.name}|${food.brandOrNotes ?? ''}|${food.preparation ?? ''}`;
   const cached = displayCache.get(cacheKey);
   if (cached) return cached;
 

@@ -100,6 +100,14 @@ export class AuthService {
     return prefs.rememberSessionDefault;
   }
 
+  private async saveRememberSessionDefault(persistAcrossRestarts: boolean): Promise<void> {
+    const current = await this.repositories.preferences.getPreferences();
+    await this.repositories.preferences.savePreferences({
+      ...current,
+      rememberSessionDefault: persistAcrossRestarts,
+    });
+  }
+
   async register(input: RegisterInput): Promise<PublicUser> {
     const validationError = validateRegistrationInput(input);
     if (validationError) {
@@ -131,9 +139,7 @@ export class AuthService {
       persistAcrossRestarts: input.persistAcrossRestarts,
       createdAt: now,
     });
-    await this.repositories.preferences.savePreferences({
-      rememberSessionDefault: input.persistAcrossRestarts,
-    });
+    await this.saveRememberSessionDefault(input.persistAcrossRestarts);
 
     return toPublicUser(newUser);
   }
@@ -159,9 +165,7 @@ export class AuthService {
       persistAcrossRestarts: input.persistAcrossRestarts,
       createdAt: new Date().toISOString(),
     });
-    await this.repositories.preferences.savePreferences({
-      rememberSessionDefault: input.persistAcrossRestarts,
-    });
+    await this.saveRememberSessionDefault(input.persistAcrossRestarts);
 
     return toPublicUser(user);
   }

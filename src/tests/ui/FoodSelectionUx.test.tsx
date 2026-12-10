@@ -14,6 +14,7 @@ import {
 
 describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtros', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
 
   beforeEach(async () => {
     window.localStorage.clear();
@@ -21,7 +22,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     bundle = createLocalPersistence(`nutryon_food_ux_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const registered = await auth.register({
       name: 'Marina Rocha',
       email: 'marina@nutryon.app',
       password: 'Password123',
@@ -29,6 +30,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = registered.id;
   });
 
   afterEach(async () => {
@@ -329,5 +331,93 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     // Detalhe preserva referência ao registro original da fonte
     expect(within(dialog).getByText(/Registro na fonte:/i)).toBeInTheDocument();
+
+    // Etapa 2 (1.9.0): "arroz branco" retorna arroz cozido no topo exibindo badge discreto de preparo
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz branco' },
+    });
+    await waitFor(
+      () => {
+        const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
+        const riceOptions = within(listbox).getAllByRole('option');
+        expect(riceOptions.length).toBeGreaterThan(0);
+        expect(riceOptions[0]).toHaveTextContent(/Arroz/i);
+        expect(riceOptions[0]).toHaveTextContent(/Cozido/i);
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it('exibe suplementos genéricos com selo Genérico · Estimativa, coexistência com personalizado, banner orientativo e atalho pelo rótulo sem macros preenchidos', async () => {
+    const now = new Date().toISOString();
+    await bundle.repositories.customFoods.save({
+      id: 'custom-whey-usuario',
+      userId,
+      name: 'Whey Growth Chocolate',
+      brandOrNotes: 'Growth · meu rótulo',
+      category: 'Industrializados e suplementos',
+      servingLabel: '1 scoop',
+      servingGrams: 30,
+      per100g: { kcal: 400, proteinG: 70, carbsG: 15, fatG: 6.5, fiberG: null, sodiumMg: null },
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('tab', { name: /Suplementos/i })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'whey' },
+    });
+
+    await waitFor(
+      () => {
+        const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
+        // Coexistência: alimento personalizado do usuário aparece junto com WPC, WPI e WPH genéricos
+        expect(within(listbox).getByText('Whey Growth Chocolate')).toBeInTheDocument();
+        expect(within(listbox).getByText('Whey Protein Concentrado (WPC)')).toBeInTheDocument();
+        expect(within(listbox).getByText('Whey Protein Isolado (WPI)')).toBeInTheDocument();
+        expect(within(listbox).getByText('Whey Protein Hidrolisado (WPH)')).toBeInTheDocument();
+        expect(
+          within(listbox).getAllByText('Genérico · Estimativa').length,
+        ).toBeGreaterThanOrEqual(3);
+      },
+      { timeout: 3000 },
+    );
+
+    // Banner orientativo com atalho para cadastro pelo rótulo
+    expect(
+      within(dialog).getByText(/Suplementos variam conforme marca, sabor e formulação/i),
+    ).toBeInTheDocument();
+    const labelLink = within(dialog).getAllByRole('link', {
+      name: /Cadastrar meu produto pelo rótulo/i,
+    })[0];
+    fireEvent.click(labelLink);
+
+    // Navega para /alimentos?tab=custom com identificação e porção pré-preenchidas e macros VAZIOS
+    expect(
+      await screen.findByRole('heading', { name: /Meus Alimentos Personalizados/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
+    expect(screen.getByLabelText(/^Categoria$/i)).toHaveValue('Industrializados e suplementos');
+    expect(screen.getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
+    expect(screen.getByLabelText(/Peso da porção/i)).toHaveValue(30);
+    expect(screen.getByLabelText(/Calorias/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Proteínas/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Carboidratos/i)).toHaveValue(null);
+    expect(screen.getByLabelText(/Gorduras/i)).toHaveValue(null);
   });
 });

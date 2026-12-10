@@ -103,6 +103,39 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
     expect(aboboraJaponesa.primaryName).toContain('(japonesa)');
     expect(aboboraJaponesa.secondaryDetails).toBe('sem casca · sem sementes');
     expect(aboboraJaponesa.scientificName).toBe('Cucurbita maxima x Cucurbita moschata');
+    expect(aboboraJaponesa.preparationState).toBe('raw');
+    expect(aboboraJaponesa.preparationLabel).toBe('Cru');
+
+    // Etapa 2 (1.9.0): ruídos laboratoriais residuais e tempos de cocção acoplados por barra
+    const alcatraAmostras = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Carne, boi, alcatra, crua (média de amostras frescas, resfriada, congelada), Bos taurus',
+    });
+    expect(alcatraAmostras.primaryName).toBe('Carne, boi, alcatra, crua');
+    expect(alcatraAmostras.scientificName).toBe('Bos taurus');
+    expect(alcatraAmostras.preparationState).toBe('raw');
+    expect(alcatraAmostras.preparationLabel).toBe('Cru');
+
+    const croqueteEspacado = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Croquete, carne, boi, industrializada, frita, c / sal, Bos taurus',
+    });
+    expect(`${croqueteEspacado.primaryName} ${croqueteEspacado.secondaryDetails ?? ''}`).not.toMatch(
+      /\bc\s*\//i,
+    );
+    expect(croqueteEspacado.secondaryDetails).toContain('com sal');
+    expect(croqueteEspacado.preparationState).toBe('prepared');
+    expect(croqueteEspacado.preparationLabel).toBe('Frito');
+
+    const ovoCozido = formatFoodDisplay({
+      source: 'taco',
+      name: 'Ovo, de galinha, inteiro, cozido/10minutos',
+    });
+    expect(ovoCozido.primaryName).toBe('Ovo, de galinha, inteiro, cozido');
+    expect(ovoCozido.secondaryDetails).toBe('10 min');
+    expect(ovoCozido.originalName).toBe('Ovo, de galinha, inteiro, cozido/10minutos');
+    expect(ovoCozido.preparationState).toBe('prepared');
+    expect(ovoCozido.preparationLabel).toBe('Cozido');
   });
 
   it('preserva integralmente nomes de alimentos personalizados sem aplicar limpeza destrutiva', () => {
@@ -149,12 +182,14 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       const closeCount = (display.primaryName.match(/\)/g) ?? []).length;
       expect(openCount).toBe(closeCount);
 
-      // Zero abreviações telegráficas "c/" ou "s/" remanescentes na exibição
+      // Zero abreviações telegráficas "c/" ou "s/" (mesmo espaçadas como "c /") remanescentes na exibição
       const rendered = `${display.primaryName} ${display.secondaryDetails ?? ''}`;
-      expect(rendered).not.toMatch(/(^|[\s,(])[cs]\//i);
+      expect(rendered).not.toMatch(/(^|[\s,(])[cs]\s*\//i);
 
       // Zero boilerplate estatístico de amostras remanescente na exibição
-      expect(rendered).not.toMatch(/m[eé]dias?\s+(?:de\s+)?(?:diferentes|v[aá]ri[ao]s|divers[ao]s|\d+)/i);
+      expect(rendered).not.toMatch(
+        /m[eé]dias?\s+(?:de\s+)?(?:diferentes|v[aá]ri[ao]s|divers[ao]s|amostras|\d+)/i,
+      );
     }
   });
 });

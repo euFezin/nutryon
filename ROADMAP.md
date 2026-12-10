@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.9.0` — Estabilidade, busca contextual de alimentos e suplementos genéricos
+- **Correções de estabilidade sem migração de banco:** preservação integral das preferências locais no login/cadastro (`AuthService`), preservação de `initialWeightKg` em recálculos (`ProfileNutritionService`) e serialização segura por fila (`enqueue`) das mutações concorrentes do diário (`CalorieTrackerService`).
+- **Sistema de alimentos TACO + TBCA mais inteligente e legível:** ranqueamento contextual de preparo (`cozido`/`grelhado` acima de `cru` em grupos de cocção habitual, sem penalizar frutas/saladas/aveia e respeitando buscas explícitas por `cru`), correspondência exata por palavra/prefixo eliminando ruídos de substring (`mel` ≠ `vermelho`), normalização de gênero culinário, sinônimos cotidianos (`arroz branco`, `aipim`/`macaxeira`, `mexerica`/`bergamota`, `jerimum`, `café preto`, `filé de frango`), limpeza adicional de ruídos TBCA e selo discreto de preparo — preservando integralmente os JSONs oficiais e todas as otimizações da `v1.6.0`/`v1.7.1`.
+- **Suplementos genéricos auditados e orientação pelo rótulo:** biblioteca isolada com 5 referências representativas (**WPC**, **WPI**, **WPH 100% hidrolisado**, **Albumina pura** e **Hipercalórico em pó sem leite**), filtro `Suplementos` no `AddFoodModal`, aba dedicada **`Suplementos (genéricos)`** em `/alimentos`, banner orientativo coexistindo com produtos personalizados do usuário, pré-preenchimento seguro de identificação/porção pelo rótulo (calorias e macros vazios) e selo persistente **`Genérico · Estimativa`** no diário alimentar e em **Refeições salvas**.
+- **Polimento visual do Painel e do `AddFoodModal`:** resumo **Refeições de hoje** no card *Consumo de hoje*, comparativo de variação frente à pesagem anterior no card *Evolução de peso*, prévia nutricional 100% visível sem rolagem no modal desktop e espaçamento refinado.
+
 ### `v1.8.0` — UX, onboarding progressivo e usabilidade
 - **Onboarding progressivo sem migração de banco (`useSetupStatus` e `OnboardingGuide`):** guia inicial em 2 etapas essenciais (*Configurar perfil e objetivo* → *Calcular e ativar meta*) reconhecendo usuários novos, parcialmente configurados e configurados, desaparecendo ao ativar a meta e sugerindo o primeiro registro alimentar de forma opcional; remoção dos valores fictícios iniciais em `/calculadora` e correção de `ProgressBar` quando não há meta ativa.
 - **Navegação, descoberta e linguagem acessível:** renomeação de *Calculadora* para **Perfil e Metas** (rota `/calculadora` preservada) com indicador de pendência, avatar funcional no cabeçalho mobile, destaque no painel **Mais** e revisão de textos técnicos em toda a aplicação (preservando integralmente regras, cálculos e fórmulas).
@@ -76,21 +82,25 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.8.0`) foram concluídas e validadas.
+- Ciclo `v1.9.0` concluído e validado. A arquitetura permanece 100% local via IndexedDB `v4` (`src/persistence/local/`).
 
 ---
 
-## 3. Funcionalidades Planejadas (Série `1.x`)
+## 3. Funcionalidades Planejadas (Próxima Versão — `v1.10.0`)
 
-- Nenhuma funcionalidade pendente no ciclo atual da série `1.x`. Novas evoluções seguirão a partir dos itens listados em **Possíveis Melhorias Futuras** conforme priorização.
+- **Tema claro e alternância de aparência:** suporte a tema **Claro**, **Escuro** e **Sistema** respeitando `prefers-color-scheme` e preservando a identidade visual do Nutryon.
+- **Registro de exercícios físicos e estimativa de gasto energético:** registro diário de modalidades (musculação, caminhada, corrida e outras atividades) com duração e intensidade, utilizando estimativas transparentes baseadas no *2024 Adult Compendium of Physical Activities* (MET), apresentadas explicitamente como estimativas e nunca como valores exatos.
+- **Acompanhamento diário e sequência de dias ativos (streak):** mecanismo contínuo de incentivo aos registros diários sem penalizações excessivas por pausas e sem alterar o histórico.
 
 ---
 
-## 4. Possíveis Melhorias Futuras
+## 4. Iniciativas e Melhorias Futuras
 
+- **Navegação Simples e Acessível (iniciativa estratégica independente):** modo alternativo voltado a pessoas idosas, usuários com pouca familiaridade tecnológica ou quem deseja registro rápido sem balança, oferecendo fluxos simplificados, linguagem acessível, botões amplos e estimativa visual por porções (*pouca* / *média* / *muita*) reaproveitando o motor nutricional atual.
+- **Investigação futura para base externa de suplementos (NIH DSLD):** avaliação de cobertura, licenciamento, qualidade de dados e viabilidade de integração da *NIH Dietary Supplement Label Database* como complemento futuro.
 - **Confirmação manual de fechamento do dia** nos relatórios nutricionais, aprimorando a heurística automática de qualidade do registro.
 - **Exportação e importação local de backup (JSON)** para permitir portabilidade manual dos dados enquanto o aplicativo operar localmente no navegador.
-- **Evolução `v2.0.0` (Backend + Banco de Dados SQL):** substituição do adaptador `src/persistence/local/` por adaptador HTTP + banco relacional e migração da autenticação para servidor de produção (somente quando planejado e aprovado).
+- **Infraestrutura remota opcional (futuro — sem compromisso imediato):** eventual evolução para backend, banco SQL, autenticação centralizada e sincronização entre dispositivos somente quando o produto atingir maturidade funcional.
 
 ---
 

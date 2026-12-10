@@ -8,14 +8,23 @@ import {
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { Badge, Button, buttonClassName, Card, Input, Modal, Select } from '@/components/ui';
+import {
+  GENERIC_SUPPLEMENTS,
+  getGenericSupplementById,
+} from '@/data/supplements/genericSupplements';
 import { TACO_METADATA } from '@/data/taco/metadata';
 import { TBCA_METADATA } from '@/data/tbca/metadata';
 import {
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
+  type CustomFoodEntryMode,
 } from '@/domain/tracker/customFoodValidators';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import {
+  detectSupplementGuidance,
+  type SupplementLabelPrefill,
+} from '@/domain/tracker/supplementGuidance';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
@@ -29,7 +38,33 @@ import styles from './FoodDatabasePage.module.css';
 const QUICK_GRAM_PRESETS = [50, 100, 150, 200];
 const PAGE_SIZE = 80;
 
-type FoodsTab = 'taco' | 'tbca' | 'custom';
+type FoodsTab = 'taco' | 'tbca' | 'supplement' | 'custom';
+
+interface CustomPrefillState {
+  name: string;
+  category?: string;
+  mode?: CustomFoodEntryMode;
+  servingLabel?: string;
+  servingGrams?: string;
+}
+
+function parseTabParam(raw: string | null): FoodsTab {
+  if (raw === 'custom' || raw === 'tbca' || raw === 'supplement') {
+    return raw;
+  }
+  return 'taco';
+}
+
+function readCustomPrefillFromParams(params: URLSearchParams): CustomPrefillState {
+  const modeParam = params.get('mode');
+  return {
+    name: params.get('prefill') ?? '',
+    category: params.get('category') ?? undefined,
+    mode: modeParam === 'perServing' ? 'perServing' : undefined,
+    servingLabel: params.get('servingLabel') ?? undefined,
+    servingGrams: params.get('servingGrams') ?? undefined,
+  };
+}
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
@@ -41,13 +76,12 @@ export function FoodDatabasePage() {
     [mealLogs, foodCatalog, customFoods, tbcaCatalog],
   );
 
-  const initialTabParam = searchParams.get('tab');
-  const initialTab: FoodsTab =
-    initialTabParam === 'custom' || initialTabParam === 'tbca' ? initialTabParam : 'taco';
-  const initialPrefill = searchParams.get('prefill') ?? '';
-
-  const [activeTab, setActiveTab] = useState<FoodsTab>(initialTab);
-  const [customPrefillName, setCustomPrefillName] = useState(initialPrefill);
+  const [activeTab, setActiveTab] = useState<FoodsTab>(() =>
+    parseTabParam(searchParams.get('tab')),
+  );
+  const [customPrefill, setCustomPrefill] = useState<CustomPrefillState>(() =>
+    readCustomPrefillFromParams(searchParams),
+  );
   const [customCount, setCustomCount] = useState(0);
 
   const [query, setQuery] = useState('');
@@ -104,7 +138,20 @@ export function FoodDatabasePage() {
   }, [customFoods, user]);
 
   useEffect(() => {
+    const nextTab = parseTabParam(searchParams.get('tab'));
+    setActiveTab(nextTab);
+    if (nextTab === 'custom' && searchParams.get('prefill')) {
+      setCustomPrefill(readCustomPrefillFromParams(searchParams));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (activeTab === 'custom') return;
+    if (activeTab === 'supplement') {
+      setCategories([]);
+      setCategory('');
+      return;
+    }
     let mounted = true;
     async function loadCategories() {
       const list =
@@ -128,7 +175,27 @@ export function FoodDatabasePage() {
     setSearching(true);
 
     async function runSearch() {
-      if (activeTab === 'taco') {
+      if (activeTab === 'supplement') {
+        const res = await trackerService.searchCatalogWithMeta(user?.id ?? 'guest', {
+          query,
+          source: 'supplement',
+          limit,
+        });
+        if (!mounted || seq !== searchSeqRef.current) return;
+        setFoods(res.items);
+        setTotalMatches(res.totalMatches);
+        setSearching(false);
+        setSelectedFood((prev) => {
+          const next =
+            prev && res.items.some((item) => item.id === prev.id)
+              ? prev
+              : (res.items[0] ?? null);
+          if (next && next.id !== prev?.id && next.servingGrams !== null) {
+            setGramsInput(String(next.servingGrams));
+          }
+          return next;
+        });
+      } else if (activeTab === 'taco') {
         const res = await foodCatalog.searchWithCount({
           query,
           category: category || undefined,
@@ -164,7 +231,7 @@ export function FoodDatabasePage() {
     return () => {
       mounted = false;
     };
-  }, [activeTab, foodCatalog, tbcaCatalog, query, category, limit]);
+  }, [activeTab, foodCatalog, tbcaCatalog, trackerService, user?.id, query, category, limit]);
 
   const categoryOptions = useMemo(
     () => [
@@ -253,12 +320,38 @@ export function FoodDatabasePage() {
 
   function handleCreateCustomFromFood(food: CatalogFood) {
     setMobileDetailOpen(false);
-    setCustomPrefillName(food.name);
+    if (food.source === 'supplement') {
+      setCustomPrefill({
+        name: food.name,
+        category: 'Industrializados e suplementos',
+        mode: 'perServing',
+        servingLabel: food.servingLabel ?? '1 porção',
+        servingGrams: food.servingGrams !== null ? String(food.servingGrams) : '30',
+      });
+    } else {
+      setCustomPrefill({ name: food.name });
+    }
     setActiveTab('custom');
+    setSearchParams({ tab: 'custom' }, { replace: true });
+  }
+
+  function handleOpenLabelRegistration(prefill: SupplementLabelPrefill, nameOverride?: string) {
+    setMobileDetailOpen(false);
+    setCustomPrefill({
+      name: (nameOverride?.trim() || prefill.name).slice(0, 120),
+      category: prefill.category,
+      mode: prefill.mode,
+      servingLabel: prefill.servingLabel,
+      servingGrams: String(prefill.servingGrams),
+    });
+    setActiveTab('custom');
+    setSearchParams({ tab: 'custom' }, { replace: true });
   }
 
   function renderFoodDetailContent(food: CatalogFood, showHeader: boolean) {
     const display = formatFoodDisplay(food);
+    const supplementMeta =
+      food.source === 'supplement' ? getGenericSupplementById(food.id) : null;
 
     return (
       <>
@@ -266,7 +359,9 @@ export function FoodDatabasePage() {
           <div className={styles.detailHeader}>
             <div className={styles.foodMeta}>
               <Badge variant="neutral">{food.category}</Badge>
-              {food.source === 'tbca' ? (
+              {food.source === 'supplement' ? (
+                <Badge variant="info">Genérico · Estimativa</Badge>
+              ) : food.source === 'tbca' ? (
                 <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
               ) : (
                 <Badge variant="neutral">TACO #{food.tacoCode}</Badge>
@@ -353,6 +448,30 @@ export function FoodDatabasePage() {
           </div>
         )}
 
+        {supplementMeta && (
+          <div className={styles.supplementDetailNote} role="note">
+            <p>{supplementMeta.referenceNote}</p>
+            <p className={styles.supplementRange}>{supplementMeta.observedRangeNote}</p>
+            <p className={styles.supplementRange}>
+              <strong>Rótulos analisados:</strong>{' '}
+              {supplementMeta.sources
+                .map((s) => `${s.manufacturer} (${s.product}, porção ${s.servingGrams} g)`)
+                .join(' · ')}
+              .
+            </p>
+            <div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => handleCreateCustomFromFood(food)}
+              >
+                Cadastrar meu produto pelo rótulo
+              </Button>
+            </div>
+          </div>
+        )}
+
         <div className={styles.portionControls}>
           <Input
             label="Quantidade consumida"
@@ -369,6 +488,15 @@ export function FoodDatabasePage() {
           />
 
           <div className={styles.quickGrams} role="group" aria-label="Porções rápidas">
+            {food.servingGrams !== null && (
+              <button
+                type="button"
+                className={`${styles.quickButton} ${validGrams === food.servingGrams ? styles.quickButtonActive : ''}`}
+                onClick={() => setGramsInput(String(food.servingGrams))}
+              >
+                {food.servingLabel ?? '1 porção'} ({food.servingGrams} g)
+              </button>
+            )}
             {QUICK_GRAM_PRESETS.map((preset) => (
               <button
                 key={preset}
@@ -493,25 +621,44 @@ export function FoodDatabasePage() {
 
   const hasFilters = query.trim() !== '' || category !== '';
   const hasMore = foods.length < totalMatches;
+  const supplementGuidance = useMemo(() => {
+    const fromQuery = detectSupplementGuidance(query);
+    if (fromQuery) return fromQuery;
+    if (activeTab === 'supplement') {
+      return detectSupplementGuidance('suplementos');
+    }
+    return null;
+  }, [query, activeTab]);
+
+  const customPrefillKey = [
+    customPrefill.name,
+    customPrefill.category ?? '',
+    customPrefill.mode ?? '',
+    customPrefill.servingLabel ?? '',
+    customPrefill.servingGrams ?? '',
+  ].join('|');
 
   return (
     <div className="container">
       <div className={styles.wrapper}>
         <header className={styles.header}>
           <div>
-            <Badge>TACO · TBCA/USP · Personalizados</Badge>
+            <Badge>TACO · TBCA/USP · Suplementos · Personalizados</Badge>
           </div>
           <h1 className={styles.title}>
             {activeTab === 'taco'
               ? 'Tabela Nutricional TACO'
               : activeTab === 'tbca'
                 ? 'Catálogo TBCA/USP'
-                : 'Meus Alimentos Personalizados'}
+                : activeTab === 'supplement'
+                  ? 'Suplementos (genéricos)'
+                  : 'Meus Alimentos Personalizados'}
           </h1>
           <p className={styles.subtitle}>
             Consulte os {TACO_METADATA.totalFoods} alimentos oficiais da TACO, os{' '}
-            {TBCA_METADATA.totalFoods.toLocaleString('pt-BR')} alimentos da TBCA/USP ou gerencie
-            seus próprios alimentos personalizados para usar no Rastreador de Calorias.
+            {TBCA_METADATA.totalFoods.toLocaleString('pt-BR')} alimentos da TBCA/USP, as{' '}
+            {GENERIC_SUPPLEMENTS.length} referências genéricas de suplementos ou gerencie seus
+            próprios alimentos cadastrados pelo rótulo.
           </p>
         </header>
 
@@ -537,6 +684,15 @@ export function FoodDatabasePage() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'supplement'}
+            className={`${styles.tabButton} ${activeTab === 'supplement' ? styles.tabButtonActive : ''}`}
+            onClick={() => handleSelectTab('supplement')}
+          >
+            Suplementos (genéricos) ({GENERIC_SUPPLEMENTS.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'custom'}
             className={`${styles.tabButton} ${activeTab === 'custom' ? styles.tabButtonActive : ''}`}
             onClick={() => handleSelectTab('custom')}
@@ -547,21 +703,31 @@ export function FoodDatabasePage() {
 
         {activeTab === 'custom' ? (
           <CustomFoodsSection
-            key={customPrefillName || 'custom-default'}
-            initialName={customPrefillName}
+            key={customPrefillKey || 'custom-default'}
+            initialName={customPrefill.name}
+            initialCategory={customPrefill.category}
+            initialMode={customPrefill.mode}
+            initialServingLabel={customPrefill.servingLabel}
+            initialServingGrams={customPrefill.servingGrams}
             onCountChange={setCustomCount}
           />
         ) : (
           <>
             <Card>
-              <div className={styles.controls}>
+              <div
+                className={`${styles.controls} ${
+                  activeTab === 'supplement' ? styles.controlsSingle : ''
+                }`}
+              >
                 <Input
                   label="Pesquisar alimento"
                   type="search"
                   placeholder={
                     activeTab === 'taco'
                       ? 'Ex.: arroz integral cozido, frango peito grelhado, feijão carioca...'
-                      : 'Ex.: leite vaca integral, arroz polido cozido, iogurte grego, tapioca...'
+                      : activeTab === 'tbca'
+                        ? 'Ex.: leite vaca integral, arroz polido cozido, iogurte grego, tapioca...'
+                        : 'Ex.: whey concentrado, wpi, wph, albumina, hipercalórico...'
                   }
                   value={query}
                   onChange={(e) => {
@@ -570,15 +736,17 @@ export function FoodDatabasePage() {
                   }}
                 />
 
-                <Select
-                  label="Grupo alimentar"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setLimit(PAGE_SIZE);
-                  }}
-                  options={categoryOptions}
-                />
+                {activeTab !== 'supplement' && (
+                  <Select
+                    label="Grupo alimentar"
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      setLimit(PAGE_SIZE);
+                    }}
+                    options={categoryOptions}
+                  />
+                )}
 
                 {hasFilters && (
                   <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
@@ -588,6 +756,40 @@ export function FoodDatabasePage() {
                 )}
               </div>
             </Card>
+
+            {supplementGuidance && (
+              <div className={styles.supplementBanner} role="note">
+                <div className={styles.supplementBannerText}>
+                  <strong>{supplementGuidance.title}</strong>
+                  <span>{supplementGuidance.description}</span>
+                </div>
+                <div className={styles.supplementBannerActions}>
+                  {activeTab !== 'supplement' && supplementGuidance.hasGenericOptions && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleSelectTab('supplement')}
+                    >
+                      Ver suplementos genéricos
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      handleOpenLabelRegistration(
+                        supplementGuidance.suggestedPrefill,
+                        query.trim() || undefined,
+                      )
+                    }
+                  >
+                    Cadastrar meu produto pelo rótulo
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className={styles.layout}>
               <Card>
@@ -615,7 +817,13 @@ export function FoodDatabasePage() {
                     <div
                       className={styles.foodList}
                       role="listbox"
-                      aria-label={activeTab === 'taco' ? 'Alimentos TACO' : 'Alimentos TBCA/USP'}
+                      aria-label={
+                        activeTab === 'taco'
+                          ? 'Alimentos TACO'
+                          : activeTab === 'tbca'
+                            ? 'Alimentos TBCA/USP'
+                            : 'Suplementos genéricos'
+                      }
                     >
                       {foods.map((food) => {
                         const isSelected = selectedFood?.id === food.id;
@@ -631,6 +839,9 @@ export function FoodDatabasePage() {
                             className={`${styles.foodItem} ${isSelected ? styles.foodItemActive : ''}`}
                             onClick={() => {
                               setSelectedFood(food);
+                              if (food.source === 'supplement' && food.servingGrams !== null) {
+                                setGramsInput(String(food.servingGrams));
+                              }
                               if (isCompactLayout) {
                                 setMobileDetailOpen(true);
                               }
@@ -639,11 +850,15 @@ export function FoodDatabasePage() {
                             <div className={styles.foodTop}>
                               <span className={styles.foodName}>{display.primaryName}</span>
                               <span className={styles.foodTopRight}>
-                                <span className={styles.foodCode}>
-                                  {food.source === 'tbca'
-                                    ? `TBCA ${food.tbcaCode}`
-                                    : `TACO #${food.tacoCode}`}
-                                </span>
+                                {food.source === 'supplement' ? (
+                                  <Badge variant="info">Genérico · Estimativa</Badge>
+                                ) : (
+                                  <span className={styles.foodCode}>
+                                    {food.source === 'tbca'
+                                      ? `TBCA ${food.tbcaCode}`
+                                      : `TACO #${food.tacoCode}`}
+                                  </span>
+                                )}
                                 <ChevronRight
                                   size={16}
                                   className={styles.mobileChevron}
@@ -656,7 +871,13 @@ export function FoodDatabasePage() {
                             )}
                             <div className={styles.foodMeta}>
                               <Badge variant="neutral">{food.category}</Badge>
-                              {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+                              {display.preparationLabel ? (
+                                <Badge variant={display.preparationState === 'raw' ? 'warning' : 'brand'}>
+                                  {display.preparationLabel}
+                                </Badge>
+                              ) : (
+                                food.preparation && <Badge variant="brand">{food.preparation}</Badge>
+                              )}
                               {!energy.isLoggable && (
                                 <Badge variant="warning">Dados indisponíveis na fonte</Badge>
                               )}
@@ -709,9 +930,11 @@ export function FoodDatabasePage() {
               <Modal
                 title={formatFoodDisplay(selectedFood).primaryName}
                 subtitle={`${selectedFood.category} · ${
-                  selectedFood.source === 'tbca'
-                    ? `TBCA ${selectedFood.tbcaCode}`
-                    : `TACO #${selectedFood.tacoCode}`
+                  selectedFood.source === 'supplement'
+                    ? 'Genérico · Estimativa'
+                    : selectedFood.source === 'tbca'
+                      ? `TBCA ${selectedFood.tbcaCode}`
+                      : `TACO #${selectedFood.tacoCode}`
                 }`}
                 size="md"
                 mobileMode="sheet"
@@ -736,7 +959,7 @@ export function FoodDatabasePage() {
                       <strong>Legenda de integridade:</strong> {TACO_METADATA.missingValuePolicy}
                     </p>
                   </>
-                ) : (
+                ) : activeTab === 'tbca' ? (
                   <>
                     <p>
                       <strong>Fonte oficial:</strong> {TBCA_METADATA.title} —{' '}
@@ -745,6 +968,21 @@ export function FoodDatabasePage() {
                     </p>
                     <p>
                       <strong>Critérios de curadoria:</strong> {TBCA_METADATA.curationNotes}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>Biblioteca isolada de suplementos genéricos:</strong> os 5 itens desta
+                      aba são mantidos separados das bases oficiais TACO e TBCA/USP e representam a
+                      média por 100 g de 4 rótulos comerciais brasileiros por categoria (WPH 100%
+                      hidrolisado, albumina pura e hipercalórico em pó sem leite).
+                    </p>
+                    <p>
+                      <strong>Transparência nutricional:</strong> os valores são estimativas de
+                      referência (diferenças &lt; 1% frente a Atwater refletem arredondamentos
+                      regulamentares de rotulagem). Para exatidão com sua marca e sabor, cadastre o
+                      produto em <strong>Meus alimentos</strong>.
                     </p>
                   </>
                 )}

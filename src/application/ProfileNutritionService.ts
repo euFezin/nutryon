@@ -94,6 +94,7 @@ export class ProfileNutritionService {
       heightCm: Number(input.heightCm.toFixed(1)),
       activityLevel: input.activityLevel,
       goal: input.goal,
+      initialWeightKg: existing?.initialWeightKg ?? null,
       targetWeightKg:
         input.targetWeightKg !== undefined && input.targetWeightKg !== null
           ? Number(input.targetWeightKg.toFixed(1))

@@ -12,13 +12,18 @@ import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { Badge, Button, buttonClassName, Card, ProgressBar, useToast } from '@/components/ui';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
-import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
+import {
+  calculateDailyBalance,
+  calculateDailyTotals,
+  calculateMealTotals,
+} from '@/domain/tracker/mealAggregator';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
   DailyHabitRecord,
   DailyMealLog,
   NutritionPlan,
   PhysicalProfile,
+  WeightEntry,
 } from '@/domain/types';
 import styles from './DashboardPage.module.css';
 
@@ -42,6 +47,31 @@ function formatPlanBadge(plan: NutritionPlan): string {
     return plan.name;
   }
   return `${plan.name} · ${goalShort}`;
+}
+
+function parseIsoDateUtcMs(isoDate: string): number {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+function formatPreviousWeightDelta(entries: WeightEntry[]): string | null {
+  if (entries.length === 0) return null;
+  if (entries.length === 1) return '1ª medição registrada';
+
+  const latest = entries[0];
+  const previous = entries[1];
+  const delta = Math.round((latest.weightKg - previous.weightKg) * 10) / 10;
+  const diffDays = Math.round(
+    (parseIsoDateUtcMs(latest.date) - parseIsoDateUtcMs(previous.date)) / 86_400_000,
+  );
+  const [, prevMonth, prevDay] = previous.date.split('-');
+  const reference = diffDays === 1 ? 'vs dia anterior' : `vs ${prevDay}/${prevMonth}`;
+
+  if (delta === 0) {
+    return `Estável (${reference})`;
+  }
+  const sign = delta > 0 ? '+' : '-';
+  return `${sign}${decimalFormatter.format(Math.abs(delta))} kg ${reference}`;
 }
 
 export function DashboardPage() {
@@ -306,6 +336,49 @@ export function DashboardPage() {
                   </div>
                 </div>
 
+                {todayLog && todayLog.meals.length > 0 && (
+                  <div className={styles.mealsBreakdown} aria-label="Resumo das refeições de hoje">
+                    <div className={styles.mealsBreakdownHeader}>
+                      <span className={styles.mealsBreakdownTitle}>Refeições de hoje</span>
+                      <span className={styles.mealsBreakdownCount}>
+                        {(() => {
+                          const loggedMealsCount = todayLog.meals.filter(
+                            (meal) => meal.items.length > 0,
+                          ).length;
+                          const totalItemsCount = todayLog.meals.reduce(
+                            (acc, meal) => acc + meal.items.length,
+                            0,
+                          );
+                          if (totalItemsCount === 0) return 'Nenhum alimento registrado';
+                          return `${loggedMealsCount} ${
+                            loggedMealsCount === 1 ? 'refeição' : 'refeições'
+                          } · ${totalItemsCount} ${totalItemsCount === 1 ? 'item' : 'itens'}`;
+                        })()}
+                      </span>
+                    </div>
+                    <div className={styles.mealsBreakdownGrid}>
+                      {todayLog.meals
+                        .filter((meal) => meal.slot !== 'custom' || meal.items.length > 0)
+                        .map((meal) => {
+                          const mealTotals = calculateMealTotals(meal);
+                          const hasItems = meal.items.length > 0;
+                          return (
+                            <Link
+                              key={meal.id}
+                              to="/rastreador"
+                              className={`${styles.mealChip} ${hasItems ? styles.mealChipLogged : ''}`}
+                            >
+                              <span className={styles.mealChipName}>{meal.name}</span>
+                              <span className={styles.mealChipKcal}>
+                                {hasItems ? formatNutrientValue(mealTotals.kcal, 'kcal') : '—'}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
                 {!balance.target && (
                   <p className={styles.noTargetHint}>
                     Sem meta ativa: as barras de progresso serão liberadas assim que você ativar
@@ -538,6 +611,12 @@ export function DashboardPage() {
                 <strong className={styles.weightStatValue}>
                   {decimalFormatter.format(weightOverview.summary.currentWeightKg)} kg
                 </strong>
+                {(() => {
+                  const deltaLabel = formatPreviousWeightDelta(weightOverview.entries);
+                  return deltaLabel ? (
+                    <span className={styles.weightStatMeta}>{deltaLabel}</span>
+                  ) : null;
+                })()}
               </div>
 
               {weightOverview.summary.latestMovingAverage7d !== null && (
@@ -546,6 +625,7 @@ export function DashboardPage() {
                   <strong className={styles.weightStatValue}>
                     {decimalFormatter.format(weightOverview.summary.latestMovingAverage7d)} kg
                   </strong>
+                  <span className={styles.weightStatMeta}>Tendência dos últimos 7 dias</span>
                 </div>
               )}
 

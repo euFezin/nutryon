@@ -624,6 +624,14 @@ export function CalorieTrackerPage() {
                                 {item.foodSource === 'custom' && (
                                   <Badge variant="warning">Personalizado</Badge>
                                 )}
+                                {item.foodSource === 'supplement' && (
+                                  <Badge
+                                    variant="info"
+                                    title="Referência genérica estimada a partir da média de rótulos comerciais. Para precisão exata, cadastre seu produto pelo rótulo em Meus alimentos."
+                                  >
+                                    Genérico · Estimativa
+                                  </Badge>
+                                )}
                                 {item.foodSource === 'tbca' && (
                                   <Badge variant="brand">TBCA/USP</Badge>
                                 )}

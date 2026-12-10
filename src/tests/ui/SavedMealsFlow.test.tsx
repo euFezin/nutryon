@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
@@ -99,5 +99,67 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(within(applyDialog).getByRole('button', { name: /Aplicar modelo à refeição/i }));
 
     expect(await screen.findByText(/Arroz, integral, cozido \(200 g\)/i)).toBeInTheDocument();
+  });
+
+  it('mantém o selo Genérico · Estimativa ao registrar suplemento, editar porção, salvar como modelo e aplicar em outra refeição', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    // 1. Adiciona Whey Protein Concentrado (WPC) pela aba Suplementos no Café da manhã (ajustando para 45 g)
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const addDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(addDialog).getByRole('tab', { name: /Suplementos/i }));
+    const wpcOption = await within(addDialog).findByRole('option', {
+      name: /Whey Protein Concentrado \(WPC\)/i,
+    });
+    fireEvent.click(wpcOption);
+
+    const gramsInput = within(addDialog).getByLabelText(/Quantidade consumida/i);
+    expect(gramsInput).toHaveValue(30);
+    fireEvent.change(gramsInput, { target: { value: '45' } });
+    expect(within(addDialog).getByText('181,8 kcal')).toBeInTheDocument();
+
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
+
+    // 2. Selo Genérico · Estimativa permanece visível no diário alimentar
+    const diaryRow = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
+    expect(diaryRow).toHaveTextContent('Genérico · Estimativa');
+
+    // 3. Salva a refeição como modelo e verifica selo visível na aba Refeições salvas
+    fireEvent.click(screen.getByRole('button', { name: /Salvar Café da manhã como modelo/i }));
+    const saveDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(saveDialog).getByLabelText(/Nome da refeição salva/i), {
+      target: { value: 'Shake proteico' },
+    });
+    fireEvent.click(within(saveDialog).getByRole('button', { name: /^Salvar modelo$/i }));
+
+    const savedTab = await screen.findByRole('tab', { name: /Refeições salvas \(1\)/i });
+    fireEvent.click(savedTab);
+
+    const savedRow = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
+    expect(savedRow).toHaveTextContent('Genérico · Estimativa');
+
+    // 4. Aplica o modelo no Jantar e confirma preservação do selo no diário
+    fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Usar modelo em Jantar/i }));
+    const applyDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(applyDialog).getByRole('button', { name: /Aplicar modelo à refeição/i }));
+
+    await waitFor(() => {
+      const allWpcRows = screen.getAllByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
+      expect(allWpcRows).toHaveLength(2);
+      expect(allWpcRows.every((el) => el.textContent?.includes('Genérico · Estimativa'))).toBe(
+        true,
+      );
+    });
   });
 });

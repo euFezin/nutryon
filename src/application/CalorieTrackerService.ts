@@ -1,5 +1,11 @@
 import {
+  GENERIC_SUPPLEMENT_CATEGORY,
+  GENERIC_SUPPLEMENTS,
+  getGenericSupplementById,
+} from '@/data/supplements/genericSupplements';
+import {
   customFoodToCatalogFood,
+  genericSupplementToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
@@ -8,6 +14,7 @@ import {
   compareScoredFoodEntries,
   getCatalogFoodIndexEntry,
   indexCustomFood,
+  indexGenericSupplement,
   matchesFoodSearchEntry,
   parseFoodSearchQuery,
   scoreFoodSearchEntry,
@@ -54,6 +61,7 @@ export interface UnifiedCatalogSearchResult {
   totalMatches: number;
   tacoMatches: number;
   tbcaMatches: number;
+  supplementMatches: number;
   customMatches: number;
   hasMore: boolean;
 }
@@ -66,6 +74,7 @@ const ptBrCollator = new Intl.Collator('pt-BR');
 function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
   if (explicit) return explicit;
   if (foodId.startsWith('custom-')) return 'custom';
+  if (foodId.startsWith('supp-')) return 'supplement';
   if (foodId.startsWith('tbca-')) return 'tbca';
   return 'taco';
 }
@@ -75,6 +84,7 @@ export class CalorieTrackerService {
   private readonly foodCatalog: FoodCatalogRepository;
   private readonly customFoods?: CustomFoodRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
+  private readonly pendingMutations = new Map<string, Promise<unknown>>();
 
   constructor(
     mealLogs: MealLogRepository,
@@ -86,6 +96,22 @@ export class CalorieTrackerService {
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.tbcaCatalog = tbcaCatalog;
+  }
+
+  private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const previous = this.pendingMutations.get(key) ?? Promise.resolve();
+    const run = previous.then(task);
+    const settled = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    const cleanup = settled.finally(() => {
+      if (this.pendingMutations.get(key) === cleanup) {
+        this.pendingMutations.delete(key);
+      }
+    });
+    this.pendingMutations.set(key, cleanup);
+    return run;
   }
 
   private assertValidDate(date: ISODateString): void {
@@ -114,6 +140,11 @@ export class CalorieTrackerService {
       const custom = await this.customFoods.getById(foodId);
       if (!custom || custom.userId !== userId) return null;
       return customFoodToCatalogFood(custom);
+    }
+
+    if (inferredSource === 'supplement') {
+      const supplement = getGenericSupplementById(foodId);
+      return supplement ? genericSupplementToCatalogFood(supplement) : null;
     }
 
     if (inferredSource === 'tbca') {
@@ -165,34 +196,36 @@ export class CalorieTrackerService {
       );
     }
 
-    const log = await this.getDailyLog(userId, date);
-    const targetMeal = log.meals.find((m) => m.id === mealId);
-    if (!targetMeal) {
-      throw new CalorieTrackerError('Refeição não encontrada para esta data.');
-    }
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
+      const targetMeal = log.meals.find((m) => m.id === mealId);
+      if (!targetMeal) {
+        throw new CalorieTrackerError('Refeição não encontrada para esta data.');
+      }
 
-    const newItem: MealFoodItem = {
-      id: crypto.randomUUID(),
-      foodId: food.id,
-      foodSource: food.source,
-      foodName: food.name,
-      grams: portion.grams,
-      kcal: portion.totals.kcal,
-      proteinG: portion.totals.proteinG,
-      carbsG: portion.totals.carbsG,
-      fatG: portion.totals.fatG,
-      addedAt: new Date().toISOString(),
-    };
+      const newItem: MealFoodItem = {
+        id: crypto.randomUUID(),
+        foodId: food.id,
+        foodSource: food.source,
+        foodName: food.name,
+        grams: portion.grams,
+        kcal: portion.totals.kcal,
+        proteinG: portion.totals.proteinG,
+        carbsG: portion.totals.carbsG,
+        fatG: portion.totals.fatG,
+        addedAt: new Date().toISOString(),
+      };
 
-    const updatedLog: DailyMealLog = {
-      ...log,
-      meals: log.meals.map((meal) =>
-        meal.id === mealId ? { ...meal, items: [...meal.items, newItem] } : meal,
-      ),
-      updatedAt: new Date().toISOString(),
-    };
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: log.meals.map((meal) =>
+          meal.id === mealId ? { ...meal, items: [...meal.items, newItem] } : meal,
+        ),
+        updatedAt: new Date().toISOString(),
+      };
 
-    return this.mealLogs.save(updatedLog);
+      return this.mealLogs.save(updatedLog);
+    });
   }
 
   async updateFoodItemGrams(
@@ -205,51 +238,53 @@ export class CalorieTrackerService {
     this.assertValidDate(date);
     this.assertValidGrams(newGrams);
 
-    const log = await this.getDailyLog(userId, date);
-    const meal = log.meals.find((m) => m.id === mealId);
-    const item = meal?.items.find((entry) => entry.id === itemId);
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
+      const meal = log.meals.find((m) => m.id === mealId);
+      const item = meal?.items.find((entry) => entry.id === itemId);
 
-    if (!meal || !item) {
-      throw new CalorieTrackerError('Item alimentar não encontrado.');
-    }
+      if (!meal || !item) {
+        throw new CalorieTrackerError('Item alimentar não encontrado.');
+      }
 
-    const food = await this.resolveCatalogFood(userId, item.foodId, item.foodSource);
-    let updatedItem: MealFoodItem;
+      const food = await this.resolveCatalogFood(userId, item.foodId, item.foodSource);
+      let updatedItem: MealFoodItem;
 
-    if (food) {
-      const portion = calculatePortionNutrients(food, newGrams);
-      updatedItem = {
-        ...item,
-        grams: portion.grams,
-        kcal: portion.totals.kcal,
-        proteinG: portion.totals.proteinG,
-        carbsG: portion.totals.carbsG,
-        fatG: portion.totals.fatG,
+      if (food) {
+        const portion = calculatePortionNutrients(food, newGrams);
+        updatedItem = {
+          ...item,
+          grams: portion.grams,
+          kcal: portion.totals.kcal,
+          proteinG: portion.totals.proteinG,
+          carbsG: portion.totals.carbsG,
+          fatG: portion.totals.fatG,
+        };
+      } else {
+        // Fallback seguro sobre snapshot salvo caso um alimento personalizado tenha sido excluído
+        const ratio = newGrams / item.grams;
+        updatedItem = {
+          ...item,
+          grams: Math.round(newGrams * 10) / 10,
+          kcal: Math.round(item.kcal * ratio * 10) / 10,
+          proteinG: Math.round(item.proteinG * ratio * 10) / 10,
+          carbsG: Math.round(item.carbsG * ratio * 10) / 10,
+          fatG: Math.round(item.fatG * ratio * 10) / 10,
+        };
+      }
+
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: log.meals.map((m) =>
+          m.id === mealId
+            ? { ...m, items: m.items.map((entry) => (entry.id === itemId ? updatedItem : entry)) }
+            : m,
+        ),
+        updatedAt: new Date().toISOString(),
       };
-    } else {
-      // Fallback seguro sobre snapshot salvo caso um alimento personalizado tenha sido excluído
-      const ratio = newGrams / item.grams;
-      updatedItem = {
-        ...item,
-        grams: Math.round(newGrams * 10) / 10,
-        kcal: Math.round(item.kcal * ratio * 10) / 10,
-        proteinG: Math.round(item.proteinG * ratio * 10) / 10,
-        carbsG: Math.round(item.carbsG * ratio * 10) / 10,
-        fatG: Math.round(item.fatG * ratio * 10) / 10,
-      };
-    }
 
-    const updatedLog: DailyMealLog = {
-      ...log,
-      meals: log.meals.map((m) =>
-        m.id === mealId
-          ? { ...m, items: m.items.map((entry) => (entry.id === itemId ? updatedItem : entry)) }
-          : m,
-      ),
-      updatedAt: new Date().toISOString(),
-    };
-
-    return this.mealLogs.save(updatedLog);
+      return this.mealLogs.save(updatedLog);
+    });
   }
 
   async removeFoodItem(
@@ -259,19 +294,22 @@ export class CalorieTrackerService {
     itemId: string,
   ): Promise<DailyMealLog> {
     this.assertValidDate(date);
-    const log = await this.getDailyLog(userId, date);
 
-    const updatedLog: DailyMealLog = {
-      ...log,
-      meals: log.meals.map((meal) =>
-        meal.id === mealId
-          ? { ...meal, items: meal.items.filter((item) => item.id !== itemId) }
-          : meal,
-      ),
-      updatedAt: new Date().toISOString(),
-    };
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
 
-    return this.mealLogs.save(updatedLog);
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: log.meals.map((meal) =>
+          meal.id === mealId
+            ? { ...meal, items: meal.items.filter((item) => item.id !== itemId) }
+            : meal,
+        ),
+        updatedAt: new Date().toISOString(),
+      };
+
+      return this.mealLogs.save(updatedLog);
+    });
   }
 
   async addCustomMeal(
@@ -287,21 +325,23 @@ export class CalorieTrackerService {
       );
     }
 
-    const log = await this.getDailyLog(userId, date);
-    const newMeal: MealSection = {
-      id: `meal-custom-${crypto.randomUUID()}`,
-      name: trimmed,
-      slot: 'custom',
-      items: [],
-    };
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
+      const newMeal: MealSection = {
+        id: `meal-custom-${crypto.randomUUID()}`,
+        name: trimmed,
+        slot: 'custom',
+        items: [],
+      };
 
-    const updatedLog: DailyMealLog = {
-      ...log,
-      meals: [...log.meals, newMeal],
-      updatedAt: new Date().toISOString(),
-    };
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: [...log.meals, newMeal],
+        updatedAt: new Date().toISOString(),
+      };
 
-    return this.mealLogs.save(updatedLog);
+      return this.mealLogs.save(updatedLog);
+    });
   }
 
   async removeCustomMeal(
@@ -310,23 +350,26 @@ export class CalorieTrackerService {
     mealId: string,
   ): Promise<DailyMealLog> {
     this.assertValidDate(date);
-    const log = await this.getDailyLog(userId, date);
-    const target = log.meals.find((m) => m.id === mealId);
 
-    if (!target) {
-      throw new CalorieTrackerError('Refeição não encontrada.');
-    }
-    if (target.slot !== 'custom') {
-      throw new CalorieTrackerError('Refeições padrão não podem ser removidas.');
-    }
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
+      const target = log.meals.find((m) => m.id === mealId);
 
-    const updatedLog: DailyMealLog = {
-      ...log,
-      meals: log.meals.filter((m) => m.id !== mealId),
-      updatedAt: new Date().toISOString(),
-    };
+      if (!target) {
+        throw new CalorieTrackerError('Refeição não encontrada.');
+      }
+      if (target.slot !== 'custom') {
+        throw new CalorieTrackerError('Refeições padrão não podem ser removidas.');
+      }
 
-    return this.mealLogs.save(updatedLog);
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: log.meals.filter((m) => m.id !== mealId),
+        updatedAt: new Date().toISOString(),
+      };
+
+      return this.mealLogs.save(updatedLog);
+    });
   }
 
   async listUserCustomFoods(userId: string): Promise<CustomFood[]> {
@@ -390,6 +433,21 @@ export class CalorieTrackerService {
       });
     }
 
+    let supplementMatches = 0;
+    if (source === 'all' || source === 'supplement') {
+      for (const supplement of GENERIC_SUPPLEMENTS) {
+        if (category && supplement.category !== category) continue;
+        const entry = indexGenericSupplement(supplement);
+        if (hasQuery && !matchesFoodSearchEntry(entry, parsedQuery)) continue;
+        supplementMatches += 1;
+        combinedScored.push({
+          food: genericSupplementToCatalogFood(supplement),
+          entry,
+          score: scoreFoodSearchEntry(entry, parsedQuery),
+        });
+      }
+    }
+
     for (const tacoFood of tacoRes.items) {
       const food = tacoFoodToCatalogFood(tacoFood);
       const entry = getCatalogFoodIndexEntry(food);
@@ -420,9 +478,14 @@ export class CalorieTrackerService {
       totalMatches,
       tacoMatches: tacoRes.totalMatches,
       tbcaMatches: tbcaRes.totalMatches,
+      supplementMatches,
       customMatches,
       hasMore: totalMatches > sliced.length,
     };
+  }
+
+  listGenericSupplements(): CatalogFood[] {
+    return GENERIC_SUPPLEMENTS.map(genericSupplementToCatalogFood);
   }
 
   async searchCatalog(
@@ -458,9 +521,12 @@ export class CalorieTrackerService {
         : Promise.resolve<string[]>([]),
     ]);
 
-    return Array.from(new Set([...tacoCats, ...tbcaCats, ...customCats])).sort((a, b) =>
-      ptBrCollator.compare(a, b),
-    );
+    const supplementCats =
+      source === 'all' || source === 'supplement' ? [GENERIC_SUPPLEMENT_CATEGORY] : [];
+
+    return Array.from(
+      new Set([...tacoCats, ...tbcaCats, ...supplementCats, ...customCats]),
+    ).sort((a, b) => ptBrCollator.compare(a, b));
   }
 
   async listFoodCategories(userId?: string): Promise<string[]> {

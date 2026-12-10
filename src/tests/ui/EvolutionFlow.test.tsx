@@ -85,6 +85,7 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
     expect(await screen.findByRole('heading', { name: /Olá, Thiago/i })).toBeInTheDocument();
     expect(await screen.findByText(/Ver evolução completa/i)).toBeInTheDocument();
     expect(screen.getByText(/79,1 kg/i)).toBeInTheDocument();
+    expect(screen.getByText(/-0,3 kg vs dia anterior/i)).toBeInTheDocument();
     expect(screen.getByText(/79,5 kg/i)).toBeInTheDocument();
   });
 

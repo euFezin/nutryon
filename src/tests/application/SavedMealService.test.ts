@@ -117,4 +117,46 @@ describe('SavedMealService', () => {
     await authService.deleteAccount({ userId: userA.id, currentPassword: 'Password123' });
     expect(await savedMealService.listByUser(userA.id)).toHaveLength(0);
   });
+
+  it('suporta suplementos genéricos em refeições salvas, preservando foodSource supplement ao criar e aplicar', async () => {
+    const created = await savedMealService.create('user-1', {
+      name: 'Shake pós-treino',
+      notes: 'Whey genérico com banana',
+      items: [
+        { foodId: 'supp-wpc', foodSource: 'supplement', grams: 30 },
+        { foodId: 'taco-1', foodSource: 'taco', grams: 100 },
+      ],
+    });
+
+    expect(created.items).toHaveLength(2);
+    expect(created.items[0].foodSource).toBe('supplement');
+    expect(created.items[0].foodName).toBe('Whey Protein Concentrado (WPC)');
+
+    // Aplica ao lanche com multiplicador 1.5x (30 g -> 45 g)
+    const appliedLog = await savedMealService.applyToDailyMeal(
+      'user-1',
+      '2026-12-10',
+      'meal-snack',
+      created.id,
+      1.5,
+    );
+    const snack = appliedLog.meals.find((m) => m.id === 'meal-snack')!;
+    expect(snack.items).toHaveLength(2);
+    expect(snack.items[0].foodId).toBe('supp-wpc');
+    expect(snack.items[0].foodSource).toBe('supplement');
+    expect(snack.items[0].grams).toBe(45);
+    expect(snack.items[0].kcal).toBe(181.8);
+
+    // Salva a refeição do diário novamente como modelo (incluindo inferência de prefixo supp-)
+    const clonedFromSection = await savedMealService.createFromMealSection(
+      'user-1',
+      {
+        ...snack,
+        items: snack.items.map((item) => ({ ...item, foodSource: undefined })),
+      },
+      'Shake reforçado',
+    );
+    expect(clonedFromSection.items[0].foodSource).toBe('supplement');
+    expect(clonedFromSection.items[0].foodId).toBe('supp-wpc');
+  });
 });
