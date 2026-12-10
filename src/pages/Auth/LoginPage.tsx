@@ -113,8 +113,8 @@ export function LoginPage() {
         </p>
 
         <p className={styles.prototypeNotice}>
-          Armazenamento local (v1): suas credenciais e registros ficam apenas neste navegador como
-          protótipo local — não equivale à autenticação em servidor de produção.{' '}
+          Armazenamento local: sua conta e seus registros ficam salvos apenas neste navegador e
+          dispositivo.{' '}
           <Link to="/privacidade" className={styles.inlineLink}>
             Saiba mais
           </Link>

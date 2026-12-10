@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.8.0` — UX, onboarding progressivo e usabilidade
+- **Onboarding progressivo sem migração de banco (`useSetupStatus` e `OnboardingGuide`):** guia inicial em 2 etapas essenciais (*Configurar perfil e objetivo* → *Calcular e ativar meta*) reconhecendo usuários novos, parcialmente configurados e configurados, desaparecendo ao ativar a meta e sugerindo o primeiro registro alimentar de forma opcional; remoção dos valores fictícios iniciais em `/calculadora` e correção de `ProgressBar` quando não há meta ativa.
+- **Navegação, descoberta e linguagem acessível:** renomeação de *Calculadora* para **Perfil e Metas** (rota `/calculadora` preservada) com indicador de pendência, avatar funcional no cabeçalho mobile, destaque no painel **Mais** e revisão de textos técnicos em toda a aplicação (preservando integralmente regras, cálculos e fórmulas).
+- **Estados vazios orientados a ação e integração de telas:** registro direto de alimentos (TACO, TBCA/USP e personalizados) a partir de `/alimentos` para o diário de hoje, atalho de 1 clique em `/evolucao` com o peso do perfil, estado vazio consolidado nos relatórios sem dados e explicação clara da origem da sugestão de água em `/habitos`.
+- **Feedback consistente, confirmação segura e microinterações:** sistema global de `Toast` acessível (posicionado acima da `BottomNav` no mobile) com ação **Desfazer** para ações reversíveis, `ConfirmInline` em 2 cliques para exclusões destrutivas, salvamento imediato nos atalhos `6h` / `7h` / `8h` de sono (preservando preenchimento manual) e rolagem suave respeitando `prefers-reduced-motion`.
+
 ### `v1.7.1` — Refinamento da busca, apresentação e experiência mobile dos alimentos
 - **Apresentação conservadora e não destrutiva (`foodPresentation.ts`):** limpeza visual de nomes TACO e TBCA no `AddFoodModal` e em `/alimentos` com `primaryName`, `secondaryDetails`, extração segura de nomes científicos (zero falsos positivos em marcas nos 2.986 itens), remoção de ruído estatístico amostral e rastreabilidade integral do registro original no detalhe — mantendo arquivos JSON, Rastreador, Refeições Salvas e IndexedDB 100% intactos.
 - **Busca unificada em 6 níveis (`foodSearch.ts`):** priorização de alimentos exatos e simples sobre preparações compostas (ex.: `Pão francês` antes de `Pão francês com geleia`, cortes de frango antes de sanduíches/tapioca, `Ovo` antes de `Macarrão com ovos`), normalização de acentos/stopwords/singular-plural, correções ortográficas evidentes (`mussarela`/`muçarela`, `mingnon`/`mignon`) e pré-indexação única sem regex por tecla.
@@ -70,7 +76,7 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.7.1`) foram concluídas e validadas.
+- Todas as entregas planejadas do roadmap pós-1.0 (`v1.1.0` a `v1.8.0`) foram concluídas e validadas.
 
 ---
 

@@ -12,9 +12,9 @@ export const CALORIE_SAFETY_FLOOR: Record<BiologicalSex, number> = {
 };
 
 export const GOAL_LABELS: Record<GoalType, { label: string; shortLabel: string }> = {
-  cutting: { label: 'Emagrecimento (Cutting)', shortLabel: 'Cutting' },
+  cutting: { label: 'Emagrecimento', shortLabel: 'Emagrecimento' },
   maintenance: { label: 'Manutenção de peso', shortLabel: 'Manutenção' },
-  bulking: { label: 'Ganho de massa muscular (Bulking)', shortLabel: 'Bulking' },
+  bulking: { label: 'Ganho de massa muscular', shortLabel: 'Ganho de massa' },
 };
 
 const MAX_PROTEIN_CALORIE_SHARE = 0.35;
@@ -36,21 +36,23 @@ const STRATEGY_TEMPLATES: Record<GoalType, StrategyTemplate[]> = {
   cutting: [
     {
       strategyKey: 'cutting_controlled',
-      name: 'Cutting Controlado',
+      name: 'Emagrecimento gradual',
       goal: 'cutting',
       tdeeMultiplier: 0.85,
       proteinPerKg: 2.0,
       fatPerKg: 0.7,
-      summary: 'Déficit sustentável de 15% para perda gradual de gordura preservando massa magra.',
+      summary:
+        'Redução sustentável de 15% nas calorias para perda gradual de gordura preservando massa magra.',
     },
     {
       strategyKey: 'cutting_moderate',
-      name: 'Cutting Moderado',
+      name: 'Emagrecimento moderado',
       goal: 'cutting',
       tdeeMultiplier: 0.8,
       proteinPerKg: 2.0,
       fatPerKg: 0.7,
-      summary: 'Déficit de 20% para ritmo mais intenso, exigindo maior atenção à aderência.',
+      summary:
+        'Redução de 20% nas calorias para ritmo mais intenso, exigindo maior atenção à constância.',
     },
   ],
   maintenance: [
@@ -61,27 +63,30 @@ const STRATEGY_TEMPLATES: Record<GoalType, StrategyTemplate[]> = {
       tdeeMultiplier: 1.0,
       proteinPerKg: 1.8,
       fatPerKg: 0.8,
-      summary: 'Equilíbrio energético igual ao TDEE para manter peso e desempenho estáveis.',
+      summary:
+        'Equilíbrio calórico igual ao seu gasto diário para manter peso e energia estáveis.',
     },
   ],
   bulking: [
     {
       strategyKey: 'lean_bulk',
-      name: 'Lean Bulk',
+      name: 'Ganho muscular controlado',
       goal: 'bulking',
       tdeeMultiplier: 1.1,
       proteinPerKg: 1.8,
       fatPerKg: 0.8,
-      summary: 'Superávit controlado de 10% voltado ao ganho muscular com menor acúmulo de gordura.',
+      summary:
+        'Aumento controlado de 10% nas calorias voltado ao ganho de massa com menor acúmulo de gordura.',
     },
     {
       strategyKey: 'classic_bulk',
-      name: 'Bulking Clássico',
+      name: 'Ganho muscular clássico',
       goal: 'bulking',
       tdeeMultiplier: 1.15,
       proteinPerKg: 2.0,
       fatPerKg: 0.9,
-      summary: 'Superávit de 15% para maior margem energética em fases de ganho de peso e força.',
+      summary:
+        'Aumento de 15% nas calorias para maior margem energética em fases de ganho de peso e força.',
     },
   ],
 };
@@ -176,10 +181,10 @@ function buildScenario(
 
   const deltaLabel =
     calorieDelta === 0
-      ? 'igual ao seu TDEE (manutenção)'
+      ? 'igual ao seu gasto diário (manutenção)'
       : calorieDelta < 0
-        ? `${Math.abs(calorieDelta)} kcal abaixo do TDEE (${deltaPercent}%)`
-        : `${calorieDelta} kcal acima do TDEE (+${deltaPercent}%)`;
+        ? `${Math.abs(calorieDelta)} kcal abaixo do gasto diário (${deltaPercent}%)`
+        : `${calorieDelta} kcal acima do gasto diário (+${deltaPercent}%)`;
 
   const floorSentence = floorApplied
     ? ` O piso de segurança calórica (${safetyFloor} kcal/dia) foi aplicado para evitar um déficit excessivo.`
@@ -188,7 +193,7 @@ function buildScenario(
   const criteriaSummary = `Proteína: ${template.proteinPerKg.toFixed(1).replace('.', ',')} g/kg (teto 35%) · Gordura: ${template.fatPerKg.toFixed(1).replace('.', ',')} g/kg (20%–30%) · Carboidratos: saldo calórico restante`;
 
   const explanation =
-    `Meta de ${targetCalories} kcal/dia (${deltaLabel}), partindo de uma TMB de ${input.bmrKcal} kcal e TDEE de ${input.tdeeKcal} kcal.` +
+    `Meta de ${targetCalories} kcal/dia (${deltaLabel}), partindo de um gasto em repouso de ${input.bmrKcal} kcal e gasto diário total de ${input.tdeeKcal} kcal.` +
     ` Distribuição: ${proteinG}g de proteínas (${proteinPct}%), ${carbsG}g de carboidratos (${carbsPct}%) e ${fatG}g de gorduras (${fatPct}%).` +
     floorSentence;
 

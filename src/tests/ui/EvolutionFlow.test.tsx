@@ -5,6 +5,7 @@ import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { AuthService } from '@/application/AuthService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import {
   createLocalPersistence,
   type LocalPersistenceBundle,
@@ -12,6 +13,7 @@ import {
 
 describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
 
   beforeEach(async () => {
     window.localStorage.clear();
@@ -19,7 +21,7 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
     bundle = createLocalPersistence(`nutryon_evolution_ui_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const user = await auth.register({
       name: 'Thiago Alves',
       email: 'thiago@nutryon.app',
       password: 'Password123',
@@ -27,6 +29,7 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = user.id;
   });
 
   afterEach(async () => {
@@ -83,5 +86,41 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
     expect(await screen.findByText(/Ver evolução completa/i)).toBeInTheDocument();
     expect(screen.getByText(/79,1 kg/i)).toBeInTheDocument();
     expect(screen.getByText(/79,5 kg/i)).toBeInTheDocument();
+  });
+
+  it('oferece atalho com o peso do perfil quando ainda não há medições e oculta o card vazio após registrar', async () => {
+    const nutrition = new ProfileNutritionService(bundle.repositories.profilePlans);
+    await nutrition.calculateAndSaveProfile(userId, {
+      sex: 'male',
+      ageYears: 31,
+      weightKg: 76,
+      heightCm: 178,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/evolucao']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /Comece seu acompanhamento de peso/i }),
+    ).toBeInTheDocument();
+
+    const useProfileBtn = screen.getByRole('button', {
+      name: /Registrar 76,0 kg \(do seu perfil\) hoje/i,
+    });
+    fireEvent.click(useProfileBtn);
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/Medição de 76,0 kg salva/i);
+    expect(
+      screen.queryByRole('heading', { name: /Comece seu acompanhamento de peso/i }),
+    ).not.toBeInTheDocument();
   });
 });

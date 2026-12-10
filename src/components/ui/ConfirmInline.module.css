@@ -1,0 +1,17 @@
+.confirmGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+}
+
+.prompt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-danger-text);
+  padding-right: 2px;
+}

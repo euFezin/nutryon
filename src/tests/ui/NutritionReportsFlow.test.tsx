@@ -14,6 +14,7 @@ import {
 
 describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
 
   beforeEach(async () => {
     window.localStorage.clear();
@@ -29,6 +30,7 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = user.id;
 
     const nutrition = new ProfileNutritionService(bundle.repositories.profilePlans);
     const calc = await nutrition.calculateAndSaveProfile(user.id, {
@@ -132,11 +134,18 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
     const reportsTab = await screen.findByRole('tab', { name: /Relatórios nutricionais/i });
     fireEvent.click(reportsTab);
 
-    // Por padrão, média usa apenas o dia aparentemente completo (2000 kcal)
-    expect(await screen.findByText(/1 aparentemente completo/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 parcial \(heurística\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/5 sem registros/i)).toBeInTheDocument();
-    expect(screen.getByText(/Base: 1 dia aparentemente completo/i)).toBeInTheDocument();
+    // Por padrão, média usa apenas o dia completo (2000 kcal)
+    expect(await screen.findByText(/^1 dia completo$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^1 registro parcial$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^5 sem registros$/i)).toBeInTheDocument();
+    expect(screen.getByText(/Base: 1 dia completo/i)).toBeInTheDocument();
+
+    // Explicação acessível das médias é recolhível sob demanda
+    const methodToggle = screen.getByRole('button', { name: /Entenda como calculamos as médias/i });
+    expect(methodToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(methodToggle);
+    expect(methodToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Dias sem alimentos nunca puxam sua média para baixo/i)).toBeInTheDocument();
 
     // Ao marcar inclusão de parciais, média passa a (2000 + 400) / 2 = 1200 kcal
     const toggle = screen.getByLabelText(/Incluir dias com registro parcial nas médias/i);
@@ -157,5 +166,28 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
     // Desmarcar volta a exibir dias sem registro
     fireEvent.click(onlyLoggedCheckbox);
     expect(screen.getAllByText('Nenhum alimento registrado neste dia').length).toBe(28);
+  });
+
+  it('quando o período não possui registros, exibe um único estado vazio instrutivo sem cards ou linhas vazias redundantes', async () => {
+    await bundle.repositories.mealLogs.deleteAllByUserId(userId);
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/evolucao']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('tab', { name: /Relatórios nutricionais/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Nenhum registro alimentar neste período/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Registrar refeições/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Média diária de calorias/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Nenhum alimento registrado neste dia')).not.toBeInTheDocument();
   });
 });

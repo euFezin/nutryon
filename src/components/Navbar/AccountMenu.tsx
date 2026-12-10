@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, LogOut, Settings, Target } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Badge } from '@/components/ui';
 import type { PublicUser } from '@/domain/types';
@@ -9,6 +9,12 @@ export interface AccountMenuProps {
   user: PublicUser;
   persistAcrossRestarts: boolean;
   onLogout: () => Promise<void> | void;
+  /** Exibe atalho direto para Perfil e Metas (/calculadora) dentro do menu (usado no cabeçalho mobile). */
+  showProfileGoalsLink?: boolean;
+  /** Destaca visualmente quando o usuário ainda não concluiu a ativação da meta nutricional. */
+  hasPendingSetup?: boolean;
+  /** Modo compacto sem divisor lateral esquerdo (usado no cabeçalho mobile). */
+  compact?: boolean;
 }
 
 function getUserInitials(name: string): string {
@@ -18,7 +24,14 @@ function getUserInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMenuProps) {
+export function AccountMenu({
+  user,
+  persistAcrossRestarts,
+  onLogout,
+  showProfileGoalsLink = false,
+  hasPendingSetup = false,
+  compact = false,
+}: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -27,10 +40,15 @@ export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMe
   const firstName = user.name.trim().split(/\s+/)[0] ?? 'Conta';
   const initials = getUserInitials(user.name);
   const isSettingsActive = location.pathname === '/configuracoes';
+  const isProfileGoalsActive = location.pathname === '/calculadora';
 
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+  if (prevPathname !== location.pathname) {
+    setPrevPathname(location.pathname);
+    if (open) {
+      setOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -62,11 +80,18 @@ export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMe
   }
 
   return (
-    <div className={styles.wrapper} ref={containerRef}>
+    <div
+      className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''}`}
+      ref={containerRef}
+    >
       <button
         ref={triggerRef}
         type="button"
-        className={`${styles.trigger} ${open || isSettingsActive ? styles.triggerActive : ''}`}
+        className={`${styles.trigger} ${
+          open || isSettingsActive || (showProfileGoalsLink && isProfileGoalsActive)
+            ? styles.triggerActive
+            : ''
+        }`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="account-menu-panel"
@@ -75,6 +100,7 @@ export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMe
       >
         <span className={styles.avatar} aria-hidden="true">
           {initials}
+          {hasPendingSetup && <span className={styles.pendingDot} />}
         </span>
         <span className={styles.firstName}>{firstName}</span>
         <ChevronDown
@@ -105,11 +131,27 @@ export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMe
               <Badge variant="neutral">
                 {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
               </Badge>
-              <span className={styles.localHint}>Dados locais isolados neste navegador.</span>
+              <span className={styles.localHint}>
+                Dados salvos apenas neste navegador e dispositivo.
+              </span>
             </div>
           </div>
 
           <div className={styles.actions}>
+            {showProfileGoalsLink && (
+              <NavLink
+                to="/calculadora"
+                className={({ isActive }) =>
+                  `${styles.actionLink} ${isActive ? styles.actionLinkActive : ''}`
+                }
+                onClick={() => setOpen(false)}
+              >
+                <Target size={16} aria-hidden="true" />
+                <span className={styles.actionText}>Perfil e Metas</span>
+                {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
+              </NavLink>
+            )}
+
             <NavLink
               to="/configuracoes"
               className={({ isActive }) =>
@@ -118,12 +160,12 @@ export function AccountMenu({ user, persistAcrossRestarts, onLogout }: AccountMe
               onClick={() => setOpen(false)}
             >
               <Settings size={16} aria-hidden="true" />
-              <span>Configurações</span>
+              <span className={styles.actionText}>Configurações</span>
             </NavLink>
 
             <button type="button" className={styles.logoutAction} onClick={handleLogoutClick}>
               <LogOut size={16} aria-hidden="true" />
-              <span>Sair</span>
+              <span className={styles.actionText}>Sair</span>
             </button>
           </div>
         </div>

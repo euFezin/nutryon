@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, RotateCcw } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { ChevronRight, Plus, RotateCcw } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  CalorieTrackerError,
+  CalorieTrackerService,
+} from '@/application/CalorieTrackerService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, Input, Modal, Select } from '@/components/ui';
+import { Badge, Button, buttonClassName, Card, Input, Modal, Select } from '@/components/ui';
 import { TACO_METADATA } from '@/data/taco/metadata';
 import { TBCA_METADATA } from '@/data/tbca/metadata';
 import {
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
+import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculatePortionNutrients,
   formatNutrientValue,
   resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
-import type { CatalogFood } from '@/domain/types';
+import type { CatalogFood, MealSection } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { CustomFoodsSection } from './CustomFoodsSection';
 import styles from './FoodDatabasePage.module.css';
@@ -28,8 +33,13 @@ type FoodsTab = 'taco' | 'tbca' | 'custom';
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
-  const { foodCatalog, tbcaCatalog, customFoods } = useRepositories();
+  const { mealLogs, foodCatalog, tbcaCatalog, customFoods } = useRepositories();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const trackerService = useMemo(
+    () => new CalorieTrackerService(mealLogs, foodCatalog, customFoods, tbcaCatalog),
+    [mealLogs, foodCatalog, customFoods, tbcaCatalog],
+  );
 
   const initialTabParam = searchParams.get('tab');
   const initialTab: FoodsTab =
@@ -50,8 +60,35 @@ export function FoodDatabasePage() {
   const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
   const [gramsInput, setGramsInput] = useState('100');
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [todayMeals, setTodayMeals] = useState<MealSection[]>([]);
+  const [targetMealId, setTargetMealId] = useState('meal-breakfast');
+  const [addingToDiary, setAddingToDiary] = useState(false);
+  const [diaryNotice, setDiaryNotice] = useState<string | null>(null);
+  const [diaryError, setDiaryError] = useState<string | null>(null);
   const isCompactLayout = useMediaQuery('(max-width: 960px)');
   const searchSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!user) return;
+    let mounted = true;
+    async function loadTodayMeals() {
+      const log = await trackerService.getDailyLog(user!.id, toLocalISODate());
+      if (!mounted) return;
+      setTodayMeals(log.meals);
+      setTargetMealId((prev) =>
+        log.meals.some((meal) => meal.id === prev) ? prev : (log.meals[0]?.id ?? 'meal-breakfast'),
+      );
+    }
+    void loadTodayMeals();
+    return () => {
+      mounted = false;
+    };
+  }, [trackerService, user]);
+
+  useEffect(() => {
+    setDiaryNotice(null);
+    setDiaryError(null);
+  }, [selectedFood?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -137,6 +174,11 @@ export function FoodDatabasePage() {
     [categories],
   );
 
+  const todayMealOptions = useMemo(
+    () => todayMeals.map((meal) => ({ value: meal.id, label: meal.name })),
+    [todayMeals],
+  );
+
   const parsedGrams = Number(gramsInput.replace(',', '.'));
   const validGrams = Number.isFinite(parsedGrams) && parsedGrams > 0 ? parsedGrams : 0;
 
@@ -144,6 +186,39 @@ export function FoodDatabasePage() {
     if (!selectedFood || validGrams <= 0) return null;
     return calculatePortionNutrients(selectedFood, validGrams);
   }, [selectedFood, validGrams]);
+
+  async function handleAddFoodToDiary(food: CatalogFood) {
+    if (!user || validGrams <= 0) return;
+    setDiaryError(null);
+    setDiaryNotice(null);
+    setAddingToDiary(true);
+
+    try {
+      const todayIso = toLocalISODate();
+      const updatedLog = await trackerService.addFoodToMeal(
+        user.id,
+        todayIso,
+        targetMealId,
+        food.id,
+        validGrams,
+        food.source,
+      );
+      setTodayMeals(updatedLog.meals);
+      const targetMeal = updatedLog.meals.find((m) => m.id === targetMealId);
+      const display = formatFoodDisplay(food);
+      setDiaryNotice(
+        `${display.primaryName} (${validGrams} g) adicionado em ${targetMeal?.name ?? 'sua refeição'} de hoje.`,
+      );
+    } catch (err) {
+      setDiaryError(
+        err instanceof CalorieTrackerError
+          ? err.message
+          : 'Não foi possível adicionar o alimento ao diário.',
+      );
+    } finally {
+      setAddingToDiary(false);
+    }
+  }
 
   function handleSelectTab(nextTab: FoodsTab) {
     setActiveTab(nextTab);
@@ -338,6 +413,49 @@ export function FoodDatabasePage() {
                 </strong>
               </div>
             </div>
+
+            {todayMealOptions.length > 0 && (
+              <div className={styles.diaryActionBox}>
+                <div className={styles.diaryActionControls}>
+                  <div className={styles.diaryMealSelect}>
+                    <Select
+                      label="Adicionar ao diário de hoje em"
+                      value={targetMealId}
+                      onChange={(e) => setTargetMealId(e.target.value)}
+                      options={todayMealOptions}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={addingToDiary || validGrams <= 0 || !calculatedPortion.isLoggable}
+                    onClick={() => void handleAddFoodToDiary(food)}
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    {addingToDiary ? 'Adicionando...' : 'Adicionar ao diário de hoje'}
+                  </Button>
+                </div>
+
+                {diaryError && (
+                  <div className={styles.alertError} role="alert">
+                    {diaryError}
+                  </div>
+                )}
+
+                {diaryNotice && (
+                  <div className={styles.diarySuccessBox} role="status">
+                    <span>{diaryNotice}</span>
+                    <Link
+                      to="/rastreador"
+                      className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                      onClick={() => setMobileDetailOpen(false)}
+                    >
+                      Ver no Rastreador
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
 
             <table className={styles.nutrientTable} aria-label="Detalhes nutricionais">
               <tbody>

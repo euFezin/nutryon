@@ -234,8 +234,8 @@ export function SettingsPage() {
               </Badge>
             </div>
             <p className={styles.sectionDescription}>
-              Seus dados ficam armazenados localmente neste navegador (IndexedDB) e isolados por
-              conta.
+              Seus dados ficam salvos apenas neste navegador e separados por conta. Se você limpar
+              os dados do navegador ou acessar em outro dispositivo, eles não aparecerão lá.
             </p>
 
             <div className={styles.localDetails}>
@@ -243,8 +243,8 @@ export function SettingsPage() {
                 <span className={styles.detailLabel}>Modo de sessão ativo</span>
                 <p className={styles.sessionInfo}>
                   {persistAcrossRestarts
-                    ? 'Mantido entre reinicializações do navegador (localStorage)'
-                    : 'Válido apenas nesta sessão do navegador (sessionStorage)'}
+                    ? 'Mantido conectado mesmo ao fechar e reabrir este navegador'
+                    : 'Ativo apenas enquanto esta aba permanecer aberta'}
                 </p>
               </div>
 
@@ -259,7 +259,8 @@ export function SettingsPage() {
                   </p>
                 ) : (
                   <p className={styles.sessionInfo}>
-                    Nenhum perfil físico salvo ainda. Preencha na Calculadora para ativar metas.
+                    Nenhum perfil físico salvo ainda. Preencha em Perfil e Metas para ativar seu
+                    plano.
                   </p>
                 )}
               </div>
@@ -270,7 +271,7 @@ export function SettingsPage() {
                 to="/calculadora"
                 className={buttonClassName({ variant: 'secondary', size: 'sm' })}
               >
-                {savedProfile ? 'Editar perfil na Calculadora' : 'Preencher na Calculadora'}
+                {savedProfile ? 'Editar em Perfil e Metas' : 'Configurar Perfil e Metas'}
               </Link>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 Sair da conta

@@ -8,7 +8,8 @@ import { WeightTrackingService, type WeightOverview } from '@/application/Weight
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MacroRing } from '@/components/charts/MacroRing';
-import { Badge, Button, buttonClassName, Card, ProgressBar } from '@/components/ui';
+import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
+import { Badge, Button, buttonClassName, Card, ProgressBar, useToast } from '@/components/ui';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
@@ -46,6 +47,7 @@ function formatPlanBadge(plan: NutritionPlan): string {
 export function DashboardPage() {
   const { user, persistAcrossRestarts } = useAuth();
   const repositories = useRepositories();
+  const { showToast } = useToast();
 
   const nutritionService = useMemo(
     () => new ProfileNutritionService(repositories.profilePlans),
@@ -92,6 +94,7 @@ export function DashboardPage() {
   const [todayHabits, setTodayHabits] = useState<DailyHabitRecord | null>(null);
   const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
+  const [savedMealsCount, setSavedMealsCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -100,15 +103,23 @@ export function DashboardPage() {
 
     async function load() {
       try {
-        const [savedProfile, savedPlan, mealLog, habits, waterSuggestion, weightData] =
-          await Promise.all([
-            nutritionService.getProfile(user!.id),
-            nutritionService.getActivePlan(user!.id),
-            trackerService.getDailyLog(user!.id, today),
-            habitService.getByDate(user!.id, today),
-            habitService.getWaterSuggestion(user!.id),
-            weightService.getOverview(user!.id),
-          ]);
+        const [
+          savedProfile,
+          savedPlan,
+          mealLog,
+          habits,
+          waterSuggestion,
+          weightData,
+          savedMealsList,
+        ] = await Promise.all([
+          nutritionService.getProfile(user!.id),
+          nutritionService.getActivePlan(user!.id),
+          trackerService.getDailyLog(user!.id, today),
+          habitService.getByDate(user!.id, today),
+          habitService.getWaterSuggestion(user!.id),
+          weightService.getOverview(user!.id),
+          repositories.savedMeals.listByUser(user!.id),
+        ]);
         if (!mounted) return;
         setProfile(savedProfile);
         setActivePlan(savedPlan);
@@ -116,6 +127,7 @@ export function DashboardPage() {
         setTodayHabits(habits);
         setWaterSuggestionMl(waterSuggestion.ml);
         setWeightOverview(weightData);
+        setSavedMealsCount(savedMealsList.length);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -127,12 +139,36 @@ export function DashboardPage() {
     return () => {
       mounted = false;
     };
-  }, [habitService, nutritionService, today, trackerService, user, weightService]);
+  }, [
+    habitService,
+    nutritionService,
+    repositories.savedMeals,
+    today,
+    trackerService,
+    user,
+    weightService,
+  ]);
 
   async function handleQuickAddWater(deltaMl: number) {
     if (!user) return;
+    const previousWater = todayHabits?.waterMl ?? 0;
     const updated = await habitService.addWaterMl(user.id, today, deltaMl);
     setTodayHabits(updated);
+    showToast({
+      message: `+${deltaMl} ml adicionados (${updated.waterMl} ml hoje).`,
+      tone: 'success',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          const restored = await habitService.setWaterMl(user.id, today, previousWater);
+          setTodayHabits(restored);
+          showToast({
+            message: `Água restaurada para ${previousWater} ml.`,
+            tone: 'info',
+          });
+        },
+      },
+    });
   }
 
   const consumedToday = useMemo(
@@ -161,6 +197,10 @@ export function DashboardPage() {
 
   const firstName = user?.name.split(' ')[0] ?? 'Usuário';
   const todayFormatted = formatPtBrDate(new Date());
+  const hasProfile = profile !== null;
+  const hasActivePlan = activePlan !== null;
+  const showFirstMealSuggestion =
+    !loading && hasProfile && hasActivePlan && consumedToday.kcal === 0;
 
   return (
     <div className="container">
@@ -172,6 +212,8 @@ export function DashboardPage() {
           </div>
           <div className={styles.datePill}>{todayFormatted}</div>
         </header>
+
+        {!loading && <OnboardingGuide profile={profile} activePlan={activePlan} />}
 
         <section aria-label="Resumo nutricional de hoje" className={styles.primaryGrid}>
           <Card className={styles.primaryCard}>
@@ -198,13 +240,14 @@ export function DashboardPage() {
                     <span className={styles.calorieTarget}>
                       {balance.target
                         ? `de ${integerFormatter.format(balance.target.targetCalories)} kcal`
-                        : 'consumidas hoje'}
+                        : 'consumidas hoje · sem meta ativa'}
                     </span>
                   </div>
 
                   <ProgressBar
                     value={balance.consumed.kcal}
-                    max={balance.target?.targetCalories ?? Math.max(balance.consumed.kcal, 1)}
+                    max={balance.target?.targetCalories ?? 100}
+                    inactive={!balance.target}
                     tone={balance.exceededCalories ? 'danger' : 'brand'}
                     label="Calorias consumidas hoje"
                   />
@@ -221,7 +264,8 @@ export function DashboardPage() {
                     </div>
                     <ProgressBar
                       value={balance.consumed.proteinG}
-                      max={balance.target?.proteinG ?? Math.max(balance.consumed.proteinG, 1)}
+                      max={balance.target?.proteinG ?? 100}
+                      inactive={!balance.target}
                       tone="protein"
                       label="Proteínas consumidas hoje"
                     />
@@ -237,7 +281,8 @@ export function DashboardPage() {
                     </div>
                     <ProgressBar
                       value={balance.consumed.carbsG}
-                      max={balance.target?.carbsG ?? Math.max(balance.consumed.carbsG, 1)}
+                      max={balance.target?.carbsG ?? 100}
+                      inactive={!balance.target}
                       tone="carbs"
                       label="Carboidratos consumidos hoje"
                     />
@@ -253,17 +298,46 @@ export function DashboardPage() {
                     </div>
                     <ProgressBar
                       value={balance.consumed.fatG}
-                      max={balance.target?.fatG ?? Math.max(balance.consumed.fatG, 1)}
+                      max={balance.target?.fatG ?? 100}
+                      inactive={!balance.target}
                       tone="fat"
                       label="Gorduras consumidas hoje"
                     />
                   </div>
                 </div>
 
+                {!balance.target && (
+                  <p className={styles.noTargetHint}>
+                    Sem meta ativa: as barras de progresso serão liberadas assim que você ativar
+                    seu plano nutricional.
+                  </p>
+                )}
+
+                {showFirstMealSuggestion && (
+                  <p className={styles.nextStepHint}>
+                    Meta ativa! Próximo passo sugerido: registre sua primeira refeição de hoje no
+                    Rastreador.
+                  </p>
+                )}
+
                 <div className={styles.cardFooter}>
-                  <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
+                  <Link
+                    to="/rastreador"
+                    className={buttonClassName({
+                      variant: hasActivePlan ? 'primary' : 'secondary',
+                      size: 'sm',
+                    })}
+                  >
                     Registrar refeições
                   </Link>
+                  {showFirstMealSuggestion && savedMealsCount > 0 && (
+                    <Link
+                      to="/rastreador?tab=templates"
+                      className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                    >
+                      Usar refeição salva
+                    </Link>
+                  )}
                   <Link
                     to="/alimentos"
                     className={buttonClassName({ variant: 'secondary', size: 'sm' })}
@@ -278,12 +352,14 @@ export function DashboardPage() {
           <Card className={styles.primaryCard}>
             <div className={styles.cardHeader}>
               <h2 className={styles.cardTitle}>Meta nutricional ativa</h2>
-              {!loading && activePlan && (
+              {!loading && activePlan ? (
                 <div className={styles.planBadges}>
                   <Badge variant="brand">{formatPlanBadge(activePlan)}</Badge>
                   {activePlan.isCustom && <Badge variant="warning">Personalizado</Badge>}
                 </div>
-              )}
+              ) : !loading && hasProfile ? (
+                <Badge variant="warning">Falta ativar plano</Badge>
+              ) : null}
             </div>
 
             {loading ? (
@@ -291,8 +367,9 @@ export function DashboardPage() {
             ) : activePlan ? (
               <>
                 <p className={styles.metabolicMeta}>
-                  TMB: <strong>{integerFormatter.format(activePlan.bmrKcal)} kcal</strong> · TDEE:{' '}
-                  <strong>{integerFormatter.format(activePlan.tdeeKcal)} kcal</strong>
+                  Gasto em repouso:{' '}
+                  <strong>{integerFormatter.format(activePlan.bmrKcal)} kcal</strong> · Gasto
+                  diário: <strong>{integerFormatter.format(activePlan.tdeeKcal)} kcal</strong>
                 </p>
 
                 <div className={styles.ringWrap}>
@@ -313,15 +390,34 @@ export function DashboardPage() {
                   </Link>
                 </div>
               </>
+            ) : hasProfile ? (
+              <>
+                <p className={styles.cardText}>
+                  Seu perfil físico já está salvo ({profile.weightKg} kg · {profile.heightCm} cm ·{' '}
+                  {profile.ageYears} anos), mas você ainda não ativou uma meta nutricional. Escolha
+                  a recomendação ideal para começar a acompanhar seu saldo diário.
+                </p>
+                <div className={styles.cardFooter}>
+                  <Link
+                    to="/calculadora#recomendacoes"
+                    className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Escolher e ativar plano
+                  </Link>
+                </div>
+              </>
             ) : (
               <>
                 <p className={styles.cardText}>
-                  Você ainda não ativou uma meta nutricional. Use a calculadora metabólica para
-                  estimar sua TMB, TDEE e distribuição de macronutrientes.
+                  Você ainda não ativou uma meta nutricional. Acesse Perfil e Metas para estimar seu
+                  gasto diário e definir suas metas de calorias e macronutrientes.
                 </p>
                 <div className={styles.cardFooter}>
-                  <Link to="/calculadora" className={buttonClassName({ size: 'sm' })}>
-                    Abrir calculadora metabólica
+                  <Link
+                    to="/calculadora"
+                    className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Abrir Perfil e Metas
                   </Link>
                 </div>
               </>
@@ -372,7 +468,7 @@ export function DashboardPage() {
             </span>
             <div className={styles.quickActions}>
               <Link
-                to="/habitos"
+                to="/habitos#sono"
                 className={buttonClassName({ size: 'sm', variant: 'secondary' })}
               >
                 Registrar sono
@@ -391,7 +487,7 @@ export function DashboardPage() {
             <span className={styles.habitMiniMeta}>Passos registrados para hoje</span>
             <div className={styles.quickActions}>
               <Link
-                to="/habitos"
+                to="/habitos#passos"
                 className={buttonClassName({ size: 'sm', variant: 'secondary' })}
               >
                 Atualizar passos
@@ -419,7 +515,8 @@ export function DashboardPage() {
                 to="/evolucao"
                 className={buttonClassName({
                   variant:
-                    weightOverview && weightOverview.summary.currentWeightKg !== null
+                    !hasActivePlan ||
+                    (weightOverview && weightOverview.summary.currentWeightKg !== null)
                       ? 'secondary'
                       : 'primary',
                   size: 'sm',
@@ -490,7 +587,7 @@ export function DashboardPage() {
               {profile
                 ? `Perfil salvo: ${profile.weightKg} kg · ${profile.heightCm} cm · ${profile.ageYears} anos · `
                 : ''}
-              Dados isolados localmente neste navegador via IndexedDB.
+              Dados salvos apenas neste navegador e separados por conta.
             </p>
           </div>
 

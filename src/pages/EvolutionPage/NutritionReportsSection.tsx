@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   NutritionReportService,
@@ -33,10 +33,10 @@ function getQualityBadgeInfo(quality: DayRecordQuality): {
   variant: 'brand' | 'warning' | 'neutral';
 } {
   if (quality === 'apparently_complete') {
-    return { label: 'Aparentemente completo', variant: 'brand' };
+    return { label: 'Dia completo', variant: 'brand' };
   }
   if (quality === 'partial_heuristic') {
-    return { label: 'Parcial (heurística)', variant: 'warning' };
+    return { label: 'Registro parcial', variant: 'warning' };
   }
   return { label: 'Sem registros', variant: 'neutral' };
 }
@@ -50,6 +50,7 @@ export function NutritionReportsSection({
   const [endDate, setEndDate] = useState<ISODateString>(today);
   const [includePartial, setIncludePartial] = useState(false);
   const [onlyLoggedDays, setOnlyLoggedDays] = useState(false);
+  const [showMethodInfo, setShowMethodInfo] = useState(false);
   const [result, setResult] = useState<NutritionReportResult | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -107,9 +108,7 @@ export function NutritionReportsSection({
             report.effectiveDayCount === 1 ? 'dia com registro' : 'dias com registros'
           } (incluindo parciais)`
         : `Base: ${report.effectiveDayCount} ${
-            report.effectiveDayCount === 1
-              ? 'dia aparentemente completo'
-              : 'dias aparentemente completos'
+            report.effectiveDayCount === 1 ? 'dia completo' : 'dias completos'
           }`;
 
   return (
@@ -178,12 +177,12 @@ export function NutritionReportsSection({
         <div className={styles.qualityStrip} style={{ marginTop: 'var(--space-4)' }}>
           <div className={styles.qualityCounts} aria-label="Qualidade dos registros no período">
             <Badge variant="brand">
-              {report.counts.apparentlyCompleteDays} aparentemente{' '}
-              {report.counts.apparentlyCompleteDays === 1 ? 'completo' : 'completos'}
+              {report.counts.apparentlyCompleteDays}{' '}
+              {report.counts.apparentlyCompleteDays === 1 ? 'dia completo' : 'dias completos'}
             </Badge>
             <Badge variant="warning">
               {report.counts.partialDays}{' '}
-              {report.counts.partialDays === 1 ? 'parcial' : 'parciais'} (heurística)
+              {report.counts.partialDays === 1 ? 'registro parcial' : 'registros parciais'}
             </Badge>
             <Badge variant="neutral">
               {report.counts.emptyDays} sem registros
@@ -201,216 +200,260 @@ export function NutritionReportsSection({
         </div>
       </Card>
 
-      <div className={styles.heuristicNote}>
-        <Info size={18} className={styles.heuristicIcon} aria-hidden="true" />
-        <p>
-          <strong>Heurística de qualidade do registro:</strong> dias sem alimentos nunca entram nas
-          médias como zero. Dias com consumo abaixo de 50% da meta calórica (ou apenas 1 refeição
-          quando não há meta ativa) são sinalizados como{' '}
-          <strong>potencialmente parciais</strong> — isso é uma heurística auxiliar, não uma
-          confirmação definitiva de incompletude, pois você pode ter consumido menos calorias nesse
-          dia. Por padrão, as médias consideram apenas dias aparentemente completos para evitar
-          distorções.
-        </p>
+      <div className={styles.methodBox}>
+        <button
+          type="button"
+          className={styles.methodToggle}
+          aria-expanded={showMethodInfo}
+          aria-controls="report-averages-explanation"
+          onClick={() => setShowMethodInfo((open) => !open)}
+        >
+          <span className={styles.methodToggleLabel}>
+            <Info size={16} className={styles.heuristicIcon} aria-hidden="true" />
+            Entenda como calculamos as médias
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`${styles.methodChevron} ${showMethodInfo ? styles.methodChevronOpen : ''}`}
+          />
+        </button>
+
+        {showMethodInfo && (
+          <p id="report-averages-explanation" className={styles.methodText}>
+            Dias sem alimentos nunca puxam sua média para baixo como zero. Quando um dia fica abaixo
+            de 50% da meta calórica (ou tem apenas 1 refeição sem meta ativa), ele é marcado como{' '}
+            <strong>registro parcial</strong> para evitar distorções caso você tenha esquecido de
+            lançar alguma refeição. Se quiser incluir esses dias nas médias, basta marcar a opção
+            acima.
+          </p>
+        )}
       </div>
 
       {report.counts.loggedDays === 0 ? (
-        <Card>
-          <div className={styles.emptyNotice}>
-            <span>
-              Não há registros alimentares entre {formatShortBrDate(report.startDate)} e{' '}
-              {formatShortBrDate(report.endDate)}.
-            </span>
-            <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
-              Registrar refeições
-            </Link>
+        <Card className={styles.emptyReportCard}>
+          <div className={styles.emptyReportContent}>
+            <h2 className={styles.sectionTitle}>Nenhum registro alimentar neste período</h2>
+            <p className={styles.emptyReportText}>
+              Entre {formatShortBrDate(report.startDate)} e {formatShortBrDate(report.endDate)}{' '}
+              ainda não há refeições lançadas. Assim que você registrar suas refeições no
+              Rastreador, exibiremos aqui suas médias de calorias, macronutrientes e o gráfico
+              diário.
+            </p>
+            <div className={styles.emptyReportActions}>
+              <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
+                Registrar refeições
+              </Link>
+              {!activePlan && (
+                <Link
+                  to="/calculadora"
+                  className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+                >
+                  Configurar Perfil e Metas
+                </Link>
+              )}
+            </div>
           </div>
         </Card>
-      ) : report.effectiveDayCount === 0 && report.counts.partialDays > 0 ? (
-        <Card>
-          <div className={styles.emptyNotice}>
-            <span>
-              Neste período existem {report.counts.partialDays}{' '}
-              {report.counts.partialDays === 1
-                ? 'dia sinalizado como parcial pela heurística'
-                : 'dias sinalizados como parciais pela heurística'}{' '}
-              e nenhum dia aparentemente completo. Marque &quot;Incluir dias com registro parcial
-              nas médias&quot; acima se quiser calcular médias sobre esses registros parciais.
-            </span>
-          </div>
-        </Card>
-      ) : null}
-
-      <section aria-label="Médias nutricionais do período" className={styles.kpiGrid}>
-        <Card compact className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>Média diária de calorias</span>
-          <strong className={styles.kpiValue}>
-            {avg ? `${avg.kcal} kcal` : '—'}
-          </strong>
-          {cmp && cmp.kcal.target !== null && (
-            <ProgressBar
-              value={cmp.kcal.average}
-              max={cmp.kcal.target}
-              tone={cmp.kcal.average > cmp.kcal.target * 1.1 ? 'danger' : 'brand'}
-              label="Média de calorias frente à meta"
-            />
+      ) : (
+        <>
+          {report.effectiveDayCount === 0 && report.counts.partialDays > 0 && (
+            <Card>
+              <div className={styles.emptyNotice}>
+                <span>
+                  Neste período existem {report.counts.partialDays}{' '}
+                  {report.counts.partialDays === 1
+                    ? 'dia com registro parcial'
+                    : 'dias com registro parcial'}{' '}
+                  e nenhum dia completo. Marque &quot;Incluir dias com registro parcial nas
+                  médias&quot; acima se quiser incluí-los no cálculo.
+                </span>
+              </div>
+            </Card>
           )}
-          <span className={styles.kpiMeta}>
-            {cmp && cmp.kcal.target !== null && cmp.kcal.delta !== null
-              ? `Meta: ${cmp.kcal.target} kcal (${formatSigned(cmp.kcal.delta, 'kcal')} · ${cmp.kcal.percentOfTarget}%)`
-              : activePlan
-                ? `Meta configurada: ${activePlan.targetCalories} kcal`
-                : 'Ative um plano em Calculadora para comparar com sua meta'}
-          </span>
-          <span className={styles.kpiMeta}>{baseDescription}</span>
-        </Card>
 
-        <Card compact className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>Média diária de proteínas</span>
-          <strong className={styles.kpiValue}>
-            {avg ? `${avg.proteinG} g` : '—'}
-          </strong>
-          {cmp && cmp.proteinG.target !== null && (
-            <ProgressBar
-              value={cmp.proteinG.average}
-              max={cmp.proteinG.target}
-              tone="protein"
-              label="Média de proteínas frente à meta"
-            />
-          )}
-          <span className={styles.kpiMeta}>
-            {cmp && cmp.proteinG.target !== null && cmp.proteinG.delta !== null
-              ? `Meta: ${cmp.proteinG.target} g (${formatSigned(cmp.proteinG.delta, 'g')} · ${cmp.proteinG.percentOfTarget}%)`
-              : activePlan
-                ? `Meta configurada: ${activePlan.proteinG} g`
-                : 'Sem meta configurada'}
-          </span>
-        </Card>
-
-        <Card compact className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>Média diária de carboidratos</span>
-          <strong className={styles.kpiValue}>
-            {avg ? `${avg.carbsG} g` : '—'}
-          </strong>
-          {cmp && cmp.carbsG.target !== null && (
-            <ProgressBar
-              value={cmp.carbsG.average}
-              max={cmp.carbsG.target}
-              tone="carbs"
-              label="Média de carboidratos frente à meta"
-            />
-          )}
-          <span className={styles.kpiMeta}>
-            {cmp && cmp.carbsG.target !== null && cmp.carbsG.delta !== null
-              ? `Meta: ${cmp.carbsG.target} g (${formatSigned(cmp.carbsG.delta, 'g')} · ${cmp.carbsG.percentOfTarget}%)`
-              : activePlan
-                ? `Meta configurada: ${activePlan.carbsG} g`
-                : 'Sem meta configurada'}
-          </span>
-        </Card>
-
-        <Card compact className={styles.kpiCard}>
-          <span className={styles.kpiLabel}>Média diária de gorduras</span>
-          <strong className={styles.kpiValue}>
-            {avg ? `${avg.fatG} g` : '—'}
-          </strong>
-          {cmp && cmp.fatG.target !== null && (
-            <ProgressBar
-              value={cmp.fatG.average}
-              max={cmp.fatG.target}
-              tone="fat"
-              label="Média de gorduras frente à meta"
-            />
-          )}
-          <span className={styles.kpiMeta}>
-            {cmp && cmp.fatG.target !== null && cmp.fatG.delta !== null
-              ? `Meta: ${cmp.fatG.target} g (${formatSigned(cmp.fatG.delta, 'g')} · ${cmp.fatG.percentOfTarget}%)`
-              : activePlan
-                ? `Meta configurada: ${activePlan.fatG} g`
-                : 'Sem meta configurada'}
-          </span>
-        </Card>
-      </section>
-
-      <Card>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Histórico diário de calorias</h2>
-          {activePlan && report.counts.apparentlyCompleteDays > 0 && (
-            <span className={styles.kpiMeta}>
-              Dentro de ±10% da meta: <strong>{report.daysWithinTargetBand}</strong> de{' '}
-              {report.counts.apparentlyCompleteDays}{' '}
-              {report.counts.apparentlyCompleteDays === 1 ? 'dia' : 'dias'}
-            </span>
-          )}
-        </div>
-
-        <CalorieHistoryChart
-          days={report.days}
-          targetCalories={activePlan?.targetCalories ?? null}
-        />
-      </Card>
-
-      <Card>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Detalhamento por dia</h2>
-          <div className={styles.detailHeaderRight}>
-            <span className={styles.kpiMeta}>
-              {report.counts.loggedDays} de {report.totalDays} dias com algum registro
-            </span>
-            {report.counts.emptyDays > 0 && (
-              <label className={styles.toggleLabel}>
-                <input
-                  type="checkbox"
-                  checked={onlyLoggedDays}
-                  onChange={(e) => setOnlyLoggedDays(e.target.checked)}
+          <section aria-label="Médias nutricionais do período" className={styles.kpiGrid}>
+            <Card compact className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>Média diária de calorias</span>
+              <strong className={styles.kpiValue}>
+                {avg ? `${avg.kcal} kcal` : '—'}
+              </strong>
+              {cmp && cmp.kcal.target !== null && (
+                <ProgressBar
+                  value={cmp.kcal.average}
+                  max={cmp.kcal.target}
+                  tone={cmp.kcal.average > cmp.kcal.target * 1.1 ? 'danger' : 'brand'}
+                  label="Média de calorias frente à meta"
                 />
-                Mostrar apenas dias com registro
-              </label>
-            )}
-          </div>
-        </div>
+              )}
+              <span className={styles.kpiMeta}>
+                {cmp && cmp.kcal.target !== null && cmp.kcal.delta !== null ? (
+                  `Meta: ${cmp.kcal.target} kcal (${formatSigned(cmp.kcal.delta, 'kcal')} · ${cmp.kcal.percentOfTarget}%)`
+                ) : activePlan ? (
+                  `Meta configurada: ${activePlan.targetCalories} kcal`
+                ) : (
+                  <>
+                    Ative um plano em{' '}
+                    <Link to="/calculadora" className={styles.inlineLink}>
+                      Perfil e Metas
+                    </Link>{' '}
+                    para comparar com sua meta
+                  </>
+                )}
+              </span>
+              <span className={styles.kpiMeta}>{baseDescription}</span>
+            </Card>
 
-        {visibleDays.length === 0 ? (
-          <p className={styles.kpiMeta}>
-            Nenhum dia com registro neste período. Desmarque o filtro acima para visualizar todos os
-            dias.
-          </p>
-        ) : (
-          <div className={styles.dayList}>
-            {visibleDays.map((day) => {
-              const badge = getQualityBadgeInfo(day.quality);
-              return (
-                <div key={day.date} className={styles.dayRow}>
-                  <div className={styles.dayMain}>
-                    <div className={styles.dayTop}>
-                      <span className={styles.dayDate}>{formatShortBrDate(day.date)}</span>
-                      <Badge variant={badge.variant}>{badge.label}</Badge>
-                    </div>
-                    <span className={styles.dayMacros}>
-                      {day.quality === 'empty'
-                        ? 'Nenhum alimento registrado neste dia'
-                        : `${day.itemCount} ${day.itemCount === 1 ? 'item' : 'itens'} · P: ${day.totals.proteinG}g · C: ${day.totals.carbsG}g · G: ${day.totals.fatG}g`}
-                    </span>
-                  </div>
+            <Card compact className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>Média diária de proteínas</span>
+              <strong className={styles.kpiValue}>
+                {avg ? `${avg.proteinG} g` : '—'}
+              </strong>
+              {cmp && cmp.proteinG.target !== null && (
+                <ProgressBar
+                  value={cmp.proteinG.average}
+                  max={cmp.proteinG.target}
+                  tone="protein"
+                  label="Média de proteínas frente à meta"
+                />
+              )}
+              <span className={styles.kpiMeta}>
+                {cmp && cmp.proteinG.target !== null && cmp.proteinG.delta !== null
+                  ? `Meta: ${cmp.proteinG.target} g (${formatSigned(cmp.proteinG.delta, 'g')} · ${cmp.proteinG.percentOfTarget}%)`
+                  : activePlan
+                    ? `Meta configurada: ${activePlan.proteinG} g`
+                    : 'Sem meta configurada'}
+              </span>
+            </Card>
 
-                  <div className={styles.dayKcal}>
-                    {day.quality === 'empty' ? (
-                      <span className={styles.kpiMeta}>—</span>
-                    ) : (
-                      <>
-                        <div>{Math.round(day.totals.kcal)} kcal</div>
-                        {day.caloriePctOfTarget !== null && (
-                          <div className={styles.kpiMeta}>{day.caloriePctOfTarget}% da meta</div>
+            <Card compact className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>Média diária de carboidratos</span>
+              <strong className={styles.kpiValue}>
+                {avg ? `${avg.carbsG} g` : '—'}
+              </strong>
+              {cmp && cmp.carbsG.target !== null && (
+                <ProgressBar
+                  value={cmp.carbsG.average}
+                  max={cmp.carbsG.target}
+                  tone="carbs"
+                  label="Média de carboidratos frente à meta"
+                />
+              )}
+              <span className={styles.kpiMeta}>
+                {cmp && cmp.carbsG.target !== null && cmp.carbsG.delta !== null
+                  ? `Meta: ${cmp.carbsG.target} g (${formatSigned(cmp.carbsG.delta, 'g')} · ${cmp.carbsG.percentOfTarget}%)`
+                  : activePlan
+                    ? `Meta configurada: ${activePlan.carbsG} g`
+                    : 'Sem meta configurada'}
+              </span>
+            </Card>
+
+            <Card compact className={styles.kpiCard}>
+              <span className={styles.kpiLabel}>Média diária de gorduras</span>
+              <strong className={styles.kpiValue}>
+                {avg ? `${avg.fatG} g` : '—'}
+              </strong>
+              {cmp && cmp.fatG.target !== null && (
+                <ProgressBar
+                  value={cmp.fatG.average}
+                  max={cmp.fatG.target}
+                  tone="fat"
+                  label="Média de gorduras frente à meta"
+                />
+              )}
+              <span className={styles.kpiMeta}>
+                {cmp && cmp.fatG.target !== null && cmp.fatG.delta !== null
+                  ? `Meta: ${cmp.fatG.target} g (${formatSigned(cmp.fatG.delta, 'g')} · ${cmp.fatG.percentOfTarget}%)`
+                  : activePlan
+                    ? `Meta configurada: ${activePlan.fatG} g`
+                    : 'Sem meta configurada'}
+              </span>
+            </Card>
+          </section>
+
+          <Card>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Histórico diário de calorias</h2>
+              {activePlan && report.counts.apparentlyCompleteDays > 0 && (
+                <span className={styles.kpiMeta}>
+                  Dentro de ±10% da meta: <strong>{report.daysWithinTargetBand}</strong> de{' '}
+                  {report.counts.apparentlyCompleteDays}{' '}
+                  {report.counts.apparentlyCompleteDays === 1 ? 'dia' : 'dias'}
+                </span>
+              )}
+            </div>
+
+            <CalorieHistoryChart
+              days={report.days}
+              targetCalories={activePlan?.targetCalories ?? null}
+            />
+          </Card>
+
+          <Card>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Detalhamento por dia</h2>
+              <div className={styles.detailHeaderRight}>
+                <span className={styles.kpiMeta}>
+                  {report.counts.loggedDays} de {report.totalDays} dias com algum registro
+                </span>
+                {report.counts.emptyDays > 0 && (
+                  <label className={styles.toggleLabel}>
+                    <input
+                      type="checkbox"
+                      checked={onlyLoggedDays}
+                      onChange={(e) => setOnlyLoggedDays(e.target.checked)}
+                    />
+                    Mostrar apenas dias com registro
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {visibleDays.length === 0 ? (
+              <p className={styles.kpiMeta}>
+                Nenhum dia com registro neste período. Desmarque o filtro acima para visualizar
+                todos os dias.
+              </p>
+            ) : (
+              <div className={styles.dayList}>
+                {visibleDays.map((day) => {
+                  const badge = getQualityBadgeInfo(day.quality);
+                  return (
+                    <div key={day.date} className={styles.dayRow}>
+                      <div className={styles.dayMain}>
+                        <div className={styles.dayTop}>
+                          <span className={styles.dayDate}>{formatShortBrDate(day.date)}</span>
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                        </div>
+                        <span className={styles.dayMacros}>
+                          {day.quality === 'empty'
+                            ? 'Nenhum alimento registrado neste dia'
+                            : `${day.itemCount} ${day.itemCount === 1 ? 'item' : 'itens'} · P: ${day.totals.proteinG}g · C: ${day.totals.carbsG}g · G: ${day.totals.fatG}g`}
+                        </span>
+                      </div>
+
+                      <div className={styles.dayKcal}>
+                        {day.quality === 'empty' ? (
+                          <span className={styles.kpiMeta}>—</span>
+                        ) : (
+                          <>
+                            <div>{Math.round(day.totals.kcal)} kcal</div>
+                            {day.caloriePctOfTarget !== null && (
+                              <div className={styles.kpiMeta}>
+                                {day.caloriePctOfTarget}% da meta
+                              </div>
+                            )}
+                          </>
                         )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   );
 }

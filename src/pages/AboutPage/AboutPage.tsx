@@ -22,27 +22,27 @@ export function AboutPage() {
         </blockquote>
 
         <Card>
-          <h2 className={styles.sectionTitle}>Origem e continuidade</h2>
+          <h2 className={styles.sectionTitle}>Origem e propósito</h2>
           <p className={styles.paragraph}>
             O Nutryon nasce da experiência adquirida no projeto anterior Vitracka, preservando a
-            familiaridade visual em tons escuros e verde esmeralda, mas reconstruindo completamente
-            sua arquitetura e escopo como um produto novo.
+            identidade visual em tons escuros e verde esmeralda, mas reconstruindo completamente sua
+            proposta com foco em clareza e facilidade de uso.
           </p>
           <p className={styles.paragraph}>
-            Em vez de dispersar recursos ou depender de Inteligência Artificial, esta primeira
-            versão concentra-se em entregar fundamentos sólidos: cálculos metabólicos auditáveis,
-            recomendações determinísticas por regras, rastreamento de calorias integrado à tabela
-            oficial TACO e registro diário de água, sono e passos.
+            Em vez de dispersar recursos ou depender de estimativas opacas, o aplicativo concentra-se
+            em entregar fundamentos confiáveis: metas transparentes por objetivo, rastreamento de
+            calorias integrado às tabelas oficiais brasileiras TACO e TBCA/USP, registro diário de
+            água, sono e passos, além de acompanhamento de peso e relatórios nutricionais.
           </p>
         </Card>
 
         <Card>
-          <h2 className={styles.sectionTitle}>Arquitetura preparada para evoluir</h2>
+          <h2 className={styles.sectionTitle}>Privacidade e evolução contínua</h2>
           <p className={styles.paragraph}>
-            Os dados desta versão inicial são armazenados localmente no navegador (IndexedDB e
-            LocalStorage/SessionStorage) por meio de uma camada desacoplada de repositórios
-            assíncronos. Essa separação permite substituir a persistência local por uma API e banco
-            de dados SQL em versões futuras sem reescrever as regras de negócio nem a interface.
+            Nesta versão, todos os seus dados ficam salvos apenas no navegador do dispositivo em que
+            você utiliza o Nutryon, separados por conta. O aplicativo foi estruturado para evoluir
+            futuramente com sincronização em nuvem sem perder a transparência nos cálculos nem a
+            simplicidade da interface.
           </p>
         </Card>
       </article>

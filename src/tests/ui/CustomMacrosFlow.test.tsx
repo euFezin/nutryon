@@ -44,8 +44,11 @@ describe('Fluxo Personalização de Macronutrientes (/calculadora -> /dashboard)
       </PersistenceProvider>,
     );
 
-    // 1. Calcula perfil inicial
-    fireEvent.click(await screen.findByRole('button', { name: /Calcular metas nutricionais/i }));
+    // 1. Preenche dados físicos reais e calcula perfil inicial (sem valores fictícios pré-preenchidos)
+    fireEvent.change(await screen.findByLabelText(/^Idade$/i), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '75' } });
+    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '175' } });
+    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
     const customTab = await screen.findByRole('tab', { name: /Personalizar metas/i });
     fireEvent.click(customTab);
 

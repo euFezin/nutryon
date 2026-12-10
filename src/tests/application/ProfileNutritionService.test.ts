@@ -41,7 +41,7 @@ describe('ProfileNutritionService', () => {
     expect(await service.getProfile('user-2')).toBeNull();
 
     const active = await service.activateScenario('user-1', result.metrics, result.scenarios[0]);
-    expect(active.name).toBe('Cutting Controlado');
+    expect(active.name).toBe('Emagrecimento gradual');
 
     const loadedPlan = await service.getActivePlan('user-1');
     expect(loadedPlan?.id).toBe(active.id);

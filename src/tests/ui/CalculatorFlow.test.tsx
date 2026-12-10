@@ -45,7 +45,7 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: /Calculadora Metabólica e Recomendações/i }),
+      await screen.findByRole('heading', { name: /Perfil e Metas Nutricionais/i }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '30' } });
@@ -59,17 +59,17 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
 
     expect(await screen.findByText('1780 kcal')).toBeInTheDocument();
     expect(screen.getByText('2759 kcal')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Cutting Controlado/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Emagrecimento gradual/i })).toBeInTheDocument();
 
     const activateButtons = screen.getAllByRole('button', { name: /Ativar este plano/i });
     fireEvent.click(activateButtons[0]);
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/Cutting Controlado/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(/Emagrecimento gradual/i);
 
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
 
     expect(await screen.findByRole('heading', { name: /Olá, Rafael/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Cutting Controlado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Emagrecimento gradual/i)).toBeInTheDocument();
     expect(screen.getByText(/Recalcular metas/i)).toBeInTheDocument();
   });
 });

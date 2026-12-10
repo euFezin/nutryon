@@ -4,6 +4,38 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.8.0] - 2026-12-09 — UX, Onboarding Progressivo e Usabilidade
+
+### Adicionado
+- **Onboarding progressivo derivado do estado real (`src/hooks/useSetupStatus.ts` e `src/components/OnboardingGuide/`):** conduz usuários recém-cadastrados pelas duas etapas essenciais (**1. Configurar perfil e objetivo** → **2. Calcular e ativar sua meta nutricional**) sem exigir novas tabelas ou migrações no IndexedDB. Reconhece automaticamente usuários novos, parcialmente configurados e já configurados, desaparece naturalmente ao ativar uma meta e apresenta o registro da primeira refeição apenas como sugestão opcional de próximo passo.
+- **Notificações acessíveis com ação de desfazer (`ToastProvider` / `ToastViewport` em `src/components/ui/Toast/`):** fila de toasts com `role="status"` / `role="alert"`, botão opcional **Desfazer** e posicionamento responsivo acima da `BottomNav` no mobile sem sobrepor a navegação inferior.
+- **Confirmação inline para ações destrutivas (`ConfirmInline` em `src/components/ui/ConfirmInline.tsx`):** confirmação em 2 cliques com `Cancelar` e suporte a `Escape` aplicada à exclusão de refeições personalizadas (`/rastreador`), modelos salvos (`SavedMealsSection`), medições de peso (`/evolucao`) e alimentos personalizados (`CustomFoodsSection`).
+- **Integração direta do Catálogo com o Diário de Hoje (`/alimentos` → `/rastreador`):** alimentos das tabelas oficiais (TACO e TBCA/USP) e alimentos personalizados agora podem ser registrados diretamente em qualquer refeição do dia reutilizando `CalorieTrackerService.addFoodToMeal`, com atalho para abrir o Rastreador após o registro.
+- **Utilitário de rolagem acessível (`src/utils/scrollToElement.ts`):** rolagem suave respeitando `prefers-reduced-motion` utilizada no fluxo de edição, navegação entre etapas da calculadora e âncoras contextuais (`#agua`, `#sono`, `#passos` em `/habitos`).
+
+### Alterado
+- **Jornada inicial no Painel (`/dashboard`) e Perfil e Metas (`/calculadora`):**
+  - Priorização visual do guia de primeiros passos quando a meta nutricional ainda não está ativa e sugestão contextual de próximo passo (*"Usar refeição salva"* para usuários recorrentes).
+  - Remoção dos valores fictícios pré-preenchidos (`25`, `75`, `175`) no primeiro acesso à calculadora, adição de indicador de progresso em 2 etapas, rolagem automática para `#recomendacoes`, destaque **`Mais equilibrado`** e ações claras após ativar a meta (*Ir para o Rastreador* / *Voltar ao Painel*).
+  - `ProgressBar` recebeu o modo `inactive` para evitar barras exibindo `100%` artificial quando não há meta nutricional ativa.
+- **Navegação, descoberta e linguagem acessível:**
+  - Item de navegação **Calculadora** renomeado para **Perfil e Metas** (preservando a rota interna `/calculadora`), com indicador discreto de configuração pendente no desktop, destaque no topo do painel **Mais** no mobile e avatar funcional no cabeçalho mobile com acesso direto a `Perfil e Metas`, `Configurações` e `Sair`.
+  - Substituição de jargões técnicos por linguagem acessível mantendo 100% intactas as fórmulas, regras nutricionais e identificadores internos (ex.: estratégias exibidas como *Emagrecimento gradual*, *Emagrecimento moderado*, *Ganho muscular controlado* e *Ganho muscular clássico*; *Dia completo* / *Registro parcial* e explicação expansível das médias em Relatórios; revisão de textos em `LandingPage`, `AboutPage`, `LoginPage`, `RegisterPage` e `SettingsPage`).
+- **Estados vazios instrutivos e coerência entre telas:**
+  - `/evolucao` sem registros de peso oferece atalho em 1 clique para registrar o peso já informado no perfil; aba de Relatórios sem registros consolida a tela em um card instrutivo único com CTAs contextuais.
+  - `/habitos` exibe explicitamente a origem da referência de água (`35 ml/kg`, personalizada ou padrão `2.000 ml` com link para `/calculadora`).
+  - `/rastreador` oculta botões `Usar modelo` quando ainda não há modelos salvos, oferece suporte a `?tab=templates` e exibe dica rápida de busca no `AddFoodModal`.
+- **Consistência de atalhos e feedback imediato:**
+  - Atalhos rápidos de sono (**6h**, **7h**, **8h**) em `/habitos` agora **salvam imediatamente** (no mesmo padrão dos atalhos de água e passos), preservando o campo manual para valores personalizados.
+  - Toast + **Desfazer** nos atalhos de água do Painel, em `Zerar` água/passos e `Limpar sono` em `/habitos` e na remoção de alimentos em `/rastreador`.
+
+### Corrigido
+- Corrigida condição de corrida no React 19 que podia fechar imediatamente o `AccountMenu` / menus responsivos logo após redirecionamentos de rota (migrando o fechamento em `AccountMenu`, `Navbar` e `BottomNav` para ajuste síncrono durante o render).
+- Corrigido texto direcional *"ao lado"* em `/alimentos` (que não fazia sentido em layouts mobile) e ajustado o selo do herói na `LandingPage` para evitar recorte em telas `390 px`.
+
+### Testes
+- Adicionada suíte `src/tests/ui/OnboardingFlow.test.tsx` e expandidos `HabitsFlow.test.tsx`, `CalorieTrackerFlow.test.tsx`, `EvolutionFlow.test.tsx`, `NutritionReportsFlow.test.tsx`, `FoodDatabasePage.test.tsx`, `NavigationResponsive.test.tsx`, `SharedPrimitives.test.tsx` e `ProfileNutritionService.test.ts` (`43/43` arquivos, `128/128` testes).
+
 ## [1.7.1] - 2026-12-08 — Refinamento da Busca, Apresentação e Experiência Mobile dos Alimentos
 
 ### Adicionado

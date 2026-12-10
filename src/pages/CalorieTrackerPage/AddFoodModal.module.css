@@ -231,6 +231,12 @@
   justify-content: center;
 }
 
+.searchTip {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
 .mobileSelectedBar {
   display: flex;
   align-items: center;

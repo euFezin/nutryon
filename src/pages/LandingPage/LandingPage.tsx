@@ -1,4 +1,4 @@
-import { Activity, Calculator, Database, Utensils } from 'lucide-react';
+import { Activity, Target, TrendingUp, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
@@ -6,32 +6,53 @@ import { Badge, Card } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
 import styles from './LandingPage.module.css';
 
+const HOW_IT_WORKS_STEPS = [
+  {
+    number: '1',
+    title: 'Configure seu perfil e objetivo',
+    description:
+      'Informe suas medidas, rotina de atividade e se busca emagrecimento, manutenção ou ganho de massa.',
+  },
+  {
+    number: '2',
+    title: 'Ative sua meta diária',
+    description:
+      'Receba recomendações claras de calorias e macronutrientes para o seu corpo — ou ajuste manualmente.',
+  },
+  {
+    number: '3',
+    title: 'Registre o dia e acompanhe a evolução',
+    description:
+      'Lance refeições, água, sono, passos e pesagens para enxergar seu progresso ao longo das semanas.',
+  },
+] as const;
+
 const CORE_PILLARS = [
   {
-    icon: Calculator,
-    title: 'Calculadora Metabólica',
+    icon: Target,
+    title: 'Perfil e Metas Personalizadas',
     description:
-      'Estimativas transparentes de TMB (Mifflin-St Jeor), TDEE e macronutrientes por objetivo — cutting, manutenção ou bulking.',
+      'Estimativas transparentes do seu gasto energético diário e metas de proteínas, carboidratos e gorduras para o seu objetivo.',
   },
   {
     icon: Utensils,
-    title: 'Rastreador de Calorias',
+    title: 'Rastreador com Tabelas Oficiais',
     description:
-      'Organize refeições por dia, informe quantidades em gramas e acompanhe o consumo acumulado frente às suas metas.',
-  },
-  {
-    icon: Database,
-    title: 'Tabelas TACO & TBCA/USP',
-    description:
-      'Bases locais fundamentadas na TACO (4ª edição) e na TBCA/USP, além de alimentos personalizados, sem valores fictícios.',
+      'Organize refeições por dia com quase 3.000 alimentos das tabelas brasileiras TACO e TBCA/USP, além de alimentos e modelos próprios.',
   },
   {
     icon: Activity,
     title: 'Hábitos Diários',
     description:
-      'Registre consumo de água, horas de sono e contagem de passos por data, com persistência local por usuário.',
+      'Registre consumo de água, horas de sono e contagem de passos por data de forma rápida e organizada.',
   },
-];
+  {
+    icon: TrendingUp,
+    title: 'Evolução de Peso e Relatórios',
+    description:
+      'Acompanhe sua tendência real de peso com média móvel de 7 dias e consulte médias semanais e mensais de consumo.',
+  },
+] as const;
 
 export function LandingPage() {
   const { user } = useAuth();
@@ -42,14 +63,13 @@ export function LandingPage() {
         <div className={styles.heroGlow} aria-hidden="true" />
         <div className={styles.heroInner}>
           <BrandLogo size="lg" />
-          <Badge>Nutrição e Hábitos · TACO &amp; TBCA/USP</Badge>
+          <Badge>Nutrição, Hábitos e Evolução · TACO &amp; TBCA</Badge>
           <h1 className={styles.title}>
             Controle nutricional claro, <span className={styles.highlight}>sem complicação</span>
           </h1>
           <p className={styles.subtitle}>
-            O Nutryon reúne cálculo metabólico transparente, rastreamento de calorias com as
-            tabelas TACO e TBCA/USP e acompanhamento diário de água, sono e passos em uma interface
-            limpa e focada.
+            Defina metas reais para o seu objetivo, registre suas refeições com bases oficiais de
+            alimentos brasileiros e acompanhe água, sono, passos e evolução de peso em um só lugar.
           </p>
           <div className={styles.actions}>
             {user ? (
@@ -73,9 +93,30 @@ export function LandingPage() {
         </div>
       </section>
 
+      <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
+        <div className={styles.sectionHeader}>
+          <p className={styles.eyebrow}>Como funciona</p>
+          <h2 id="how-it-works-heading" className={styles.sectionTitle}>
+            Comece em 3 passos simples
+          </h2>
+        </div>
+
+        <ol className={styles.stepsGrid}>
+          {HOW_IT_WORKS_STEPS.map((step) => (
+            <li key={step.number} className={styles.stepCard}>
+              <span className={styles.stepNumber} aria-hidden="true">
+                {step.number}
+              </span>
+              <h3 className={styles.cardTitle}>{step.title}</h3>
+              <p className={styles.cardText}>{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <section className={styles.pillars} aria-labelledby="pillars-heading">
         <div className={styles.sectionHeader}>
-          <p className={styles.eyebrow}>Núcleo Funcional</p>
+          <p className={styles.eyebrow}>O que você encontra</p>
           <h2 id="pillars-heading" className={styles.sectionTitle}>
             Os quatro pilares do Nutryon
           </h2>

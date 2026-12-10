@@ -235,8 +235,8 @@ export function CustomMacrosSection({
           <div>
             <h2 className={styles.title}>Personalizar metas de macronutrientes</h2>
             <p className={styles.subtitle}>
-              Ajuste calorias e macronutrientes mantendo coerência exata pelo Sistema Atwater
-              (4 kcal/g P e C · 9 kcal/g G).
+              Ajuste calorias e macronutrientes manualmente mantendo coerência entre gramas e
+              calorias (4 kcal/g para proteínas e carboidratos · 9 kcal/g para gorduras).
             </p>
           </div>
           {activePlan?.isCustom && <Badge variant="brand">Meta personalizada ativa</Badge>}
@@ -287,7 +287,7 @@ export function CustomMacrosSection({
             label="Nome da meta personalizada"
             value={planName}
             onChange={(e) => setPlanName(e.target.value)}
-            placeholder="Ex.: Cutting alta proteína, Treino pesado..."
+            placeholder="Ex.: Emagrecimento alta proteína, Treino pesado..."
             required
           />
 
@@ -302,7 +302,7 @@ export function CustomMacrosSection({
                 unit="kcal"
                 value={caloriesInput}
                 onChange={(e) => setCaloriesInput(e.target.value)}
-                hint={`Piso de segurança: ${safetyFloor} kcal/dia · TDEE atual: ${metrics.tdeeKcal} kcal`}
+                hint={`Piso de segurança: ${safetyFloor} kcal/dia · Gasto diário estimado: ${metrics.tdeeKcal} kcal`}
                 required
               />
 
@@ -543,9 +543,9 @@ export function CustomMacrosSection({
 
       <Card className={styles.previewCard}>
         <div className={styles.headerRow}>
-          <h3 className={styles.title}>Prévia coerente da meta</h3>
+          <h3 className={styles.title}>Prévia da meta personalizada</h3>
           <Badge variant={evaluation.valid ? 'brand' : 'warning'}>
-            {evaluation.valid ? 'Coerente (Atwater)' : 'Ajuste necessário'}
+            {evaluation.valid ? 'Distribuição coerente' : 'Ajuste necessário'}
           </Badge>
         </div>
 
@@ -560,7 +560,7 @@ export function CustomMacrosSection({
 
             <div className={styles.previewMeta}>
               <span>
-                <strong>Diferença frente ao TDEE ({metrics.tdeeKcal} kcal):</strong>{' '}
+                <strong>Diferença frente ao gasto diário ({metrics.tdeeKcal} kcal):</strong>{' '}
                 {evaluation.plan.calorieDelta === 0
                   ? '0 kcal (manutenção)'
                   : evaluation.plan.calorieDelta > 0
@@ -574,7 +574,7 @@ export function CustomMacrosSection({
               {evaluation.plan.requestedCalories !== null &&
                 evaluation.plan.requestedCalories !== evaluation.plan.targetCalories && (
                   <span>
-                    <strong>Arredondamento Atwater:</strong> ajustado de{' '}
+                    <strong>Ajuste de arredondamento:</strong> ajustado de{' '}
                     {evaluation.plan.requestedCalories} kcal para{' '}
                     {evaluation.plan.targetCalories} kcal para manter gramas inteiras coerentes.
                   </span>

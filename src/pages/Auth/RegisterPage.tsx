@@ -57,7 +57,8 @@ export function RegisterPage() {
           <BrandLogo size="md" />
           <h1 className={styles.title}>Criar conta no Nutryon</h1>
           <p className={styles.subtitle}>
-            Mantenha seus dados nutricionais e registros diários organizados e separados por conta.
+            Crie sua conta em segundos. Em seguida, você configura seu perfil e metas para começar a
+            acompanhar refeições, hábitos e evolução.
           </p>
         </header>
 
@@ -158,8 +159,8 @@ export function RegisterPage() {
         </p>
 
         <p className={styles.prototypeNotice}>
-          Prototipagem local: contas desta v1 ficam gravadas localmente no seu navegador (IndexedDB)
-          com senha derivada via PBKDF2 e não substituem autenticação segura em servidor.
+          Armazenamento local: sua conta e seus registros ficam salvos apenas neste navegador e
+          dispositivo, protegidos por senha e separados por conta.
         </p>
       </div>
     </div>

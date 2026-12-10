@@ -1,0 +1,124 @@
+.viewport {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  animation: toastSlideIn 180ms ease-out;
+}
+
+.success {
+  border-color: var(--color-border-accent);
+}
+
+.success .icon {
+  color: var(--color-brand-primary);
+}
+
+.info {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.info .icon {
+  color: var(--color-info);
+}
+
+.warning {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.warning .icon {
+  color: var(--color-warning);
+}
+
+.error {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.error .icon {
+  color: var(--color-danger-text);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+}
+
+.actionBtn {
+  flex-shrink: 0;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.actionBtn:hover {
+  background: rgba(34, 197, 94, 0.22);
+}
+
+.closeBtn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.closeBtn:hover {
+  color: var(--color-text-primary);
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .viewport {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: calc(var(--bottom-nav-height) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+}

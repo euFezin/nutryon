@@ -5,6 +5,7 @@ import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { AuthService } from '@/application/AuthService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import {
   createLocalPersistence,
   type LocalPersistenceBundle,
@@ -12,6 +13,7 @@ import {
 
 describe('Fluxo Hábitos Diários -> Painel', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
 
   beforeEach(async () => {
     window.localStorage.clear();
@@ -19,7 +21,7 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     bundle = createLocalPersistence(`nutryon_habits_ui_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const user = await auth.register({
       name: 'Juliana Dias',
       email: 'juliana@nutryon.app',
       password: 'Password123',
@@ -27,6 +29,7 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = user.id;
   });
 
   afterEach(async () => {
@@ -74,7 +77,7 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     expect(screen.getByText('2.500')).toBeInTheDocument();
   });
 
-  it('usa atalhos de sono apenas como preenchimento rápido preservando edição manual livre', async () => {
+  it('salva imediatamente nos atalhos de sono (6h/7h/8h), preserva edição manual livre e permite desfazer ao zerar água', async () => {
     render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
@@ -88,17 +91,69 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
 
     const sleepInput = screen.getByLabelText(/Horas dormidas/i) as HTMLInputElement;
-    fireEvent.click(screen.getByRole('button', { name: /Preencher 7 horas de sono/i }));
+    const preset7h = screen.getByRole('button', { name: /Registrar 7 horas de sono/i });
+    fireEvent.click(preset7h);
 
-    // Apenas preenche o input, sem salvar automaticamente
+    // Salva imediatamente ao clicar no atalho, sincroniza o input e marca aria-pressed
+    expect(await screen.findByText('7 h')).toBeInTheDocument();
     expect(sleepInput.value).toBe('7');
-    expect(screen.getByText(/Nenhum registro de sono nesta data/i)).toBeInTheDocument();
+    expect(preset7h).toHaveAttribute('aria-pressed', 'true');
 
-    // Permite editar manualmente para qualquer duração válida
+    // Continua permitindo editar manualmente para qualquer duração válida
     fireEvent.change(sleepInput, { target: { value: '7.5' } });
     const saveButtons = screen.getAllByRole('button', { name: /^Salvar$/i });
     fireEvent.click(saveButtons[1]);
 
     expect(await screen.findByText('7,5 h')).toBeInTheDocument();
+
+    // Zerar água exibe Toast com Desfazer que restaura o valor anterior
+    fireEvent.click(screen.getByRole('button', { name: '+500 ml' }));
+    expect(await screen.findByText('500 ml')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Zerar água do dia/i }));
+    expect(await screen.findByText('0 ml')).toBeInTheDocument();
+
+    const undoButton = await screen.findByRole('button', { name: /^Desfazer$/i });
+    fireEvent.click(undoButton);
+    expect(await screen.findByText('500 ml')).toBeInTheDocument();
+  });
+
+  it('exibe de forma clara a origem da sugestão de água (padrão vs. calculada pelo peso)', async () => {
+    const firstRender = render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(
+      await screen.findByText(/Referência inicial padrão \(2\.000 ml\)/i),
+    ).toBeInTheDocument();
+    firstRender.unmount();
+
+    const nutrition = new ProfileNutritionService(bundle.repositories.profilePlans);
+    await nutrition.calculateAndSaveProfile(userId, {
+      sex: 'female',
+      ageYears: 27,
+      weightKg: 60,
+      heightCm: 164,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByText(/Calculada pelo seu peso \(35 ml\/kg\)/i)).toBeInTheDocument();
   });
 });

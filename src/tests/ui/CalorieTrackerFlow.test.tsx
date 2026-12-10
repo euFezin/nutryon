@@ -86,10 +86,26 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ceia' })).toBeInTheDocument();
 
-    // Remove alimento adicionado
+    // Remove alimento adicionado e valida possibilidade de Desfazer via Toast
     fireEvent.click(screen.getByRole('button', { name: /Remover Arroz, integral, cozido/i }));
     await waitFor(() => {
       expect(screen.queryByText(/Arroz, integral, cozido \(100 g\)/i)).not.toBeInTheDocument();
+    });
+
+    const undoBtn = await screen.findByRole('button', { name: /^Desfazer$/i });
+    fireEvent.click(undoBtn);
+    expect(await screen.findByText('Arroz, integral, cozido (100 g)')).toBeInTheDocument();
+
+    // Remover refeição personalizada "Ceia" exige confirmação inline (Cancelar preserva; Confirmar remove)
+    fireEvent.click(screen.getByRole('button', { name: /Remover refeição Ceia/i }));
+    expect(screen.getByText(/Remover refeição\?/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Cancelar$/i }));
+    expect(screen.getByRole('heading', { name: 'Ceia' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Remover refeição Ceia/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Ceia' })).not.toBeInTheDocument();
     });
   });
 

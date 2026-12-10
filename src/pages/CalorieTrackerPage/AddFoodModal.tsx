@@ -839,6 +839,13 @@ export function AddFoodModal({
                 )}
               </div>
 
+              {!searching && query.trim() === '' && sourceFilter === 'all' && (
+                <p className={styles.searchTip}>
+                  Dica: digite o que você comeu (ex.: arroz, ovo ou pão francês). A aba Todos busca
+                  nas tabelas oficiais TACO, TBCA/USP e nos seus alimentos.
+                </p>
+              )}
+
               <FoodResultsList
                 items={visibleItems}
                 totalMatches={searchResult.totalMatches}

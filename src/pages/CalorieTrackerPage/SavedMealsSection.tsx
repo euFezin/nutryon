@@ -1,8 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookmarkPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
-import { Badge, Button, Card, Input, Select } from '@/components/ui';
+import { Badge, Button, Card, ConfirmInline, Input, Select, useToast } from '@/components/ui';
 import {
   calculateSavedMealItemNutrients,
   calculateSavedMealTotals,
@@ -16,6 +16,7 @@ import type {
   NutrientSnapshotPer100g,
   SavedMeal,
 } from '@/domain/types';
+import { scrollToElement } from '@/utils/scrollToElement';
 import { AddFoodModal } from './AddFoodModal';
 import styles from './SavedMealsSection.module.css';
 
@@ -49,6 +50,8 @@ export function SavedMealsSection({
   onSavedMealsChanged,
   onApplyToDay,
 }: SavedMealsSectionProps) {
+  const { showToast } = useToast();
+  const formCardRef = useRef<HTMLDivElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -117,6 +120,9 @@ export function SavedMealsSection({
       })),
     );
     setError(null);
+    scrollToElement(formCardRef.current, 'start');
+    const nameInput = formCardRef.current?.querySelector<HTMLInputElement>('input');
+    nameInput?.focus({ preventScroll: true });
   }
 
   async function handleAppendFoodToDraft(
@@ -168,8 +174,10 @@ export function SavedMealsSection({
 
       if (editingId) {
         await savedMealService.update(userId, editingId, payload);
+        showToast({ message: `Modelo "${name.trim()}" atualizado.`, tone: 'success' });
       } else {
         await savedMealService.create(userId, payload);
+        showToast({ message: `Modelo "${name.trim()}" salvo com sucesso.`, tone: 'success' });
       }
 
       await onSavedMealsChanged();
@@ -181,14 +189,15 @@ export function SavedMealsSection({
     }
   }
 
-  async function handleDelete(savedMealId: string) {
+  async function handleDelete(savedMeal: SavedMeal) {
     setError(null);
     try {
-      await savedMealService.delete(userId, savedMealId);
-      if (editingId === savedMealId) {
+      await savedMealService.delete(userId, savedMeal.id);
+      if (editingId === savedMeal.id) {
         resetForm();
       }
       await onSavedMealsChanged();
+      showToast({ message: `Modelo "${savedMeal.name}" excluído.`, tone: 'info' });
     } catch (err) {
       setError(err instanceof SavedMealError ? err.message : 'Erro ao excluir refeição salva.');
     }
@@ -209,6 +218,7 @@ export function SavedMealsSection({
 
   return (
     <div className={styles.section}>
+      <div ref={formCardRef}>
       <Card>
         <div className={styles.formHeader}>
           <div>
@@ -375,6 +385,7 @@ export function SavedMealsSection({
           </div>
         </form>
       </Card>
+      </div>
 
       <Card>
         <div className={styles.listHeader}>
@@ -400,7 +411,7 @@ export function SavedMealsSection({
         {filteredMeals.length === 0 ? (
           <p className={styles.emptyText}>
             {savedMeals.length === 0
-              ? 'Você ainda não salvou nenhum modelo. Crie um acima ou use o botão "Salvar como modelo" em qualquer refeição do seu dia.'
+              ? 'Você ainda não salvou nenhum modelo. Monte uma combinação frequente acima (como café da manhã ou marmita) ou use "Salvar modelo" em qualquer refeição do seu dia para reutilizar com um clique.'
               : 'Nenhum modelo encontrado para esse filtro.'}
           </p>
         ) : (
@@ -484,14 +495,11 @@ export function SavedMealsSection({
                         <Pencil size={14} aria-hidden="true" />
                         Editar
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`Excluir modelo ${meal.name}`}
-                        onClick={() => handleDelete(meal.id)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </Button>
+                      <ConfirmInline
+                        triggerLabel={`Excluir modelo ${meal.name}`}
+                        triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                        onConfirm={() => handleDelete(meal)}
+                      />
                     </div>
                   </div>
                 </article>

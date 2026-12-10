@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Calculator,
   Database,
   Droplets,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
   Settings,
+  Target,
   TrendingUp,
   Utensils,
   X,
@@ -15,6 +15,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useSetupStatus } from '@/hooks/useSetupStatus';
 import styles from './BottomNav.module.css';
 
 const PRIMARY_TABS = [
@@ -36,15 +37,24 @@ function getInitials(name: string): string {
 export function BottomNav() {
   const { user, isLoading, persistAcrossRestarts, logout } = useAuth();
   const isMobile = useMediaQuery('(max-width: 768px)');
+  const { loading: setupLoading, hasActivePlan } = useSetupStatus();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [moreOpen, setMoreOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [location.pathname, isMobile]);
+  const [prevRouteContext, setPrevRouteContext] = useState({
+    pathname: location.pathname,
+    isMobile,
+  });
+  if (prevRouteContext.pathname !== location.pathname || prevRouteContext.isMobile !== isMobile) {
+    setPrevRouteContext({ pathname: location.pathname, isMobile });
+    if (moreOpen) {
+      setMoreOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -119,23 +129,28 @@ export function BottomNav() {
               </Badge>
             </div>
 
-            <section className={styles.sheetSection} aria-label="Ferramentas e catálogo">
-              <span className={styles.sectionLabel}>Ferramentas e catálogo</span>
+            <section className={styles.sheetSection} aria-label="Metas e catálogo">
+              <span className={styles.sectionLabel}>Metas e catálogo</span>
               <div className={styles.sheetLinks}>
                 <NavLink
                   to="/calculadora"
                   className={({ isActive }) =>
-                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''} ${
+                      hasPendingSetup ? styles.sheetItemFeatured : ''
+                    }`
                   }
                   onClick={() => setMoreOpen(false)}
                 >
                   <span className={styles.itemIcon} aria-hidden="true">
-                    <Calculator size={18} />
+                    <Target size={18} />
                   </span>
                   <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Calculadora</strong>
+                    <span className={styles.itemTitleRow}>
+                      <strong className={styles.itemTitle}>Perfil e Metas</strong>
+                      {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
+                    </span>
                     <span className={styles.itemSubtitle}>
-                      TMB, TDEE e metas de macronutrientes
+                      Seus dados físicos, objetivo e meta diária
                     </span>
                   </span>
                 </NavLink>
@@ -153,7 +168,7 @@ export function BottomNav() {
                   <span className={styles.itemText}>
                     <strong className={styles.itemTitle}>Alimentos</strong>
                     <span className={styles.itemSubtitle}>
-                      Tabela TACO, TBCA/USP e Meus alimentos
+                      Tabelas oficiais e seus alimentos personalizados
                     </span>
                   </span>
                 </NavLink>
@@ -176,7 +191,7 @@ export function BottomNav() {
                   <span className={styles.itemText}>
                     <strong className={styles.itemTitle}>Configurações</strong>
                     <span className={styles.itemSubtitle}>
-                      Dados de acesso, senha e sessão local
+                      Dados de acesso, senha e sessão neste navegador
                     </span>
                   </span>
                 </NavLink>
@@ -222,7 +237,10 @@ export function BottomNav() {
           aria-controls="mobile-more-sheet"
           onClick={() => setMoreOpen((prev) => !prev)}
         >
-          <LayoutGrid size={20} aria-hidden="true" />
+          <span className={styles.tabIconWrap} aria-hidden="true">
+            <LayoutGrid size={20} />
+            {hasPendingSetup && <span className={styles.pendingDot} />}
+          </span>
           <span className={styles.tabLabel}>Mais</span>
         </button>
       </nav>

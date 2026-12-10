@@ -50,6 +50,24 @@
   white-space: nowrap;
 }
 
+.tabIconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pendingDot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: var(--color-warning);
+  border: 1.5px solid var(--color-bg-base);
+}
+
 .sheetBackdrop {
   position: fixed;
   inset: 0;
@@ -198,6 +216,15 @@
   background: var(--color-brand-soft);
 }
 
+.sheetItemFeatured {
+  border-color: var(--color-border-accent);
+  background: linear-gradient(
+    90deg,
+    rgba(34, 197, 94, 0.08) 0%,
+    var(--color-bg-base) 70%
+  );
+}
+
 .logoutItem:hover {
   border-color: rgba(239, 68, 68, 0.4);
   background: var(--color-danger-soft);
@@ -232,6 +259,15 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
+}
+
+.itemTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .itemTitle {

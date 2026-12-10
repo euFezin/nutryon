@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
   Droplets,
@@ -7,6 +7,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   DailyHabitService,
   HabitValidationError,
@@ -14,9 +15,10 @@ import {
 } from '@/application/DailyHabitService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, DateNavigator, Input, ProgressBar } from '@/components/ui';
+import { Badge, Button, Card, DateNavigator, Input, ProgressBar, useToast } from '@/components/ui';
 import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { DailyHabitRecord, ISODateString } from '@/domain/types';
+import { scrollToElement } from '@/utils/scrollToElement';
 import styles from './HabitsPage.module.css';
 
 const SLEEP_QUICK_PRESETS = [6, 7, 8] as const;
@@ -29,6 +31,8 @@ function formatShortBrDate(isoDate: ISODateString): string {
 export function HabitsPage() {
   const { user } = useAuth();
   const repositories = useRepositories();
+  const { showToast } = useToast();
+  const location = useLocation();
 
   const habitService = useMemo(
     () =>
@@ -57,6 +61,27 @@ export function HabitsPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [highlightedCard, setHighlightedCard] = useState<'agua' | 'sono' | 'passos' | null>(null);
+
+  const habitsGridRef = useRef<HTMLDivElement | null>(null);
+  const waterCardRef = useRef<HTMLDivElement | null>(null);
+  const sleepCardRef = useRef<HTMLDivElement | null>(null);
+  const stepsCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const hash = location.hash.replace('#', '');
+    if (hash !== 'agua' && hash !== 'sono' && hash !== 'passos') return;
+
+    const targetRef =
+      hash === 'sono' ? sleepCardRef : hash === 'passos' ? stepsCardRef : waterCardRef;
+    scrollToElement(targetRef.current, 'center');
+    setHighlightedCard(hash);
+
+    const timer = window.setTimeout(() => {
+      setHighlightedCard((current) => (current === hash ? null : current));
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
 
   const syncInputs = useCallback((nextRecord: DailyHabitRecord) => {
     setRecord(nextRecord);
@@ -104,6 +129,10 @@ export function HabitsPage() {
       const updated = await habitService.addWaterMl(user.id, selectedDate, deltaMl);
       syncInputs(updated);
       await refreshHistory();
+      showToast({
+        message: `+${deltaMl} ml de água registrados (${updated.waterMl} ml).`,
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar água.');
     }
@@ -111,11 +140,30 @@ export function HabitsPage() {
 
   async function handleResetWater() {
     if (!user) return;
+    const previousWater = record?.waterMl ?? 0;
+    if (previousWater === 0) return;
     setError(null);
     setStatusMessage(null);
-    const updated = await habitService.setWaterMl(user.id, selectedDate, 0);
+    const targetDate = selectedDate;
+    const updated = await habitService.setWaterMl(user.id, targetDate, 0);
     syncInputs(updated);
     await refreshHistory();
+    showToast({
+      message: 'Água do dia zerada.',
+      tone: 'warning',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          const restored = await habitService.setWaterMl(user.id, targetDate, previousWater);
+          syncInputs(restored);
+          await refreshHistory();
+          showToast({
+            message: `Água restaurada para ${previousWater} ml.`,
+            tone: 'info',
+          });
+        },
+      },
+    });
   }
 
   async function handleSaveWaterManual(event: FormEvent<HTMLFormElement>) {
@@ -129,6 +177,7 @@ export function HabitsPage() {
       syncInputs(updated);
       await refreshHistory();
       setStatusMessage('Consumo de água atualizado.');
+      showToast({ message: `Água atualizada para ${updated.waterMl} ml.`, tone: 'success' });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Valor de água inválido.');
     }
@@ -145,11 +194,30 @@ export function HabitsPage() {
       setWaterSuggestion(updated);
       setWaterSuggestionInput(String(updated.ml));
       setWaterConfigOpen(false);
-      setStatusMessage(`Sugestão de hidratação atualizada para ${updated.ml} ml/dia.`);
+      const msg = `Sugestão de hidratação atualizada para ${updated.ml} ml/dia.`;
+      setStatusMessage(msg);
+      showToast({ message: msg, tone: 'success' });
     } catch (err) {
       setError(
         err instanceof HabitValidationError ? err.message : 'Valor de sugestão de água inválido.',
       );
+    }
+  }
+
+  async function handleQuickSleep(hours: number) {
+    if (!user) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const updated = await habitService.setSleepHours(user.id, selectedDate, hours);
+      syncInputs(updated);
+      await refreshHistory();
+      showToast({
+        message: `Sono registrado: ${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setError(err instanceof HabitValidationError ? err.message : 'Horas de sono inválidas.');
     }
   }
 
@@ -165,6 +233,13 @@ export function HabitsPage() {
       syncInputs(updated);
       await refreshHistory();
       setStatusMessage('Registro de sono salvo.');
+      showToast({
+        message:
+          updated.sleepHours !== null
+            ? `Sono salvo: ${updated.sleepHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`
+            : 'Registro de sono limpo.',
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Horas de sono inválidas.');
     }
@@ -172,11 +247,30 @@ export function HabitsPage() {
 
   async function handleClearSleep() {
     if (!user) return;
+    const previousSleep = record?.sleepHours ?? null;
+    if (previousSleep === null) return;
     setError(null);
     setStatusMessage(null);
-    const updated = await habitService.setSleepHours(user.id, selectedDate, null);
+    const targetDate = selectedDate;
+    const updated = await habitService.setSleepHours(user.id, targetDate, null);
     syncInputs(updated);
     await refreshHistory();
+    showToast({
+      message: 'Registro de sono removido.',
+      tone: 'warning',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          const restored = await habitService.setSleepHours(user.id, targetDate, previousSleep);
+          syncInputs(restored);
+          await refreshHistory();
+          showToast({
+            message: `Sono restaurado para ${previousSleep.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`,
+            tone: 'info',
+          });
+        },
+      },
+    });
   }
 
   async function handleAddSteps(deltaSteps: number) {
@@ -187,6 +281,10 @@ export function HabitsPage() {
       const updated = await habitService.addSteps(user.id, selectedDate, deltaSteps);
       syncInputs(updated);
       await refreshHistory();
+      showToast({
+        message: `+${deltaSteps.toLocaleString('pt-BR')} passos registrados.`,
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar passos.');
     }
@@ -203,6 +301,10 @@ export function HabitsPage() {
       syncInputs(updated);
       await refreshHistory();
       setStatusMessage('Contagem de passos salva.');
+      showToast({
+        message: `Passos atualizados para ${updated.steps.toLocaleString('pt-BR')}.`,
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Valor de passos inválido.');
     }
@@ -210,11 +312,30 @@ export function HabitsPage() {
 
   async function handleResetSteps() {
     if (!user) return;
+    const previousSteps = record?.steps ?? 0;
+    if (previousSteps === 0) return;
     setError(null);
     setStatusMessage(null);
-    const updated = await habitService.setSteps(user.id, selectedDate, 0);
+    const targetDate = selectedDate;
+    const updated = await habitService.setSteps(user.id, targetDate, 0);
     syncInputs(updated);
     await refreshHistory();
+    showToast({
+      message: 'Passos do dia zerados.',
+      tone: 'warning',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          const restored = await habitService.setSteps(user.id, targetDate, previousSteps);
+          syncInputs(restored);
+          await refreshHistory();
+          showToast({
+            message: `Passos restaurados para ${previousSteps.toLocaleString('pt-BR')}.`,
+            tone: 'info',
+          });
+        },
+      },
+    });
   }
 
   const currentWater = record?.waterMl ?? 0;
@@ -251,8 +372,13 @@ export function HabitsPage() {
           </div>
         )}
 
-        <div className={styles.cardsGrid}>
-          <Card className={styles.habitCard}>
+        <div ref={habitsGridRef} className={styles.cardsGrid}>
+          <div id="agua" ref={waterCardRef} className={styles.cardAnchor}>
+          <Card
+            className={`${styles.habitCard} ${
+              highlightedCard === 'agua' ? styles.habitCardHighlighted : ''
+            }`}
+          >
             <div className={styles.cardTop}>
               <div className={styles.cardTitleGroup}>
                 <span className={styles.cardIcon} aria-hidden="true">
@@ -266,8 +392,20 @@ export function HabitsPage() {
             <div>
               <strong className={styles.bigValue}>{currentWater} ml</strong>
               <p className={styles.metaText}>
-                {Math.min(100, Math.round((currentWater / waterSuggestion.ml) * 100))}% da sua
-                referência configurável
+                {Math.min(100, Math.round((currentWater / waterSuggestion.ml) * 100))}% ·{' '}
+                {waterSuggestion.source === 'weight_estimate' ? (
+                  'Calculada pelo seu peso (35 ml/kg)'
+                ) : waterSuggestion.source === 'custom' ? (
+                  'Baseada na sua referência personalizada'
+                ) : (
+                  <>
+                    Referência inicial padrão (2.000 ml) ·{' '}
+                    <Link to="/calculadora" className={styles.inlineLink}>
+                      informe seu peso em Perfil e Metas
+                    </Link>{' '}
+                    para personalizar
+                  </>
+                )}
               </p>
             </div>
 
@@ -366,8 +504,14 @@ export function HabitsPage() {
               </div>
             </div>
           </Card>
+          </div>
 
-          <Card className={styles.habitCard}>
+          <div id="sono" ref={sleepCardRef} className={styles.cardAnchor}>
+          <Card
+            className={`${styles.habitCard} ${
+              highlightedCard === 'sono' ? styles.habitCardHighlighted : ''
+            }`}
+          >
             <div className={styles.cardTop}>
               <div className={styles.cardTitleGroup}>
                 <span className={styles.cardIcon} aria-hidden="true">
@@ -394,20 +538,20 @@ export function HabitsPage() {
             <div
               className={styles.sleepPresets}
               role="group"
-              aria-label="Preenchimento rápido de duração do sono"
+              aria-label="Atalhos rápidos de duração do sono"
             >
-              <span className={styles.sleepPresetsLabel}>Preenchimento rápido:</span>
+              <span className={styles.sleepPresetsLabel}>Registro rápido:</span>
               <div className={styles.quickRow}>
                 {SLEEP_QUICK_PRESETS.map((hours) => {
-                  const parsedSleep = Number(sleepInput.replace(',', '.'));
-                  const isPresetActive = sleepInput.trim() !== '' && parsedSleep === hours;
+                  const isPresetActive = currentSleep === hours;
                   return (
                     <button
                       key={hours}
                       type="button"
-                      aria-label={`Preencher ${hours} horas de sono`}
+                      aria-label={`Registrar ${hours} horas de sono`}
+                      aria-pressed={isPresetActive}
                       className={`${styles.presetPill} ${isPresetActive ? styles.presetPillActive : ''}`}
-                      onClick={() => setSleepInput(String(hours))}
+                      onClick={() => void handleQuickSleep(hours)}
                     >
                       {hours}h
                     </button>
@@ -445,8 +589,14 @@ export function HabitsPage() {
               )}
             </div>
           </Card>
+          </div>
 
-          <Card className={styles.habitCard}>
+          <div id="passos" ref={stepsCardRef} className={styles.cardAnchor}>
+          <Card
+            className={`${styles.habitCard} ${
+              highlightedCard === 'passos' ? styles.habitCardHighlighted : ''
+            }`}
+          >
             <div className={styles.cardTop}>
               <div className={styles.cardTitleGroup}>
                 <span className={styles.cardIcon} aria-hidden="true">
@@ -501,6 +651,7 @@ export function HabitsPage() {
               </form>
             </div>
           </Card>
+          </div>
         </div>
 
         <Card>
@@ -520,7 +671,14 @@ export function HabitsPage() {
                   key={item.id}
                   type="button"
                   className={`${styles.historyRow} ${item.date === selectedDate ? styles.historyRowActive : ''}`}
-                  onClick={() => setSelectedDate(item.date)}
+                  onClick={() => {
+                    setSelectedDate(item.date);
+                    scrollToElement(habitsGridRef.current, 'start');
+                    showToast({
+                      message: `Exibindo hábitos de ${formatShortBrDate(item.date)}.`,
+                      tone: 'info',
+                    });
+                  }}
                 >
                   <span className={styles.historyDate}>{formatShortBrDate(item.date)}</span>
                   <div className={styles.historyMetrics}>

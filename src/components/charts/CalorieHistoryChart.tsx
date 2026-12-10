@@ -28,10 +28,10 @@ function getQualityBadge(quality: DayRecordQuality): {
   variant: 'brand' | 'warning' | 'neutral';
 } {
   if (quality === 'apparently_complete') {
-    return { label: 'Aparentemente completo (heurística)', variant: 'brand' };
+    return { label: 'Dia completo', variant: 'brand' };
   }
   if (quality === 'partial_heuristic') {
-    return { label: 'Registro parcial (heurística)', variant: 'warning' };
+    return { label: 'Registro parcial', variant: 'warning' };
   }
   return { label: 'Sem registros', variant: 'neutral' };
 }
@@ -170,9 +170,9 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
 
             const statusLabel =
               day.quality === 'apparently_complete'
-                ? 'registro aparentemente completo pela heurística'
+                ? 'dia completo'
                 : day.quality === 'partial_heuristic'
-                  ? 'registro potencialmente parcial pela heurística'
+                  ? 'registro parcial'
                   : 'sem registros';
 
             return (
@@ -256,11 +256,11 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
       <div className={styles.legend}>
         <span className={styles.legendItem}>
           <span className={styles.swatchComplete} aria-hidden="true" />
-          Aparentemente completo (heurística)
+          Dia completo
         </span>
         <span className={styles.legendItem}>
           <span className={styles.swatchPartial} aria-hidden="true" />
-          Registro parcial (heurística)
+          Registro parcial
         </span>
         <span className={styles.legendItem}>
           <span className={styles.swatchEmpty} aria-hidden="true" />

@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { buttonClassName, DateNavigator, Modal } from '@/components/ui';
+import {
+  buttonClassName,
+  ConfirmInline,
+  DateNavigator,
+  Modal,
+  ToastProvider,
+  useToast,
+} from '@/components/ui';
 
 describe('Primitivos compartilhados da Onda 1 (Modal, DateNavigator e buttonClassName)', () => {
   it('Modal aplica acessibilidade, trava e restaura scroll do body e fecha por Escape ou backdrop', () => {
@@ -103,5 +110,63 @@ describe('Primitivos compartilhados da Onda 1 (Modal, DateNavigator e buttonClas
     const classes = buttonClassName({ variant: 'secondary', size: 'lg', fullWidth: true });
     expect(classes.length).toBeGreaterThan(0);
     expect(classes.split(/\s+/).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('ConfirmInline protege ações destrutivas em 2 cliques, suporta Cancelar e Escape', () => {
+    const onConfirm = vi.fn();
+
+    render(
+      <ConfirmInline
+        triggerLabel="Excluir medição"
+        triggerContent="Excluir"
+        onConfirm={onConfirm}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir medição' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByText('Excluir?')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByText('Excluir?')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir medição' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('ToastProvider exibe notificação acessível, executa ação Desfazer e permite fechamento', () => {
+    const onUndo = vi.fn();
+
+    function DemoTrigger() {
+      const { showToast } = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            showToast({
+              message: 'Item removido.',
+              tone: 'warning',
+              action: { label: 'Desfazer', onClick: onUndo },
+            })
+          }
+        >
+          Disparar toast
+        </button>
+      );
+    }
+
+    render(
+      <ToastProvider>
+        <DemoTrigger />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disparar toast' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Item removido.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

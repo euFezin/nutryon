@@ -7,6 +7,7 @@ import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
 import { Footer } from '@/components/Footer/Footer';
 import { BottomNav } from '@/components/Navbar/BottomNav';
 import { Navbar } from '@/components/Navbar/Navbar';
+import { ToastProvider } from '@/components/ui';
 import { AboutPage } from '@/pages/AboutPage/AboutPage';
 import { LoginPage } from '@/pages/Auth/LoginPage';
 import { RegisterPage } from '@/pages/Auth/RegisterPage';
@@ -26,9 +27,10 @@ export function AppRoutes() {
   const isAuthenticated = !isLoading && Boolean(user);
 
   return (
-    <div className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''}`}>
-      <Navbar />
-      <main className="app-main">
+    <ToastProvider>
+      <div className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''}`}>
+        <Navbar />
+        <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/sobre" element={<AboutPage />} />
@@ -112,9 +114,10 @@ export function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Footer />
-      <BottomNav />
-    </div>
+        <Footer />
+        <BottomNav />
+      </div>
+    </ToastProvider>
   );
 }
 

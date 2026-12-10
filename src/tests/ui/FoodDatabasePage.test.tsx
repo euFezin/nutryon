@@ -65,6 +65,18 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
     expect(screen.getByText('51,6 g')).toBeInTheDocument();
     // Colesterol NA na TACO aparece como "—"
     expect(screen.getByText('—')).toBeInTheDocument();
+
+    // Etapa 3 (1.8.0): adiciona o alimento consultado diretamente ao Almoço de hoje via CalorieTrackerService
+    fireEvent.change(screen.getByLabelText(/Adicionar ao diário de hoje em/i), {
+      target: { value: 'meal-lunch' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar ao diário de hoje/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /Arroz integral cozido \(200 g\) adicionado em Almoço de hoje/i,
+    );
+    fireEvent.click(screen.getByRole('link', { name: /Ver no Rastreador/i }));
+    expect(await screen.findByText('Arroz, integral, cozido (200 g)')).toBeInTheDocument();
   });
 
   it('no modo compacto/mobile (<= 960px), abre o detalhe nutricional em modal ao tocar em um alimento', async () => {

@@ -1,17 +1,34 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CalorieTrackerError,
+  CalorieTrackerService,
+} from '@/application/CalorieTrackerService';
 import { CustomFoodError, CustomFoodService } from '@/application/CustomFoodService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, Input, Select } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  buttonClassName,
+  Card,
+  ConfirmInline,
+  Input,
+  Modal,
+  Select,
+  useToast,
+} from '@/components/ui';
 import {
   CUSTOM_FOOD_CATEGORIES,
   getAtwaterDiscrepancyWarning,
   validateAndNormalizeCustomFood,
   type CustomFoodEntryMode,
 } from '@/domain/tracker/customFoodValidators';
+import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
-import type { CustomFood } from '@/domain/types';
+import type { CustomFood, MealSection } from '@/domain/types';
+import { scrollToElement } from '@/utils/scrollToElement';
 import styles from './CustomFoodsSection.module.css';
 
 export interface CustomFoodsSectionProps {
@@ -31,14 +48,38 @@ function parseNumber(raw: string): number {
 export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSectionProps) {
   const { user } = useAuth();
   const repositories = useRepositories();
+  const { showToast } = useToast();
+  const formCardRef = useRef<HTMLDivElement | null>(null);
   const service = useMemo(
     () => new CustomFoodService(repositories.customFoods),
     [repositories.customFoods],
+  );
+  const trackerService = useMemo(
+    () =>
+      new CalorieTrackerService(
+        repositories.mealLogs,
+        repositories.foodCatalog,
+        repositories.customFoods,
+        repositories.tbcaCatalog,
+      ),
+    [
+      repositories.mealLogs,
+      repositories.foodCatalog,
+      repositories.customFoods,
+      repositories.tbcaCatalog,
+    ],
   );
 
   const [foods, setFoods] = useState<CustomFood[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [todayMeals, setTodayMeals] = useState<MealSection[]>([]);
+  const [loggingFood, setLoggingFood] = useState<CustomFood | null>(null);
+  const [logMealId, setLogMealId] = useState('meal-breakfast');
+  const [logGrams, setLogGrams] = useState('100');
+  const [logError, setLogError] = useState<string | null>(null);
+  const [loggingSubmitting, setLoggingSubmitting] = useState(false);
+  const [diaryAddedNotice, setDiaryAddedNotice] = useState<string | null>(null);
 
   const [mode, setMode] = useState<CustomFoodEntryMode>('per100g');
   const [name, setName] = useState(initialName ?? '');
@@ -70,6 +111,60 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
   useEffect(() => {
     void loadFoods();
   }, [loadFoods]);
+
+  useEffect(() => {
+    if (!user) return;
+    let mounted = true;
+    async function loadTodayMeals() {
+      const log = await trackerService.getDailyLog(user!.id, toLocalISODate());
+      if (!mounted) return;
+      setTodayMeals(log.meals);
+      setLogMealId((prev) =>
+        log.meals.some((m) => m.id === prev) ? prev : (log.meals[0]?.id ?? 'meal-breakfast'),
+      );
+    }
+    void loadTodayMeals();
+    return () => {
+      mounted = false;
+    };
+  }, [trackerService, user]);
+
+  function openLogModal(food: CustomFood) {
+    setLoggingFood(food);
+    setLogGrams(food.servingGrams !== null ? String(food.servingGrams) : '100');
+    setLogError(null);
+  }
+
+  async function handleConfirmLogToDiary(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !loggingFood) return;
+    setLogError(null);
+    setLoggingSubmitting(true);
+    try {
+      const parsed = parseNumber(logGrams);
+      const updated = await trackerService.addFoodToMeal(
+        user.id,
+        toLocalISODate(),
+        logMealId,
+        loggingFood.id,
+        parsed,
+        'custom',
+      );
+      const meal = updated.meals.find((m) => m.id === logMealId);
+      setDiaryAddedNotice(
+        `${loggingFood.name} (${parsed} g) adicionado em ${meal?.name ?? 'sua refeição'} de hoje.`,
+      );
+      setLoggingFood(null);
+    } catch (err) {
+      setLogError(
+        err instanceof CalorieTrackerError
+          ? err.message
+          : 'Não foi possível adicionar o alimento ao diário.',
+      );
+    } finally {
+      setLoggingSubmitting(false);
+    }
+  }
 
   function resetForm() {
     setEditingId(null);
@@ -191,6 +286,9 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
     setSodiumMg(food.per100g.sodiumMg !== null ? String(food.per100g.sodiumMg) : '');
     setError(null);
     setStatusMessage(`Editando "${food.name}" (valores normalizados por 100 g).`);
+    scrollToElement(formCardRef.current, 'start');
+    const nameInput = formCardRef.current?.querySelector<HTMLInputElement>('input');
+    nameInput?.focus({ preventScroll: true });
   }
 
   async function handleDelete(food: CustomFood) {
@@ -201,9 +299,9 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
       await service.delete(user.id, food.id);
       if (editingId === food.id) resetForm();
       await loadFoods();
-      setStatusMessage(
-        `Alimento "${food.name}" excluído. Registros anteriores do diário preservam os valores salvos.`,
-      );
+      const msg = `Alimento "${food.name}" excluído. Registros anteriores do diário preservam os valores salvos.`;
+      setStatusMessage(msg);
+      showToast({ message: `Alimento "${food.name}" excluído.`, tone: 'info' });
     } catch (err) {
       setError(err instanceof CustomFoodError ? err.message : 'Erro ao excluir alimento.');
     }
@@ -211,13 +309,14 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
 
   return (
     <div className={styles.layout}>
+      <div ref={formCardRef}>
       <Card>
         <h2 className={styles.sectionTitle}>
           {editingId ? 'Editar alimento personalizado' : 'Cadastrar alimento personalizado'}
         </h2>
         <p className={styles.sectionSubtitle}>
-          Cadastre itens que não constam na Tabela TACO oficial. Os registros oficiais da TACO nunca
-          são alterados.
+          Cadastre itens que não constam nas tabelas oficiais TACO e TBCA/USP. Os registros
+          oficiais nunca são alterados.
         </p>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -391,6 +490,7 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
           </div>
         </form>
       </Card>
+      </div>
 
       <Card>
         <div className={styles.listHeader}>
@@ -409,10 +509,19 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
           />
         </div>
 
+        {diaryAddedNotice && (
+          <div className={styles.alertSuccess} role="status" style={{ marginBottom: 'var(--space-3)' }}>
+            <span>{diaryAddedNotice}</span>{' '}
+            <Link to="/rastreador" className={buttonClassName({ variant: 'secondary', size: 'sm' })}>
+              Ver no Rastreador
+            </Link>
+          </div>
+        )}
+
         {foods.length === 0 ? (
           <p className={styles.empty}>
-            Nenhum alimento personalizado cadastrado ainda. Use o formulário ao lado para adicionar
-            itens fora da Tabela TACO.
+            Nenhum alimento personalizado cadastrado ainda. Preencha o formulário de cadastro para
+            adicionar seus próprios alimentos fora das tabelas TACO e TBCA/USP.
           </p>
         ) : (
           <div className={styles.list}>
@@ -428,6 +537,14 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
                   <div className={styles.itemActions}>
                     <Button
                       size="sm"
+                      aria-label={`Adicionar ${food.name} ao diário de hoje`}
+                      onClick={() => openLogModal(food)}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Registrar hoje
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="secondary"
                       aria-label={`Editar ${food.name}`}
                       onClick={() => handleStartEdit(food)}
@@ -435,14 +552,11 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
                       <Pencil size={14} aria-hidden="true" />
                       Editar
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Excluir ${food.name}`}
-                      onClick={() => handleDelete(food)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </Button>
+                    <ConfirmInline
+                      triggerLabel={`Excluir ${food.name}`}
+                      triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                      onConfirm={() => handleDelete(food)}
+                    />
                   </div>
                 </div>
 
@@ -467,6 +581,50 @@ export function CustomFoodsSection({ onCountChange, initialName }: CustomFoodsSe
           </div>
         )}
       </Card>
+
+      {loggingFood && (
+        <Modal
+          title={`Adicionar "${loggingFood.name}" hoje`}
+          subtitle="O alimento será registrado diretamente no seu Rastreador de Calorias de hoje."
+          size="sm"
+          mobileMode="sheet"
+          closeLabel="Fechar janela de registro no diário"
+          onClose={() => setLoggingFood(null)}
+        >
+          <form className={styles.form} onSubmit={handleConfirmLogToDiary} noValidate>
+            {logError && (
+              <div className={styles.alertError} role="alert">
+                {logError}
+              </div>
+            )}
+            <Select
+              label="Refeição de hoje"
+              value={logMealId}
+              onChange={(e) => setLogMealId(e.target.value)}
+              options={todayMeals.map((m) => ({ value: m.id, label: m.name }))}
+            />
+            <Input
+              label="Quantidade consumida"
+              type="number"
+              min={1}
+              max={5000}
+              step="1"
+              unit="g"
+              value={logGrams}
+              onChange={(e) => setLogGrams(e.target.value)}
+              required
+            />
+            <div className={styles.formActions}>
+              <Button type="submit" disabled={loggingSubmitting}>
+                {loggingSubmitting ? 'Adicionando...' : 'Adicionar ao diário'}
+              </Button>
+              <Button variant="secondary" onClick={() => setLoggingFood(null)}>
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

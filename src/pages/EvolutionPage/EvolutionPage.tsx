@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Info, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { NutritionReportService } from '@/application/NutritionReportService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import {
   WeightTrackingError,
   WeightTrackingService,
@@ -9,9 +10,10 @@ import {
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
-import { Badge, Button, Card, Input, ProgressBar } from '@/components/ui';
+import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from '@/components/ui';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
-import type { ISODateString, WeightEntry } from '@/domain/types';
+import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
+import { scrollToElement } from '@/utils/scrollToElement';
 import { NutritionReportsSection } from './NutritionReportsSection';
 import styles from './EvolutionPage.module.css';
 
@@ -35,6 +37,7 @@ function formatSignedKg(value: number): string {
 export function EvolutionPage() {
   const { user } = useAuth();
   const repositories = useRepositories();
+  const { showToast } = useToast();
 
   const weightService = useMemo(
     () =>
@@ -51,9 +54,15 @@ export function EvolutionPage() {
     [repositories.mealLogs, repositories.profilePlans],
   );
 
+  const profileService = useMemo(
+    () => new ProfileNutritionService(repositories.profilePlans),
+    [repositories.profilePlans],
+  );
+
   const today = toLocalISODate();
   const [activeTab, setActiveTab] = useState<EvolutionTab>('weight');
   const [overview, setOverview] = useState<WeightOverview | null>(null);
+  const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [range, setRange] = useState<ChartRange>('30d');
 
   const [entryDate, setEntryDate] = useState<ISODateString>(today);
@@ -71,15 +80,19 @@ export function EvolutionPage() {
 
   const loadOverview = useCallback(async () => {
     if (!user) return;
-    const data = await weightService.getOverview(user.id);
+    const [data, savedProfile] = await Promise.all([
+      weightService.getOverview(user.id),
+      profileService.getProfile(user.id),
+    ]);
     setOverview(data);
+    setProfile(savedProfile);
     setInitialWeightInput(
       data.goals.initialWeightKg !== null ? String(data.goals.initialWeightKg) : '',
     );
     setTargetWeightInput(
       data.goals.targetWeightKg !== null ? String(data.goals.targetWeightKg) : '',
     );
-  }, [user, weightService]);
+  }, [profileService, user, weightService]);
 
   useEffect(() => {
     void loadOverview();
@@ -118,7 +131,9 @@ export function EvolutionPage() {
       });
       await loadOverview();
       setEntryNotes('');
-      setStatusMessage(`Medição de ${formatKg(Math.round(parsedWeight * 10) / 10)} salva para ${formatShortBrDate(entryDate)}.`);
+      setStatusMessage(
+        `Medição de ${formatKg(Math.round(parsedWeight * 10) / 10)} salva para ${formatShortBrDate(entryDate)}.`,
+      );
     } catch (err) {
       setError(err instanceof WeightTrackingError ? err.message : 'Erro ao salvar medição de peso.');
     } finally {
@@ -157,9 +172,31 @@ export function EvolutionPage() {
   }
 
   function handleJumpToWeightForm() {
-    weightFormCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollToElement(weightFormCardRef.current, 'center');
     const weightInput = weightFormCardRef.current?.querySelector<HTMLInputElement>('input[type="number"]');
     weightInput?.focus({ preventScroll: true });
+  }
+
+  async function handleRecordFromProfile() {
+    if (!user || !profile) return;
+    setError(null);
+    setStatusMessage(null);
+    setSavingEntry(true);
+    try {
+      await weightService.recordWeight(user.id, {
+        date: today,
+        weightKg: profile.weightKg,
+        notes: 'Peso inicial do perfil',
+      });
+      await loadOverview();
+      setStatusMessage(
+        `Medição de ${formatKg(profile.weightKg)} salva para ${formatShortBrDate(today)}.`,
+      );
+    } catch (err) {
+      setError(err instanceof WeightTrackingError ? err.message : 'Erro ao salvar medição de peso.');
+    } finally {
+      setSavingEntry(false);
+    }
   }
 
   function handleSelectForEdit(entry: WeightEntry) {
@@ -168,7 +205,9 @@ export function EvolutionPage() {
     setEntryNotes(entry.notes ?? '');
     setError(null);
     setStatusMessage(`Editando registro de ${formatShortBrDate(entry.date)}.`);
-    weightFormCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scrollToElement(weightFormCardRef.current, 'center');
+    const weightInput = weightFormCardRef.current?.querySelector<HTMLInputElement>('input[type="number"]');
+    weightInput?.focus({ preventScroll: true });
   }
 
   async function handleDeleteEntry(entryId: string) {
@@ -179,6 +218,7 @@ export function EvolutionPage() {
       await weightService.deleteEntry(user.id, entryId);
       await loadOverview();
       setStatusMessage('Registro de peso removido.');
+      showToast({ message: 'Registro de peso removido.', tone: 'info' });
     } catch (err) {
       setError(err instanceof WeightTrackingError ? err.message : 'Erro ao remover registro.');
     }
@@ -273,6 +313,44 @@ export function EvolutionPage() {
           <div className={styles.alertSuccess} role="status">
             {statusMessage}
           </div>
+        )}
+
+        {overview && overview.entries.length === 0 && (
+          <Card className={styles.emptyOnboardingCard}>
+            <div className={styles.emptyOnboardingTop}>
+              <span className={styles.emptyOnboardingIcon} aria-hidden="true">
+                <Scale size={20} />
+              </span>
+              <div className={styles.emptyOnboardingText}>
+                <h2 className={styles.sectionTitle}>Comece seu acompanhamento de peso</h2>
+                <p className={styles.emptyHistory}>
+                  {profile
+                    ? `Você já informou ${formatKg(profile.weightKg)} em Perfil e Metas. Você pode registrar esse valor como sua primeira medição de hoje ou digitar um novo peso abaixo.`
+                    : 'Registre sua primeira pesagem para acompanhar sua curva de evolução e liberar a média móvel de 7 dias.'}
+                </p>
+              </div>
+            </div>
+            <div className={styles.emptyOnboardingActions}>
+              {profile && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingEntry}
+                  onClick={() => void handleRecordFromProfile()}
+                >
+                  Registrar {formatKg(profile.weightKg)} (do seu perfil) hoje
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant={profile ? 'secondary' : 'primary'}
+                onClick={handleJumpToWeightForm}
+              >
+                {profile ? 'Informar outro peso' : 'Registrar primeira medição'}
+              </Button>
+            </div>
+          </Card>
         )}
 
         <section aria-label="Resumo de peso corporal" className={styles.kpiGrid}>
@@ -375,6 +453,7 @@ export function EvolutionPage() {
           <WeightTrendChart
             points={filteredSeries}
             targetWeightKg={overview?.goals.targetWeightKg ?? null}
+            onEmptyAction={handleJumpToWeightForm}
           />
         </Card>
 
@@ -500,14 +579,11 @@ export function EvolutionPage() {
                         <Pencil size={14} aria-hidden="true" />
                         Editar
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`Excluir peso de ${formatShortBrDate(entry.date)}`}
-                        onClick={() => handleDeleteEntry(entry.id)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </Button>
+                      <ConfirmInline
+                        triggerLabel={`Excluir peso de ${formatShortBrDate(entry.date)}`}
+                        triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                        onConfirm={() => handleDeleteEntry(entry.id)}
+                      />
                     </div>
                   </div>
                 );

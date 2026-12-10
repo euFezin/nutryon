@@ -5,12 +5,13 @@ import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useSetupStatus } from '@/hooks/useSetupStatus';
 import { AccountMenu } from './AccountMenu';
 import styles from './Navbar.module.css';
 
 const PRIMARY_AUTH_LINKS = [
   { to: '/dashboard', label: 'Painel' },
-  { to: '/calculadora', label: 'Calculadora' },
+  { to: '/calculadora', label: 'Perfil e Metas' },
   { to: '/rastreador', label: 'Rastreador' },
   { to: '/habitos', label: 'Hábitos' },
   { to: '/evolucao', label: 'Evolução' },
@@ -31,14 +32,28 @@ export function Navbar() {
 
   const isMobile = useMediaQuery('(max-width: 768px)');
   const isCompactNav = useMediaQuery('(max-width: 1024px)');
+  const { loading: setupLoading, hasActivePlan } = useSetupStatus();
+  const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname, isMobile, isCompactNav]);
+  const [prevNavContext, setPrevNavContext] = useState({
+    pathname: location.pathname,
+    isMobile,
+    isCompactNav,
+  });
+  if (
+    prevNavContext.pathname !== location.pathname ||
+    prevNavContext.isMobile !== isMobile ||
+    prevNavContext.isCompactNav !== isCompactNav
+  ) {
+    setPrevNavContext({ pathname: location.pathname, isMobile, isCompactNav });
+    if (menuOpen) {
+      setMenuOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -74,8 +89,6 @@ export function Navbar() {
   const showGuestMobileMenu = !user && isMobile;
   const showMenuToggle = !isLoading && (showTabletDrawer || showGuestMobileMenu);
 
-  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
-
   return (
     <header className={styles.header} ref={headerRef}>
       <div className={`container ${styles.inner}`}>
@@ -98,17 +111,26 @@ export function Navbar() {
                   aria-label="Navegação principal"
                   className={styles.nav}
                 >
-                  {PRIMARY_AUTH_LINKS.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      className={({ isActive }) =>
-                        `${styles.navLink} ${isActive ? styles.active : ''}`
-                      }
-                    >
-                      {item.label}
-                    </NavLink>
-                  ))}
+                  {PRIMARY_AUTH_LINKS.map((item) => {
+                    const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        title={
+                          showPendingDot
+                            ? 'Configure seu perfil e ative sua meta nutricional'
+                            : undefined
+                        }
+                        className={({ isActive }) =>
+                          `${styles.navLink} ${isActive ? styles.active : ''}`
+                        }
+                      >
+                        {item.label}
+                        {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
+                      </NavLink>
+                    );
+                  })}
                 </nav>
 
                 <AccountMenu
@@ -120,12 +142,14 @@ export function Navbar() {
             )}
 
             {isMobile && (
-              <div className={styles.mobileIdentity} aria-label={`Conectado como ${user.name}`}>
-                <span className={styles.mobileAvatar} aria-hidden="true">
-                  {getInitials(user.name)}
-                </span>
-                <span className={styles.mobileName}>{firstName}</span>
-              </div>
+              <AccountMenu
+                user={user}
+                persistAcrossRestarts={persistAcrossRestarts}
+                onLogout={handleLogout}
+                showProfileGoalsLink
+                hasPendingSetup={hasPendingSetup}
+                compact
+              />
             )}
 
             {showMenuToggle && (
@@ -164,18 +188,22 @@ export function Navbar() {
                 </div>
 
                 <div className={styles.drawerLinksGrid}>
-                  {PRIMARY_AUTH_LINKS.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      className={({ isActive }) =>
-                        `${styles.drawerLink} ${isActive ? styles.active : ''}`
-                      }
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {item.label}
-                    </NavLink>
-                  ))}
+                  {PRIMARY_AUTH_LINKS.map((item) => {
+                    const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        className={({ isActive }) =>
+                          `${styles.drawerLink} ${isActive ? styles.active : ''}`
+                        }
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {item.label}
+                        {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
+                      </NavLink>
+                    );
+                  })}
                 </div>
 
                 <div className={styles.drawerAccountActions}>

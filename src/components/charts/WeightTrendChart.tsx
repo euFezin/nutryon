@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui';
 import type { ISODateString } from '@/domain/types';
 import type { WeightChartPoint } from '@/domain/weight/weightAnalytics';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -7,6 +8,7 @@ import styles from './WeightTrendChart.module.css';
 export interface WeightTrendChartProps {
   points: WeightChartPoint[];
   targetWeightKg: number | null;
+  onEmptyAction?: () => void;
 }
 
 function toUtcDay(dateStr: ISODateString): number {
@@ -28,14 +30,23 @@ function formatKg(value: number): string {
   return `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
 }
 
-export function WeightTrendChart({ points, targetWeightKg }: WeightTrendChartProps) {
+export function WeightTrendChart({
+  points,
+  targetWeightKg,
+  onEmptyAction,
+}: WeightTrendChartProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const isCompact = useMediaQuery('(max-width: 640px)');
 
   if (points.length === 0) {
     return (
       <div className={styles.empty}>
-        Registre sua primeira medição de peso para visualizar o gráfico de evolução.
+        <p>Registre sua primeira medição de peso para visualizar o gráfico de evolução.</p>
+        {onEmptyAction && (
+          <Button type="button" size="sm" variant="secondary" onClick={onEmptyAction}>
+            Registrar primeira medição
+          </Button>
+        )}
       </div>
     );
   }

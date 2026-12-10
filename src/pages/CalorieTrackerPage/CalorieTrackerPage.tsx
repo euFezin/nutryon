@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BookmarkPlus, BookMarked, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
@@ -9,7 +9,17 @@ import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, buttonClassName, Card, DateNavigator, Input, ProgressBar } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  buttonClassName,
+  Card,
+  ConfirmInline,
+  DateNavigator,
+  Input,
+  ProgressBar,
+  useToast,
+} from '@/components/ui';
 import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   calculateDailyBalance,
@@ -23,6 +33,7 @@ import type {
   ISODateString,
   MealSection,
   NutritionPlan,
+  PhysicalProfile,
   SavedMeal,
 } from '@/domain/types';
 import { AddFoodModal } from './AddFoodModal';
@@ -41,6 +52,7 @@ function formatTargetNumber(value: number): string {
 export function CalorieTrackerPage() {
   const { user } = useAuth();
   const repositories = useRepositories();
+  const { showToast } = useToast();
 
   const trackerService = useMemo(
     () =>
@@ -81,10 +93,19 @@ export function CalorieTrackerPage() {
     ],
   );
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const today = toLocalISODate();
-  const [activeTab, setActiveTab] = useState<TrackerTab>('day');
+  const [activeTab, setActiveTab] = useState<TrackerTab>(() =>
+    searchParams.get('tab') === 'templates' ? 'templates' : 'day',
+  );
+
+  function handleSelectTab(nextTab: TrackerTab) {
+    setActiveTab(nextTab);
+    setSearchParams(nextTab === 'templates' ? { tab: 'templates' } : {}, { replace: true });
+  }
   const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
   const [dailyLog, setDailyLog] = useState<DailyMealLog | null>(null);
+  const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,12 +134,14 @@ export function CalorieTrackerPage() {
     setLoading(true);
     setError(null);
     try {
-      const [log, plan, templates] = await Promise.all([
+      const [log, savedProfile, plan, templates] = await Promise.all([
         trackerService.getDailyLog(user.id, selectedDate),
+        nutritionService.getProfile(user.id),
         nutritionService.getActivePlan(user.id),
         savedMealService.listByUser(user.id),
       ]);
       setDailyLog(log);
+      setProfile(savedProfile);
       setActivePlan(plan);
       setSavedMeals(templates);
     } finally {
@@ -170,6 +193,11 @@ export function CalorieTrackerPage() {
       foodSource,
     );
     setDailyLog(updated);
+    const targetMeal = updated.meals.find((m) => m.id === mealId);
+    showToast({
+      message: `Alimento adicionado em ${targetMeal?.name ?? 'sua refeição'}.`,
+      tone: 'success',
+    });
   }
 
   async function handleCreateMealFromModal(mealName: string): Promise<MealSection> {
@@ -199,6 +227,10 @@ export function CalorieTrackerPage() {
       );
       setDailyLog(updated);
       setEditingItem(null);
+      showToast({
+        message: `Quantidade atualizada para ${parsed} g.`,
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof CalorieTrackerError ? err.message : 'Erro ao atualizar quantidade.');
     }
@@ -207,8 +239,38 @@ export function CalorieTrackerPage() {
   async function handleRemoveItem(mealId: string, itemId: string) {
     if (!user) return;
     setError(null);
-    const updated = await trackerService.removeFoodItem(user.id, selectedDate, mealId, itemId);
+    const targetDate = selectedDate;
+    const removedItem = dailyLog?.meals
+      .find((m) => m.id === mealId)
+      ?.items.find((i) => i.id === itemId);
+
+    const updated = await trackerService.removeFoodItem(user.id, targetDate, mealId, itemId);
     setDailyLog(updated);
+
+    if (removedItem) {
+      showToast({
+        message: `${removedItem.foodName} removido.`,
+        tone: 'warning',
+        action: {
+          label: 'Desfazer',
+          onClick: async () => {
+            const restored = await trackerService.addFoodToMeal(
+              user.id,
+              targetDate,
+              mealId,
+              removedItem.foodId,
+              removedItem.grams,
+              removedItem.foodSource,
+            );
+            setDailyLog(restored);
+            showToast({
+              message: `${removedItem.foodName} restaurado.`,
+              tone: 'info',
+            });
+          },
+        },
+      });
+    }
   }
 
   async function handleAddCustomMeal(event: FormEvent<HTMLFormElement>) {
@@ -219,7 +281,12 @@ export function CalorieTrackerPage() {
     try {
       const updated = await trackerService.addCustomMeal(user.id, selectedDate, customMealName);
       setDailyLog(updated);
+      const created = updated.meals[updated.meals.length - 1];
       setCustomMealName('');
+      showToast({
+        message: `Refeição "${created?.name ?? customMealName}" criada.`,
+        tone: 'success',
+      });
     } catch (err) {
       setError(err instanceof CalorieTrackerError ? err.message : 'Erro ao criar refeição.');
     }
@@ -229,9 +296,14 @@ export function CalorieTrackerPage() {
     if (!user) return;
     setError(null);
     setNotice(null);
+    const mealName = dailyLog?.meals.find((m) => m.id === mealId)?.name ?? 'Refeição';
     try {
       const updated = await trackerService.removeCustomMeal(user.id, selectedDate, mealId);
       setDailyLog(updated);
+      showToast({
+        message: `Refeição "${mealName}" removida.`,
+        tone: 'info',
+      });
     } catch (err) {
       setError(err instanceof CalorieTrackerError ? err.message : 'Erro ao remover refeição.');
     }
@@ -315,7 +387,7 @@ export function CalorieTrackerPage() {
             role="tab"
             aria-selected={activeTab === 'day'}
             className={`${styles.tabButton} ${activeTab === 'day' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('day')}
+            onClick={() => handleSelectTab('day')}
           >
             Registro do dia
           </button>
@@ -326,7 +398,7 @@ export function CalorieTrackerPage() {
             className={`${styles.tabButton} ${
               activeTab === 'templates' ? styles.tabButtonActive : ''
             }`}
-            onClick={() => setActiveTab('templates')}
+            onClick={() => handleSelectTab('templates')}
           >
             Refeições salvas ({savedMeals.length})
           </button>
@@ -349,6 +421,22 @@ export function CalorieTrackerPage() {
           <>
 
         <Card>
+          {!loading && !activePlan && (
+            <div className={styles.noPlanBanner}>
+              <span>
+                {profile
+                  ? 'Seu perfil já está salvo, mas você ainda não ativou um plano nutricional. Escolha uma recomendação para acompanhar quanto falta para suas metas.'
+                  : 'Você ainda não ativou uma meta nutricional. Configure seu perfil em Perfil e Metas para acompanhar quanto falta para suas metas diárias.'}
+              </span>
+              <Link
+                to={profile ? '/calculadora#recomendacoes' : '/calculadora'}
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                {profile ? 'Escolher e ativar plano' : 'Configurar Perfil e Metas'}
+              </Link>
+            </div>
+          )}
+
           <div className={styles.summaryGrid}>
             <div className={styles.summaryStat}>
               <span className={styles.statLabel}>Consumido no dia</span>
@@ -397,7 +485,8 @@ export function CalorieTrackerPage() {
               </div>
               <ProgressBar
                 value={balance.consumed.kcal}
-                max={balance.target?.targetCalories ?? Math.max(balance.consumed.kcal, 1)}
+                max={balance.target?.targetCalories ?? 100}
+                inactive={!balance.target}
                 tone={balance.exceededCalories ? 'danger' : 'brand'}
                 label="Progresso de calorias do dia"
               />
@@ -413,7 +502,8 @@ export function CalorieTrackerPage() {
               </div>
               <ProgressBar
                 value={balance.consumed.proteinG}
-                max={balance.target?.proteinG ?? Math.max(balance.consumed.proteinG, 1)}
+                max={balance.target?.proteinG ?? 100}
+                inactive={!balance.target}
                 tone="protein"
                 label="Progresso de proteínas do dia"
               />
@@ -429,7 +519,8 @@ export function CalorieTrackerPage() {
               </div>
               <ProgressBar
                 value={balance.consumed.carbsG}
-                max={balance.target?.carbsG ?? Math.max(balance.consumed.carbsG, 1)}
+                max={balance.target?.carbsG ?? 100}
+                inactive={!balance.target}
                 tone="carbs"
                 label="Progresso de carboidratos do dia"
               />
@@ -445,27 +536,13 @@ export function CalorieTrackerPage() {
               </div>
               <ProgressBar
                 value={balance.consumed.fatG}
-                max={balance.target?.fatG ?? Math.max(balance.consumed.fatG, 1)}
+                max={balance.target?.fatG ?? 100}
+                inactive={!balance.target}
                 tone="fat"
                 label="Progresso de gorduras do dia"
               />
             </div>
           </div>
-
-          {!activePlan && (
-            <div className={styles.noPlanBanner}>
-              <span>
-                Ative um plano na Calculadora Metabólica para acompanhar quanto falta para suas
-                metas diárias.
-              </span>
-              <Link
-                to="/calculadora"
-                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
-              >
-                Definir meta na calculadora
-              </Link>
-            </div>
-          )}
         </Card>
 
         {loading || !dailyLog ? (
@@ -494,15 +571,17 @@ export function CalorieTrackerPage() {
                         <Plus size={15} aria-hidden="true" />
                         Adicionar alimento
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        aria-label={`Usar modelo em ${meal.name}`}
-                        onClick={() => setApplyingTemplateToMeal(meal)}
-                      >
-                        <BookMarked size={15} aria-hidden="true" />
-                        Usar modelo
-                      </Button>
+                      {savedMeals.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          aria-label={`Usar modelo em ${meal.name}`}
+                          onClick={() => setApplyingTemplateToMeal(meal)}
+                        >
+                          <BookMarked size={15} aria-hidden="true" />
+                          Usar modelo
+                        </Button>
+                      )}
                       {meal.items.length > 0 && (
                         <Button
                           size="sm"
@@ -515,20 +594,22 @@ export function CalorieTrackerPage() {
                         </Button>
                       )}
                       {meal.slot === 'custom' && (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          aria-label={`Remover refeição ${meal.name}`}
-                          onClick={() => handleRemoveCustomMeal(meal.id)}
-                        >
-                          <Trash2 size={15} />
-                        </Button>
+                        <ConfirmInline
+                          triggerLabel={`Remover refeição ${meal.name}`}
+                          triggerContent={<Trash2 size={15} aria-hidden="true" />}
+                          triggerVariant="danger"
+                          promptText="Remover refeição?"
+                          onConfirm={() => handleRemoveCustomMeal(meal.id)}
+                        />
                       )}
                     </div>
                   </div>
 
                   {meal.items.length === 0 ? (
-                    <p className={styles.emptyMeal}>Nenhum alimento registrado nesta refeição.</p>
+                    <p className={styles.emptyMeal}>
+                      Nenhum alimento registrado nesta refeição. Use &quot;Adicionar alimento&quot;
+                      para começar.
+                    </p>
                   ) : (
                     <div className={styles.itemList}>
                       {meal.items.map((item) => {

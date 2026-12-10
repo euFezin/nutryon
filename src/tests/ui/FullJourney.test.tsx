@@ -55,10 +55,10 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
 
-    // 2. Calculadora metabólica + ativação de plano para Usuário A
-    fireEvent.click(screen.getByRole('link', { name: /^Calculadora$/i }));
+    // 2. Perfil e Metas + ativação de plano para Usuário A
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil e Metas$/i }));
     expect(
-      await screen.findByRole('heading', { name: /Calculadora Metabólica e Recomendações/i }),
+      await screen.findByRole('heading', { name: /Perfil e Metas Nutricionais/i }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '28' } });
@@ -71,7 +71,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     const activateButtons = await screen.findAllByRole('button', { name: /Ativar este plano/i });
     fireEvent.click(activateButtons[0]);
-    expect(await screen.findByRole('status')).toHaveTextContent(/Lean Bulk/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(/Ganho muscular controlado/i);
 
     // 3. Rastreador de calorias com alimento oficial TACO
     fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
@@ -140,7 +140,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(screen.getByRole('button', { name: /^Entrar$/i }));
 
     expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Lean Bulk/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Ganho muscular controlado/i)).toBeInTheDocument();
     expect(await screen.findByText('123,5 kcal')).toBeInTheDocument();
     expect(screen.getByText('500 ml')).toBeInTheDocument();
     expect(screen.getByText('2.500')).toBeInTheDocument();
