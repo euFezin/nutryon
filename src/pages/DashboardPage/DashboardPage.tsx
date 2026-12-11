@@ -4,14 +4,15 @@ import { Link } from 'react-router-dom';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { StreakService } from '@/application/StreakService';
 import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MacroRing } from '@/components/charts/MacroRing';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
+import { StreakIndicator } from '@/components/StreakIndicator/StreakIndicator';
 import { Badge, Button, buttonClassName, Card, ProgressBar, useToast } from '@/components/ui';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
-import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   calculateDailyBalance,
   calculateDailyTotals,
@@ -21,10 +22,12 @@ import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
   DailyHabitRecord,
   DailyMealLog,
+  HistoricalStreakBaseline,
   NutritionPlan,
   PhysicalProfile,
   WeightEntry,
 } from '@/domain/types';
+import { useLocalDate } from '@/hooks/useLocalDate';
 import styles from './DashboardPage.module.css';
 
 const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -116,13 +119,18 @@ export function DashboardPage() {
       ),
     [repositories.weightEntries, repositories.profilePlans, repositories.preferences],
   );
+  const streakService = useMemo(
+    () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
+    [repositories.mealLogs, repositories.dailyHabits],
+  );
 
-  const today = toLocalISODate();
+  const today = useLocalDate();
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [todayLog, setTodayLog] = useState<DailyMealLog | null>(null);
   const [todayHabits, setTodayHabits] = useState<DailyHabitRecord | null>(null);
   const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
+  const [streakBaseline, setStreakBaseline] = useState<HistoricalStreakBaseline | null>(null);
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
   const [savedMealsCount, setSavedMealsCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -141,6 +149,7 @@ export function DashboardPage() {
           waterSuggestion,
           weightData,
           savedMealsList,
+          streakData,
         ] = await Promise.all([
           nutritionService.getProfile(user!.id),
           nutritionService.getActivePlan(user!.id),
@@ -149,6 +158,7 @@ export function DashboardPage() {
           habitService.getWaterSuggestion(user!.id),
           weightService.getOverview(user!.id),
           repositories.savedMeals.listByUser(user!.id),
+          streakService.getSummaryWithBaseline(user!.id, today),
         ]);
         if (!mounted) return;
         setProfile(savedProfile);
@@ -158,6 +168,7 @@ export function DashboardPage() {
         setWaterSuggestionMl(waterSuggestion.ml);
         setWeightOverview(weightData);
         setSavedMealsCount(savedMealsList.length);
+        setStreakBaseline(streakData.baseline);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -173,6 +184,7 @@ export function DashboardPage() {
     habitService,
     nutritionService,
     repositories.savedMeals,
+    streakService,
     today,
     trackerService,
     user,
@@ -225,8 +237,16 @@ export function DashboardPage() {
     [consumedToday, activePlan],
   );
 
+  const streakSummary = useMemo(() => {
+    if (!streakBaseline) return null;
+    return streakService.recomposeForToday(streakBaseline, todayLog, todayHabits);
+  }, [streakBaseline, streakService, todayHabits, todayLog]);
+
   const firstName = user?.name.split(' ')[0] ?? 'Usuário';
-  const todayFormatted = formatPtBrDate(new Date());
+  const todayFormatted = useMemo(() => {
+    const [year, month, day] = today.split('-').map(Number);
+    return formatPtBrDate(new Date(year, month - 1, day));
+  }, [today]);
   const hasProfile = profile !== null;
   const hasActivePlan = activePlan !== null;
   const showFirstMealSuggestion =
@@ -240,7 +260,15 @@ export function DashboardPage() {
             <p className={styles.eyebrow}>Painel Nutryon</p>
             <h1 className={styles.title}>Olá, {firstName}</h1>
           </div>
-          <div className={styles.datePill}>{todayFormatted}</div>
+          <div className={styles.headerMeta}>
+            {streakSummary && (
+              <StreakIndicator
+                currentStreak={streakSummary.currentStreak}
+                bestStreak={streakSummary.bestStreak}
+              />
+            )}
+            <div className={styles.datePill}>{todayFormatted}</div>
+          </div>
         </header>
 
         {!loading && <OnboardingGuide profile={profile} activePlan={activePlan} />}

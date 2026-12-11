@@ -170,3 +170,18 @@ Como as tabelas oficiais TACO e TBCA/USP não oferecem cobertura dedicada para s
 
 ### 10.3. Investigação Futura — NIH DSLD
 - A eventual integração com bases externas dedicadas a suplementos — como a **NIH Dietary Supplement Label Database (DSLD)** — permanece registrada apenas como investigação futura, condicionada à avaliação de cobertura para o mercado brasileiro, licenciamento, qualidade dos dados e impacto no tamanho do pacote offline.
+
+---
+
+## 11. Sistema de Sequência Diária / Streak (`v1.10.0`)
+
+O sistema de sequência diária (`src/domain/streak/streakCalculator.ts` e `src/application/StreakService.ts`) acompanha a consistência de uso a partir da data local do usuário (`YYYY-MM-DD`), sem alterar regras nutricionais ou a estrutura do IndexedDB `v4`:
+
+- **Critérios de ativação diária (lógica OU — cumprir ambos conta como `1` dia):**
+  1. **Critério alimentar:** pelo menos `1` alimento efetivamente adicionado em qualquer refeição do dia (Café da manhã, Almoço, Lanche, Jantar ou refeições personalizadas). Apenas abrir a tela ou criar refeição vazia não ativa o dia.
+  2. **Critério secundário:** registros válidos em pelo menos `2` categorias distintas entre **Água** (`waterMl > 0`), **Sono** (`sleepHours > 0`, excluindo `null` e `0`), **Passos** (`steps > 0`) e, estruturalmente para evolução futura, **Exercícios** (`'exercise'`). Registros repetidos na mesma categoria não contam como categorias diferentes.
+- **Interrupção estrita e preservação do dia atual:**
+  - Não há dias de tolerância, carência, congelamento ou recuperação automática.
+  - O dia atual em andamento não é considerado perdido antes de seu encerramento: se ontem foi cumprido e hoje ainda está em curso, a sequência acumulada até ontem permanece preservada até a meia-noite local.
+  - Registros em datas futuras (`date > today`) são ignorados e nunca influenciam a sequência atual nem o recorde histórico.
+- **Persistência e consistência:** `currentStreak` e `bestStreak` são derivados de forma determinística dos registros reais persistidos em `meal_logs` e `daily_habits` (isolados por `userId`), preservando os valores após recarregamentos, fechamento do navegador e reinicialização do app, com recomposição em `O(1)` para alterações do dia atual no Dashboard.

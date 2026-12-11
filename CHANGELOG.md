@@ -4,6 +4,20 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.10.0] - 2026-12-11 — Sistema de Sequência Diária (Streak)
+
+### Adicionado
+- **Motor puro de sequência diária (`src/domain/types/streak.ts`, `src/domain/streak/streakCalculator.ts` e `diffISODays` em `dateUtils.ts`):**
+  - **Critério 1 (Registro alimentar):** ativa o dia quando existe pelo menos um alimento efetivamente registrado em qualquer refeição (Café da manhã, Almoço, Lanche, Jantar ou refeição personalizada), ignorando visitas à tela ou refeições vazias.
+  - **Critério 2 (Categorias secundárias):** ativa o dia com registros válidos em pelo menos **2 categorias distintas** entre água (`waterMl > 0`), sono (`sleepHours > 0`, excluindo `0` e `null`) e passos (`steps > 0`), deduplicando registros repetidos na mesma categoria e com estrutura preparada para a futura categoria `exercise`.
+  - **Regra principal (OU) e interrupção estrita:** cumprir qualquer um dos critérios (ou ambos) contabiliza exatamente `1` dia válido; sem dias de tolerância, carência, congelamento ou recuperação automática; preservação da sequência ativa durante o dia atual antes da meia-noite local e descarte estrito de datas futuras (`date > today`).
+- **Serviço de aplicação (`src/application/StreakService.ts`):** deriva `currentStreak` e `bestStreak` diretamente das fontes reais persistidas no IndexedDB `v4` (`meal_logs` e `daily_habits`), sem migração de schema, com isolamento estrito por `userId` e recomposição em `O(1)` (`recomposeForToday`) sobre o `baseline` histórico para evitar releituras desnecessárias do histórico completo.
+- **Sincronização de data local (`src/hooks/useLocalDate.ts`):** atualiza a data local (`YYYY-MM-DD`) automaticamente na virada da meia-noite local e no retorno de foco/visibilidade da aba sem polling contínuo.
+- **Indicador silencioso no topo do Dashboard (`src/components/StreakIndicator/` e `DashboardPage.tsx`):** exibe o ícone 🔥, a sequência atual de dias consecutivos e o recorde histórico (`Recorde: N dias`) na região superior do Painel, com atualização silenciosa e imediata (incluindo nos atalhos de água e *Desfazer* do próprio Dashboard), sem pop-ups, notificações ou gamificação excessiva, desacoplado para a futura reformulação visual.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/streakCalculator.test.ts` (8 testes unitários), `src/tests/application/StreakService.test.ts` (4 testes de integração com `fake-indexeddb`, incluindo fechamento/reabertura do banco, isolamento multi-usuário e exclusão de conta) e `src/tests/ui/StreakFlow.test.tsx` (3 testes de UI cobrindo critérios, atualização imediata `O(1)` + *Desfazer* e persistência após recarregamento) (`48/48` arquivos, `161/161` testes).
+
 ## [1.9.0] - 2026-12-10 — Estabilidade, Busca Contextual de Alimentos e Suplementos Genéricos
 
 ### Adicionado

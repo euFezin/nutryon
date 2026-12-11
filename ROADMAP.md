@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.10.0` — Sistema de sequência diária (Streak)
+- **Motor puro de consistência (`streakCalculator.ts` + `diffISODays`):** regras determinísticas por lógica **OU** entre Critério 1 (pelo menos 1 alimento efetivamente registrado em qualquer refeição padrão ou personalizada) e Critério 2 (pelo menos 2 categorias secundárias distintas válidas entre água `> 0 ml`, sono `> 0 h` e passos `> 0`), interrupção estrita sem tolerância/carência, preservação do dia atual em andamento, proteção contra datas futuras e preparação arquitetural para a futura categoria `'exercise'`.
+- **Derivação persistente sem migração (`StreakService`):** cálculo direto sobre `meal_logs` e `daily_habits` no IndexedDB `v4`, preservando sequência atual e recorde histórico após recarregamentos/reinicializações, com isolamento por usuário e recomposição em `O(1)` para mutações do dia atual.
+- **Indicador silencioso no Dashboard (`StreakIndicator` + `useLocalDate`):** exibição enxuta e desacoplada na região superior do Painel com ícone 🔥, dias consecutivos atuais e recorde histórico, sincronizada na virada da meia-noite local e sem elementos excessivos de gamificação.
+
 ### `v1.9.0` — Estabilidade, busca contextual de alimentos e suplementos genéricos
 - **Correções de estabilidade sem migração de banco:** preservação integral das preferências locais no login/cadastro (`AuthService`), preservação de `initialWeightKg` em recálculos (`ProfileNutritionService`) e serialização segura por fila (`enqueue`) das mutações concorrentes do diário (`CalorieTrackerService`).
 - **Sistema de alimentos TACO + TBCA mais inteligente e legível:** ranqueamento contextual de preparo (`cozido`/`grelhado` acima de `cru` em grupos de cocção habitual, sem penalizar frutas/saladas/aveia e respeitando buscas explícitas por `cru`), correspondência exata por palavra/prefixo eliminando ruídos de substring (`mel` ≠ `vermelho`), normalização de gênero culinário, sinônimos cotidianos (`arroz branco`, `aipim`/`macaxeira`, `mexerica`/`bergamota`, `jerimum`, `café preto`, `filé de frango`), limpeza adicional de ruídos TBCA e selo discreto de preparo — preservando integralmente os JSONs oficiais e todas as otimizações da `v1.6.0`/`v1.7.1`.
@@ -82,15 +87,14 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Ciclo `v1.9.0` concluído e validado. A arquitetura permanece 100% local via IndexedDB `v4` (`src/persistence/local/`).
+- Ciclo `v1.10.0` concluído e validado. A arquitetura permanece 100% local via IndexedDB `v4` (`src/persistence/local/`).
 
 ---
 
-## 3. Funcionalidades Planejadas (Próxima Versão — `v1.10.0`)
+## 3. Funcionalidades Planejadas (Próximas Versões — Série `1.x`)
 
-- **Tema claro e alternância de aparência:** suporte a tema **Claro**, **Escuro** e **Sistema** respeitando `prefers-color-scheme` e preservando a identidade visual do Nutryon.
-- **Registro de exercícios físicos e estimativa de gasto energético:** registro diário de modalidades (musculação, caminhada, corrida e outras atividades) com duração e intensidade, utilizando estimativas transparentes baseadas no *2024 Adult Compendium of Physical Activities* (MET), apresentadas explicitamente como estimativas e nunca como valores exatos.
-- **Acompanhamento diário e sequência de dias ativos (streak):** mecanismo contínuo de incentivo aos registros diários sem penalizações excessivas por pausas e sem alterar o histórico.
+- **Tema claro e alternância de aparência:** suporte a tema **Claro**, **Escuro** e **Sistema** respeitando `prefers-color-scheme` e preservando a identidade visual do Nutryon (alinhado à futura reformulação visual).
+- **Registro de exercícios físicos e estimativa de gasto energético:** registro diário de modalidades (musculação, caminhada, corrida e outras atividades) com duração e intensidade, utilizando estimativas transparentes baseadas no *2024 Adult Compendium of Physical Activities* (MET), apresentadas explicitamente como estimativas e integráveis ao Critério 2 do streak pela categoria já prevista `'exercise'`.
 
 ---
 
