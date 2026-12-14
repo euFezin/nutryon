@@ -15,7 +15,16 @@ import {
 } from '@/application/DailyHabitService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Badge, Button, Card, DateNavigator, Input, ProgressBar, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  buttonClassName,
+  Card,
+  DateNavigator,
+  Input,
+  ProgressBar,
+  useToast,
+} from '@/components/ui';
 import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { DailyHabitRecord, ISODateString } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
@@ -656,8 +665,16 @@ export function HabitsPage() {
 
         <Card>
           <div className={styles.historyHeader}>
-            <h2 className={styles.cardTitle}>Histórico recente por data</h2>
-            <span className={styles.metaText}>Clique em uma data para consultar ou editar</span>
+            <div>
+              <h2 className={styles.cardTitle}>Histórico recente por data</h2>
+              <span className={styles.metaText}>Clique em uma data para consultar ou editar</span>
+            </div>
+            <Link
+              to="/evolucao?tab=habits"
+              className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+            >
+              Ver métricas (7, 30 e 90 dias)
+            </Link>
           </div>
 
           {history.length === 0 ? (

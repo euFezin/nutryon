@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { NutritionReportService } from '@/application/NutritionReportService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import {
@@ -14,10 +16,11 @@ import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
+import { HabitMetricsSection } from './HabitMetricsSection';
 import { NutritionReportsSection } from './NutritionReportsSection';
 import styles from './EvolutionPage.module.css';
 
-type EvolutionTab = 'weight' | 'reports';
+type EvolutionTab = 'weight' | 'reports' | 'habits';
 type ChartRange = '30d' | '90d' | 'all';
 
 function formatShortBrDate(isoDate: ISODateString): string {
@@ -54,13 +57,41 @@ export function EvolutionPage() {
     [repositories.mealLogs, repositories.profilePlans],
   );
 
+  const habitMetricsService = useMemo(
+    () =>
+      new HabitMetricsService({
+        dailyHabits: repositories.dailyHabits,
+        mealLogs: repositories.mealLogs,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [
+      repositories.dailyHabits,
+      repositories.mealLogs,
+      repositories.weightEntries,
+      repositories.profilePlans,
+      repositories.preferences,
+    ],
+  );
+
   const profileService = useMemo(
     () => new ProfileNutritionService(repositories.profilePlans),
     [repositories.profilePlans],
   );
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const today = toLocalISODate();
-  const [activeTab, setActiveTab] = useState<EvolutionTab>('weight');
+  const [activeTab, setActiveTab] = useState<EvolutionTab>(() => {
+    const param = searchParams.get('tab');
+    if (param === 'reports' || param === 'habits') return param;
+    return 'weight';
+  });
+
+  function handleSelectTab(nextTab: EvolutionTab) {
+    setActiveTab(nextTab);
+    setSearchParams(nextTab === 'weight' ? {} : { tab: nextTab }, { replace: true });
+  }
   const [overview, setOverview] = useState<WeightOverview | null>(null);
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [range, setRange] = useState<ChartRange>('30d');
@@ -245,18 +276,26 @@ export function EvolutionPage() {
         <header className={styles.header}>
           <div>
             <Badge>
-              {activeTab === 'weight' ? 'Evolução Corporal' : 'Histórico Nutricional'}
+              {activeTab === 'weight'
+                ? 'Evolução Corporal'
+                : activeTab === 'reports'
+                  ? 'Histórico Nutricional'
+                  : 'Consistência de Hábitos'}
             </Badge>
           </div>
           <h1 className={styles.title}>
             {activeTab === 'weight'
               ? 'Acompanhamento de Peso'
-              : 'Histórico Nutricional e Relatórios'}
+              : activeTab === 'reports'
+                ? 'Histórico Nutricional e Relatórios'
+                : 'Métricas Consolidadas de Hábitos'}
           </h1>
           <p className={styles.subtitle}>
             {activeTab === 'weight'
               ? 'Registre suas medições por data, acompanhe sua tendência com a média móvel de 7 dias e compare sua evolução com a meta desejada.'
-              : 'Consulte resumos semanais e mensais, médias diárias de calorias e macronutrientes e a comparação frente às suas metas configuradas.'}
+              : activeTab === 'reports'
+                ? 'Consulte resumos semanais e mensais, médias diárias de calorias e macronutrientes e a comparação frente às suas metas configuradas.'
+                : 'Acompanhe médias, totais e aderência de hidratação, sono e passos em janelas de 7, 30 e 90 dias, cruzados com calorias e peso.'}
           </p>
         </header>
 
@@ -269,7 +308,7 @@ export function EvolutionPage() {
               className={`${styles.tabButton} ${
                 activeTab === 'weight' ? styles.tabButtonActive : ''
               }`}
-              onClick={() => setActiveTab('weight')}
+              onClick={() => handleSelectTab('weight')}
             >
               Peso corporal
             </button>
@@ -280,9 +319,20 @@ export function EvolutionPage() {
               className={`${styles.tabButton} ${
                 activeTab === 'reports' ? styles.tabButtonActive : ''
               }`}
-              onClick={() => setActiveTab('reports')}
+              onClick={() => handleSelectTab('reports')}
             >
               Relatórios nutricionais
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'habits'}
+              className={`${styles.tabButton} ${
+                activeTab === 'habits' ? styles.tabButtonActive : ''
+              }`}
+              onClick={() => handleSelectTab('habits')}
+            >
+              Métricas de hábitos
             </button>
           </div>
 
@@ -301,6 +351,8 @@ export function EvolutionPage() {
 
         {activeTab === 'reports' && user ? (
           <NutritionReportsSection userId={user.id} reportService={reportService} />
+        ) : activeTab === 'habits' && user ? (
+          <HabitMetricsSection userId={user.id} metricsService={habitMetricsService} />
         ) : (
           <>
 

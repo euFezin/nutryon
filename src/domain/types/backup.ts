@@ -1,5 +1,6 @@
 import type { CustomFood, DailyMealLog, FavoriteFoodRef, SavedMeal } from './food';
 import type { DailyHabitRecord } from './habit';
+import type { HabitReferenceGoals } from './habitMetrics';
 import type { NutritionPlan, PhysicalProfile } from './nutrition';
 import type { WeightEntry, WeightGoals } from './weight';
 
@@ -9,6 +10,7 @@ export const NUTRYON_BACKUP_MAX_BYTES = 15 * 1024 * 1024;
 
 export interface NutryonBackupPreferences {
   waterSuggestionMl: number | null;
+  habitGoals?: HabitReferenceGoals | null;
   weightGoals: WeightGoals | null;
   favoriteFoods: FavoriteFoodRef[];
 }

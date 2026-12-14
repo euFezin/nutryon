@@ -272,6 +272,13 @@ export class AuthService {
       prefsChanged = true;
     }
 
+    if (prefs.habitGoalsByUser && user.id in prefs.habitGoalsByUser) {
+      const rest = { ...prefs.habitGoalsByUser };
+      delete rest[user.id];
+      nextPrefs.habitGoalsByUser = rest;
+      prefsChanged = true;
+    }
+
     if (prefs.weightGoalsByUser && user.id in prefs.weightGoalsByUser) {
       const rest = { ...prefs.weightGoalsByUser };
       delete rest[user.id];

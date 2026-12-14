@@ -181,6 +181,9 @@ export function prepareBackupForTargetUser(
     },
     preferences: {
       waterSuggestionMl: payload.data.preferences.waterSuggestionMl,
+      habitGoals: payload.data.preferences.habitGoals
+        ? { ...payload.data.preferences.habitGoals }
+        : null,
       weightGoals: payload.data.preferences.weightGoals
         ? { ...payload.data.preferences.weightGoals }
         : null,
@@ -252,6 +255,7 @@ export class BackupService {
         savedMeals,
         preferences: {
           waterSuggestionMl: prefs.waterSuggestionByUser?.[userId] ?? null,
+          habitGoals: prefs.habitGoalsByUser?.[userId] ?? null,
           weightGoals: prefs.weightGoalsByUser?.[userId] ?? null,
           favoriteFoods,
         },
@@ -319,6 +323,18 @@ export class BackupService {
       delete nextWater[targetUserId];
     }
     nextPrefs.waterSuggestionByUser = nextWater;
+
+    const nextHabitGoals = { ...(currentPrefs.habitGoalsByUser ?? {}) };
+    if (
+      prepared.preferences.habitGoals &&
+      (prepared.preferences.habitGoals.sleepTargetHours !== null ||
+        prepared.preferences.habitGoals.stepsTarget !== null)
+    ) {
+      nextHabitGoals[targetUserId] = { ...prepared.preferences.habitGoals };
+    } else {
+      delete nextHabitGoals[targetUserId];
+    }
+    nextPrefs.habitGoalsByUser = nextHabitGoals;
 
     const nextWeightGoals = { ...(currentPrefs.weightGoalsByUser ?? {}) };
     if (prepared.preferences.weightGoals !== null) {

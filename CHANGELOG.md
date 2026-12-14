@@ -4,6 +4,22 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.12.0] - 2026-12-14 — Métricas Consolidadas de Hábitos Diários
+
+### Adicionado
+- **Motor puro de métricas de hábitos (`src/domain/types/habitMetrics.ts` e `src/domain/habits/habitMetricsCalculator.ts`):**
+  - Cálculo determinístico para janelas móveis de **7, 30 e 90 dias** sobre data local (`YYYY-MM-DD`), tratando viradas de mês, ano e anos bissextos, descartando registros futuros (`date > endDate`) e impedindo que dias sem registro (`0` ou `null`) distorçam médias ou causem divisão por zero.
+  - Consolidação de **Hidratação** (média diária em ml, total acumulado, dias registrados e taxa de meta atingida), **Sono** (duração média formatada via `formatSleepDuration`, dias registrados com `sleepHours > 0`, consistência e meta atingida) e **Passos** (média diária, total acumulado, dias registrados e taxa de meta atingida).
+  - **Cruzamento de rotina e blocos semanais (`routineCorrelation` e `weeklyBuckets`):** relaciona média calórica diária (`meal_logs`, frente à meta ativa quando houver), variação de peso na janela (`weight_entries` com `>= 2` pesagens) e aderência aos hábitos, já estruturado em blocos semanais prontos para a futura `v2.0.0`.
+- **Serviço de métricas e metas de referência configuráveis (`src/application/HabitMetricsService.ts` e `habitValidators.ts`):**
+  - Serviço isolado por `userId` sobre os repositórios existentes (IndexedDB `v4` inalterado), com metas de referência configuráveis para sono (`4`–`14 h`, padrão `7 h`) e passos (`1.000`–`100.000`, padrão `8.000`) salvas em `UserPreferences.habitGoalsByUser`, preservando integralmente a cascata de água (`DailyHabitService`), a exportação/restauração retrocompatível no `BackupService` (`schemaVersion: 1`) e a limpeza em cascata no `AuthService.deleteAccount()`.
+- **Interface consolidada em `/evolucao` (`src/pages/EvolutionPage/HabitMetricsSection.tsx`, `EvolutionPage.tsx` e `HabitsPage.tsx`):**
+  - Nova 3ª aba **Métricas de hábitos** em `/evolucao` (sincronizada via `?tab=habits`) com seletor **7 dias / 30 dias / 90 dias**, 3 cards responsivos de Hidratação, Sono e Passos, painel recolhível para ajustar referências de sono e passos, card **Cruzamento de rotina** com blocos semanais e estado vazio orientativo.
+  - Link discreto **Ver métricas (7, 30 e 90 dias)** em `/habitos` direcionando diretamente para `/evolucao?tab=habits`.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/habitMetricsCalculator.test.ts` (3 testes), `src/tests/application/HabitMetricsService.test.ts` (2 testes de integração com `fake-indexeddb`, isolamento multiusuário, backup e exclusão de conta) e `src/tests/ui/HabitMetricsFlow.test.tsx` (fluxo UI completo de 7/30/90 dias, estado vazio e personalização de metas).
+
 ## [1.11.0] - 2026-12-14 — Blindagem de Dados e Fluidez do Núcleo Alimentar
 
 ### Adicionado

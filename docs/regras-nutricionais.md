@@ -198,3 +198,17 @@ Todas as evoluções da versão `1.11.0` preservam integralmente o schema do Ind
 - **Alimentos favoritos (`FavoriteFoodService`):** armazenados como referências leves (`{ foodId, foodSource, addedAt }`) isoladas por `userId` em `UserPreferences.favoriteFoodsByUser` (limite de 100 por usuário), sem duplicação de nutrientes, com aba própria **Favoritos** no `AddFoodModal` e limpeza em cascata na exclusão da conta.
 - **Camada pura de apresentação natural (`formatFoodDisplay`):** converte nomes catalográficos com vírgulas da TACO e TBCA para leitura natural em português brasileiro no `primaryName` (com detalhes técnicos e classificações em `secondaryDetails`), aplicada de forma consistente em busca, catálogo (`/alimentos`), Diário e Refeições Salvas sem alterar os JSONs oficiais nem o `foodName` persistido no IndexedDB.
 - **Cópia de refeição anterior (`copyMealFromDate`):** clona os itens da refeição selecionada com novos identificadores e `addedAt`, recalculando nutrientes a partir do catálogo quando disponível (ou preservando o snapshot proporcional salvo em caso de alimento personalizado excluído) e **anexando** os itens ao conteúdo já registrado na refeição destino, atualizando totais e o cálculo de Streak da `v1.10.0`.
+
+---
+
+## 13. Métricas Consolidadas de Hábitos Diários (`v1.12.0`)
+
+A consolidação de hábitos (`src/domain/habits/habitMetricsCalculator.ts` e `src/application/HabitMetricsService.ts`) opera sobre janelas móveis fechadas de **7, 30 e 90 dias** em data local (`YYYY-MM-DD`), sem alterar o IndexedDB `v4`:
+
+- **Integridade das médias e janelas:**
+  - Registros fora do intervalo `[startDate, endDate]` ou com data futura (`date > endDate`) são descartados antes da agregação.
+  - Dias sem registro (`waterMl = 0`, `sleepHours = null | 0`, `steps = 0`) não entram no denominador das médias diárias (`average = null` quando `loggedDays = 0`), evitando distorções e divisão por zero.
+- **Metas de referência configuráveis (nunca prescrição clínica):**
+  - **Água:** reutiliza a cascata do `DailyHabitService` (`waterSuggestionByUser` → `profile.waterGoalMl` / `35 ml/kg` → `2.000 ml`).
+  - **Sono e Passos:** armazenados opcionalmente em `UserPreferences.habitGoalsByUser[userId]` (`4`–`14 h` e `1.000`–`100.000 passos`), com referências padrão configuráveis de **`7 h`** e **`8.000 passos`**, preservadas no backup JSON (`schemaVersion: 1`) e removidas em cascata na exclusão da conta.
+- **Cruzamento de rotina (`routineCorrelation` e `weeklyBuckets`):** relaciona a média calórica diária dos dias com registro alimentar (`meal_logs`, comparada ao plano ativo quando existente), a variação de peso no período (`weight_entries`, exibida apenas com `>= 2` pesagens na janela) e a aderência aos hábitos, agrupando os dados em blocos semanais de até 7 dias.

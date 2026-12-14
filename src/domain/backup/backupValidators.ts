@@ -2,7 +2,9 @@ import { CUSTOM_FOOD_BOUNDS } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import {
   validateSleepHours,
+  validateSleepTargetHours,
   validateSteps,
+  validateStepsTarget,
   validateWaterMl,
   validateWaterSuggestionMl,
 } from '@/domain/tracker/habitValidators';
@@ -21,6 +23,7 @@ import {
   type FavoriteFoodRef,
   type FoodSource,
   type GoalType,
+  type HabitReferenceGoals,
   type MacroCustomizationMode,
   type MealFoodItem,
   type MealSection,
@@ -588,12 +591,18 @@ function validatePreferences(
 ): {
   value: {
     waterSuggestionMl: number | null;
+    habitGoals: HabitReferenceGoals | null;
     weightGoals: WeightGoals | null;
     favoriteFoods: FavoriteFoodRef[];
   };
   error: string | null;
 } {
-  const empty = { waterSuggestionMl: null, weightGoals: null, favoriteFoods: [] };
+  const empty = {
+    waterSuggestionMl: null,
+    habitGoals: null,
+    weightGoals: null,
+    favoriteFoods: [],
+  };
   if (!isRecord(raw)) {
     return { value: empty, error: 'Seção de preferências inválida no arquivo de backup.' };
   }
@@ -607,6 +616,32 @@ function validatePreferences(
       return { value: empty, error: 'Sugestão de água inválida nas preferências do backup.' };
     }
     waterSuggestionMl = raw.waterSuggestionMl;
+  }
+
+  let habitGoals: HabitReferenceGoals | null = null;
+  if (raw.habitGoals !== null && raw.habitGoals !== undefined) {
+    if (!isRecord(raw.habitGoals)) {
+      return { value: empty, error: 'Metas de hábitos inválidas nas preferências do backup.' };
+    }
+    const rawSleep = raw.habitGoals.sleepTargetHours;
+    const rawSteps = raw.habitGoals.stepsTarget;
+    if (
+      (rawSleep !== null &&
+        rawSleep !== undefined &&
+        (!isFiniteNumber(rawSleep) || validateSleepTargetHours(rawSleep) !== null)) ||
+      (rawSteps !== null &&
+        rawSteps !== undefined &&
+        (!isFiniteNumber(rawSteps) || validateStepsTarget(rawSteps) !== null))
+    ) {
+      return {
+        value: empty,
+        error: 'Metas de sono ou passos fora dos limites nas preferências do backup.',
+      };
+    }
+    habitGoals = {
+      sleepTargetHours: (rawSleep as number | null | undefined) ?? null,
+      stepsTarget: (rawSteps as number | null | undefined) ?? null,
+    };
   }
 
   let weightGoals: WeightGoals | null = null;
@@ -661,7 +696,7 @@ function validatePreferences(
   }
 
   return {
-    value: { waterSuggestionMl, weightGoals, favoriteFoods },
+    value: { waterSuggestionMl, habitGoals, weightGoals, favoriteFoods },
     error: null,
   };
 }

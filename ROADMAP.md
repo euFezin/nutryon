@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.12.0` — Métricas consolidadas de hábitos diários
+- **Motor puro e serviço de métricas (`habitMetricsCalculator.ts` + `HabitMetricsService`):** consolidação isolada por `userId` em janelas móveis de **7, 30 e 90 dias** para **Hidratação**, **Sono** e **Passos** (ignorando registros futuros e dias vazios/zerados nas médias, sem migração do IndexedDB `v4`), incluindo cruzamento com calorias (`meal_logs`) e variação de peso (`weight_entries`) e blocos semanais estruturados para a futura `v2.0.0`.
+- **Metas de referência configuráveis (`UserPreferences.habitGoalsByUser`):** referências padrão explícitas de **7 h** (sono) e **8.000 passos** configuráveis pelo usuário, preservadas integralmente na exportação/restauração do `BackupService` (`schemaVersion: 1`) e limpas em cascata ao excluir conta.
+- **Integração visual em `/evolucao`:** 3ª aba **Métricas de hábitos** (`?tab=habits`) com seletor `7 / 30 / 90 dias`, cards responsivos de hábitos, ajuste inline de referências, resumo de **Cruzamento de rotina** e link discreto em `/habitos`.
+
 ### `v1.11.0` — Blindagem de dados e fluidez do núcleo alimentar
 - **Backup local JSON com restauração atômica (`BackupService` + `LocalUserDataBackupRepository` + `BackupSection`):** exportação e restauração local em `.json` versionado (`schemaVersion: 1`, limite `15 MB`) com validação estrutural/referencial pré-escrita, bloqueio de credenciais/sessão, modal de prévia com confirmação explícita, transação `readwrite` multi-store atômica nas 7 stores de domínio do IndexedDB `v4`, isolamento e remapeamento de IDs entre contas e atualização reativa do Painel e do Streak sem recarregar a página.
 - **Alimentos favoritos em aba própria (`FavoriteFoodService` + `AddFoodModal`):** marcação rápida por estrela em todas as abas (TACO, TBCA/USP, suplementos e personalizados) persistida por usuário em `UserPreferences` sem alterar o IndexedDB `v4`, aba dedicada **Favoritos** com busca, categoria e estado vazio orientativo, e bônus fino seguro na busca sem inverter níveis de relevância.
