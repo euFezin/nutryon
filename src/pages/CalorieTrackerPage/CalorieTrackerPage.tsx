@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BookmarkPlus, BookMarked, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, BookMarked, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
+import { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
@@ -21,6 +22,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculateDailyBalance,
   calculateDailyTotals,
@@ -37,6 +39,7 @@ import type {
   SavedMeal,
 } from '@/domain/types';
 import { AddFoodModal } from './AddFoodModal';
+import { CopyMealModal } from './CopyMealModal';
 import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
 import { SavedMealsSection } from './SavedMealsSection';
 import styles from './CalorieTrackerPage.module.css';
@@ -93,6 +96,22 @@ export function CalorieTrackerPage() {
     ],
   );
 
+  const favoriteService = useMemo(
+    () =>
+      new FavoriteFoodService(
+        repositories.preferences,
+        repositories.foodCatalog,
+        repositories.customFoods,
+        repositories.tbcaCatalog,
+      ),
+    [
+      repositories.preferences,
+      repositories.foodCatalog,
+      repositories.customFoods,
+      repositories.tbcaCatalog,
+    ],
+  );
+
   const [searchParams, setSearchParams] = useSearchParams();
   const today = toLocalISODate();
   const [activeTab, setActiveTab] = useState<TrackerTab>(() =>
@@ -113,6 +132,7 @@ export function CalorieTrackerPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [addingToMeal, setAddingToMeal] = useState<MealSection | null>(null);
+  const [copyingToMeal, setCopyingToMeal] = useState<MealSection | null>(null);
   const [applyingTemplateToMeal, setApplyingTemplateToMeal] = useState<MealSection | null>(null);
   const [savingTemplateFromMeal, setSavingTemplateFromMeal] = useState<MealSection | null>(null);
   const [editingItem, setEditingItem] = useState<{
@@ -309,6 +329,26 @@ export function CalorieTrackerPage() {
     }
   }
 
+  async function handleCopyMealFromDate(sourceDate: ISODateString, sourceMealId: string) {
+    if (!user || !copyingToMeal) return;
+    setError(null);
+    const result = await trackerService.copyMealFromDate(user.id, {
+      sourceDate,
+      sourceMealId,
+      targetDate: selectedDate,
+      targetMealId: copyingToMeal.id,
+    });
+    setDailyLog(result.updatedLog);
+    const [, month, day] = sourceDate.split('-');
+    const shortDate = day && month ? `${day}/${month}` : sourceDate;
+    showToast({
+      message: `${result.copiedCount} ${
+        result.copiedCount === 1 ? 'alimento copiado' : 'alimentos copiados'
+      } de ${shortDate} para ${result.targetMealName}.`,
+      tone: 'success',
+    });
+  }
+
   async function handleSaveMealAsTemplate(templateName: string, templateNotes: string | null) {
     if (!user || !savingTemplateFromMeal) return;
     setError(null);
@@ -412,6 +452,7 @@ export function CalorieTrackerPage() {
             selectedDateLabel={formatPtBrDisplayDate(selectedDate)}
             trackerService={trackerService}
             savedMealService={savedMealService}
+            favoriteService={favoriteService}
             onSavedMealsChanged={loadSavedMeals}
             onApplyToDay={(savedMealId, targetMealId) =>
               handleApplyTemplateToMeal(savedMealId, targetMealId, 1)
@@ -571,6 +612,15 @@ export function CalorieTrackerPage() {
                         <Plus size={15} aria-hidden="true" />
                         Adicionar alimento
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={`Copiar anterior para ${meal.name}`}
+                        onClick={() => setCopyingToMeal(meal)}
+                      >
+                        <Copy size={15} aria-hidden="true" />
+                        Copiar anterior
+                      </Button>
                       {savedMeals.length > 0 && (
                         <Button
                           size="sm"
@@ -615,12 +665,23 @@ export function CalorieTrackerPage() {
                       {meal.items.map((item) => {
                         const isEditing =
                           editingItem?.mealId === meal.id && editingItem?.itemId === item.id;
+                        const display = formatFoodDisplay({
+                          name: item.foodName,
+                          source: item.foodSource ?? 'taco',
+                        });
 
                         return (
                           <div key={item.id} className={styles.itemRow}>
                             <div className={styles.itemInfo}>
-                              <span className={styles.itemName}>
-                                {item.foodName} ({item.grams} g){' '}
+                              <span
+                                className={styles.itemName}
+                                title={
+                                  display.originalName !== display.primaryName
+                                    ? display.originalName
+                                    : undefined
+                                }
+                              >
+                                {display.primaryName} ({item.grams} g){' '}
                                 {item.foodSource === 'custom' && (
                                   <Badge variant="warning">Personalizado</Badge>
                                 )}
@@ -636,6 +697,11 @@ export function CalorieTrackerPage() {
                                   <Badge variant="brand">TBCA/USP</Badge>
                                 )}
                               </span>
+                              {display.secondaryDetails && (
+                                <span className={styles.itemDetails}>
+                                  {display.secondaryDetails}
+                                </span>
+                              )}
                               <span className={styles.itemMacros}>
                                 {formatNutrientValue(item.kcal, 'kcal')} · P:{' '}
                                 {formatNutrientValue(item.proteinG, 'g')} · C:{' '}
@@ -655,7 +721,7 @@ export function CalorieTrackerPage() {
                                     min={1}
                                     max={5000}
                                     step="1"
-                                    aria-label={`Nova gramagem para ${item.foodName}`}
+                                    aria-label={`Nova gramagem para ${display.primaryName}`}
                                     className={styles.inlineGramsInput}
                                     value={editingItem.grams}
                                     onChange={(e) =>
@@ -678,7 +744,7 @@ export function CalorieTrackerPage() {
                                   <Button
                                     size="sm"
                                     variant="secondary"
-                                    aria-label={`Editar gramas de ${item.foodName}`}
+                                    aria-label={`Editar gramas de ${display.primaryName}`}
                                     onClick={() =>
                                       setEditingItem({
                                         mealId: meal.id,
@@ -693,7 +759,7 @@ export function CalorieTrackerPage() {
                                   <Button
                                     size="sm"
                                     variant="ghost"
-                                    aria-label={`Remover ${item.foodName}`}
+                                    aria-label={`Remover ${display.primaryName}`}
                                     onClick={() => handleRemoveItem(meal.id, item.id)}
                                   >
                                     <Trash2 size={14} aria-hidden="true" />
@@ -744,8 +810,20 @@ export function CalorieTrackerPage() {
           }}
           onCreateMeal={handleCreateMealFromModal}
           trackerService={trackerService}
+          favoriteService={favoriteService}
           onConfirm={handleAddFood}
           onClose={() => setAddingToMeal(null)}
+        />
+      )}
+
+      {copyingToMeal && user && (
+        <CopyMealModal
+          userId={user.id}
+          targetDate={selectedDate}
+          targetMeal={copyingToMeal}
+          trackerService={trackerService}
+          onConfirm={handleCopyMealFromDate}
+          onClose={() => setCopyingToMeal(null)}
         />
       )}
 

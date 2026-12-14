@@ -185,3 +185,16 @@ O sistema de sequência diária (`src/domain/streak/streakCalculator.ts` e `src/
   - O dia atual em andamento não é considerado perdido antes de seu encerramento: se ontem foi cumprido e hoje ainda está em curso, a sequência acumulada até ontem permanece preservada até a meia-noite local.
   - Registros em datas futuras (`date > today`) são ignorados e nunca influenciam a sequência atual nem o recorde histórico.
 - **Persistência e consistência:** `currentStreak` e `bestStreak` são derivados de forma determinística dos registros reais persistidos em `meal_logs` e `daily_habits` (isolados por `userId`), preservando os valores após recarregamentos, fechamento do navegador e reinicialização do app, com recomposição em `O(1)` para alterações do dia atual no Dashboard.
+
+---
+
+## 12. Backup Local, Favoritos, Apresentação Natural e Cópia de Refeições (`v1.11.0`)
+
+Todas as evoluções da versão `1.11.0` preservam integralmente o schema do IndexedDB `v4`, os dados nutricionais oficiais (TACO e TBCA/USP) e as fórmulas de cálculo metabólico/nutricional:
+
+- **Backup local JSON (`schemaVersion: 1`):**
+  - Exporta apenas dados nutricionais, de hábitos e preferências pertencentes ao `userId` autenticado (`profile`, `plans`, `mealLogs`, `dailyHabits`, `weightEntries`, `customFoods`, `savedMeals`, `preferences`), nunca incluindo credenciais, hashes PBKDF2, salts ou tokens de sessão.
+  - A importação valida tamanho (máx. `15 MB`), estrutura, tipos e referências antes de qualquer escrita, exibe prévia com confirmação explícita e executa a substituição dos dados do usuário em transação `readwrite` multi-store atômica sobre as 7 stores de domínio (`profiles`, `plans`, `meal_logs`, `daily_habits`, `weight_entries`, `custom_foods`, `saved_meals`). Em importações entre contas distintas, IDs globais (`plans`, `custom_foods`, `saved_meals`) são remapeados com propagação automática de referências para manter isolamento estrito entre contas no mesmo navegador.
+- **Alimentos favoritos (`FavoriteFoodService`):** armazenados como referências leves (`{ foodId, foodSource, addedAt }`) isoladas por `userId` em `UserPreferences.favoriteFoodsByUser` (limite de 100 por usuário), sem duplicação de nutrientes, com aba própria **Favoritos** no `AddFoodModal` e limpeza em cascata na exclusão da conta.
+- **Camada pura de apresentação natural (`formatFoodDisplay`):** converte nomes catalográficos com vírgulas da TACO e TBCA para leitura natural em português brasileiro no `primaryName` (com detalhes técnicos e classificações em `secondaryDetails`), aplicada de forma consistente em busca, catálogo (`/alimentos`), Diário e Refeições Salvas sem alterar os JSONs oficiais nem o `foodName` persistido no IndexedDB.
+- **Cópia de refeição anterior (`copyMealFromDate`):** clona os itens da refeição selecionada com novos identificadores e `addedAt`, recalculando nutrientes a partir do catálogo quando disponível (ou preservando o snapshot proporcional salvo em caso de alimento personalizado excluído) e **anexando** os itens ao conteúdo já registrado na refeição destino, atualizando totais e o cálculo de Streak da `v1.10.0`.

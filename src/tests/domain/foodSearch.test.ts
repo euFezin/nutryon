@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildFoodFavoriteKey,
   buildFoodSearchIndexEntry,
   compareScoredFoodEntries,
   matchesFoodSearchEntry,
@@ -19,6 +20,7 @@ function rankCandidates(
     brandOrNotes?: string | null;
     isLoggable?: boolean;
   }>,
+  favoriteKeys?: ReadonlySet<string>,
 ) {
   const query = parseFoodSearchQuery(rawQuery);
   const scored = candidates
@@ -31,7 +33,7 @@ function rankCandidates(
         brandOrNotes: c.brandOrNotes ?? null,
         isLoggable: c.isLoggable ?? true,
       });
-      return { entry, score: scoreFoodSearchEntry(entry, query) };
+      return { entry, score: scoreFoodSearchEntry(entry, query, favoriteKeys) };
     })
     .filter(({ entry }) => matchesFoodSearchEntry(entry, query))
     .sort((a, b) => compareScoredFoodEntries(a, b, query.meaningfulTokens.length > 0));
@@ -222,5 +224,39 @@ describe('foodSearch (normalização, singular/plural e ranqueamento em 6 nívei
       { id: 'cafe-po', source: 'taco', name: 'Café, pó, torrado', category: 'Miscelâneas' },
     ]);
     expect(cafe[0]?.id).toBe('cafe-inf');
+  });
+
+  it('aplica bônus fino para favoritos no mesmo nível sem jamais inverter correspondência exata vs. preparação composta', () => {
+    const items = [
+      { id: 'taco-pao', source: 'taco' as const, name: 'Pão, trigo, francês' },
+      {
+        id: 'tbca-pao',
+        source: 'tbca' as const,
+        name: 'Pão francês, trigo, branco, de padaria (médias de diferentes amostras)',
+      },
+      { id: 'gel', source: 'tbca' as const, name: 'Pão francês, c/ geleia' },
+      { id: 'sand', source: 'tbca' as const, name: 'Sanduíche, pão francês, c/ manteiga' },
+    ];
+
+    // Mesmo que a preparação composta seja favorita, "Pão francês" exato continua no topo
+    const withCompositeFavorite = rankCandidates(
+      'pão francês',
+      items,
+      new Set([buildFoodFavoriteKey('tbca', 'gel'), buildFoodFavoriteKey('tbca', 'sand')]),
+    );
+    expect(new Set([withCompositeFavorite[0].id, withCompositeFavorite[1].id])).toEqual(
+      new Set(['taco-pao', 'tbca-pao']),
+    );
+    expect(withCompositeFavorite[2].id).toBe('gel');
+    expect(withCompositeFavorite[3].id).toBe('sand');
+
+    // Entre dois itens igualmente exatos no mesmo nível, o favorito desempata no topo
+    const withTbcaExactFavorite = rankCandidates(
+      'pão francês',
+      items,
+      new Set([buildFoodFavoriteKey('tbca', 'tbca-pao')]),
+    );
+    expect(withTbcaExactFavorite[0].id).toBe('tbca-pao');
+    expect(withTbcaExactFavorite[1].id).toBe('taco-pao');
   });
 });

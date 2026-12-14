@@ -25,6 +25,9 @@ export class LocalPreferencesRepository implements PreferencesRepository {
       if (parsed.weightGoalsByUser && typeof parsed.weightGoalsByUser === 'object') {
         result.weightGoalsByUser = parsed.weightGoalsByUser;
       }
+      if (parsed.favoriteFoodsByUser && typeof parsed.favoriteFoodsByUser === 'object') {
+        result.favoriteFoodsByUser = parsed.favoriteFoodsByUser;
+      }
       return result;
     } catch {
       return { ...DEFAULT_PREFERENCES };

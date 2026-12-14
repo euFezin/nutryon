@@ -85,7 +85,7 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     expect(
       await screen.findByText(/Você ainda não ativou uma meta nutricional/i),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/Arroz, integral, cozido \(150 g\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Arroz integral cozido \(150 g\)/i)).toBeInTheDocument();
     const trackerCalorieBar = screen.getByRole('progressbar', {
       name: /Progresso de calorias do dia/i,
     });

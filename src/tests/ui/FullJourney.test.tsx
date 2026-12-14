@@ -88,7 +88,7 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     );
     fireEvent.click(within(dialog).getByRole('button', { name: '100 g' }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
-    expect(await screen.findByText('Arroz, integral, cozido (100 g)')).toBeInTheDocument();
+    expect(await screen.findByText('Arroz integral cozido (100 g)')).toBeInTheDocument();
 
     // 4. Hábitos diários (água e passos)
     fireEvent.click(screen.getByRole('link', { name: /^Hábitos$/i }));

@@ -279,6 +279,13 @@ export class AuthService {
       prefsChanged = true;
     }
 
+    if (prefs.favoriteFoodsByUser && user.id in prefs.favoriteFoodsByUser) {
+      const rest = { ...prefs.favoriteFoodsByUser };
+      delete rest[user.id];
+      nextPrefs.favoriteFoodsByUser = rest;
+      prefsChanged = true;
+    }
+
     if (prefsChanged) {
       await this.repositories.preferences.savePreferences(nextPrefs);
     }

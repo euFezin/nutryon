@@ -132,6 +132,9 @@
 }
 
 .sourceTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0.42rem 0.85rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-default);
@@ -212,15 +215,13 @@
 
 .resultItem {
   width: 100%;
-  text-align: left;
   padding: 0.85rem 0.95rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-bg-base);
-  cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  align-items: flex-start;
+  gap: var(--space-2);
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast);
@@ -233,6 +234,62 @@
 .resultItemSelected {
   border-color: var(--color-brand-primary);
   background: rgba(34, 197, 94, 0.1);
+}
+
+.resultOptionBtn {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: inherit;
+}
+
+.resultOptionBtn:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.favoriteBtn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: -2px;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.favoriteBtn:hover {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.favoriteBtnActive {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.favoriteBtn:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
 }
 
 .resultTop {
@@ -357,11 +414,20 @@
   gap: 6px;
 }
 
+.selectedTopRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .selectedBadges {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .selectedTitle {

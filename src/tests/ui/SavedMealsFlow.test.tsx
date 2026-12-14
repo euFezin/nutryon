@@ -59,7 +59,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(arrozOption);
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
-    expect(await screen.findByText(/Arroz, integral, cozido \(100 g\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Arroz integral cozido \(100 g\)/i)).toBeInTheDocument();
 
     // 2. Salva o Café da manhã como modelo reutilizável (verifica pluralização singular para 1 alimento)
     fireEvent.click(screen.getByRole('button', { name: /Salvar Café da manhã como modelo/i }));
@@ -77,11 +77,11 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     expect(await screen.findByText('Café da manhã padrão')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Editar modelo Café da manhã padrão/i }));
-    const gramsInput = screen.getByLabelText(/Gramas de Arroz, integral, cozido no modelo/i);
+    const gramsInput = screen.getByLabelText(/Gramas de Arroz integral cozido no modelo/i);
     fireEvent.change(gramsInput, { target: { value: '200' } });
     fireEvent.click(screen.getByRole('button', { name: /Salvar alterações do modelo/i }));
 
-    expect(await screen.findByText(/Arroz, integral, cozido \(200 g\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Arroz integral cozido \(200 g\)/i)).toBeInTheDocument();
 
     // 4. Volta ao Registro do dia e aplica o modelo no Almoço usando "Usar modelo" (verifica estado ativo da escala)
     fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
@@ -98,7 +98,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     expect(scale1x).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(applyDialog).getByRole('button', { name: /Aplicar modelo à refeição/i }));
 
-    expect(await screen.findByText(/Arroz, integral, cozido \(200 g\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Arroz integral cozido \(200 g\)/i)).toBeInTheDocument();
   });
 
   it('mantém o selo Genérico · Estimativa ao registrar suplemento, editar porção, salvar como modelo e aplicar em outra refeição', async () => {

@@ -65,18 +65,24 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
-    expect(await screen.findByText('Arroz, integral, cozido (200 g)')).toBeInTheDocument();
+    expect(await screen.findByText('Arroz integral cozido (200 g)')).toBeInTheDocument();
     expect(screen.getAllByText(/247,1 kcal/i).length).toBeGreaterThanOrEqual(1);
 
+    // Garante que o registro original da fonte permanece intocado no IndexedDB
+    const persistedLogs = await bundle.repositories.mealLogs.listByUser(
+      (await bundle.repositories.users.findByEmail('pedro@nutryon.app'))!.id,
+    );
+    expect(persistedLogs[0]?.meals[0]?.items[0]?.foodName).toBe('Arroz, integral, cozido');
+
     // Edita gramas inline para 100 g
-    fireEvent.click(screen.getByRole('button', { name: /Editar gramas de Arroz, integral, cozido/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Editar gramas de Arroz integral cozido/i }));
     fireEvent.change(
-      screen.getByLabelText(/Nova gramagem para Arroz, integral, cozido/i),
+      screen.getByLabelText(/Nova gramagem para Arroz integral cozido/i),
       { target: { value: '100' } },
     );
     fireEvent.click(screen.getByRole('button', { name: /^Salvar$/i }));
 
-    expect(await screen.findByText('Arroz, integral, cozido (100 g)')).toBeInTheDocument();
+    expect(await screen.findByText('Arroz integral cozido (100 g)')).toBeInTheDocument();
 
     // Adiciona refeição personalizada "Ceia"
     fireEvent.change(screen.getByLabelText(/Adicionar refeição personalizada/i), {
@@ -87,14 +93,14 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
     expect(await screen.findByRole('heading', { name: 'Ceia' })).toBeInTheDocument();
 
     // Remove alimento adicionado e valida possibilidade de Desfazer via Toast
-    fireEvent.click(screen.getByRole('button', { name: /Remover Arroz, integral, cozido/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Remover Arroz integral cozido/i }));
     await waitFor(() => {
-      expect(screen.queryByText(/Arroz, integral, cozido \(100 g\)/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Arroz integral cozido \(100 g\)/i)).not.toBeInTheDocument();
     });
 
     const undoBtn = await screen.findByRole('button', { name: /^Desfazer$/i });
     fireEvent.click(undoBtn);
-    expect(await screen.findByText('Arroz, integral, cozido (100 g)')).toBeInTheDocument();
+    expect(await screen.findByText('Arroz integral cozido (100 g)')).toBeInTheDocument();
 
     // Remover refeição personalizada "Ceia" exige confirmação inline (Cancelar preserva; Confirmar remove)
     fireEvent.click(screen.getByRole('button', { name: /Remover refeição Ceia/i }));
@@ -133,7 +139,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     const milkOption = await within(dialog).findByRole(
       'option',
-      { name: /Leite, vaca, integral, UHT/i },
+      { name: /Leite integral UHT/i },
       { timeout: 3000 },
     );
     fireEvent.click(milkOption);
@@ -166,7 +172,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pré-treino' })).toBeInTheDocument();
     expect(
-      await screen.findByText(/Leite, vaca, integral, UHT .* \(250 g\)/i),
+      await screen.findByText(/Leite integral UHT \(250 g\)/i),
     ).toBeInTheDocument();
     expect(screen.getAllByText('TBCA/USP').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/162,5 kcal/i).length).toBeGreaterThanOrEqual(1);

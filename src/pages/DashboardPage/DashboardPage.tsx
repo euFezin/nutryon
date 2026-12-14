@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Droplets, Footprints, Moon, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { DATA_RESTORED_EVENT } from '@/application/BackupService';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
@@ -177,8 +178,15 @@ export function DashboardPage() {
     }
 
     void load();
+
+    const handleDataRestored = () => {
+      void load();
+    };
+    window.addEventListener(DATA_RESTORED_EVENT, handleDataRestored);
+
     return () => {
       mounted = false;
+      window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
     };
   }, [
     habitService,

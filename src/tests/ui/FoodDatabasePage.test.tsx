@@ -77,7 +77,7 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
       /Arroz integral cozido \(200 g\) adicionado em Almoço de hoje/i,
     );
     fireEvent.click(screen.getByRole('link', { name: /Ver no Rastreador/i }));
-    expect(await screen.findByText('Arroz, integral, cozido (200 g)')).toBeInTheDocument();
+    expect(await screen.findByText('Arroz integral cozido (200 g)')).toBeInTheDocument();
   });
 
   it('no modo compacto/mobile (<= 960px), abre o detalhe nutricional em modal ao tocar em um alimento', async () => {

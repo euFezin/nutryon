@@ -3,6 +3,7 @@ import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
+import { StreakService } from '@/application/StreakService';
 import { calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import {
   createLocalPersistence,
@@ -159,8 +160,16 @@ describe('CalorieTrackerService', () => {
     expect(withPreload.items.map((item) => item.id)).toEqual(
       withoutPreload.items.map((item) => item.id),
     );
-    // Alimento personalizado que inicia exatamente com o termo buscado mantém prioridade no topo
-    expect(withPreload.items[0]?.id).toBe('custom-arroz-especial');
+    // "Arroz cozido" (taco-3, correspondência exata após limpeza natural) lidera acima de variações
+    expect(withPreload.items[0]?.id).toBe('taco-3');
+    // E a busca específica pelo alimento personalizado o coloca exatamente em 1º lugar
+    const exactCustom = await service.searchCatalogWithMeta('user-1', {
+      query: 'arroz cozido da casa',
+      source: 'all',
+      limit: 10,
+      preloadedCustomFoods: preloaded,
+    });
+    expect(exactCustom.items[0]?.id).toBe('custom-arroz-especial');
 
     // Itens indisponíveis (TACO #458) continuam penalizados abaixo de equivalentes registráveis
     // e "leite integral" prioriza Leites acima de derivados como "Coalhada leite integral"
@@ -425,5 +434,120 @@ describe('CalorieTrackerService', () => {
     expect(editedItem.grams).toBe(45);
     expect(editedItem.kcal).toBe(181.8);
     expect(editedItem.proteinG).toBe(31.1);
+  });
+
+  it('lista refeições anteriores com atalho de Ontem/equivalente, copia anexando novos IDs, preserva fallback e ativa Streak (Etapa 3 — v1.11.0)', async () => {
+    const now = new Date().toISOString();
+    // Cria um alimento personalizado que será excluído antes da cópia (valida fallback de snapshot)
+    await bundle.repositories.customFoods.save({
+      id: 'custom-temp-copy',
+      userId: 'user-1',
+      name: 'Bolo de Aveia Caseiro',
+      brandOrNotes: null,
+      category: 'Cereais e derivados',
+      servingLabel: '1 fatia',
+      servingGrams: 60,
+      per100g: { kcal: 250, proteinG: 10, carbsG: 35, fatG: 8, fiberG: 4, sodiumMg: 80 },
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Ontem (2026-12-13): Café da manhã com TACO + Suplemento + Personalizado; Ceia personalizada
+    await service.addFoodToMeal('user-1', '2026-12-13', 'meal-breakfast', 'taco-1', 100, 'taco');
+    await service.addFoodToMeal('user-1', '2026-12-13', 'meal-breakfast', 'supp-wpc', 30, 'supplement');
+    await service.addFoodToMeal('user-1', '2026-12-13', 'meal-breakfast', 'custom-temp-copy', 60, 'custom');
+
+    const withCeiaYesterday = await service.addCustomMeal('user-1', '2026-12-13', 'Ceia');
+    const ceiaYesterday = withCeiaYesterday.meals.find((m) => m.name === 'Ceia')!;
+    await service.addFoodToMeal('user-1', '2026-12-13', ceiaYesterday.id, 'supp-wpc', 30, 'supplement');
+
+    // Exclui o alimento personalizado antes da cópia para testar fallback proporcional seguro
+    await bundle.repositories.customFoods.deleteById('custom-temp-copy');
+
+    // Registro de outro usuário não pode aparecer em listCopyableMeals
+    await service.addFoodToMeal('user-2', '2026-12-13', 'meal-breakfast', 'taco-1', 200, 'taco');
+
+    // Lista dias copiáveis para hoje (2026-12-14) no Café da manhã
+    const copyableBreakfast = await service.listCopyableMeals(
+      'user-1',
+      '2026-12-14',
+      'breakfast',
+      'Café da manhã',
+    );
+    expect(copyableBreakfast).toHaveLength(1);
+    expect(copyableBreakfast[0].date).toBe('2026-12-13');
+    expect(copyableBreakfast[0].isYesterday).toBe(true);
+    expect(copyableBreakfast[0].equivalentMealId).toBe('meal-breakfast');
+    expect(copyableBreakfast[0].meals).toHaveLength(2);
+
+    // Hoje já tem 1 item no Café da manhã -> cópia deve ANEXAR sem perder o existente
+    await service.addFoodToMeal('user-1', '2026-12-14', 'meal-breakfast', 'taco-3', 50, 'taco');
+    const yesterdayBreakfast = copyableBreakfast[0].meals.find((m) => m.id === 'meal-breakfast')!;
+
+    const copyResult = await service.copyMealFromDate('user-1', {
+      sourceDate: '2026-12-13',
+      sourceMealId: 'meal-breakfast',
+      targetDate: '2026-12-14',
+      targetMealId: 'meal-breakfast',
+    });
+
+    expect(copyResult.copiedCount).toBe(3);
+    const todayBreakfast = copyResult.updatedLog.meals.find((m) => m.id === 'meal-breakfast')!;
+    expect(todayBreakfast.items).toHaveLength(4);
+    // Item pré-existente mantido na posição 0
+    expect(todayBreakfast.items[0].foodId).toBe('taco-3');
+    // Novos IDs gerados (nenhum ID repetido do log de ontem)
+    const yesterdayIds = new Set(yesterdayBreakfast.items.map((i) => i.id));
+    for (const copied of todayBreakfast.items.slice(1)) {
+      expect(yesterdayIds.has(copied.id)).toBe(false);
+    }
+    // Suplemento e fallback de personalizado excluído preservados
+    expect(todayBreakfast.items.some((i) => i.foodSource === 'supplement' && i.grams === 30)).toBe(true);
+    expect(
+      todayBreakfast.items.some(
+        (i) => i.foodId === 'custom-temp-copy' && i.grams === 60 && i.kcal === 150,
+      ),
+    ).toBe(true);
+
+    // Refeição personalizada equivalente ("Ceia" -> "Ceia")
+    const withCeiaToday = await service.addCustomMeal('user-1', '2026-12-14', 'Ceia');
+    const ceiaToday = withCeiaToday.meals.find((m) => m.name === 'Ceia')!;
+    const copyableCeia = await service.listCopyableMeals('user-1', '2026-12-14', 'custom', 'Ceia');
+    expect(copyableCeia[0].equivalentMealId).toBe(ceiaYesterday.id);
+
+    const copiedCeia = await service.copyMealFromDate('user-1', {
+      sourceDate: '2026-12-13',
+      sourceMealId: ceiaYesterday.id,
+      targetDate: '2026-12-14',
+      targetMealId: ceiaToday.id,
+    });
+    expect(copiedCeia.copiedCount).toBe(1);
+
+    // Streak da 1.10.0 reconhece os 2 dias consecutivos (2026-12-13 e 2026-12-14)
+    const streakService = new StreakService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.dailyHabits,
+    );
+    const streak = await streakService.getSummary('user-1', '2026-12-14');
+    expect(streak.currentStreak).toBe(2);
+
+    // Rejeições: mesma data+refeição e refeição de origem vazia
+    await expect(
+      service.copyMealFromDate('user-1', {
+        sourceDate: '2026-12-14',
+        sourceMealId: 'meal-breakfast',
+        targetDate: '2026-12-14',
+        targetMealId: 'meal-breakfast',
+      }),
+    ).rejects.toBeInstanceOf(CalorieTrackerError);
+
+    await expect(
+      service.copyMealFromDate('user-1', {
+        sourceDate: '2026-12-13',
+        sourceMealId: 'meal-dinner',
+        targetDate: '2026-12-14',
+        targetMealId: 'meal-dinner',
+      }),
+    ).rejects.toBeInstanceOf(CalorieTrackerError);
   });
 });

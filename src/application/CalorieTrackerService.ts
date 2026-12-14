@@ -9,7 +9,7 @@ import {
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
-import { isValidISODate } from '@/domain/tracker/dateUtils';
+import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import {
   compareScoredFoodEntries,
   getCatalogFoodIndexEntry,
@@ -54,6 +54,8 @@ export interface UnifiedCatalogSearchOptions {
   limit?: number;
   /** Alimentos personalizados pré-carregados na sessão do modal para evitar leituras repetidas no IndexedDB. */
   preloadedCustomFoods?: readonly CustomFood[];
+  /** Chaves de favoritos pré-carregados (`source:id` ou `id`) para bônus fino de ordenação em O(1). */
+  favoriteKeys?: ReadonlySet<string>;
 }
 
 export interface UnifiedCatalogSearchResult {
@@ -64,6 +66,29 @@ export interface UnifiedCatalogSearchResult {
   supplementMatches: number;
   customMatches: number;
   hasMore: boolean;
+}
+
+export interface CopyableMealDay {
+  date: ISODateString;
+  isYesterday: boolean;
+  /** ID da refeição equivalente nesta data (mesmo slot padrão ou mesmo nome normalizado para personalizada), se houver itens. */
+  equivalentMealId: string | null;
+  /** Todas as refeições desta data que possuem ao menos 1 alimento registrado. */
+  meals: MealSection[];
+}
+
+export interface CopyMealInput {
+  sourceDate: ISODateString;
+  sourceMealId: string;
+  targetDate: ISODateString;
+  targetMealId: string;
+}
+
+export interface CopyMealResult {
+  updatedLog: DailyMealLog;
+  copiedCount: number;
+  sourceMealName: string;
+  targetMealName: string;
 }
 
 const MAX_GRAMS_PER_ITEM = 5000;
@@ -312,6 +337,135 @@ export class CalorieTrackerService {
     });
   }
 
+  async listCopyableMeals(
+    userId: string,
+    targetDate: ISODateString,
+    targetMealSlot: MealSection['slot'],
+    targetMealName: string,
+    limitDays = 14,
+  ): Promise<CopyableMealDay[]> {
+    this.assertValidDate(targetDate);
+    const yesterday = shiftISODate(targetDate, -1);
+    const normalizedTargetName = targetMealName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+    const allLogs = await this.mealLogs.listByUser(userId);
+    const previousDays = allLogs
+      .filter((log) => log.userId === userId && log.date < targetDate)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const results: CopyableMealDay[] = [];
+    for (const log of previousDays) {
+      const nonEmptyMeals = log.meals.filter((meal) => meal.items.length > 0);
+      if (nonEmptyMeals.length === 0) continue;
+
+      let equivalent: MealSection | undefined;
+      if (targetMealSlot !== 'custom') {
+        equivalent = nonEmptyMeals.find((meal) => meal.slot === targetMealSlot);
+      } else {
+        equivalent = nonEmptyMeals.find(
+          (meal) =>
+            meal.name
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .trim() === normalizedTargetName,
+        );
+      }
+
+      results.push({
+        date: log.date,
+        isYesterday: log.date === yesterday,
+        equivalentMealId: equivalent?.id ?? null,
+        meals: nonEmptyMeals,
+      });
+
+      if (results.length >= limitDays) break;
+    }
+
+    return results;
+  }
+
+  async copyMealFromDate(userId: string, input: CopyMealInput): Promise<CopyMealResult> {
+    this.assertValidDate(input.sourceDate);
+    this.assertValidDate(input.targetDate);
+
+    if (input.sourceDate === input.targetDate && input.sourceMealId === input.targetMealId) {
+      throw new CalorieTrackerError('Selecione uma data ou refeição diferente para copiar.');
+    }
+
+    return this.enqueue(`${userId}:${input.targetDate}`, async () => {
+      const sourceLog = await this.mealLogs.getByUserAndDate(userId, input.sourceDate);
+      const sourceMeal = sourceLog?.meals.find((meal) => meal.id === input.sourceMealId);
+      if (!sourceMeal || sourceMeal.items.length === 0) {
+        throw new CalorieTrackerError(
+          'A refeição de origem selecionada não possui alimentos para copiar.',
+        );
+      }
+
+      const targetLog = await this.getDailyLog(userId, input.targetDate);
+      const targetMeal = targetLog.meals.find((meal) => meal.id === input.targetMealId);
+      if (!targetMeal) {
+        throw new CalorieTrackerError('Refeição de destino não encontrada para esta data.');
+      }
+
+      const now = new Date().toISOString();
+      const copiedItems: MealFoodItem[] = [];
+
+      for (const item of sourceMeal.items) {
+        const inferredSource = inferFoodSource(item.foodId, item.foodSource);
+        const resolved = await this.resolveCatalogFood(userId, item.foodId, inferredSource);
+        if (resolved) {
+          const portion = calculatePortionNutrients(resolved, item.grams);
+          if (portion.isLoggable) {
+            copiedItems.push({
+              id: crypto.randomUUID(),
+              foodId: resolved.id,
+              foodSource: resolved.source,
+              foodName: resolved.name,
+              grams: portion.grams,
+              kcal: portion.totals.kcal,
+              proteinG: portion.totals.proteinG,
+              carbsG: portion.totals.carbsG,
+              fatG: portion.totals.fatG,
+              addedAt: now,
+            });
+            continue;
+          }
+        }
+
+        // Fallback seguro preservando o snapshot salvo (ex.: alimento personalizado excluído)
+        copiedItems.push({
+          ...item,
+          id: crypto.randomUUID(),
+          foodSource: inferredSource,
+          addedAt: now,
+        });
+      }
+
+      const updatedLog: DailyMealLog = {
+        ...targetLog,
+        meals: targetLog.meals.map((meal) =>
+          meal.id === input.targetMealId
+            ? { ...meal, items: [...meal.items, ...copiedItems] }
+            : meal,
+        ),
+        updatedAt: now,
+      };
+
+      const saved = await this.mealLogs.save(updatedLog);
+      return {
+        updatedLog: saved,
+        copiedCount: copiedItems.length,
+        sourceMealName: sourceMeal.name,
+        targetMealName: targetMeal.name,
+      };
+    });
+  }
+
   async addCustomMeal(
     userId: string,
     date: ISODateString,
@@ -420,6 +574,7 @@ export class CalorieTrackerService {
       score: number;
     }> = [];
 
+    const favoriteKeys = options.favoriteKeys;
     let customMatches = 0;
     for (const food of customAll) {
       if (category && food.category !== category) continue;
@@ -429,7 +584,7 @@ export class CalorieTrackerService {
       combinedScored.push({
         food: customFoodToCatalogFood(food),
         entry,
-        score: scoreFoodSearchEntry(entry, parsedQuery),
+        score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
       });
     }
 
@@ -443,7 +598,7 @@ export class CalorieTrackerService {
         combinedScored.push({
           food: genericSupplementToCatalogFood(supplement),
           entry,
-          score: scoreFoodSearchEntry(entry, parsedQuery),
+          score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
         });
       }
     }
@@ -454,7 +609,7 @@ export class CalorieTrackerService {
       combinedScored.push({
         food,
         entry,
-        score: scoreFoodSearchEntry(entry, parsedQuery),
+        score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
       });
     }
 
@@ -464,7 +619,7 @@ export class CalorieTrackerService {
       combinedScored.push({
         food,
         entry,
-        score: scoreFoodSearchEntry(entry, parsedQuery),
+        score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
       });
     }
 

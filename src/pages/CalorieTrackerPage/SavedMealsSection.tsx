@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookmarkPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
+import type { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { Badge, Button, Card, ConfirmInline, Input, Select, useToast } from '@/components/ui';
+import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculateSavedMealItemNutrients,
   calculateSavedMealTotals,
@@ -36,6 +38,7 @@ export interface SavedMealsSectionProps {
   selectedDateLabel: string;
   trackerService: CalorieTrackerService;
   savedMealService: SavedMealService;
+  favoriteService?: FavoriteFoodService;
   onSavedMealsChanged: () => Promise<void>;
   onApplyToDay: (savedMealId: string, targetMealId: string) => Promise<void>;
 }
@@ -47,6 +50,7 @@ export function SavedMealsSection({
   selectedDateLabel,
   trackerService,
   savedMealService,
+  favoriteService,
   onSavedMealsChanged,
   onApplyToDay,
 }: SavedMealsSectionProps) {
@@ -291,12 +295,23 @@ export function SavedMealsSection({
                     grams: validGrams,
                     snapshotPer100g: item.snapshotPer100g,
                   });
+                  const display = formatFoodDisplay({
+                    name: item.foodName,
+                    source: item.foodSource ?? 'taco',
+                  });
 
                   return (
                     <div key={item.localId} className={styles.draftRow}>
                       <div className={styles.draftInfo}>
-                        <span className={styles.draftName}>
-                          {item.foodName}
+                        <span
+                          className={styles.draftName}
+                          title={
+                            display.originalName !== display.primaryName
+                              ? display.originalName
+                              : undefined
+                          }
+                        >
+                          {display.primaryName}
                           {item.foodSource === 'custom' && (
                             <Badge variant="warning">Personalizado</Badge>
                           )}
@@ -312,6 +327,9 @@ export function SavedMealsSection({
                             <Badge variant="brand">TBCA/USP</Badge>
                           )}
                         </span>
+                        {display.secondaryDetails && (
+                          <span className={styles.draftDetails}>{display.secondaryDetails}</span>
+                        )}
                         <span className={styles.draftMacros}>
                           {formatNutrientValue(itemTotals.kcal, 'kcal')} · P:{' '}
                           {formatNutrientValue(itemTotals.proteinG, 'g')} · C:{' '}
@@ -326,7 +344,7 @@ export function SavedMealsSection({
                           min={1}
                           max={5000}
                           step="1"
-                          aria-label={`Gramas de ${item.foodName} no modelo`}
+                          aria-label={`Gramas de ${display.primaryName} no modelo`}
                           className={styles.gramsInput}
                           value={item.gramsInput}
                           onChange={(e) => handleDraftGramsChange(item.localId, e.target.value)}
@@ -336,7 +354,7 @@ export function SavedMealsSection({
                           type="button"
                           size="sm"
                           variant="ghost"
-                          aria-label={`Remover ${item.foodName} do modelo`}
+                          aria-label={`Remover ${display.primaryName} do modelo`}
                           onClick={() => handleRemoveDraftItem(item.localId)}
                         >
                           <Trash2 size={14} aria-hidden="true" />
@@ -451,25 +469,42 @@ export function SavedMealsSection({
                   <ul className={styles.savedCardItems}>
                     {meal.items.map((item) => {
                       const itemTotals = calculateSavedMealItemNutrients(item);
+                      const display = formatFoodDisplay({
+                        name: item.foodName,
+                        source: item.foodSource ?? 'taco',
+                      });
                       return (
                         <li key={item.id} className={styles.savedCardItem}>
-                          <span>
-                            {item.foodName} ({item.grams} g){' '}
-                            {item.foodSource === 'custom' && (
-                              <Badge variant="warning">Personalizado</Badge>
+                          <div className={styles.savedCardItemInfo}>
+                            <span
+                              title={
+                                display.originalName !== display.primaryName
+                                  ? display.originalName
+                                  : undefined
+                              }
+                            >
+                              {display.primaryName} ({item.grams} g){' '}
+                              {item.foodSource === 'custom' && (
+                                <Badge variant="warning">Personalizado</Badge>
+                              )}
+                              {item.foodSource === 'supplement' && (
+                                <Badge
+                                  variant="info"
+                                  title="Referência genérica estimada a partir da média de rótulos comerciais."
+                                >
+                                  Genérico · Estimativa
+                                </Badge>
+                              )}
+                              {item.foodSource === 'tbca' && (
+                                <Badge variant="brand">TBCA/USP</Badge>
+                              )}
+                            </span>
+                            {display.secondaryDetails && (
+                              <span className={styles.savedCardItemDetails}>
+                                {display.secondaryDetails}
+                              </span>
                             )}
-                            {item.foodSource === 'supplement' && (
-                              <Badge
-                                variant="info"
-                                title="Referência genérica estimada a partir da média de rótulos comerciais."
-                              >
-                                Genérico · Estimativa
-                              </Badge>
-                            )}
-                            {item.foodSource === 'tbca' && (
-                              <Badge variant="brand">TBCA/USP</Badge>
-                            )}
-                          </span>
+                          </div>
                           <span>{formatNutrientValue(itemTotals.kcal, 'kcal')}</span>
                         </li>
                       );
@@ -530,6 +565,7 @@ export function SavedMealsSection({
           userId={userId}
           mealName={name.trim() || 'modelo de refeição'}
           trackerService={trackerService}
+          favoriteService={favoriteService}
           onConfirm={handleAppendFoodToDraft}
           onClose={() => setShowAddFoodModal(false)}
         />

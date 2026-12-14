@@ -10,6 +10,13 @@ export type TacoNutrientValue = number | 'Tr' | null;
 
 export type FoodSource = 'taco' | 'tbca' | 'supplement' | 'custom';
 
+/** Referência leve de alimento favoritado pelo usuário (isolada por userId). */
+export interface FavoriteFoodRef {
+  foodId: string;
+  foodSource: FoodSource;
+  addedAt: string;
+}
+
 export type FoodEnergyStatus =
   | 'official'
   | 'atwater_calculated'

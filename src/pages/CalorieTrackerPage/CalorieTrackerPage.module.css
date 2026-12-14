@@ -169,6 +169,12 @@
   font-size: 0.93rem;
 }
 
+.itemDetails {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.3;
+}
+
 .itemMacros {
   font-size: 0.82rem;
   color: var(--color-text-muted);

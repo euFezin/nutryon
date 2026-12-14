@@ -7,6 +7,10 @@ import type { ProfilePlanRepository } from './ProfilePlanRepository';
 import type { SavedMealRepository } from './SavedMealRepository';
 import type { SessionRepository } from './SessionRepository';
 import type { TbcaCatalogRepository, TbcaSearchResult } from './TbcaCatalogRepository';
+import type {
+  UserBackupDomainSnapshot,
+  UserDataBackupRepository,
+} from './UserDataBackupRepository';
 import type { UserRepository } from './UserRepository';
 import type { WeightRepository } from './WeightRepository';
 
@@ -23,6 +27,8 @@ export type {
   TacoSearchResult,
   TbcaCatalogRepository,
   TbcaSearchResult,
+  UserBackupDomainSnapshot,
+  UserDataBackupRepository,
   UserPreferences,
   UserRepository,
   WeightRepository,
@@ -36,6 +42,7 @@ export interface PersistenceRepositories {
   weightEntries: WeightRepository;
   customFoods: CustomFoodRepository;
   savedMeals: SavedMealRepository;
+  userDataBackup: UserDataBackupRepository;
   session: SessionRepository;
   preferences: PreferencesRepository;
   foodCatalog: FoodCatalogRepository;

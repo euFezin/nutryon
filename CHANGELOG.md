@@ -4,6 +4,28 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.11.0] - 2026-12-14 — Blindagem de Dados e Fluidez do Núcleo Alimentar
+
+### Adicionado
+- **Backup local JSON com validação estrita e restauração atômica (`src/domain/types/backup.ts`, `src/domain/backup/backupValidators.ts`, `src/persistence/local/LocalUserDataBackupRepository.ts`, `src/application/BackupService.ts` e `src/pages/SettingsPage/BackupSection.tsx`):**
+  - Exportação versionada (`app: "nutryon"`, `schemaVersion: 1`, `exportedAt`, `userId`) contendo perfil, planos nutricionais, histórico de refeições (`meal_logs`), hábitos diários (`daily_habits`), pesagens (`weight_entries`), alimentos personalizados (`custom_foods`), refeições salvas (`saved_meals`) e preferências do usuário (`waterSuggestionMl`, `weightGoals`, `favoriteFoods`), excluindo integralmente credenciais, hashes, salts e sessões.
+  - Validação completa pré-escrita (limite de `15 MB`, sintaxe JSON, metadados, rejeição de chaves sensíveis de autenticação, tipos/limites e referências de favoritos), modal de prévia detalhada e confirmação explícita antes de substituir os dados locais da conta ativa.
+  - Restauração encapsulada em transação `readwrite` multi-store atômica nas 7 stores de domínio do IndexedDB `v4` (`profiles`, `plans`, `meal_logs`, `daily_habits`, `weight_entries`, `custom_foods`, `saved_meals`, excluindo `users`), com guarda de propriedade/colisão, `tx.abort()` em falhas, remapeamento de IDs e propagação de referências em importações entre contas e atualização reativa de Configurações, Dashboard e Streak sem recarregar a página.
+- **Alimentos favoritos por usuário (`src/application/FavoriteFoodService.ts` e `AddFoodModal`):**
+  - Marcação/desmarcação rápida por estrela em todas as abas e no painel de detalhe do `AddFoodModal` (TACO, TBCA/USP, suplementos genéricos e alimentos personalizados), persistida de forma leve e isolada por `userId` em `UserPreferences.favoriteFoodsByUser` (sem alterar o IndexedDB `v4`, com limpeza automática ao excluir a conta).
+  - Aba própria **Favoritos** no `AddFoodModal` listando os favoritos do usuário com filtro pelo campo de busca e categoria, estado vazio orientativo e remoção imediata; bônus fino seguro (`+10`) para favoritos no mesmo nível de relevância da busca sem jamais inverter correspondências exatas vs. preparações compostas.
+- **Copiar refeição anterior (`CalorieTrackerService.listCopyableMeals` / `copyMealFromDate` e `src/pages/CalorieTrackerPage/CopyMealModal.tsx`):**
+  - Botão **"Copiar anterior"** nas ações de cada refeição em `/rastreador`, abrindo modal compacto com atalho de 1 clique para **Ontem**, seletores de data recente (últimos 14 dias com registros) e refeição de origem (pré-selecionando a refeição equivalente padrão ou personalizada), prévia limpa dos alimentos e totais antes de confirmar.
+  - Cópia serializada anexando novos registros à refeição destino (gerando novos IDs, preservando alimentos/gramaturas e fallback proporcional para personalizados excluídos), exibindo toast informativo e atualizando totais e o Streak da `v1.10.0`.
+
+### Alterado
+- **Apresentação natural em português brasileiro sem vírgulas catalográficas (`src/domain/tracker/foodPresentation.ts`):**
+  - Conversão pura e não destrutiva das estruturas catalográficas TACO e TBCA para leitura natural no `primaryName` (ex.: `Patinho bovino grelhado`, `Peito de frango grelhado`, `Pão francês`, `Arroz cozido`, `Leite integral`, `Filé de tucunaré cozido`), eliminando 100% das vírgulas catalográficas no título principal nos 2.986 alimentos oficiais e deslocando classificações técnicas (`tipo 1`, `polido`, `de vaca`, `sem gordura`, `sem pele`, `congelado`, `planta`, `folha`, marcas e espécies botânicas/zoológicas) para `secondaryDetails` e `scientificName`, mantendo os arquivos JSON originais e o `foodName` salvo no IndexedDB intactos.
+  - Aplicação consistente de `formatFoodDisplay` no `AddFoodModal`, em `/alimentos` (`FoodDatabasePage`), no Diário (`CalorieTrackerPage`) e nas **Refeições salvas** (`SavedMealsSection`).
+
+### Testes
+- Adicionadas suítes `src/tests/domain/backupValidators.test.ts`, `src/tests/application/BackupService.test.ts`, `src/tests/ui/BackupFlow.test.tsx`, `src/tests/application/FavoriteFoodService.test.ts` e `src/tests/ui/CopyMealFlow.test.tsx`, além da expansão de `foodPresentation.test.ts` (incluindo invariante de zero vírgulas em `primaryName` sobre todos os 2.986 alimentos), `foodSearch.test.ts`, `CalorieTrackerService.test.ts`, `FoodSelectionUx.test.tsx` e `CalorieTrackerFlow.test.tsx`.
+
 ## [1.10.0] - 2026-12-11 — Sistema de Sequência Diária (Streak)
 
 ### Adicionado

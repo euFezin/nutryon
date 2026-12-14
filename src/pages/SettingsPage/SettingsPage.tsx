@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
@@ -8,6 +8,7 @@ import { Badge, Button, Card, Input } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
 import type { PhysicalProfile } from '@/domain/types';
 import { MIN_PASSWORD_LENGTH } from '@/domain/validation/authValidators';
+import { BackupSection } from './BackupSection';
 import styles from './SettingsPage.module.css';
 
 export function SettingsPage() {
@@ -45,6 +46,12 @@ export function SettingsPage() {
       setEmail(user.email);
     }
   }, [user]);
+
+  const refreshPhysicalProfile = useCallback(async () => {
+    if (!user) return;
+    const profile = await nutritionService.getProfile(user.id);
+    setSavedProfile(profile);
+  }, [nutritionService, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -278,6 +285,8 @@ export function SettingsPage() {
               </Button>
             </div>
           </Card>
+
+          <BackupSection onBackupRestored={refreshPhysicalProfile} />
 
           <Card className={`${styles.sectionCard} ${styles.dangerCard}`}>
             <h2 className={styles.sectionTitle}>Excluir conta local</h2>

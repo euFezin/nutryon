@@ -61,7 +61,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     const unavailableMilk = await within(dialog).findByRole(
       'option',
-      { name: /Leite de vaca integral.*TACO #458/i },
+      { name: /Leite integral.*TACO #458/i },
       { timeout: 3000 },
     );
     fireEvent.click(unavailableMilk);
@@ -78,14 +78,14 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Buscar equivalente na TBCA\/USP/i }));
 
-    // Confirma troca para aba TBCA/USP e encontro de Leite, vaca, integral, UHT mantendo 180 g
+    // Confirma troca para aba TBCA/USP e encontro de Leite integral UHT mantendo 180 g
     expect(within(dialog).getByRole('tab', { name: /TBCA\/USP/i })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     const tbcaMilk = await within(dialog).findByRole(
       'option',
-      { name: /Leite, vaca, integral, UHT/i },
+      { name: /Leite integral UHT/i },
       { timeout: 3000 },
     );
     fireEvent.click(tbcaMilk);
@@ -118,7 +118,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     });
 
     const riceOptions = await screen.findAllByRole('option', {
-      name: /Arroz polido cozido/i,
+      name: /Arroz cozido.*polido/i,
     });
     expect(riceOptions.length).toBeGreaterThanOrEqual(2);
     fireEvent.click(riceOptions[0]);
@@ -419,5 +419,109 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     expect(screen.getByLabelText(/Proteínas/i)).toHaveValue(null);
     expect(screen.getByLabelText(/Carboidratos/i)).toHaveValue(null);
     expect(screen.getByLabelText(/Gorduras/i)).toHaveValue(null);
+  });
+
+  it('organiza Favoritos em aba própria no AddFoodModal com estado vazio, filtro de busca e remoção imediata', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    let dialog = await screen.findByRole('dialog');
+
+    // 1. Aba Favoritos vazia exibe orientação clara e atalho para explorar o catálogo
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Favoritos/i }));
+    expect(
+      await within(dialog).findByText(/Você ainda não marcou alimentos como favoritos/i),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Explorar catálogo/i }));
+    expect(within(dialog).getByRole('tab', { name: /^Todos$/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // 2. Busca "pao frances" na aba TACO e favorita TACO #53
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Tabela TACO/i }));
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'pao frances' },
+    });
+
+    const initialListbox = within(dialog).getByRole('listbox', {
+      name: /Resultados de alimentos/i,
+    });
+    const favButton = await within(initialListbox).findByRole(
+      'button',
+      { name: /Adicionar Pão francês aos favoritos/i },
+      { timeout: 3000 },
+    );
+    fireEvent.click(favButton);
+
+    await waitFor(() => {
+      expect(within(dialog).getByRole('tab', { name: /Favoritos \(1\)/i })).toBeInTheDocument();
+    });
+
+    // 3. Favorita um segundo alimento ("Arroz integral cozido")
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz integral cozido' },
+    });
+    const riceFavBtn = await within(initialListbox).findByRole(
+      'button',
+      { name: /Adicionar Arroz integral cozido aos favoritos/i },
+      { timeout: 3000 },
+    );
+    fireEvent.click(riceFavBtn);
+
+    await waitFor(() => {
+      expect(within(dialog).getByRole('tab', { name: /Favoritos \(2\)/i })).toBeInTheDocument();
+    });
+
+    // 4. Fecha e reabre o modal -> na aba Todos NÃO há seção fixa de favoritos; na aba Favoritos lista os 2 itens
+    fireEvent.click(within(dialog).getByRole('button', { name: /Fechar seleção de alimentos/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(addButtons[0]);
+    dialog = await screen.findByRole('dialog');
+
+    const favTab = await within(dialog).findByRole('tab', { name: /Favoritos \(2\)/i });
+    fireEvent.click(favTab);
+
+    const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
+    await waitFor(() => {
+      const options = within(listbox).getAllByRole('option');
+      expect(options).toHaveLength(2);
+      expect(options[0]).toHaveTextContent(/Arroz integral cozido/i);
+      expect(options[1]).toHaveTextContent(/Pão francês/i);
+    });
+
+    // 5. Filtra dentro da aba Favoritos pelo campo de busca
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'pao' },
+    });
+    await waitFor(() => {
+      const filteredOptions = within(listbox).getAllByRole('option');
+      expect(filteredOptions).toHaveLength(1);
+      expect(filteredOptions[0]).toHaveTextContent(/Pão francês/i);
+    });
+
+    // 6. Desfavorita direto na aba Favoritos e confirma remoção imediata
+    fireEvent.click(
+      within(listbox).getByRole('button', { name: /Remover Pão francês dos favoritos/i }),
+    );
+    await waitFor(() => {
+      expect(within(dialog).getByRole('tab', { name: /Favoritos \(1\)/i })).toBeInTheDocument();
+      expect(
+        within(listbox).getByText(/Nenhum favorito encontrado para os filtros informados/i),
+      ).toBeInTheDocument();
+    });
   });
 });

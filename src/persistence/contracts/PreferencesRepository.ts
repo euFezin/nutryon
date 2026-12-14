@@ -1,4 +1,4 @@
-import type { WeightGoals } from '@/domain/types';
+import type { FavoriteFoodRef, WeightGoals } from '@/domain/types';
 
 export interface UserPreferences {
   rememberSessionDefault: boolean;
@@ -6,6 +6,8 @@ export interface UserPreferences {
   waterSuggestionByUser?: Record<string, number>;
   /** Metas de peso inicial e desejado configuradas por usuário. */
   weightGoalsByUser?: Record<string, WeightGoals>;
+  /** Referências leves de alimentos favoritos por usuário (sem duplicar dados nutricionais). */
+  favoriteFoodsByUser?: Record<string, FavoriteFoodRef[]>;
 }
 
 export interface PreferencesRepository {

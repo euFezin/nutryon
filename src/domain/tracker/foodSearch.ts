@@ -385,6 +385,7 @@ function shouldPreferPrepared(category: string, primaryPhrase: string): boolean 
  */
 function computeCuratedAliases(
   primaryPhrase: string,
+  originalPhrase: string,
   primaryTokenSet: Set<string>,
   isPreparedComposite: boolean,
 ): { extraTokens: string[]; aliasPhrases: string[] } {
@@ -394,19 +395,23 @@ function computeCuratedAliases(
   // "Arroz, tipo 1" (TACO) e "Arroz, polido" (TBCA) correspondem cotidianamente a "arroz branco"
   if (
     !isPreparedComposite &&
-    /^(?:arroz tipo 1|arroz tipo 2|arroz polido)\b/.test(primaryPhrase)
+    (/^(?:arroz tipo 1|arroz tipo 2|arroz polido)\b/.test(primaryPhrase) ||
+      /^(?:arroz tipo 1|arroz tipo 2|arroz polido)\b/.test(originalPhrase))
   ) {
     extraTokens.push('branco');
     aliasPhrases.push('arroz branco');
   }
 
   // "Café, infusão 10%" (TACO) e infusões de café correspondem a "café preto / coado / passado"
-  if (!isPreparedComposite && /^cafe infusao\b/.test(primaryPhrase)) {
+  if (
+    !isPreparedComposite &&
+    (/^cafe infusao\b/.test(primaryPhrase) || /^cafe infusao\b/.test(originalPhrase))
+  ) {
     extraTokens.push('preto', 'coado', 'passado');
     aliasPhrases.push('cafe preto', 'cafe coado', 'cafe passado');
   }
 
-  // "Frango, peito" / "Carne, frango, peito" corresponde cotidianamente a "filé de frango"
+  // "Frango, peito" / "Peito de frango" corresponde cotidianamente a "filé de frango"
   if (
     !isPreparedComposite &&
     primaryTokenSet.has('frango') &&
@@ -437,8 +442,10 @@ export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearc
   const primaryTokenSet = new Set(primaryTokens);
   const primarySingularTokenSet = new Set(primarySingularTokens);
 
+  const originalPhrase = normalizeSearchPhrase(display.originalName);
   const { extraTokens, aliasPhrases } = computeCuratedAliases(
     primaryPhrase,
+    originalPhrase,
     primaryTokenSet,
     display.isPreparedComposite,
   );
@@ -745,11 +752,20 @@ export function matchesFoodSearchEntry(
  * 5. Preparações e variações compostas que contenham o alimento (`170`)
  * 6. Correspondências em informações complementares, categoria, marca ou código (`100`)
  */
+export function buildFoodFavoriteKey(source: FoodSource, foodId: string): string {
+  return `${source}:${foodId}`;
+}
+
 export function scoreFoodSearchEntry(
   entry: FoodSearchIndexEntry,
   query: ParsedFoodSearchQuery,
+  favoriteKeys?: ReadonlySet<string>,
 ): number {
   const availabilityBoost = entry.isLoggable ? 0 : -500;
+  const isFavorite =
+    favoriteKeys != null &&
+    favoriteKeys.size > 0 &&
+    (favoriteKeys.has(buildFoodFavoriteKey(entry.source, entry.id)) || favoriteKeys.has(entry.id));
 
   if (query.meaningfulTokens.length === 0) {
     const sourceOrder =
@@ -760,7 +776,7 @@ export function scoreFoodSearchEntry(
           : entry.source === 'tbca'
             ? 10
             : 5;
-    return sourceOrder + availabilityBoost;
+    return sourceOrder + (isFavorite ? 10 : 0) + availabilityBoost;
   }
 
   const isCompositePenaltyActive = entry.display.isPreparedComposite && !query.requestsComposite;
@@ -910,6 +926,11 @@ export function scoreFoodSearchEntry(
 
   if (entry.source === 'custom') {
     fineBonus += 5;
+  }
+
+  // Bônus fino para favoritos dentro do mesmo nível de relevância (jamais inverte exato vs. composto)
+  if (isFavorite) {
+    fineBonus += 10;
   }
 
   return tierScore + fineBonus + availabilityBoost;

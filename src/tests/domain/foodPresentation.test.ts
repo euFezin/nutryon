@@ -50,7 +50,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'tbca',
       name: 'Arroz, farinha, Orysa sativa L.,Colombo',
     });
-    expect(arrozColombo.primaryName).toBe('Arroz, farinha');
+    expect(arrozColombo.primaryName).toBe('Farinha de arroz');
     expect(arrozColombo.secondaryDetails).toBe('Colombo');
     expect(arrozColombo.scientificName).toBe('Orysa sativa L.');
     expect(arrozColombo.isPreparedComposite).toBe(false);
@@ -59,8 +59,8 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'tbca',
       name: 'Carne, frango, peito, filé, crua, Gallus gallus,Seara',
     });
-    expect(frangoSeara.primaryName).toBe('Carne, frango, peito, filé');
-    expect(frangoSeara.secondaryDetails).toBe('crua · Seara');
+    expect(frangoSeara.primaryName).toBe('Filé de peito de frango cru');
+    expect(frangoSeara.secondaryDetails).toBe('Seara');
     expect(frangoSeara.scientificName).toBe('Gallus gallus');
     expect(frangoSeara.isPreparedComposite).toBe(false);
 
@@ -68,7 +68,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'tbca',
       name: 'Feijão, carioca, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.',
     });
-    expect(feijaoCaldo.primaryName).toBe('Feijão, carioca, cozido (50% grão e 50% caldo)');
+    expect(feijaoCaldo.primaryName).toBe('Feijão carioca cozido (50% grão e 50% caldo)');
     expect(feijaoCaldo.secondaryDetails).toBe('sem óleo · sem sal');
     expect(feijaoCaldo.scientificName).toBe('Phaseolus vulgaris L.');
 
@@ -76,6 +76,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'tbca',
       name: 'Bombom, chocolate ao leite, recheado c/ leite condensado caramelizado e flocos, Chokito, Nestlê',
     });
+    expect(chokito.primaryName).not.toContain(',');
     expect(chokito.scientificName).toBeNull();
     expect(chokito.secondaryDetails).toBe('Chokito · Nestlê');
     expect(chokito.isPreparedComposite).toBe(true);
@@ -101,6 +102,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       name: 'Abóbora, cabotian (japonesa), s/ casca, s/sementes, crua, Cucurbita maxima x Cucurbita moschata',
     });
     expect(aboboraJaponesa.primaryName).toContain('(japonesa)');
+    expect(aboboraJaponesa.primaryName).not.toContain(',');
     expect(aboboraJaponesa.secondaryDetails).toBe('sem casca · sem sementes');
     expect(aboboraJaponesa.scientificName).toBe('Cucurbita maxima x Cucurbita moschata');
     expect(aboboraJaponesa.preparationState).toBe('raw');
@@ -111,7 +113,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'tbca',
       name: 'Carne, boi, alcatra, crua (média de amostras frescas, resfriada, congelada), Bos taurus',
     });
-    expect(alcatraAmostras.primaryName).toBe('Carne, boi, alcatra, crua');
+    expect(alcatraAmostras.primaryName).toBe('Alcatra bovina crua');
     expect(alcatraAmostras.scientificName).toBe('Bos taurus');
     expect(alcatraAmostras.preparationState).toBe('raw');
     expect(alcatraAmostras.preparationLabel).toBe('Cru');
@@ -131,11 +133,86 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       source: 'taco',
       name: 'Ovo, de galinha, inteiro, cozido/10minutos',
     });
-    expect(ovoCozido.primaryName).toBe('Ovo, de galinha, inteiro, cozido');
-    expect(ovoCozido.secondaryDetails).toBe('10 min');
+    expect(ovoCozido.primaryName).toBe('Ovo de galinha cozido');
+    expect(ovoCozido.secondaryDetails).toBe('10 min · inteiro');
     expect(ovoCozido.originalName).toBe('Ovo, de galinha, inteiro, cozido/10minutos');
     expect(ovoCozido.preparationState).toBe('prepared');
     expect(ovoCozido.preparationLabel).toBe('Cozido');
+
+    // Etapa 2 (1.11.0): leitura natural em português sem padrão catalográfico com vírgulas
+    const patinho = formatFoodDisplay({
+      source: 'taco',
+      name: 'Carne, bovina, patinho, sem gordura, grelhado',
+    });
+    expect(patinho.primaryName).toBe('Patinho bovino grelhado');
+    expect(patinho.secondaryDetails).toBe('sem gordura');
+
+    const peitoFrango = formatFoodDisplay({
+      source: 'taco',
+      name: 'Frango, peito, sem pele, grelhado',
+    });
+    expect(peitoFrango.primaryName).toBe('Peito de frango grelhado');
+    expect(peitoFrango.secondaryDetails).toBe('sem pele');
+
+    const arrozTipo1 = formatFoodDisplay({
+      source: 'taco',
+      name: 'Arroz, tipo 1, cozido',
+    });
+    expect(arrozTipo1.primaryName).toBe('Arroz cozido');
+    expect(arrozTipo1.secondaryDetails).toBe('tipo 1');
+
+    const leiteIntegral = formatFoodDisplay({
+      source: 'taco',
+      name: 'Leite, de vaca, integral',
+    });
+    expect(leiteIntegral.primaryName).toBe('Leite integral');
+    expect(leiteIntegral.secondaryDetails).toBe('de vaca');
+
+    const cidreira = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Bebida, chá, infusão, cidreira, planta, folha, s/ açúcar, Lippia alba (Mill.) N.E. Brown',
+    });
+    expect(cidreira.primaryName).toBe('Chá de cidreira');
+    expect(cidreira.secondaryDetails).toBe('planta · folha · sem açúcar · infusão');
+    expect(cidreira.scientificName).toBe('Lippia alba (Mill.) N.E. Brown');
+
+    const eparema = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Bebida, chá, infusão, eparema, planta, folha, s/ açúcar, Costus aff. Discolor Roscoe',
+    });
+    expect(eparema.primaryName).toBe('Chá de eparema');
+    expect(eparema.scientificName).toBe('Costus aff. Discolor Roscoe');
+    expect(eparema.secondaryDetails).toBe('planta · folha · sem açúcar · infusão');
+
+    const taioba = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Taioba, folha, cozida, drenada, s/ óleo, c/ sal, Xanthosoma sagittifolium Schott',
+    });
+    expect(taioba.primaryName).toBe('Taioba cozida');
+    expect(taioba.secondaryDetails).toBe('folha · drenada · sem óleo · com sal');
+    expect(taioba.scientificName).toBe('Xanthosoma sagittifolium Schott');
+
+    const pinhao = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Pinhão, cozido, s/ sal, Araucaria angustifolia (Bertol.) Kuntze',
+    });
+    expect(pinhao.primaryName).toBe('Pinhão cozido');
+    expect(pinhao.secondaryDetails).toBe('sem sal');
+    expect(pinhao.scientificName).toBe('Araucaria angustifolia (Bertol.) Kuntze');
+
+    const avestruz = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Carne, avestruz, coxa interna, crua, Struthio camelus African Black',
+    });
+    expect(avestruz.primaryName).toBe('Coxa interna de avestruz crua');
+    expect(avestruz.scientificName).toBe('Struthio camelus African Black');
+
+    const peruCongelado = formatFoodDisplay({
+      source: 'tbca',
+      name: 'Peru, congelado, assado, s/ óleo, s/ sal',
+    });
+    expect(peruCongelado.primaryName).toBe('Peru assado');
+    expect(peruCongelado.secondaryDetails).toBe('congelado · sem óleo · sem sal');
   });
 
   it('preserva integralmente nomes de alimentos personalizados sem aplicar limpeza destrutiva', () => {
@@ -176,6 +253,8 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       const display = formatFoodDisplay(item);
       expect(display.originalName).toBe(item.name);
       expect(display.primaryName.trim().length).toBeGreaterThan(0);
+      // Zero vírgulas catalográficas remanescentes no título principal
+      expect(display.primaryName).not.toContain(',');
 
       // Parênteses sempre balanceados no nome principal
       const openCount = (display.primaryName.match(/\(/g) ?? []).length;
