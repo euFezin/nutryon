@@ -68,7 +68,8 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
   });
 
   const step = plotWidth / days.length;
-  const barWidth = Math.max(isCompact ? 5 : 6, Math.min(isCompact ? 24 : 34, step * 0.64));
+  const minBarWidth = days.length > 35 ? 2 : isCompact ? 5 : 6;
+  const barWidth = Math.max(minBarWidth, Math.min(isCompact ? 24 : 34, step * 0.64));
 
   const xLabelIndices = new Set<number>([0, days.length - 1]);
   if (days.length <= 7) {

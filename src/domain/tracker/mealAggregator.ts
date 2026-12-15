@@ -1,5 +1,11 @@
 import { roundNutrient } from '@/domain/tracker/tacoCalculator';
-import type { DefaultMealSlot, MealFoodItem, MealSection } from '@/domain/types';
+import { DEFAULT_SODIUM_LIMIT_MG } from '@/domain/tracker/nutritionQualityValidators';
+import type {
+  DailyQualityTotals,
+  DefaultMealSlot,
+  MealFoodItem,
+  MealSection,
+} from '@/domain/types';
 
 export interface MacroTotals {
   kcal: number;
@@ -77,6 +83,59 @@ export function calculateMealTotals(meal: MealSection): MacroTotals {
 export function calculateDailyTotals(meals: MealSection[]): MacroTotals {
   const allItems = meals.flatMap((meal) => meal.items);
   return sumFoodItems(allItems);
+}
+
+/**
+ * Soma fibras (g), sódio (mg) e açúcares totais (g) de uma lista de itens,
+ * contabilizando apenas itens com dado conhecido (números finitos).
+ * Campos `null` ou `undefined` (indisponível na fonte ou registros legados) não distorcem a cobertura.
+ */
+export function sumFoodQuality(
+  items: readonly MealFoodItem[],
+  sodiumLimitMg: number = DEFAULT_SODIUM_LIMIT_MG,
+): DailyQualityTotals {
+  let fiberG = 0;
+  let sodiumMg = 0;
+  let sugarG = 0;
+  let itemsWithFiber = 0;
+  let itemsWithSodium = 0;
+  let itemsWithSugar = 0;
+
+  for (const item of items) {
+    if (typeof item.fiberG === 'number' && Number.isFinite(item.fiberG) && item.fiberG >= 0) {
+      fiberG += item.fiberG;
+      itemsWithFiber += 1;
+    }
+    if (typeof item.sodiumMg === 'number' && Number.isFinite(item.sodiumMg) && item.sodiumMg >= 0) {
+      sodiumMg += item.sodiumMg;
+      itemsWithSodium += 1;
+    }
+    if (typeof item.sugarG === 'number' && Number.isFinite(item.sugarG) && item.sugarG >= 0) {
+      sugarG += item.sugarG;
+      itemsWithSugar += 1;
+    }
+  }
+
+  const roundedSodiumMg = roundNutrient(sodiumMg, 1);
+
+  return {
+    fiberG: roundNutrient(fiberG, 1),
+    sodiumMg: roundedSodiumMg,
+    sugarG: roundNutrient(sugarG, 1),
+    itemsWithFiber,
+    itemsWithSodium,
+    itemsWithSugar,
+    totalItems: items.length,
+    exceededSodiumLimit: itemsWithSodium > 0 && sodiumLimitMg > 0 && roundedSodiumMg > sodiumLimitMg,
+  };
+}
+
+export function calculateDailyQualityTotals(
+  meals: readonly MealSection[],
+  sodiumLimitMg: number = DEFAULT_SODIUM_LIMIT_MG,
+): DailyQualityTotals {
+  const allItems = meals.flatMap((meal) => meal.items);
+  return sumFoodQuality(allItems, sodiumLimitMg);
 }
 
 function safePercent(value: number, target: number): number {

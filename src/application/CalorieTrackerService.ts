@@ -1,3 +1,4 @@
+import { enrichLegacyMealLogsQuality } from '@/application/legacyMealQualityEnricher';
 import {
   GENERIC_SUPPLEMENT_CATEGORY,
   GENERIC_SUPPLEMENTS,
@@ -186,7 +187,12 @@ export class CalorieTrackerService {
     this.assertValidDate(date);
     const existing = await this.mealLogs.getByUserAndDate(userId, date);
     if (existing) {
-      return existing;
+      const [enriched] = await enrichLegacyMealLogsQuality(userId, [existing], {
+        foodCatalog: this.foodCatalog,
+        tbcaCatalog: this.tbcaCatalog,
+        customFoods: this.customFoods,
+      });
+      return enriched;
     }
 
     return {
@@ -238,6 +244,9 @@ export class CalorieTrackerService {
         proteinG: portion.totals.proteinG,
         carbsG: portion.totals.carbsG,
         fatG: portion.totals.fatG,
+        fiberG: portion.qualityTotals.fiberG,
+        sodiumMg: portion.qualityTotals.sodiumMg,
+        sugarG: portion.qualityTotals.sugarG,
         addedAt: new Date().toISOString(),
       };
 
@@ -284,6 +293,9 @@ export class CalorieTrackerService {
           proteinG: portion.totals.proteinG,
           carbsG: portion.totals.carbsG,
           fatG: portion.totals.fatG,
+          fiberG: portion.qualityTotals.fiberG,
+          sodiumMg: portion.qualityTotals.sodiumMg,
+          sugarG: portion.qualityTotals.sugarG,
         };
       } else {
         // Fallback seguro sobre snapshot salvo caso um alimento personalizado tenha sido excluído
@@ -295,6 +307,15 @@ export class CalorieTrackerService {
           proteinG: Math.round(item.proteinG * ratio * 10) / 10,
           carbsG: Math.round(item.carbsG * ratio * 10) / 10,
           fatG: Math.round(item.fatG * ratio * 10) / 10,
+          ...(typeof item.fiberG === 'number' && Number.isFinite(item.fiberG)
+            ? { fiberG: Math.round(item.fiberG * ratio * 10) / 10 }
+            : {}),
+          ...(typeof item.sodiumMg === 'number' && Number.isFinite(item.sodiumMg)
+            ? { sodiumMg: Math.round(item.sodiumMg * ratio * 10) / 10 }
+            : {}),
+          ...(typeof item.sugarG === 'number' && Number.isFinite(item.sugarG)
+            ? { sugarG: Math.round(item.sugarG * ratio * 10) / 10 }
+            : {}),
         };
       }
 
@@ -431,6 +452,9 @@ export class CalorieTrackerService {
               proteinG: portion.totals.proteinG,
               carbsG: portion.totals.carbsG,
               fatG: portion.totals.fatG,
+              fiberG: portion.qualityTotals.fiberG,
+              sodiumMg: portion.qualityTotals.sodiumMg,
+              sugarG: portion.qualityTotals.sugarG,
               addedAt: now,
             });
             continue;

@@ -30,6 +30,8 @@ export interface TacoNutrientsPer100g {
   fatG: TacoNutrientValue;
   fiberG: TacoNutrientValue;
   sodiumMg: TacoNutrientValue;
+  /** Opcional: ausente nas bases TACO e TBCA embarcadas; disponível quando preenchido em alimentos personalizados. */
+  sugarG?: TacoNutrientValue;
   calciumMg: TacoNutrientValue;
   ironMg: TacoNutrientValue;
   cholesterolMg: TacoNutrientValue;
@@ -61,6 +63,8 @@ export interface CustomFoodNutrientsPer100g {
   fatG: number;
   fiberG: number | null;
   sodiumMg: number | null;
+  /** Opcional (v1.14.0): açúcares totais declarados no rótulo, por 100 g. */
+  sugarG?: number | null;
 }
 
 export interface CustomFood {
@@ -142,6 +146,12 @@ export interface MealFoodItem {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  /** Opcional (v1.14.0): snapshot proporcional de fibras (g). null/undefined = indisponível na fonte/legado. */
+  fiberG?: number | null;
+  /** Opcional (v1.14.0): snapshot proporcional de sódio (mg). null/undefined = indisponível na fonte/legado. */
+  sodiumMg?: number | null;
+  /** Opcional (v1.14.0): snapshot proporcional de açúcares totais (g). null/undefined = indisponível na fonte. */
+  sugarG?: number | null;
   addedAt: string;
 }
 
@@ -165,6 +175,10 @@ export interface NutrientSnapshotPer100g {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  /** Opcional (v1.14.0): snapshot de qualidade nutricional por 100 g. */
+  fiberG?: number | null;
+  sodiumMg?: number | null;
+  sugarG?: number | null;
 }
 
 export interface SavedMealItem {

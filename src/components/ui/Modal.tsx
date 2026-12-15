@@ -2,7 +2,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 
-export type ModalSize = 'sm' | 'md' | 'xl';
+export type ModalSize = 'sm' | 'md' | 'xl' | 'wide';
 export type ModalMobileMode = 'dialog' | 'sheet' | 'fullscreen';
 
 export interface ModalProps {

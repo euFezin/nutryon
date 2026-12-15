@@ -116,6 +116,7 @@ export function CustomFoodsSection({
   const [fatG, setFatG] = useState('');
   const [fiberG, setFiberG] = useState('');
   const [sodiumMg, setSodiumMg] = useState('');
+  const [sugarG, setSugarG] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -203,6 +204,7 @@ export function CustomFoodsSection({
     setFatG('');
     setFiberG('');
     setSodiumMg('');
+    setSugarG('');
   }
 
   const parsedDraft = useMemo(() => {
@@ -213,6 +215,7 @@ export function CustomFoodsSection({
     const sg = servingGrams.trim() !== '' ? parseNumber(servingGrams) : null;
     const fib = fiberG.trim() !== '' ? parseNumber(fiberG) : null;
     const sod = sodiumMg.trim() !== '' ? parseNumber(sodiumMg) : null;
+    const sug = sugarG.trim() !== '' ? parseNumber(sugarG) : null;
 
     const preview =
       name.trim().length >= 2 && kcal.trim() !== ''
@@ -229,6 +232,7 @@ export function CustomFoodsSection({
             fatG: f,
             fiberG: fib,
             sodiumMg: sod,
+            sugarG: sug,
           })
         : null;
 
@@ -251,6 +255,7 @@ export function CustomFoodsSection({
     servingGrams,
     servingLabel,
     sodiumMg,
+    sugarG,
   ]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -274,6 +279,7 @@ export function CustomFoodsSection({
         fatG: parseNumber(fatG),
         fiberG: fiberG.trim() !== '' ? parseNumber(fiberG) : null,
         sodiumMg: sodiumMg.trim() !== '' ? parseNumber(sodiumMg) : null,
+        sugarG: sugarG.trim() !== '' ? parseNumber(sugarG) : null,
       };
 
       if (editingId) {
@@ -307,6 +313,11 @@ export function CustomFoodsSection({
     setFatG(String(food.per100g.fatG));
     setFiberG(food.per100g.fiberG !== null ? String(food.per100g.fiberG) : '');
     setSodiumMg(food.per100g.sodiumMg !== null ? String(food.per100g.sodiumMg) : '');
+    setSugarG(
+      food.per100g.sugarG !== undefined && food.per100g.sugarG !== null
+        ? String(food.per100g.sugarG)
+        : '',
+    );
     setError(null);
     setStatusMessage(`Editando "${food.name}" (valores normalizados por 100 g).`);
     scrollToElement(formCardRef.current, 'start');
@@ -469,7 +480,7 @@ export function CustomFoodsSection({
             />
           </div>
 
-          <div className={styles.grid2}>
+          <div className={styles.grid3}>
             <Input
               label="Fibras (opcional)"
               type="number"
@@ -487,6 +498,15 @@ export function CustomFoodsSection({
               unit="mg"
               value={sodiumMg}
               onChange={(e) => setSodiumMg(e.target.value)}
+            />
+            <Input
+              label="Açúcares totais (opcional)"
+              type="number"
+              step="0.1"
+              min={0}
+              unit="g"
+              value={sugarG}
+              onChange={(e) => setSugarG(e.target.value)}
             />
           </div>
 
@@ -606,6 +626,25 @@ export function CustomFoodsSection({
                   {formatNutrientValue(food.per100g.carbsG, 'g')} · G:{' '}
                   {formatNutrientValue(food.per100g.fatG, 'g')}
                 </p>
+                {(food.per100g.fiberG !== null ||
+                  food.per100g.sodiumMg !== null ||
+                  (food.per100g.sugarG !== undefined && food.per100g.sugarG !== null)) && (
+                  <p className={styles.microLine}>
+                    {[
+                      food.per100g.fiberG !== null
+                        ? `Fibras: ${formatNutrientValue(food.per100g.fiberG, 'g')}`
+                        : null,
+                      food.per100g.sodiumMg !== null
+                        ? `Sódio: ${formatNutrientValue(food.per100g.sodiumMg, 'mg')}`
+                        : null,
+                      food.per100g.sugarG !== undefined && food.per100g.sugarG !== null
+                        ? `Açúcares: ${formatNutrientValue(food.per100g.sugarG, 'g')}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
               </div>
             ))}
           </div>

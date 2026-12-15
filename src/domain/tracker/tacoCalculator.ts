@@ -42,6 +42,21 @@ export function numericNutrientValue(value: TacoNutrientValue): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+/**
+ * Converte um valor nutricional da fonte para número quando conhecido:
+ * - number -> arredondado para `decimals`
+ * - 'Tr' (traços) -> 0 (dado conhecido abaixo do limite de quantificação)
+ * - null / undefined -> null (dado indisponível ou não aplicável na fonte)
+ */
+export function resolveKnownNutrientNumber(
+  value: TacoNutrientValue | undefined,
+  decimals: number = 1,
+): number | null {
+  if (value === undefined || value === null) return null;
+  if (value === 'Tr') return 0;
+  return Number.isFinite(value) ? roundNutrient(value, decimals) : null;
+}
+
 export interface ResolvedFoodEnergy {
   kcalPer100g: TacoNutrientValue;
   status: FoodEnergyStatus;
@@ -114,6 +129,11 @@ export interface CalculatedPortion {
     carbsG: number;
     fatG: number;
   };
+  qualityTotals: {
+    fiberG: number | null;
+    sodiumMg: number | null;
+    sugarG: number | null;
+  };
 }
 
 export function calculatePortionNutrients(
@@ -134,6 +154,7 @@ export function calculatePortionNutrients(
     fatG: scaleNutrientValue(p.fatG, grams, 1),
     fiberG: scaleNutrientValue(p.fiberG, grams, 1),
     sodiumMg: scaleNutrientValue(p.sodiumMg, grams, 1),
+    sugarG: scaleNutrientValue(p.sugarG ?? null, grams, 1),
     calciumMg: scaleNutrientValue(p.calciumMg, grams, 1),
     ironMg: scaleNutrientValue(p.ironMg, grams, 2),
     cholesterolMg: scaleNutrientValue(p.cholesterolMg, grams, 1),
@@ -150,6 +171,11 @@ export function calculatePortionNutrients(
       proteinG: roundNutrient(numericNutrientValue(nutrients.proteinG), 1),
       carbsG: roundNutrient(numericNutrientValue(nutrients.carbsG), 1),
       fatG: roundNutrient(numericNutrientValue(nutrients.fatG), 1),
+    },
+    qualityTotals: {
+      fiberG: resolveKnownNutrientNumber(nutrients.fiberG, 1),
+      sodiumMg: resolveKnownNutrientNumber(nutrients.sodiumMg, 1),
+      sugarG: resolveKnownNutrientNumber(nutrients.sugarG, 1),
     },
   };
 }

@@ -6,7 +6,8 @@
 }
 
 .layout > *,
-.grid2 > * {
+.grid2 > *,
+.grid3 > * {
   min-width: 0;
 }
 
@@ -57,6 +58,12 @@
 .grid2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-3);
 }
 
@@ -159,6 +166,11 @@
   color: var(--color-text-secondary);
 }
 
+.microLine {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
 .itemActions {
   display: flex;
   gap: var(--space-2);
@@ -178,7 +190,8 @@
 }
 
 @media (max-width: 520px) {
-  .grid2 {
+  .grid2,
+  .grid3 {
     grid-template-columns: 1fr;
   }
 }

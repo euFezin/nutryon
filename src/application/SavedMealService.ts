@@ -9,6 +9,7 @@ import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import {
   calculateSavedMealItemNutrients,
+  calculateSavedMealItemQuality,
   catalogFoodToSnapshotPer100g,
   deriveSnapshotPer100gFromMealItem,
   MAX_SAVED_MEAL_GRAMS,
@@ -303,11 +304,18 @@ export class SavedMealService {
           proteinG: portion.totals.proteinG,
           carbsG: portion.totals.carbsG,
           fatG: portion.totals.fatG,
+          fiberG: portion.qualityTotals.fiberG,
+          sodiumMg: portion.qualityTotals.sodiumMg,
+          sugarG: portion.qualityTotals.sugarG,
           addedAt: now,
         });
       } else {
         // Fallback seguro via snapshot caso um alimento personalizado tenha sido excluído
         const totals = calculateSavedMealItemNutrients({
+          grams: scaledGrams,
+          snapshotPer100g: item.snapshotPer100g,
+        });
+        const qualityTotals = calculateSavedMealItemQuality({
           grams: scaledGrams,
           snapshotPer100g: item.snapshotPer100g,
         });
@@ -321,6 +329,9 @@ export class SavedMealService {
           proteinG: totals.proteinG,
           carbsG: totals.carbsG,
           fatG: totals.fatG,
+          fiberG: qualityTotals.fiberG,
+          sodiumMg: qualityTotals.sodiumMg,
+          sugarG: qualityTotals.sugarG,
           addedAt: now,
         });
       }

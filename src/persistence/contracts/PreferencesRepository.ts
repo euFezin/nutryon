@@ -1,4 +1,9 @@
-import type { FavoriteFoodRef, HabitReferenceGoals, WeightGoals } from '@/domain/types';
+import type {
+  FavoriteFoodRef,
+  HabitReferenceGoals,
+  NutritionQualityGoals,
+  WeightGoals,
+} from '@/domain/types';
 
 export interface UserPreferences {
   rememberSessionDefault: boolean;
@@ -8,6 +13,8 @@ export interface UserPreferences {
   habitGoalsByUser?: Record<string, HabitReferenceGoals>;
   /** Meta semanal configurável de dias de treino por usuário (1 a 7 dias/semana). */
   exerciseWeeklyDaysByUser?: Record<string, number>;
+  /** Referências informativas configuráveis de qualidade nutricional (fibras/sódio) por usuário. */
+  nutritionQualityGoalsByUser?: Record<string, NutritionQualityGoals>;
   /** Metas de peso inicial e desejado configuradas por usuário. */
   weightGoalsByUser?: Record<string, WeightGoals>;
   /** Referências leves de alimentos favoritos por usuário (sem duplicar dados nutricionais). */

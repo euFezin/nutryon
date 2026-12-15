@@ -28,6 +28,12 @@ export class LocalPreferencesRepository implements PreferencesRepository {
       if (parsed.exerciseWeeklyDaysByUser && typeof parsed.exerciseWeeklyDaysByUser === 'object') {
         result.exerciseWeeklyDaysByUser = parsed.exerciseWeeklyDaysByUser;
       }
+      if (
+        parsed.nutritionQualityGoalsByUser &&
+        typeof parsed.nutritionQualityGoalsByUser === 'object'
+      ) {
+        result.nutritionQualityGoalsByUser = parsed.nutritionQualityGoalsByUser;
+      }
       if (parsed.weightGoalsByUser && typeof parsed.weightGoalsByUser === 'object') {
         result.weightGoalsByUser = parsed.weightGoalsByUser;
       }

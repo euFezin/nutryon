@@ -112,6 +112,9 @@ const FoodResultRow = memo(function FoodResultRow({
   const sourceBadge = getSourceBadge(food);
   const display = formatFoodDisplay(food);
 
+  const prepText = display.preparationLabel ?? food.preparation ?? null;
+  const isRawPrep = display.preparationState === 'raw';
+
   return (
     <div className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}>
       <button
@@ -122,31 +125,50 @@ const FoodResultRow = memo(function FoodResultRow({
         onClick={() => onSelect(food)}
       >
         <div className={styles.resultTop}>
-          <span className={styles.resultName}>{display.primaryName}</span>
+          <div className={styles.resultHeading}>
+            <span className={styles.resultName}>{display.primaryName}</span>
+            {display.secondaryDetails && (
+              <span className={styles.resultDetailsInline}>
+                {' '}
+                · {display.secondaryDetails}
+              </span>
+            )}
+          </div>
           <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge>
         </div>
-        {display.secondaryDetails && (
-          <span className={styles.resultDetails}>{display.secondaryDetails}</span>
-        )}
+
         <div className={styles.resultMeta}>
-          <span>{food.category}</span>
-          {display.preparationLabel ? (
-            <Badge variant={display.preparationState === 'raw' ? 'warning' : 'neutral'}>
-              {display.preparationLabel}
-            </Badge>
-          ) : (
-            food.preparation && <Badge variant="neutral">{food.preparation}</Badge>
-          )}
+          <span className={styles.resultCategory}>{food.category}</span>
+          {prepText &&
+            (isRawPrep ? (
+              <Badge variant="warning">{prepText}</Badge>
+            ) : (
+              <>
+                <span className={styles.resultMetaDot} aria-hidden="true">
+                  ·
+                </span>
+                <span className={styles.resultPrepText}>{prepText}</span>
+              </>
+            ))}
           {!energy.isLoggable && <Badge variant="warning">Dados indisponíveis na fonte</Badge>}
           {energy.status === 'atwater_calculated' && (
             <Badge variant="neutral">Calculado (Atwater)</Badge>
           )}
         </div>
+
         <div className={styles.resultMacros}>
-          <strong>{formatNutrientValue(energy.kcalPer100g, 'kcal')}</strong>
-          <span>P: {formatNutrientValue(food.per100g.proteinG, 'g')}</span>
-          <span>C: {formatNutrientValue(food.per100g.carbsG, 'g')}</span>
-          <span>G: {formatNutrientValue(food.per100g.fatG, 'g')}</span>
+          <strong className={styles.resultKcal}>
+            {formatNutrientValue(energy.kcalPer100g, 'kcal')}
+          </strong>
+          <span className={styles.resultMacroChip}>
+            P: {formatNutrientValue(food.per100g.proteinG, 'g')}
+          </span>
+          <span className={styles.resultMacroChip}>
+            C: {formatNutrientValue(food.per100g.carbsG, 'g')}
+          </span>
+          <span className={styles.resultMacroChip}>
+            G: {formatNutrientValue(food.per100g.fatG, 'g')}
+          </span>
           <span className={styles.resultCode}>/ 100g</span>
         </div>
       </button>
@@ -348,6 +370,7 @@ export function AddFoodModal({
   });
   const [searching, setSearching] = useState(true);
   const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
+  const [showFoodDetails, setShowFoodDetails] = useState(false);
   const [gramsInput, setGramsInput] = useState('100');
   const gramsTouchedRef = useRef(false);
 
@@ -641,6 +664,40 @@ export function AddFoodModal({
     return calculatePortionNutrients(selectedFood, validGrams);
   }, [selectedFood, validGrams]);
 
+  const extraDetailRows = useMemo(() => {
+    if (!preview) return [];
+    const n = preview.nutrients;
+    const rows: Array<{ label: string; value: string }> = [];
+
+    if (n.fiberG !== null && n.fiberG !== undefined) {
+      rows.push({ label: 'Fibras', value: formatNutrientValue(n.fiberG, 'g') });
+    }
+    if (n.sodiumMg !== null && n.sodiumMg !== undefined) {
+      rows.push({ label: 'Sódio', value: formatNutrientValue(n.sodiumMg, 'mg') });
+    }
+    if (n.sugarG !== null && n.sugarG !== undefined) {
+      rows.push({ label: 'Açúcares totais', value: formatNutrientValue(n.sugarG, 'g') });
+    }
+    if (n.saturatedFatG !== null && n.saturatedFatG !== undefined) {
+      rows.push({
+        label: 'Gordura saturada',
+        value: formatNutrientValue(n.saturatedFatG, 'g', 2),
+      });
+    }
+    if (n.calciumMg !== null && n.calciumMg !== undefined) {
+      rows.push({ label: 'Cálcio', value: formatNutrientValue(n.calciumMg, 'mg') });
+    }
+    if (n.ironMg !== null && n.ironMg !== undefined) {
+      rows.push({ label: 'Ferro', value: formatNutrientValue(n.ironMg, 'mg', 2) });
+    }
+
+    return rows;
+  }, [preview]);
+
+  useEffect(() => {
+    setShowFoodDetails(false);
+  }, [selectedFood?.id, selectedFood?.source]);
+
   const hasActiveFilters = query.trim() !== '' || category !== '' || sourceFilter !== 'all';
 
   const handleSelectFood = useCallback((food: CatalogFood) => {
@@ -923,14 +980,9 @@ export function AddFoodModal({
   return (
     <Modal
       title={`Adicionar alimento em ${activeMealName}`}
-      subtitle={
-        isMobileLayout
-          ? undefined
-          : 'Busca unificada na Tabela TACO (4ª ed.), TBCA/USP, suplementos genéricos e seus alimentos.'
-      }
       titleId="add-food-modal-title"
       closeLabel="Fechar seleção de alimentos"
-      size="xl"
+      size="wide"
       mobileMode="fullscreen"
       closeOnEscape={false}
       className={styles.modalDialog}
@@ -1115,25 +1167,12 @@ export function AddFoodModal({
                         activeTotalMatches === 1 ? 'resultado' : 'resultados'
                       }`}
                 </span>
-                {!searching && sourceFilter === 'all' && searchResult.totalMatches > 0 && (
-                  <span className={styles.sourceCounts}>
-                    TACO: {searchResult.tacoMatches} · TBCA: {searchResult.tbcaMatches} · Supl.:{' '}
-                    {searchResult.supplementMatches} · Meus: {searchResult.customMatches}
-                  </span>
-                )}
               </div>
 
               {favoriteError && (
                 <div className={styles.alertError} role="alert">
                   {favoriteError}
                 </div>
-              )}
-
-              {!searching && query.trim() === '' && sourceFilter === 'all' && (
-                <p className={styles.searchTip}>
-                  Dica: digite o que você comeu (ex.: arroz, ovo, pão francês ou whey). A aba Todos
-                  busca em TACO, TBCA/USP, suplementos genéricos e seus alimentos.
-                </p>
               )}
 
               <FoodResultsList
@@ -1358,35 +1397,75 @@ export function AddFoodModal({
                     </div>
 
                     {preview && (
-                      <div className={styles.previewGrid}>
-                        <div className={styles.previewBox}>
-                          <span className={styles.previewLabel}>
-                            Calorias
-                            {preview.energyStatus === 'atwater_calculated' ? ' (Atwater)' : ''}
-                          </span>
-                          <strong className={styles.previewValue}>
-                            {formatNutrientValue(preview.nutrients.kcal, 'kcal')}
-                          </strong>
+                      <>
+                        <div className={styles.previewGrid}>
+                          <div className={styles.previewBox}>
+                            <span className={styles.previewLabel}>
+                              Calorias
+                              {preview.energyStatus === 'atwater_calculated' ? ' (Atwater)' : ''}
+                            </span>
+                            <strong className={styles.previewValue}>
+                              {formatNutrientValue(preview.nutrients.kcal, 'kcal')}
+                            </strong>
+                          </div>
+                          <div className={`${styles.previewBox} ${styles.proteinAccent}`}>
+                            <span className={styles.previewLabel}>Proteínas</span>
+                            <strong className={styles.previewValue}>
+                              {formatNutrientValue(preview.nutrients.proteinG, 'g')}
+                            </strong>
+                          </div>
+                          <div className={`${styles.previewBox} ${styles.carbsAccent}`}>
+                            <span className={styles.previewLabel}>Carboidratos</span>
+                            <strong className={styles.previewValue}>
+                              {formatNutrientValue(preview.nutrients.carbsG, 'g')}
+                            </strong>
+                          </div>
+                          <div className={`${styles.previewBox} ${styles.fatAccent}`}>
+                            <span className={styles.previewLabel}>Gorduras</span>
+                            <strong className={styles.previewValue}>
+                              {formatNutrientValue(preview.nutrients.fatG, 'g')}
+                            </strong>
+                          </div>
                         </div>
-                        <div className={`${styles.previewBox} ${styles.proteinAccent}`}>
-                          <span className={styles.previewLabel}>Proteínas</span>
-                          <strong className={styles.previewValue}>
-                            {formatNutrientValue(preview.nutrients.proteinG, 'g')}
-                          </strong>
+
+                        <div className={styles.detailsAccordion}>
+                          <button
+                            type="button"
+                            className={styles.detailsToggle}
+                            aria-expanded={showFoodDetails}
+                            aria-controls="selected-food-extra-details"
+                            onClick={() => setShowFoodDetails((open) => !open)}
+                          >
+                            <span>Exibir mais detalhes</span>
+                            <ChevronDown
+                              size={15}
+                              aria-hidden="true"
+                              className={`${styles.detailsChevron} ${
+                                showFoodDetails ? styles.detailsChevronOpen : ''
+                              }`}
+                            />
+                          </button>
+
+                          {showFoodDetails && (
+                            <div id="selected-food-extra-details" className={styles.detailsPanel}>
+                              {extraDetailRows.length > 0 ? (
+                                <div className={styles.detailsGrid}>
+                                  {extraDetailRows.map((row) => (
+                                    <div key={row.label} className={styles.detailRow}>
+                                      <span className={styles.detailLabel}>{row.label}</span>
+                                      <strong className={styles.detailValue}>{row.value}</strong>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className={styles.detailsEmpty}>
+                                  Fibras, sódio e outros micronutrientes não constam nesta fonte.
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <div className={`${styles.previewBox} ${styles.carbsAccent}`}>
-                          <span className={styles.previewLabel}>Carboidratos</span>
-                          <strong className={styles.previewValue}>
-                            {formatNutrientValue(preview.nutrients.carbsG, 'g')}
-                          </strong>
-                        </div>
-                        <div className={`${styles.previewBox} ${styles.fatAccent}`}>
-                          <span className={styles.previewLabel}>Gorduras</span>
-                          <strong className={styles.previewValue}>
-                            {formatNutrientValue(preview.nutrients.fatG, 'g')}
-                          </strong>
-                        </div>
-                      </div>
+                      </>
                     )}
 
                     {selectedFood.source === 'supplement' && selectedFood.referenceNote && (

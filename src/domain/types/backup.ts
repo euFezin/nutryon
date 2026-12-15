@@ -3,6 +3,7 @@ import type { CustomFood, DailyMealLog, FavoriteFoodRef, SavedMeal } from './foo
 import type { DailyHabitRecord } from './habit';
 import type { HabitReferenceGoals } from './habitMetrics';
 import type { NutritionPlan, PhysicalProfile } from './nutrition';
+import type { NutritionQualityGoals } from './nutritionQuality';
 import type { WeightEntry, WeightGoals } from './weight';
 
 export const NUTRYON_BACKUP_APP_ID = 'nutryon' as const;
@@ -13,6 +14,7 @@ export interface NutryonBackupPreferences {
   waterSuggestionMl: number | null;
   habitGoals?: HabitReferenceGoals | null;
   exerciseWeeklyDaysGoal?: number | null;
+  nutritionQualityGoals?: NutritionQualityGoals | null;
   weightGoals: WeightGoals | null;
   favoriteFoods: FavoriteFoodRef[];
 }

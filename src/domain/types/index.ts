@@ -5,6 +5,7 @@ export * from './habitMetrics';
 export * from './exercise';
 export * from './exerciseMetrics';
 export * from './food';
+export * from './nutritionQuality';
 export * from './weight';
 export * from './streak';
 export * from './backup';

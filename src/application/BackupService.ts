@@ -222,6 +222,9 @@ export function prepareBackupForTargetUser(
         ? { ...payload.data.preferences.habitGoals }
         : null,
       exerciseWeeklyDaysGoal: payload.data.preferences.exerciseWeeklyDaysGoal ?? null,
+      nutritionQualityGoals: payload.data.preferences.nutritionQualityGoals
+        ? { ...payload.data.preferences.nutritionQualityGoals }
+        : null,
       weightGoals: payload.data.preferences.weightGoals
         ? { ...payload.data.preferences.weightGoals }
         : null,
@@ -302,6 +305,7 @@ export class BackupService {
           waterSuggestionMl: prefs.waterSuggestionByUser?.[userId] ?? null,
           habitGoals: prefs.habitGoalsByUser?.[userId] ?? null,
           exerciseWeeklyDaysGoal: prefs.exerciseWeeklyDaysByUser?.[userId] ?? null,
+          nutritionQualityGoals: prefs.nutritionQualityGoalsByUser?.[userId] ?? null,
           weightGoals: prefs.weightGoalsByUser?.[userId] ?? null,
           favoriteFoods,
         },
@@ -392,6 +396,18 @@ export class BackupService {
       delete nextExerciseGoals[targetUserId];
     }
     nextPrefs.exerciseWeeklyDaysByUser = nextExerciseGoals;
+
+    const nextQualityGoals = { ...(currentPrefs.nutritionQualityGoalsByUser ?? {}) };
+    if (
+      prepared.preferences.nutritionQualityGoals &&
+      (prepared.preferences.nutritionQualityGoals.fiberTargetG !== null ||
+        prepared.preferences.nutritionQualityGoals.sodiumLimitMg !== null)
+    ) {
+      nextQualityGoals[targetUserId] = { ...prepared.preferences.nutritionQualityGoals };
+    } else {
+      delete nextQualityGoals[targetUserId];
+    }
+    nextPrefs.nutritionQualityGoalsByUser = nextQualityGoals;
 
     const nextWeightGoals = { ...(currentPrefs.weightGoalsByUser ?? {}) };
     if (prepared.preferences.weightGoals !== null) {

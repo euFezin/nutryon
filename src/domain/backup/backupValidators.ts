@@ -18,6 +18,10 @@ import {
   validateWaterSuggestionMl,
 } from '@/domain/tracker/habitValidators';
 import {
+  validateFiberTargetG,
+  validateSodiumLimitMg,
+} from '@/domain/tracker/nutritionQualityValidators';
+import {
   NUTRYON_BACKUP_APP_ID,
   NUTRYON_BACKUP_MAX_BYTES,
   NUTRYON_BACKUP_SCHEMA_VERSION,
@@ -44,6 +48,7 @@ import {
   type MealSection,
   type NutryonBackupPayload,
   type NutritionPlan,
+  type NutritionQualityGoals,
   type PhysicalProfile,
   type SavedMeal,
   type SavedMealItem,
@@ -117,6 +122,10 @@ function isNonNegativeFinite(value: unknown): value is number {
 
 function isNullableNonNegativeFinite(value: unknown): value is number | null {
   return value === null || isNonNegativeFinite(value);
+}
+
+function isOptionalNullableNonNegativeFinite(value: unknown): value is number | null | undefined {
+  return value === undefined || value === null || isNonNegativeFinite(value);
 }
 
 function isNullableString(value: unknown): value is string | null {
@@ -329,6 +338,16 @@ function validateMealLogs(raw: unknown): { value: DailyMealLog[]; error: string 
         ) {
           return { value: [], error: `Origem de alimento inválida em um registro de ${log.date}.` };
         }
+        if (
+          !isOptionalNullableNonNegativeFinite(entry.fiberG) ||
+          !isOptionalNullableNonNegativeFinite(entry.sodiumMg) ||
+          !isOptionalNullableNonNegativeFinite(entry.sugarG)
+        ) {
+          return {
+            value: [],
+            error: `Valores opcionais de qualidade nutricional inválidos na data ${log.date}.`,
+          };
+        }
 
         items.push({
           id: entry.id,
@@ -340,6 +359,9 @@ function validateMealLogs(raw: unknown): { value: DailyMealLog[]; error: string 
           proteinG: entry.proteinG,
           carbsG: entry.carbsG,
           fatG: entry.fatG,
+          ...(entry.fiberG !== undefined ? { fiberG: entry.fiberG } : {}),
+          ...(entry.sodiumMg !== undefined ? { sodiumMg: entry.sodiumMg } : {}),
+          ...(entry.sugarG !== undefined ? { sugarG: entry.sugarG } : {}),
           addedAt: entry.addedAt,
         });
       }
@@ -494,6 +516,8 @@ function validateCustomFoods(raw: unknown): { value: CustomFood[]; error: string
       (per100g.fiberG !== null && per100g.fiberG > CUSTOM_FOOD_BOUNDS.maxMacroPer100g) ||
       !isNullableNonNegativeFinite(per100g.sodiumMg) ||
       (per100g.sodiumMg !== null && per100g.sodiumMg > CUSTOM_FOOD_BOUNDS.maxSodiumMgPer100g) ||
+      !isOptionalNullableNonNegativeFinite(per100g.sugarG) ||
+      (typeof per100g.sugarG === 'number' && per100g.sugarG > CUSTOM_FOOD_BOUNDS.maxMacroPer100g) ||
       !isValidIsoTimestamp(item.createdAt) ||
       !isValidIsoTimestamp(item.updatedAt)
     ) {
@@ -519,6 +543,7 @@ function validateCustomFoods(raw: unknown): { value: CustomFood[]; error: string
         fatG: per100g.fatG,
         fiberG: per100g.fiberG,
         sodiumMg: per100g.sodiumMg,
+        ...(per100g.sugarG !== undefined ? { sugarG: per100g.sugarG } : {}),
       },
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
@@ -573,7 +598,10 @@ function validateSavedMeals(raw: unknown): { value: SavedMeal[]; error: string |
         !isNonNegativeFinite(snap.kcal) ||
         !isNonNegativeFinite(snap.proteinG) ||
         !isNonNegativeFinite(snap.carbsG) ||
-        !isNonNegativeFinite(snap.fatG)
+        !isNonNegativeFinite(snap.fatG) ||
+        !isOptionalNullableNonNegativeFinite(snap.fiberG) ||
+        !isOptionalNullableNonNegativeFinite(snap.sodiumMg) ||
+        !isOptionalNullableNonNegativeFinite(snap.sugarG)
       ) {
         return { value: [], error: `Item com nutrientes inválidos na refeição salva "${meal.name}".` };
       }
@@ -589,6 +617,9 @@ function validateSavedMeals(raw: unknown): { value: SavedMeal[]; error: string |
           proteinG: snap.proteinG,
           carbsG: snap.carbsG,
           fatG: snap.fatG,
+          ...(snap.fiberG !== undefined ? { fiberG: snap.fiberG } : {}),
+          ...(snap.sodiumMg !== undefined ? { sodiumMg: snap.sodiumMg } : {}),
+          ...(snap.sugarG !== undefined ? { sugarG: snap.sugarG } : {}),
         },
       });
     }
@@ -744,6 +775,7 @@ function validatePreferences(
     waterSuggestionMl: number | null;
     habitGoals: HabitReferenceGoals | null;
     exerciseWeeklyDaysGoal: number | null;
+    nutritionQualityGoals: NutritionQualityGoals | null;
     weightGoals: WeightGoals | null;
     favoriteFoods: FavoriteFoodRef[];
   };
@@ -753,6 +785,7 @@ function validatePreferences(
     waterSuggestionMl: null,
     habitGoals: null,
     exerciseWeeklyDaysGoal: null,
+    nutritionQualityGoals: null,
     weightGoals: null,
     favoriteFoods: [],
   };
@@ -811,6 +844,47 @@ function validatePreferences(
     exerciseWeeklyDaysGoal = raw.exerciseWeeklyDaysGoal;
   }
 
+  let nutritionQualityGoals: NutritionQualityGoals | null = null;
+  if (raw.nutritionQualityGoals !== null && raw.nutritionQualityGoals !== undefined) {
+    if (!isRecord(raw.nutritionQualityGoals)) {
+      return {
+        value: empty,
+        error: 'Referências de qualidade nutricional inválidas nas preferências do backup.',
+      };
+    }
+    const rawFiber =
+      raw.nutritionQualityGoals.fiberTargetG === undefined
+        ? null
+        : raw.nutritionQualityGoals.fiberTargetG;
+    const rawSodium =
+      raw.nutritionQualityGoals.sodiumLimitMg === undefined
+        ? null
+        : raw.nutritionQualityGoals.sodiumLimitMg;
+    const fiberCheck =
+      rawFiber === null
+        ? { value: null, error: null }
+        : isFiniteNumber(rawFiber)
+          ? validateFiberTargetG(rawFiber)
+          : { value: null, error: 'invalid' };
+    const sodiumCheck =
+      rawSodium === null
+        ? { value: null, error: null }
+        : isFiniteNumber(rawSodium)
+          ? validateSodiumLimitMg(rawSodium)
+          : { value: null, error: 'invalid' };
+    if (fiberCheck.error !== null || sodiumCheck.error !== null) {
+      return {
+        value: empty,
+        error:
+          'Referências de fibras ou sódio fora dos limites nas preferências do backup.',
+      };
+    }
+    nutritionQualityGoals = {
+      fiberTargetG: fiberCheck.value,
+      sodiumLimitMg: sodiumCheck.value,
+    };
+  }
+
   let weightGoals: WeightGoals | null = null;
   if (raw.weightGoals !== null && raw.weightGoals !== undefined) {
     if (
@@ -863,7 +937,14 @@ function validatePreferences(
   }
 
   return {
-    value: { waterSuggestionMl, habitGoals, exerciseWeeklyDaysGoal, weightGoals, favoriteFoods },
+    value: {
+      waterSuggestionMl,
+      habitGoals,
+      exerciseWeeklyDaysGoal,
+      nutritionQualityGoals,
+      weightGoals,
+      favoriteFoods,
+    },
     error: null,
   };
 }

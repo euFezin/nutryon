@@ -1,12 +1,20 @@
 import { shiftISODate } from '@/domain/tracker/dateUtils';
 import {
+  calculateDailyQualityTotals,
   calculateDailyTotals,
   type MacroTotals,
   type NutritionTargets,
 } from '@/domain/tracker/mealAggregator';
-import type { DailyMealLog, ISODateString } from '@/domain/types';
+import { resolveNutritionQualityGoals } from '@/domain/tracker/nutritionQualityValidators';
+import type {
+  DailyMealLog,
+  DailyQualityTotals,
+  ISODateString,
+  NutritionQualityGoals,
+  NutritionReportQualityAverages,
+} from '@/domain/types';
 
-export type ReportPeriod = '7d' | '30d';
+export type ReportPeriod = '7d' | '30d' | '90d';
 
 /**
  * Classificação heurística da qualidade do registro diário.
@@ -30,6 +38,7 @@ export const TARGET_ADHERENCE_TOLERANCE_RATIO = 0.1;
 export interface DailyNutritionReportPoint {
   date: ISODateString;
   totals: MacroTotals;
+  qualityTotals: DailyQualityTotals;
   itemCount: number;
   mealsWithItems: number;
   quality: DayRecordQuality;
@@ -62,6 +71,7 @@ export interface NutritionReportSummary {
   averagesAllLogged: MacroTotals | null;
   effectiveAverages: MacroTotals | null;
   effectiveDayCount: number;
+  qualityAverages: NutritionReportQualityAverages;
   comparison: {
     kcal: MacroComparison;
     proteinG: MacroComparison;
@@ -78,6 +88,7 @@ export interface BuildNutritionReportInput {
   period: ReportPeriod;
   endDate: ISODateString;
   includePartialDaysInAverages?: boolean;
+  qualityGoals?: NutritionQualityGoals | null;
 }
 
 function round1(value: number): number {
@@ -185,10 +196,11 @@ function buildMacroComparison(average: number, target: number | null): MacroComp
 }
 
 export function buildNutritionReport(input: BuildNutritionReportInput): NutritionReportSummary {
-  const totalDays = input.period === '7d' ? 7 : 30;
+  const totalDays = input.period === '7d' ? 7 : input.period === '30d' ? 30 : 90;
   const startDate = shiftISODate(input.endDate, -(totalDays - 1));
   const includePartial = input.includePartialDaysInAverages ?? false;
   const targetCalories = input.target ? input.target.targetCalories : null;
+  const resolvedQualityGoals = resolveNutritionQualityGoals(input.qualityGoals);
 
   const logsByDate = new Map<ISODateString, DailyMealLog>();
   for (const log of input.logs) {
@@ -205,6 +217,18 @@ export function buildNutritionReport(input: BuildNutritionReportInput): Nutritio
     const totals = log
       ? calculateDailyTotals(log.meals)
       : { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    const qualityTotals: DailyQualityTotals = log
+      ? calculateDailyQualityTotals(log.meals, resolvedQualityGoals.sodiumLimitMg)
+      : {
+          fiberG: 0,
+          sodiumMg: 0,
+          sugarG: 0,
+          itemsWithFiber: 0,
+          itemsWithSodium: 0,
+          itemsWithSugar: 0,
+          totalItems: 0,
+          exceededSodiumLimit: false,
+        };
     const itemCount = log
       ? log.meals.reduce((acc, meal) => acc + meal.items.length, 0)
       : 0;
@@ -229,6 +253,7 @@ export function buildNutritionReport(input: BuildNutritionReportInput): Nutritio
     days.push({
       date,
       totals,
+      qualityTotals,
       itemCount,
       mealsWithItems,
       quality: classification.quality,
@@ -249,6 +274,37 @@ export function buildNutritionReport(input: BuildNutritionReportInput): Nutritio
 
   const effectivePoints = includePartial ? loggedPoints : apparentlyCompletePoints;
   const effectiveAverages = includePartial ? averagesAllLogged : averagesApparentlyComplete;
+
+  const fiberDays = effectivePoints.filter((d) => d.qualityTotals.itemsWithFiber > 0);
+  const sodiumDays = effectivePoints.filter((d) => d.qualityTotals.itemsWithSodium > 0);
+  const sugarDays = effectivePoints.filter((d) => d.qualityTotals.itemsWithSugar > 0);
+
+  const qualityAverages: NutritionReportQualityAverages = {
+    averageFiberG:
+      fiberDays.length > 0
+        ? round1(
+            fiberDays.reduce((acc, d) => acc + d.qualityTotals.fiberG, 0) / fiberDays.length,
+          )
+        : null,
+    daysWithFiberData: fiberDays.length,
+    averageSodiumMg:
+      sodiumDays.length > 0
+        ? round1(
+            sodiumDays.reduce((acc, d) => acc + d.qualityTotals.sodiumMg, 0) / sodiumDays.length,
+          )
+        : null,
+    daysWithSodiumData: sodiumDays.length,
+    daysExceedingSodiumLimit: sodiumDays.filter((d) => d.qualityTotals.exceededSodiumLimit).length,
+    averageSugarG:
+      sugarDays.length > 0
+        ? round1(
+            sugarDays.reduce((acc, d) => acc + d.qualityTotals.sugarG, 0) / sugarDays.length,
+          )
+        : null,
+    daysWithSugarData: sugarDays.length,
+    fiberTargetG: resolvedQualityGoals.fiberTargetG,
+    sodiumLimitMg: resolvedQualityGoals.sodiumLimitMg,
+  };
 
   const comparison = effectiveAverages
     ? {
@@ -284,6 +340,7 @@ export function buildNutritionReport(input: BuildNutritionReportInput): Nutritio
     averagesAllLogged,
     effectiveAverages,
     effectiveDayCount: effectivePoints.length,
+    qualityAverages,
     comparison,
     daysWithinTargetBand,
     days,

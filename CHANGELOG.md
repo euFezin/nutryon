@@ -4,6 +4,25 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.14.0] - 2026-12-15 — Qualidade Nutricional e Refinamento Visual do Rastreador
+
+### Adicionado
+- **Domínio puro de qualidade nutricional e referências configuráveis (`nutritionQuality.ts`, `nutritionQualityValidators.ts`, `NutritionQualityService.ts`, `tacoCalculator.ts`, `mealAggregator.ts`, `savedMealUtils.ts`):**
+  - Agregação de **Fibras (g)**, **Sódio (mg)** e **Açúcares totais (g)** (exclusivamente quando informados em alimentos personalizados, sem inventar estimativas para TACO/TBCA), diferenciando traços (`'Tr' → 0` conhecido) de indisponível (`null`/`undefined`) para exibir cobertura real sem distorcer somatórios ou médias.
+  - Snapshots aditivos opcionais (`fiberG`, `sodiumMg`, `sugarG`) em `MealFoodItem` e `NutrientSnapshotPer100g` (adição, edição, cópia de refeição e aplicação de refeições salvas) + campo opcional `sugarG` em `CustomFoodNutrientsPer100g` — mantendo o **IndexedDB `v5`** intacto sem migração de schema.
+  - Referências informativas padrão de **25 g/dia** (fibras) e **2.000 mg/dia** (sódio), configuráveis por usuário em `UserPreferences.nutritionQualityGoalsByUser`, integradas ao `BackupService` (`schemaVersion: 1`, 100% retrocompatível com backups legados) e limpas em cascata em `AuthService.deleteAccount()`.
+  - **Enriquecimento somente-leitura para registros legados (`legacyMealQualityEnricher.ts`):** resolve em memória fibras e sódio de registros anteriores à `v1.14.0` no Rastreador e nos Relatórios a partir das bases locais, sem mutar o IndexedDB.
+- **Revelação progressiva (`Exibir mais detalhes`) no Rastreador e janela `90 dias` em `/evolucao` (`CalorieTrackerPage.tsx`, `CustomFoodsSection.tsx`, `NutritionReportsSection.tsx`, `CalorieHistoryChart.tsx`):**
+  - Acordeão `Exibir mais detalhes` (fechado por padrão) no resumo diário do Rastreador com selo discreto `Sódio acima da ref.` quando o limite referencial é excedido, barras de Fibras/Sódio, Açúcares totais condicionais, cobertura real e ajuste inline das referências informativas.
+  - Campo opcional **Açúcares totais (opcional)** no formulário de alimentos personalizados (`CustomFoodsSection`) e exibição discreta nos cards cadastrados.
+  - Nova janela **Trimestral (90 dias)** em `/evolucao?tab=reports` (com ajuste de largura mínima de barras no `CalorieHistoryChart`) e painel recolhível **Exibir qualidade nutricional (fibras e sódio)** (fechado por padrão).
+- **Refinamento visual do `AddFoodModal` e padronização global de scrollbars (`Modal.tsx`, `Modal.module.css`, `AddFoodModal.tsx`, `AddFoodModal.module.css`, `reset.css`):**
+  - Nova variante `size="wide"` (`min(1320px, 92vw)` × `min(90dvh, 880px)`), remoção de textos redundantes no topo, hierarquia limpa nos cards preservando 100% das informações, espaçamento/padding coesos no painel direito (sem cortes em estrela, badges ou acordeão) e acordeão `Exibir mais detalhes` proporcional à gramagem selecionada.
+  - Padronização global das scrollbars da aplicação em `src/styles/reset.css` com trilha escura, barra arredondada cinza-ardósia e destaque verde-esmeralda no hover.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/nutritionQuality.test.ts`, `src/tests/application/NutritionQualityService.test.ts` e `src/tests/ui/NutritionalQualityFlow.test.tsx`.
+
 ## [1.13.0] - 2026-12-14 — Registro e Acompanhamento de Exercícios (Compendium 2024)
 
 ### Adicionado

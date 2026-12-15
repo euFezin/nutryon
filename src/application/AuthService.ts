@@ -288,6 +288,13 @@ export class AuthService {
       prefsChanged = true;
     }
 
+    if (prefs.nutritionQualityGoalsByUser && user.id in prefs.nutritionQualityGoalsByUser) {
+      const rest = { ...prefs.nutritionQualityGoalsByUser };
+      delete rest[user.id];
+      nextPrefs.nutritionQualityGoalsByUser = rest;
+      prefsChanged = true;
+    }
+
     if (prefs.weightGoalsByUser && user.id in prefs.weightGoalsByUser) {
       const rest = { ...prefs.weightGoalsByUser };
       delete rest[user.id];

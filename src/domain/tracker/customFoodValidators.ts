@@ -45,6 +45,7 @@ export interface CustomFoodDraftInput {
   fatG: number;
   fiberG?: number | null;
   sodiumMg?: number | null;
+  sugarG?: number | null;
 }
 
 export interface NormalizedCustomFoodDraft {
@@ -156,6 +157,15 @@ export function validateAndNormalizeCustomFood(
     }
   }
 
+  if (input.sugarG !== undefined && input.sugarG !== null) {
+    if (!Number.isFinite(input.sugarG) || input.sugarG < 0) {
+      return {
+        data: null,
+        error: 'O valor de açúcares totais deve ser um número maior ou igual a zero.',
+      };
+    }
+  }
+
   const baseGrams = input.mode === 'perServing' ? servingGrams! : 100;
   const per100g: CustomFoodNutrientsPer100g = {
     kcal: scaleToPer100g(input.kcal, baseGrams),
@@ -169,6 +179,10 @@ export function validateAndNormalizeCustomFood(
     sodiumMg:
       input.sodiumMg !== undefined && input.sodiumMg !== null
         ? scaleToPer100g(input.sodiumMg, baseGrams)
+        : null,
+    sugarG:
+      input.sugarG !== undefined && input.sugarG !== null
+        ? scaleToPer100g(input.sugarG, baseGrams)
         : null,
   };
 
@@ -192,6 +206,14 @@ export function validateAndNormalizeCustomFood(
 
   if (per100g.fiberG !== null && per100g.fiberG > CUSTOM_FOOD_BOUNDS.maxMacroPer100g) {
     return { data: null, error: 'Fibras por 100 g não podem ultrapassar 100 g.' };
+  }
+
+  if (
+    per100g.sugarG !== undefined &&
+    per100g.sugarG !== null &&
+    per100g.sugarG > CUSTOM_FOOD_BOUNDS.maxMacroPer100g
+  ) {
+    return { data: null, error: 'Açúcares totais por 100 g não podem ultrapassar 100 g.' };
   }
 
   if (per100g.sodiumMg !== null && per100g.sodiumMg > CUSTOM_FOOD_BOUNDS.maxSodiumMgPer100g) {
@@ -290,6 +312,7 @@ export function genericSupplementToCatalogFood(supplement: GenericSupplementFood
       fatG: supplement.per100g.fatG,
       fiberG: supplement.per100g.fiberG,
       sodiumMg: supplement.per100g.sodiumMg,
+      sugarG: supplement.per100g.sugarG ?? null,
       calciumMg: null,
       ironMg: null,
       cholesterolMg: null,
@@ -317,6 +340,7 @@ export function customFoodToCatalogFood(food: CustomFood): CatalogFood {
       fatG: food.per100g.fatG,
       fiberG: food.per100g.fiberG,
       sodiumMg: food.per100g.sodiumMg,
+      sugarG: food.per100g.sugarG ?? null,
       calciumMg: null,
       ironMg: null,
       cholesterolMg: null,

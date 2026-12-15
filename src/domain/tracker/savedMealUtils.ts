@@ -44,6 +44,12 @@ function toNumericNutrient(value: TacoNutrientValue): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+function toOptionalNumericNutrient(value: TacoNutrientValue | undefined): number | null {
+  if (value === undefined || value === null) return null;
+  if (value === 'Tr') return 0;
+  return Number.isFinite(value) ? round1(value) : null;
+}
+
 export function catalogFoodToSnapshotPer100g(
   food: Pick<CatalogFood, 'per100g'> & { tacoCode?: number | null },
 ): NutrientSnapshotPer100g {
@@ -53,6 +59,9 @@ export function catalogFoodToSnapshotPer100g(
     proteinG: round1(toNumericNutrient(food.per100g.proteinG)),
     carbsG: round1(toNumericNutrient(food.per100g.carbsG)),
     fatG: round1(toNumericNutrient(food.per100g.fatG)),
+    fiberG: toOptionalNumericNutrient(food.per100g.fiberG),
+    sodiumMg: toOptionalNumericNutrient(food.per100g.sodiumMg),
+    sugarG: toOptionalNumericNutrient(food.per100g.sugarG),
   };
 }
 
@@ -64,6 +73,18 @@ export function deriveSnapshotPer100gFromMealItem(item: MealFoodItem): NutrientS
     proteinG: round1(item.proteinG * factor),
     carbsG: round1(item.carbsG * factor),
     fatG: round1(item.fatG * factor),
+    fiberG:
+      typeof item.fiberG === 'number' && Number.isFinite(item.fiberG)
+        ? round1(item.fiberG * factor)
+        : null,
+    sodiumMg:
+      typeof item.sodiumMg === 'number' && Number.isFinite(item.sodiumMg)
+        ? round1(item.sodiumMg * factor)
+        : null,
+    sugarG:
+      typeof item.sugarG === 'number' && Number.isFinite(item.sugarG)
+        ? round1(item.sugarG * factor)
+        : null,
   };
 }
 
@@ -76,6 +97,31 @@ export function calculateSavedMealItemNutrients(
     proteinG: round1(item.snapshotPer100g.proteinG * factor),
     carbsG: round1(item.snapshotPer100g.carbsG * factor),
     fatG: round1(item.snapshotPer100g.fatG * factor),
+  };
+}
+
+export function calculateSavedMealItemQuality(
+  item: Pick<SavedMealItem, 'grams' | 'snapshotPer100g'>,
+): {
+  fiberG: number | null;
+  sodiumMg: number | null;
+  sugarG: number | null;
+} {
+  const factor = item.grams / 100;
+  return {
+    fiberG:
+      typeof item.snapshotPer100g.fiberG === 'number' && Number.isFinite(item.snapshotPer100g.fiberG)
+        ? round1(item.snapshotPer100g.fiberG * factor)
+        : null,
+    sodiumMg:
+      typeof item.snapshotPer100g.sodiumMg === 'number' &&
+      Number.isFinite(item.snapshotPer100g.sodiumMg)
+        ? round1(item.snapshotPer100g.sodiumMg * factor)
+        : null,
+    sugarG:
+      typeof item.snapshotPer100g.sugarG === 'number' && Number.isFinite(item.snapshotPer100g.sugarG)
+        ? round1(item.snapshotPer100g.sugarG * factor)
+        : null,
   };
 }
 

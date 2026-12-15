@@ -51,6 +51,7 @@ export function NutritionReportsSection({
   const [includePartial, setIncludePartial] = useState(false);
   const [onlyLoggedDays, setOnlyLoggedDays] = useState(false);
   const [showMethodInfo, setShowMethodInfo] = useState(false);
+  const [showQualityPanel, setShowQualityPanel] = useState(false);
   const [result, setResult] = useState<NutritionReportResult | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -72,7 +73,7 @@ export function NutritionReportsSection({
     void loadReport();
   }, [loadReport]);
 
-  const stepDays = period === '7d' ? 7 : 30;
+  const stepDays = period === '7d' ? 7 : period === '30d' ? 30 : 90;
   const canGoNext = endDate < today;
 
   const daysNewestFirst = useMemo(
@@ -137,6 +138,17 @@ export function NutritionReportsSection({
               }}
             >
               Resumo mensal (30 dias)
+            </button>
+            <button
+              type="button"
+              className={`${styles.periodBtn} ${period === '90d' ? styles.periodBtnActive : ''}`}
+              aria-pressed={period === '90d'}
+              onClick={() => {
+                setPeriod('90d');
+                setOnlyLoggedDays(true);
+              }}
+            >
+              Trimestral (90 dias)
             </button>
           </div>
 
@@ -370,6 +382,124 @@ export function NutritionReportsSection({
               </span>
             </Card>
           </section>
+
+          <div className={styles.qualityAccordionBox}>
+            <button
+              type="button"
+              className={styles.qualityAccordionToggle}
+              aria-expanded={showQualityPanel}
+              aria-controls="report-quality-details"
+              onClick={() => setShowQualityPanel((open) => !open)}
+            >
+              <span className={styles.qualityAccordionLabel}>
+                <span>Exibir qualidade nutricional (fibras e sódio)</span>
+                {report.qualityAverages.daysExceedingSodiumLimit > 0 && (
+                  <Badge variant="warning">
+                    Sódio acima em {report.qualityAverages.daysExceedingSodiumLimit}{' '}
+                    {report.qualityAverages.daysExceedingSodiumLimit === 1 ? 'dia' : 'dias'}
+                  </Badge>
+                )}
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={`${styles.methodChevron} ${
+                  showQualityPanel ? styles.methodChevronOpen : ''
+                }`}
+              />
+            </button>
+
+            {showQualityPanel && (
+              <div id="report-quality-details" className={styles.qualityAccordionPanel}>
+                {report.qualityAverages.daysWithFiberData === 0 &&
+                report.qualityAverages.daysWithSodiumData === 0 &&
+                report.qualityAverages.daysWithSugarData === 0 ? (
+                  <p className={styles.kpiMeta}>
+                    Nenhum dia elegível deste período possui dados de fibras ou sódio registrados.
+                  </p>
+                ) : (
+                  <>
+                    <div className={styles.qualityKpiGrid}>
+                      <div className={styles.qualityKpiCard}>
+                        <span className={styles.kpiLabel}>Média diária de fibras</span>
+                        <strong className={styles.qualityKpiValue}>
+                          {report.qualityAverages.averageFiberG !== null
+                            ? `${report.qualityAverages.averageFiberG.toLocaleString('pt-BR', {
+                                maximumFractionDigits: 1,
+                              })} g`
+                            : '—'}
+                        </strong>
+                        <ProgressBar
+                          value={report.qualityAverages.averageFiberG ?? 0}
+                          max={report.qualityAverages.fiberTargetG}
+                          inactive={report.qualityAverages.averageFiberG === null}
+                          tone="brand"
+                          label="Média diária de fibras frente à referência informativa"
+                        />
+                        <span className={styles.kpiMeta}>
+                          Ref. informativa: {report.qualityAverages.fiberTargetG.toLocaleString('pt-BR')}{' '}
+                          g/dia · Base: {report.qualityAverages.daysWithFiberData}{' '}
+                          {report.qualityAverages.daysWithFiberData === 1 ? 'dia' : 'dias'} com dado
+                        </span>
+                      </div>
+
+                      <div className={styles.qualityKpiCard}>
+                        <span className={styles.kpiLabel}>Média diária de sódio</span>
+                        <strong className={styles.qualityKpiValue}>
+                          {report.qualityAverages.averageSodiumMg !== null
+                            ? `${report.qualityAverages.averageSodiumMg.toLocaleString('pt-BR', {
+                                maximumFractionDigits: 1,
+                              })} mg`
+                            : '—'}
+                        </strong>
+                        <ProgressBar
+                          value={report.qualityAverages.averageSodiumMg ?? 0}
+                          max={report.qualityAverages.sodiumLimitMg}
+                          inactive={report.qualityAverages.averageSodiumMg === null}
+                          tone={
+                            report.qualityAverages.averageSodiumMg !== null &&
+                            report.qualityAverages.averageSodiumMg >
+                              report.qualityAverages.sodiumLimitMg
+                              ? 'danger'
+                              : 'carbs'
+                          }
+                          label="Média diária de sódio frente ao limite referencial"
+                        />
+                        <span className={styles.kpiMeta}>
+                          Limite referencial:{' '}
+                          {report.qualityAverages.sodiumLimitMg.toLocaleString('pt-BR')} mg/dia ·
+                          Base: {report.qualityAverages.daysWithSodiumData}{' '}
+                          {report.qualityAverages.daysWithSodiumData === 1 ? 'dia' : 'dias'} com dado
+                        </span>
+                      </div>
+
+                      {report.qualityAverages.daysWithSugarData > 0 &&
+                        report.qualityAverages.averageSugarG !== null && (
+                          <div className={styles.qualityKpiCard}>
+                            <span className={styles.kpiLabel}>Média diária de açúcares totais</span>
+                            <strong className={styles.qualityKpiValue}>
+                              {report.qualityAverages.averageSugarG.toLocaleString('pt-BR', {
+                                maximumFractionDigits: 1,
+                              })}{' '}
+                              g
+                            </strong>
+                            <span className={styles.kpiMeta}>
+                              Base: {report.qualityAverages.daysWithSugarData}{' '}
+                              {report.qualityAverages.daysWithSugarData === 1 ? 'dia' : 'dias'} com
+                              alimentos informados pelo rótulo
+                            </span>
+                          </div>
+                        )}
+                    </div>
+                    <p className={styles.kpiMeta}>
+                      As referências de fibras e sódio são estritamente informativas e podem ser
+                      ajustadas no resumo diário do Rastreador.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
           <Card>
             <div className={styles.sectionHeader}>

@@ -227,3 +227,19 @@ O acompanhamento de exercícios (`src/data/exercises/exercise-compendium.json`, 
 - **Persistência IndexedDB `v5`, backup e métricas:**
   - Migração aditiva `v4 → v5` adicionando `exercise_entries` (múltiplas sessões por `YYYY-MM-DD`, com snapshot imutável dos dados do treino) e `custom_exercises`, integradas à transação atômica multi-store de 9 stores do `BackupService` (com remapeamento de IDs entre contas e retrocompatibilidade com backups anteriores) e à exclusão em cascata em `AuthService.deleteAccount()`.
   - Métricas consolidadas em janelas móveis de **7, 30 e 90 dias** (descartando datas futuras e protegendo médias contra sessões sem estimativa calórica) e meta semanal configurável de dias ativos (`UserPreferences.exerciseWeeklyDaysByUser`), exibindo a recomendação da OMS (`≥ 150 min/sem`) exclusivamente como referência informativa de saúde.
+
+---
+
+## 15. Qualidade Nutricional — Fibras, Sódio e Açúcares Opcionais (`v1.14.0`)
+
+O acompanhamento de qualidade nutricional (`src/domain/types/nutritionQuality.ts`, `src/domain/tracker/nutritionQualityValidators.ts`, `src/domain/tracker/mealAggregator.ts`, `NutritionQualityService` e `legacyMealQualityEnricher.ts`) complementa calorias e macronutrientes sob regras estritas de fidelidade às fontes:
+
+- **Fidelidade às bases oficiais (zero valores inventados):**
+  - As bases embarcadas **TACO (4ª ed.)** e **TBCA/USP (v7.2)** possuem cobertura real de **Fibras** e **Sódio**, mas **não** reportam açúcares totais nem adicionados. O Nutryon nunca fabrica estimativas artificiais de açúcares.
+  - **Açúcares totais (`sugarG`)** é disponibilizado exclusivamente como campo opcional em **Meus alimentos (`custom_foods`)** (preenchido pelo rótulo do fabricante) e permanece oculto na interface quando não há dado real.
+- **Semântica de `'Tr'` vs. `null` e enriquecimento retroativo somente-leitura:**
+  - `'Tr'` (traços) é contabilizado como `0` conhecido na soma diária; `null` ou `undefined` indica dado indisponível na fonte e não entra na contagem de cobertura nem distorce médias de períodos (`7d / 30d / 90d`).
+  - Registros do diário anteriores à `v1.14.0` (sem `fiberG`/`sodiumMg` persistidos) são enriquecidos em memória durante a leitura no Rastreador e nos Relatórios a partir das bases locais, preservando o **IndexedDB `v5`** intacto e sem mutar registros históricos.
+- **Referências informativas configuráveis:**
+  - Padrões iniciais de **25 g/dia** para fibras e **2.000 mg/dia** para sódio (configuráveis em `5–100 g/dia` e `500–6.000 mg/dia` via `UserPreferences.nutritionQualityGoalsByUser`), sempre rotulados como referências informativas — nunca alteram metas calóricas, TDEE, macronutrientes ou critérios do `StreakService`.
+  - Preservadas integralmente na exportação/restauração do `BackupService` (`schemaVersion: 1`, retrocompatível) e removidas em cascata em `AuthService.deleteAccount()`.

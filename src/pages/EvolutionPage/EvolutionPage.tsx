@@ -54,8 +54,25 @@ export function EvolutionPage() {
   );
 
   const reportService = useMemo(
-    () => new NutritionReportService(repositories.mealLogs, repositories.profilePlans),
-    [repositories.mealLogs, repositories.profilePlans],
+    () =>
+      new NutritionReportService(
+        repositories.mealLogs,
+        repositories.profilePlans,
+        repositories.preferences,
+        {
+          foodCatalog: repositories.foodCatalog,
+          tbcaCatalog: repositories.tbcaCatalog,
+          customFoods: repositories.customFoods,
+        },
+      ),
+    [
+      repositories.mealLogs,
+      repositories.profilePlans,
+      repositories.preferences,
+      repositories.foodCatalog,
+      repositories.tbcaCatalog,
+      repositories.customFoods,
+    ],
   );
 
   const habitMetricsService = useMemo(

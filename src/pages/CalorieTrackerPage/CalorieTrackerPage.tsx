@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BookmarkPlus, BookMarked, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  BookmarkPlus,
+  BookMarked,
+  ChevronDown,
+  Copy,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
 import { FavoriteFoodService } from '@/application/FavoriteFoodService';
+import {
+  NutritionQualityError,
+  NutritionQualityService,
+} from '@/application/NutritionQualityService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
@@ -25,9 +38,11 @@ import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtil
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculateDailyBalance,
+  calculateDailyQualityTotals,
   calculateDailyTotals,
   calculateMealTotals,
 } from '@/domain/tracker/mealAggregator';
+import { DEFAULT_NUTRITION_QUALITY_GOALS } from '@/domain/tracker/nutritionQualityValidators';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
   DailyMealLog,
@@ -36,6 +51,7 @@ import type {
   MealSection,
   NutritionPlan,
   PhysicalProfile,
+  ResolvedNutritionQualityGoals,
   SavedMeal,
 } from '@/domain/types';
 import { AddFoodModal } from './AddFoodModal';
@@ -112,6 +128,11 @@ export function CalorieTrackerPage() {
     ],
   );
 
+  const qualityService = useMemo(
+    () => new NutritionQualityService(repositories.preferences),
+    [repositories.preferences],
+  );
+
   const [searchParams, setSearchParams] = useSearchParams();
   const today = toLocalISODate();
   const [activeTab, setActiveTab] = useState<TrackerTab>(() =>
@@ -142,6 +163,19 @@ export function CalorieTrackerPage() {
   } | null>(null);
 
   const [customMealName, setCustomMealName] = useState('');
+  const [qualityGoals, setQualityGoals] = useState<ResolvedNutritionQualityGoals>(
+    DEFAULT_NUTRITION_QUALITY_GOALS,
+  );
+  const [showQualityDetails, setShowQualityDetails] = useState(false);
+  const [editingQualityGoals, setEditingQualityGoals] = useState(false);
+  const [fiberTargetInput, setFiberTargetInput] = useState(
+    String(DEFAULT_NUTRITION_QUALITY_GOALS.fiberTargetG),
+  );
+  const [sodiumLimitInput, setSodiumLimitInput] = useState(
+    String(DEFAULT_NUTRITION_QUALITY_GOALS.sodiumLimitMg),
+  );
+  const [qualityError, setQualityError] = useState<string | null>(null);
+  const [savingQualityGoals, setSavingQualityGoals] = useState(false);
 
   const loadSavedMeals = useCallback(async () => {
     if (!user) return;
@@ -154,20 +188,24 @@ export function CalorieTrackerPage() {
     setLoading(true);
     setError(null);
     try {
-      const [log, savedProfile, plan, templates] = await Promise.all([
+      const [log, savedProfile, plan, templates, resolvedQualityGoals] = await Promise.all([
         trackerService.getDailyLog(user.id, selectedDate),
         nutritionService.getProfile(user.id),
         nutritionService.getActivePlan(user.id),
         savedMealService.listByUser(user.id),
+        qualityService.getGoals(user.id),
       ]);
       setDailyLog(log);
       setProfile(savedProfile);
       setActivePlan(plan);
       setSavedMeals(templates);
+      setQualityGoals(resolvedQualityGoals);
+      setFiberTargetInput(String(resolvedQualityGoals.fiberTargetG));
+      setSodiumLimitInput(String(resolvedQualityGoals.sodiumLimitMg));
     } finally {
       setLoading(false);
     }
-  }, [user, selectedDate, trackerService, nutritionService, savedMealService]);
+  }, [user, selectedDate, trackerService, nutritionService, savedMealService, qualityService]);
 
   useEffect(() => {
     void loadDay();
@@ -177,6 +215,75 @@ export function CalorieTrackerPage() {
     () => (dailyLog ? calculateDailyTotals(dailyLog.meals) : { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }),
     [dailyLog],
   );
+
+  const dailyQuality = useMemo(
+    () =>
+      dailyLog
+        ? calculateDailyQualityTotals(dailyLog.meals, qualityGoals.sodiumLimitMg)
+        : {
+            fiberG: 0,
+            sodiumMg: 0,
+            sugarG: 0,
+            itemsWithFiber: 0,
+            itemsWithSodium: 0,
+            itemsWithSugar: 0,
+            totalItems: 0,
+            exceededSodiumLimit: false,
+          },
+    [dailyLog, qualityGoals.sodiumLimitMg],
+  );
+
+  async function handleSaveQualityGoals(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+    setQualityError(null);
+    setSavingQualityGoals(true);
+    try {
+      const fiberVal =
+        fiberTargetInput.trim() === '' ? null : Number(fiberTargetInput.replace(',', '.'));
+      const sodiumVal =
+        sodiumLimitInput.trim() === '' ? null : Number(sodiumLimitInput.replace(',', '.'));
+      const saved = await qualityService.saveGoals(user.id, {
+        fiberTargetG: fiberVal,
+        sodiumLimitMg: sodiumVal,
+      });
+      setQualityGoals(saved);
+      setFiberTargetInput(String(saved.fiberTargetG));
+      setSodiumLimitInput(String(saved.sodiumLimitMg));
+      setEditingQualityGoals(false);
+      showToast({
+        message: 'Referências informativas de fibras e sódio atualizadas.',
+        tone: 'success',
+      });
+    } catch (err) {
+      setQualityError(
+        err instanceof NutritionQualityError
+          ? err.message
+          : 'Não foi possível salvar as referências.',
+      );
+    } finally {
+      setSavingQualityGoals(false);
+    }
+  }
+
+  async function handleResetQualityGoals() {
+    if (!user) return;
+    setQualityError(null);
+    setSavingQualityGoals(true);
+    try {
+      const reset = await qualityService.resetGoals(user.id);
+      setQualityGoals(reset);
+      setFiberTargetInput(String(reset.fiberTargetG));
+      setSodiumLimitInput(String(reset.sodiumLimitMg));
+      setEditingQualityGoals(false);
+      showToast({
+        message: 'Referências restauradas para o padrão (25 g fibras · 2.000 mg sódio).',
+        tone: 'info',
+      });
+    } finally {
+      setSavingQualityGoals(false);
+    }
+  }
 
   const balance = useMemo(
     () =>
@@ -583,6 +690,199 @@ export function CalorieTrackerPage() {
                 label="Progresso de gorduras do dia"
               />
             </div>
+          </div>
+
+          <div className={styles.qualityAccordion}>
+            <button
+              type="button"
+              className={styles.qualityToggle}
+              aria-expanded={showQualityDetails}
+              aria-controls="daily-quality-details"
+              onClick={() => setShowQualityDetails((open) => !open)}
+            >
+              <span className={styles.qualityToggleLabel}>
+                <span>Exibir mais detalhes</span>
+                {dailyQuality.exceededSodiumLimit && (
+                  <Badge variant="warning">Sódio acima da ref.</Badge>
+                )}
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={`${styles.qualityChevron} ${
+                  showQualityDetails ? styles.qualityChevronOpen : ''
+                }`}
+              />
+            </button>
+
+            {showQualityDetails && (
+              <div id="daily-quality-details" className={styles.qualityPanel}>
+                <div className={styles.qualityGrid}>
+                  <div className={styles.qualityItem}>
+                    <div className={styles.macroBarHeader}>
+                      <span className={styles.macroBarName}>Fibras</span>
+                      <span className={styles.macroBarValue}>
+                        {dailyQuality.itemsWithFiber > 0
+                          ? formatNutrientValue(dailyQuality.fiberG, 'g')
+                          : '—'}{' '}
+                        / {formatTargetNumber(qualityGoals.fiberTargetG)} g
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={dailyQuality.fiberG}
+                      max={qualityGoals.fiberTargetG}
+                      inactive={dailyQuality.itemsWithFiber === 0}
+                      tone="brand"
+                      label="Fibras do dia frente à referência informativa"
+                    />
+                    <span className={styles.qualityHint}>
+                      Referência informativa ({formatTargetNumber(qualityGoals.fiberTargetG)} g/dia)
+                    </span>
+                  </div>
+
+                  <div className={styles.qualityItem}>
+                    <div className={styles.macroBarHeader}>
+                      <span className={styles.macroBarName}>Sódio</span>
+                      <span
+                        className={`${styles.macroBarValue} ${
+                          dailyQuality.exceededSodiumLimit ? styles.statExceeded : ''
+                        }`}
+                      >
+                        {dailyQuality.itemsWithSodium > 0
+                          ? formatNutrientValue(dailyQuality.sodiumMg, 'mg')
+                          : '—'}{' '}
+                        / {formatTargetNumber(qualityGoals.sodiumLimitMg)} mg
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={dailyQuality.sodiumMg}
+                      max={qualityGoals.sodiumLimitMg}
+                      inactive={dailyQuality.itemsWithSodium === 0}
+                      tone={dailyQuality.exceededSodiumLimit ? 'danger' : 'carbs'}
+                      label="Sódio do dia frente ao limite referencial"
+                    />
+                    <span
+                      className={`${styles.qualityHint} ${
+                        dailyQuality.exceededSodiumLimit ? styles.qualityWarningText : ''
+                      }`}
+                    >
+                      {dailyQuality.exceededSodiumLimit
+                        ? `Acima do limite referencial de ${formatTargetNumber(qualityGoals.sodiumLimitMg)} mg/dia`
+                        : `Limite referencial informativo (${formatTargetNumber(qualityGoals.sodiumLimitMg)} mg/dia)`}
+                    </span>
+                  </div>
+
+                  {dailyQuality.itemsWithSugar > 0 && (
+                    <div className={styles.qualityItem}>
+                      <div className={styles.macroBarHeader}>
+                        <span className={styles.macroBarName}>Açúcares totais</span>
+                        <span className={styles.macroBarValue}>
+                          {formatNutrientValue(dailyQuality.sugarG, 'g')}
+                        </span>
+                      </div>
+                      <span className={styles.qualityHint}>
+                        Soma dos {dailyQuality.itemsWithSugar}{' '}
+                        {dailyQuality.itemsWithSugar === 1
+                          ? 'alimento com açúcares informados no rótulo'
+                          : 'alimentos com açúcares informados no rótulo'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className={styles.qualityFooter}>
+                  <span className={styles.qualityCoverage}>
+                    {dailyQuality.totalItems === 0
+                      ? 'Registre alimentos nas refeições para acompanhar fibras e sódio do dia.'
+                      : dailyQuality.itemsWithFiber < dailyQuality.totalItems ||
+                          dailyQuality.itemsWithSodium < dailyQuality.totalItems
+                        ? `Cobertura dos dados: fibras em ${dailyQuality.itemsWithFiber}/${dailyQuality.totalItems} e sódio em ${dailyQuality.itemsWithSodium}/${dailyQuality.totalItems} alimentos com dado disponível.`
+                        : `Baseado em todos os ${dailyQuality.totalItems} ${
+                            dailyQuality.totalItems === 1 ? 'alimento' : 'alimentos'
+                          } do dia.`}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditingQualityGoals((open) => !open);
+                      setQualityError(null);
+                    }}
+                  >
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    Ajustar referências
+                  </Button>
+                </div>
+
+                {editingQualityGoals && (
+                  <form
+                    className={styles.qualityGoalsForm}
+                    onSubmit={handleSaveQualityGoals}
+                    noValidate
+                  >
+                    {qualityError && (
+                      <div className={styles.alertError} role="alert">
+                        {qualityError}
+                      </div>
+                    )}
+                    <div className={styles.qualityGoalsInputs}>
+                      <Input
+                        label="Referência de fibras"
+                        type="number"
+                        min={5}
+                        max={100}
+                        step="1"
+                        unit="g/dia"
+                        value={fiberTargetInput}
+                        onChange={(e) => setFiberTargetInput(e.target.value)}
+                      />
+                      <Input
+                        label="Limite referencial de sódio"
+                        type="number"
+                        min={500}
+                        max={6000}
+                        step="50"
+                        unit="mg/dia"
+                        value={sodiumLimitInput}
+                        onChange={(e) => setSodiumLimitInput(e.target.value)}
+                      />
+                    </div>
+                    <p className={styles.qualityHint}>
+                      Referências estritamente informativas — não alteram suas metas calóricas ou
+                      de macronutrientes.
+                    </p>
+                    <div className={styles.qualityGoalsActions}>
+                      <Button type="submit" size="sm" disabled={savingQualityGoals}>
+                        {savingQualityGoals ? 'Salvando...' : 'Salvar referências'}
+                      </Button>
+                      {(qualityGoals.isFiberCustom || qualityGoals.isSodiumCustom) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={savingQualityGoals}
+                          onClick={() => void handleResetQualityGoals()}
+                        >
+                          Restaurar padrão
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setEditingQualityGoals(false);
+                          setQualityError(null);
+                        }}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
         </Card>
 
