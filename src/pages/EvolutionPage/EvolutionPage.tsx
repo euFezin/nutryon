@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { NutritionReportService } from '@/application/NutritionReportService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
@@ -73,6 +74,11 @@ export function EvolutionPage() {
       repositories.profilePlans,
       repositories.preferences,
     ],
+  );
+
+  const exerciseMetricsService = useMemo(
+    () => new ExerciseMetricsService(repositories.exerciseEntries),
+    [repositories.exerciseEntries],
   );
 
   const profileService = useMemo(
@@ -332,7 +338,7 @@ export function EvolutionPage() {
               }`}
               onClick={() => handleSelectTab('habits')}
             >
-              Métricas de hábitos
+              Hábitos e exercícios
             </button>
           </div>
 
@@ -352,7 +358,11 @@ export function EvolutionPage() {
         {activeTab === 'reports' && user ? (
           <NutritionReportsSection userId={user.id} reportService={reportService} />
         ) : activeTab === 'habits' && user ? (
-          <HabitMetricsSection userId={user.id} metricsService={habitMetricsService} />
+          <HabitMetricsSection
+            userId={user.id}
+            metricsService={habitMetricsService}
+            exerciseMetricsService={exerciseMetricsService}
+          />
         ) : (
           <>
 

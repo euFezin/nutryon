@@ -21,6 +21,8 @@ export const BACKUP_TRANSACTION_STORES: readonly StoreName[] = [
   STORES.WEIGHT_ENTRIES,
   STORES.CUSTOM_FOODS,
   STORES.SAVED_MEALS,
+  STORES.EXERCISE_ENTRIES,
+  STORES.CUSTOM_EXERCISES,
 ];
 
 interface OwnedRecord {
@@ -85,8 +87,10 @@ export class LocalUserDataBackupRepository implements UserDataBackupRepository {
         const weightStore = tx.objectStore(STORES.WEIGHT_ENTRIES);
         const customFoodsStore = tx.objectStore(STORES.CUSTOM_FOODS);
         const savedMealsStore = tx.objectStore(STORES.SAVED_MEALS);
+        const exerciseEntriesStore = tx.objectStore(STORES.EXERCISE_ENTRIES);
+        const customExercisesStore = tx.objectStore(STORES.CUSTOM_EXERCISES);
 
-        // 1. Remove exclusivamente os registros anteriores do `userId` nas 7 stores
+        // 1. Remove exclusivamente os registros anteriores do `userId` nas 9 stores
         await requestToPromise(profilesStore.delete(userId));
         await deleteAllOwnedFromStore(plansStore, userId);
         await deleteAllOwnedFromStore(mealLogsStore, userId);
@@ -94,6 +98,8 @@ export class LocalUserDataBackupRepository implements UserDataBackupRepository {
         await deleteAllOwnedFromStore(weightStore, userId);
         await deleteAllOwnedFromStore(customFoodsStore, userId);
         await deleteAllOwnedFromStore(savedMealsStore, userId);
+        await deleteAllOwnedFromStore(exerciseEntriesStore, userId);
+        await deleteAllOwnedFromStore(customExercisesStore, userId);
 
         // 2. Grava todos os registros restaurados dentro da mesma transação atômica
         if (snapshot.profile) {
@@ -126,8 +132,20 @@ export class LocalUserDataBackupRepository implements UserDataBackupRepository {
           snapshot.savedMeals,
           STORES.SAVED_MEALS,
         );
+        await putOwnedRecordsSafely(
+          exerciseEntriesStore,
+          userId,
+          snapshot.exerciseEntries ?? [],
+          STORES.EXERCISE_ENTRIES,
+        );
+        await putOwnedRecordsSafely(
+          customExercisesStore,
+          userId,
+          snapshot.customExercises ?? [],
+          STORES.CUSTOM_EXERCISES,
+        );
       } catch (err) {
-        // Garante rollback integral de todas as 7 stores em caso de qualquer erro na transação
+        // Garante rollback integral de todas as 9 stores em caso de qualquer erro na transação
         try {
           tx.abort();
         } catch {

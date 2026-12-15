@@ -1,5 +1,7 @@
+import type { CustomExerciseRepository } from './CustomExerciseRepository';
 import type { CustomFoodRepository } from './CustomFoodRepository';
 import type { DailyHabitRepository } from './DailyHabitRepository';
+import type { ExerciseRepository } from './ExerciseRepository';
 import type { FoodCatalogRepository, FoodSearchOptions, TacoSearchResult } from './FoodCatalogRepository';
 import type { MealLogRepository } from './MealLogRepository';
 import type { PreferencesRepository, UserPreferences } from './PreferencesRepository';
@@ -15,8 +17,10 @@ import type { UserRepository } from './UserRepository';
 import type { WeightRepository } from './WeightRepository';
 
 export type {
+  CustomExerciseRepository,
   CustomFoodRepository,
   DailyHabitRepository,
+  ExerciseRepository,
   FoodCatalogRepository,
   FoodSearchOptions,
   MealLogRepository,
@@ -42,6 +46,8 @@ export interface PersistenceRepositories {
   weightEntries: WeightRepository;
   customFoods: CustomFoodRepository;
   savedMeals: SavedMealRepository;
+  exerciseEntries: ExerciseRepository;
+  customExercises: CustomExerciseRepository;
   userDataBackup: UserDataBackupRepository;
   session: SessionRepository;
   preferences: PreferencesRepository;

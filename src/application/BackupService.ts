@@ -8,10 +8,12 @@ import {
   NUTRYON_BACKUP_APP_ID,
   NUTRYON_BACKUP_SCHEMA_VERSION,
   type BackupPreviewSummary,
+  type CustomExercise,
   type CustomFood,
   type DailyHabitRecord,
   type DailyMealLog,
   type DailyStreakSummary,
+  type ExerciseEntry,
   type FavoriteFoodRef,
   type ISODateString,
   type NutryonBackupPayload,
@@ -22,8 +24,10 @@ import {
   type WeightEntry,
 } from '@/domain/types';
 import type {
+  CustomExerciseRepository,
   CustomFoodRepository,
   DailyHabitRepository,
+  ExerciseRepository,
   MealLogRepository,
   PreferencesRepository,
   ProfilePlanRepository,
@@ -48,6 +52,8 @@ export interface BackupServiceRepositories {
   weightEntries: WeightRepository;
   customFoods: CustomFoodRepository;
   savedMeals: SavedMealRepository;
+  exerciseEntries?: ExerciseRepository;
+  customExercises?: CustomExerciseRepository;
   preferences: PreferencesRepository;
   userDataBackup: UserDataBackupRepository;
 }
@@ -57,6 +63,7 @@ export interface BackupImportResult {
   streak: DailyStreakSummary;
   isCrossAccount: boolean;
   remappedCustomFoodIds: ReadonlyMap<string, string>;
+  remappedCustomExerciseIds: ReadonlyMap<string, string>;
 }
 
 export interface PreparedBackupRestore {
@@ -64,6 +71,7 @@ export interface PreparedBackupRestore {
   preferences: NutryonBackupPreferences;
   isCrossAccount: boolean;
   remappedCustomFoodIds: Map<string, string>;
+  remappedCustomExerciseIds: Map<string, string>;
 }
 
 /**
@@ -90,6 +98,7 @@ export function prepareBackupForTargetUser(
 ): PreparedBackupRestore {
   const isCrossAccount = payload.userId !== targetUserId;
   const remappedCustomFoodIds = new Map<string, string>();
+  const remappedCustomExerciseIds = new Map<string, string>();
 
   const profile: PhysicalProfile | null = payload.data.profile
     ? {
@@ -164,6 +173,32 @@ export function prepareBackupForTargetUser(
     })),
   }));
 
+  const customExercises: CustomExercise[] = (payload.data.customExercises ?? []).map((exercise) => {
+    const nextId = isCrossAccount ? `custom-ex-${crypto.randomUUID()}` : exercise.id;
+    if (isCrossAccount) {
+      remappedCustomExerciseIds.set(exercise.id, nextId);
+    }
+    return {
+      ...exercise,
+      id: nextId,
+      userId: targetUserId,
+    };
+  });
+
+  const exerciseEntries: ExerciseEntry[] = (payload.data.exerciseEntries ?? []).map((entry) => {
+    const nextCustomExerciseId =
+      isCrossAccount && entry.customExerciseId !== null
+        ? (remappedCustomExerciseIds.get(entry.customExerciseId) ?? entry.customExerciseId)
+        : entry.customExerciseId;
+
+    return {
+      ...entry,
+      id: isCrossAccount ? `ex-${crypto.randomUUID()}` : entry.id,
+      userId: targetUserId,
+      customExerciseId: nextCustomExerciseId,
+    };
+  });
+
   const favoriteFoods: FavoriteFoodRef[] = payload.data.preferences.favoriteFoods.map((fav) => ({
     ...fav,
     foodId: remapCustomFoodId(fav.foodId, fav.foodSource),
@@ -178,12 +213,15 @@ export function prepareBackupForTargetUser(
       weightEntries,
       customFoods,
       savedMeals,
+      exerciseEntries,
+      customExercises,
     },
     preferences: {
       waterSuggestionMl: payload.data.preferences.waterSuggestionMl,
       habitGoals: payload.data.preferences.habitGoals
         ? { ...payload.data.preferences.habitGoals }
         : null,
+      exerciseWeeklyDaysGoal: payload.data.preferences.exerciseWeeklyDaysGoal ?? null,
       weightGoals: payload.data.preferences.weightGoals
         ? { ...payload.data.preferences.weightGoals }
         : null,
@@ -191,6 +229,7 @@ export function prepareBackupForTargetUser(
     },
     isCrossAccount,
     remappedCustomFoodIds,
+    remappedCustomExerciseIds,
   };
 }
 
@@ -222,6 +261,8 @@ export class BackupService {
       weightEntries,
       customFoods,
       savedMeals,
+      exerciseEntries,
+      customExercises,
       prefs,
     ] = await Promise.all([
       this.repos.profilePlans.getProfileByUserId(userId),
@@ -231,6 +272,8 @@ export class BackupService {
       this.repos.weightEntries.listByUser(userId),
       this.repos.customFoods.listByUser(userId),
       this.repos.savedMeals.listByUser(userId),
+      this.repos.exerciseEntries ? this.repos.exerciseEntries.listByUser(userId) : Promise.resolve([]),
+      this.repos.customExercises ? this.repos.customExercises.listByUser(userId) : Promise.resolve([]),
       this.repos.preferences.getPreferences(),
     ]);
 
@@ -253,9 +296,12 @@ export class BackupService {
         weightEntries,
         customFoods,
         savedMeals,
+        exerciseEntries,
+        customExercises,
         preferences: {
           waterSuggestionMl: prefs.waterSuggestionByUser?.[userId] ?? null,
           habitGoals: prefs.habitGoalsByUser?.[userId] ?? null,
+          exerciseWeeklyDaysGoal: prefs.exerciseWeeklyDaysByUser?.[userId] ?? null,
           weightGoals: prefs.weightGoalsByUser?.[userId] ?? null,
           favoriteFoods,
         },
@@ -336,6 +382,17 @@ export class BackupService {
     }
     nextPrefs.habitGoalsByUser = nextHabitGoals;
 
+    const nextExerciseGoals = { ...(currentPrefs.exerciseWeeklyDaysByUser ?? {}) };
+    if (
+      prepared.preferences.exerciseWeeklyDaysGoal !== undefined &&
+      prepared.preferences.exerciseWeeklyDaysGoal !== null
+    ) {
+      nextExerciseGoals[targetUserId] = prepared.preferences.exerciseWeeklyDaysGoal;
+    } else {
+      delete nextExerciseGoals[targetUserId];
+    }
+    nextPrefs.exerciseWeeklyDaysByUser = nextExerciseGoals;
+
     const nextWeightGoals = { ...(currentPrefs.weightGoalsByUser ?? {}) };
     if (prepared.preferences.weightGoals !== null) {
       nextWeightGoals[targetUserId] = prepared.preferences.weightGoals;
@@ -363,6 +420,7 @@ export class BackupService {
       streak,
       isCrossAccount: prepared.isCrossAccount,
       remappedCustomFoodIds: prepared.remappedCustomFoodIds,
+      remappedCustomExerciseIds: prepared.remappedCustomExerciseIds,
     };
   }
 }

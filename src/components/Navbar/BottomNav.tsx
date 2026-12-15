@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Database,
   Droplets,
+  Dumbbell,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -25,7 +26,7 @@ const PRIMARY_TABS = [
   { to: '/evolucao', label: 'Evolução', icon: TrendingUp },
 ] as const;
 
-const MORE_ROUTES = ['/calculadora', '/alimentos', '/configuracoes'] as const;
+const MORE_ROUTES = ['/exercicios', '/calculadora', '/alimentos', '/configuracoes'] as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -130,8 +131,26 @@ export function BottomNav() {
             </div>
 
             <section className={styles.sheetSection} aria-label="Metas e catálogo">
-              <span className={styles.sectionLabel}>Metas e catálogo</span>
+              <span className={styles.sectionLabel}>Treinos, metas e catálogo</span>
               <div className={styles.sheetLinks}>
+                <NavLink
+                  to="/exercicios"
+                  className={({ isActive }) =>
+                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                  }
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <span className={styles.itemIcon} aria-hidden="true">
+                    <Dumbbell size={18} />
+                  </span>
+                  <span className={styles.itemText}>
+                    <strong className={styles.itemTitle}>Exercícios</strong>
+                    <span className={styles.itemSubtitle}>
+                      Treinos, Compendium 2024 e ritmo semanal
+                    </span>
+                  </span>
+                </NavLink>
+
                 <NavLink
                   to="/calculadora"
                   className={({ isActive }) =>

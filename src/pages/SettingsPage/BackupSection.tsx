@@ -66,6 +66,8 @@ export function BackupSection({ onBackupRestored }: BackupSectionProps) {
         weightEntries: repositories.weightEntries,
         customFoods: repositories.customFoods,
         savedMeals: repositories.savedMeals,
+        exerciseEntries: repositories.exerciseEntries,
+        customExercises: repositories.customExercises,
         preferences: repositories.preferences,
         userDataBackup: repositories.userDataBackup,
       }),
@@ -182,9 +184,9 @@ export function BackupSection({ onBackupRestored }: BackupSectionProps) {
         </div>
         <p className={styles.sectionDescription}>
           Exporte todos os dados desta conta (perfil, metas nutricionais, histórico de refeições,
-          hábitos diários, registros de peso, alimentos personalizados, refeições salvas e
-          preferências) para um arquivo <code>.json</code> ou restaure um backup anterior. Senhas e
-          dados de sessão nunca são exportados.
+          hábitos diários, exercícios, registros de peso, alimentos personalizados, refeições salvas
+          e preferências) para um arquivo <code>.json</code> ou restaure um backup anterior. Senhas
+          e dados de sessão nunca são exportados.
         </p>
 
         {statusMessage && (
@@ -282,6 +284,15 @@ export function BackupSection({ onBackupRestored }: BackupSectionProps) {
               <div className={styles.backupStat}>
                 <span className={styles.detailLabel}>Refeições salvas</span>
                 <strong>{pendingRestore.preview.savedMealsCount}</strong>
+              </div>
+              <div className={styles.backupStat}>
+                <span className={styles.detailLabel}>Exercícios registrados</span>
+                <strong>
+                  {pendingRestore.preview.exerciseEntriesCount}
+                  {pendingRestore.preview.customExercisesCount > 0
+                    ? ` (${pendingRestore.preview.customExercisesCount} pers.)`
+                    : ''}
+                </strong>
               </div>
               <div className={styles.backupStat}>
                 <span className={styles.detailLabel}>Favoritos</span>

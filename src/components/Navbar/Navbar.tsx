@@ -14,6 +14,7 @@ const PRIMARY_AUTH_LINKS = [
   { to: '/calculadora', label: 'Perfil e Metas' },
   { to: '/rastreador', label: 'Rastreador' },
   { to: '/habitos', label: 'Hábitos' },
+  { to: '/exercicios', label: 'Exercícios' },
   { to: '/evolucao', label: 'Evolução' },
   { to: '/alimentos', label: 'Alimentos' },
 ] as const;
@@ -31,7 +32,7 @@ export function Navbar() {
   const location = useLocation();
 
   const isMobile = useMediaQuery('(max-width: 768px)');
-  const isCompactNav = useMediaQuery('(max-width: 1024px)');
+  const isCompactNav = useMediaQuery('(max-width: 1120px)');
   const { loading: setupLoading, hasActivePlan } = useSetupStatus();
   const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 

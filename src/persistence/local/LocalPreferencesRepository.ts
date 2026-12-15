@@ -25,6 +25,9 @@ export class LocalPreferencesRepository implements PreferencesRepository {
       if (parsed.habitGoalsByUser && typeof parsed.habitGoalsByUser === 'object') {
         result.habitGoalsByUser = parsed.habitGoalsByUser;
       }
+      if (parsed.exerciseWeeklyDaysByUser && typeof parsed.exerciseWeeklyDaysByUser === 'object') {
+        result.exerciseWeeklyDaysByUser = parsed.exerciseWeeklyDaysByUser;
+      }
       if (parsed.weightGoalsByUser && typeof parsed.weightGoalsByUser === 'object') {
         result.weightGoalsByUser = parsed.weightGoalsByUser;
       }

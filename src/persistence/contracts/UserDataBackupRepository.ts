@@ -1,7 +1,9 @@
 import type {
+  CustomExercise,
   CustomFood,
   DailyHabitRecord,
   DailyMealLog,
+  ExerciseEntry,
   NutritionPlan,
   PhysicalProfile,
   SavedMeal,
@@ -16,6 +18,8 @@ export interface UserBackupDomainSnapshot {
   weightEntries: WeightEntry[];
   customFoods: CustomFood[];
   savedMeals: SavedMeal[];
+  exerciseEntries?: ExerciseEntry[];
+  customExercises?: CustomExercise[];
 }
 
 export interface UserDataBackupRepository {

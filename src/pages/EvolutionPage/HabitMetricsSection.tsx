@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   HabitMetricsError,
   HabitMetricsService,
@@ -26,15 +27,18 @@ import {
   formatSleepDuration,
 } from '@/domain/habits/habitMetricsCalculator';
 import type {
+  ExerciseMetricsSummary,
   HabitMetricsPeriod,
   HabitMetricsSummary,
   ISODateString,
 } from '@/domain/types';
+import { ExerciseMetricsCard } from './ExerciseMetricsCard';
 import styles from './HabitMetricsSection.module.css';
 
 export interface HabitMetricsSectionProps {
   userId: string;
   metricsService: HabitMetricsService;
+  exerciseMetricsService?: ExerciseMetricsService;
 }
 
 const PERIOD_OPTIONS: Array<{ value: HabitMetricsPeriod; label: string }> = [
@@ -75,10 +79,15 @@ function formatSignedKcal(value: number): string {
   return `${prefix}${Math.round(value).toLocaleString('pt-BR')} kcal`;
 }
 
-export function HabitMetricsSection({ userId, metricsService }: HabitMetricsSectionProps) {
+export function HabitMetricsSection({
+  userId,
+  metricsService,
+  exerciseMetricsService,
+}: HabitMetricsSectionProps) {
   const { showToast } = useToast();
   const [period, setPeriod] = useState<HabitMetricsPeriod>('7d');
   const [summary, setSummary] = useState<HabitMetricsSummary | null>(null);
+  const [exerciseSummary, setExerciseSummary] = useState<ExerciseMetricsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,8 +101,12 @@ export function HabitMetricsSection({ userId, metricsService }: HabitMetricsSect
     setLoading(true);
     setError(null);
     try {
-      const data = await metricsService.getSummary(userId, period);
+      const [data, exData] = await Promise.all([
+        metricsService.getSummary(userId, period),
+        exerciseMetricsService ? exerciseMetricsService.getSummary(userId, period) : Promise.resolve(null),
+      ]);
       setSummary(data);
+      setExerciseSummary(exData);
       setSleepGoalInput(
         data.sleep.goalSource === 'custom' ? String(data.sleep.goalHours) : '',
       );
@@ -109,7 +122,7 @@ export function HabitMetricsSection({ userId, metricsService }: HabitMetricsSect
     } finally {
       setLoading(false);
     }
-  }, [metricsService, period, userId]);
+  }, [exerciseMetricsService, metricsService, period, userId]);
 
   useEffect(() => {
     void loadSummary();
@@ -584,6 +597,10 @@ export function HabitMetricsSection({ userId, metricsService }: HabitMetricsSect
               </div>
             )}
           </Card>
+
+          {exerciseMetricsService && (
+            <ExerciseMetricsCard summary={exerciseSummary} loading={loading} />
+          )}
         </>
       ) : null}
     </div>

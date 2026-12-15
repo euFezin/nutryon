@@ -1,5 +1,5 @@
 export const NUTRYON_DB_NAME = 'nutryon_local_db';
-export const NUTRYON_DB_VERSION = 4;
+export const NUTRYON_DB_VERSION = 5;
 
 export const STORES = {
   USERS: 'users',
@@ -10,6 +10,8 @@ export const STORES = {
   WEIGHT_ENTRIES: 'weight_entries',
   CUSTOM_FOODS: 'custom_foods',
   SAVED_MEALS: 'saved_meals',
+  EXERCISE_ENTRIES: 'exercise_entries',
+  CUSTOM_EXERCISES: 'custom_exercises',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -93,6 +95,19 @@ export class IndexedDbClient {
         if (!db.objectStoreNames.contains(STORES.SAVED_MEALS)) {
           const savedMealStore = db.createObjectStore(STORES.SAVED_MEALS, { keyPath: 'id' });
           savedMealStore.createIndex('by_userId', 'userId', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORES.EXERCISE_ENTRIES)) {
+          const exerciseStore = db.createObjectStore(STORES.EXERCISE_ENTRIES, { keyPath: 'id' });
+          exerciseStore.createIndex('by_userId', 'userId', { unique: false });
+          exerciseStore.createIndex('by_user_date', ['userId', 'date'], { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORES.CUSTOM_EXERCISES)) {
+          const customExerciseStore = db.createObjectStore(STORES.CUSTOM_EXERCISES, {
+            keyPath: 'id',
+          });
+          customExerciseStore.createIndex('by_userId', 'userId', { unique: false });
         }
       };
 

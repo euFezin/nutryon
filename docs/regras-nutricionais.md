@@ -212,3 +212,18 @@ A consolidação de hábitos (`src/domain/habits/habitMetricsCalculator.ts` e `s
   - **Água:** reutiliza a cascata do `DailyHabitService` (`waterSuggestionByUser` → `profile.waterGoalMl` / `35 ml/kg` → `2.000 ml`).
   - **Sono e Passos:** armazenados opcionalmente em `UserPreferences.habitGoalsByUser[userId]` (`4`–`14 h` e `1.000`–`100.000 passos`), com referências padrão configuráveis de **`7 h`** e **`8.000 passos`**, preservadas no backup JSON (`schemaVersion: 1`) e removidas em cascata na exclusão da conta.
 - **Cruzamento de rotina (`routineCorrelation` e `weeklyBuckets`):** relaciona a média calórica diária dos dias com registro alimentar (`meal_logs`, comparada ao plano ativo quando existente), a variação de peso no período (`weight_entries`, exibida apenas com `>= 2` pesagens na janela) e a aderência aos hábitos, agrupando os dados em blocos semanais de até 7 dias.
+
+---
+
+## 14. Registro e Estimativa Energética de Exercícios — Compendium 2024 (`v1.13.0`)
+
+O acompanhamento de exercícios (`src/data/exercises/exercise-compendium.json`, `src/domain/exercises/exerciseCalculator.ts`, `src/domain/exercises/exerciseMetricsCalculator.ts`, `ExerciseService` e `ExerciseMetricsService`) segue regras estritas de transparência científica e separação nutricional:
+
+- **Regra inviolável de independência calórica:** as calorias estimadas por exercícios **nunca** são somadas à meta calórica alimentar diária, não alteram o TDEE/planos nutricionais (`ProfileNutritionService` / `CalorieTrackerService`) e não modificam os critérios de ativação do `StreakService` (`v1.10.0`).
+- **Base científica e fórmula MET:**
+  - Catálogo estático curado com **75 atividades** do *2024 Adult Compendium of Physical Activities* em 9 categorias, preservando código oficial de 5 dígitos e valor MET exato, totalmente separado das atividades personalizadas (`custom_exercises`).
+  - Fórmula aplicada: $\text{kcal} = \text{round}\big(\text{MET} \times \text{peso corporal (kg)} \times (\text{duração em min} / 60)\big)$.
+  - **Cascata de resolução de peso:** `peso manual pontual` → pesagem mais recente (`weight_entries`) com `date <= exerciseDate` (ou mais recente geral) → `PhysicalProfile.weightKg` → fallback transparente (`weightKgUsed: null`, `estimatedKcal: null`, `weightSource: 'missing'`), nunca assumindo peso padrão fictício.
+- **Persistência IndexedDB `v5`, backup e métricas:**
+  - Migração aditiva `v4 → v5` adicionando `exercise_entries` (múltiplas sessões por `YYYY-MM-DD`, com snapshot imutável dos dados do treino) e `custom_exercises`, integradas à transação atômica multi-store de 9 stores do `BackupService` (com remapeamento de IDs entre contas e retrocompatibilidade com backups anteriores) e à exclusão em cascata em `AuthService.deleteAccount()`.
+  - Métricas consolidadas em janelas móveis de **7, 30 e 90 dias** (descartando datas futuras e protegendo médias contra sessões sem estimativa calórica) e meta semanal configurável de dias ativos (`UserPreferences.exerciseWeeklyDaysByUser`), exibindo a recomendação da OMS (`≥ 150 min/sem`) exclusivamente como referência informativa de saúde.

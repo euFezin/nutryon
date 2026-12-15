@@ -1,0 +1,79 @@
+import type { ISODateString } from './habit';
+
+export type ExerciseCategory =
+  | 'strength'
+  | 'walking'
+  | 'running'
+  | 'cycling'
+  | 'swimming'
+  | 'sports'
+  | 'martial_arts'
+  | 'cardio_dance'
+  | 'daily_activities';
+
+export type ExerciseIntensity = 'light' | 'moderate' | 'vigorous';
+
+export type ExerciseSource = 'compendium_2024' | 'custom';
+
+export type ExerciseWeightSource = 'weight_log' | 'profile' | 'manual' | 'missing';
+
+export interface CompendiumExerciseItem {
+  id: string;
+  compendiumCode: string;
+  category: ExerciseCategory;
+  namePtBr: string;
+  originalDescriptionEn: string;
+  met: number;
+  intensity: ExerciseIntensity;
+  supportsDistance: boolean;
+  searchAliases: string[];
+}
+
+export interface CustomExercise {
+  id: string;
+  userId: string;
+  name: string;
+  category: ExerciseCategory;
+  intensity: ExerciseIntensity;
+  /** MET opcional informado pelo usuário (ou derivado da intensidade se optado) */
+  defaultMet: number | null;
+  supportsDistance: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Registro diário de exercício com snapshot completo do momento do treino.
+ * O gasto calórico estimado é estritamente informativo e nunca altera a meta alimentar.
+ */
+export interface ExerciseEntry {
+  id: string;
+  userId: string;
+  date: ISODateString;
+  source: ExerciseSource;
+  compendiumCode: string | null;
+  customExerciseId: string | null;
+  name: string;
+  category: ExerciseCategory;
+  intensity: ExerciseIntensity;
+  met: number | null;
+  durationMinutes: number;
+  distanceKm: number | null;
+  weightKgUsed: number | null;
+  weightSource: ExerciseWeightSource;
+  estimatedKcal: number | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResolvedExerciseWeight {
+  weightKg: number | null;
+  source: ExerciseWeightSource;
+}
+
+export interface ExerciseCategoryMeta {
+  key: ExerciseCategory;
+  label: string;
+  defaultSupportsDistance: boolean;
+}

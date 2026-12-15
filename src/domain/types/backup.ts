@@ -1,3 +1,4 @@
+import type { CustomExercise, ExerciseEntry } from './exercise';
 import type { CustomFood, DailyMealLog, FavoriteFoodRef, SavedMeal } from './food';
 import type { DailyHabitRecord } from './habit';
 import type { HabitReferenceGoals } from './habitMetrics';
@@ -11,6 +12,7 @@ export const NUTRYON_BACKUP_MAX_BYTES = 15 * 1024 * 1024;
 export interface NutryonBackupPreferences {
   waterSuggestionMl: number | null;
   habitGoals?: HabitReferenceGoals | null;
+  exerciseWeeklyDaysGoal?: number | null;
   weightGoals: WeightGoals | null;
   favoriteFoods: FavoriteFoodRef[];
 }
@@ -23,6 +25,8 @@ export interface NutryonBackupData {
   weightEntries: WeightEntry[];
   customFoods: CustomFood[];
   savedMeals: SavedMeal[];
+  exerciseEntries?: ExerciseEntry[];
+  customExercises?: CustomExercise[];
   preferences: NutryonBackupPreferences;
 }
 
@@ -50,6 +54,8 @@ export interface BackupPreviewSummary {
   weightEntriesCount: number;
   customFoodsCount: number;
   savedMealsCount: number;
+  exerciseEntriesCount: number;
+  customExercisesCount: number;
   favoritesCount: number;
 }
 

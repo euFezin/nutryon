@@ -2,6 +2,8 @@ export * from './user';
 export * from './nutrition';
 export * from './habit';
 export * from './habitMetrics';
+export * from './exercise';
+export * from './exerciseMetrics';
 export * from './food';
 export * from './weight';
 export * from './streak';

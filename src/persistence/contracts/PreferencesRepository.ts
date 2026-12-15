@@ -6,6 +6,8 @@ export interface UserPreferences {
   waterSuggestionByUser?: Record<string, number>;
   /** Metas de referência configuráveis de sono e passos por usuário. */
   habitGoalsByUser?: Record<string, HabitReferenceGoals>;
+  /** Meta semanal configurável de dias de treino por usuário (1 a 7 dias/semana). */
+  exerciseWeeklyDaysByUser?: Record<string, number>;
   /** Metas de peso inicial e desejado configuradas por usuário. */
   weightGoalsByUser?: Record<string, WeightGoals>;
   /** Referências leves de alimentos favoritos por usuário (sem duplicar dados nutricionais). */

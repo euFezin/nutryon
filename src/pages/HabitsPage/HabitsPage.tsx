@@ -7,7 +7,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   DailyHabitService,
   HabitValidationError,
@@ -42,6 +42,7 @@ export function HabitsPage() {
   const repositories = useRepositories();
   const { showToast } = useToast();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const habitService = useMemo(
     () =>
@@ -350,6 +351,11 @@ export function HabitsPage() {
   const currentWater = record?.waterMl ?? 0;
   const currentSleep = record?.sleepHours ?? null;
   const currentSteps = record?.steps ?? 0;
+
+  // Compatibilidade com links anteriores `/habitos?tab=exercises`
+  if (searchParams.get('tab') === 'exercises') {
+    return <Navigate to="/exercicios" replace />;
+  }
 
   return (
     <div className="container">

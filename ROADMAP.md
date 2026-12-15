@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.13.0` — Registro e acompanhamento de exercícios (Compendium 2024)
+- **Catálogo científico curado e atividades personalizadas:** 75 atividades práticas do *2024 Adult Compendium of Physical Activities* em 9 categorias (códigos oficiais de 5 dígitos e valores MET exatos) + store própria de atividades personalizadas isoladas por `userId`.
+- **Cálculo MET transparente e migração IndexedDB `v4 → v5`:** estimativa $\text{kcal} = \text{MET} \times \text{peso} \times (\text{min} / 60)$ com cascata de peso sem valores fictícios, estritamente informativa (nunca altera meta calórica alimentar, TDEE ou critérios do `StreakService`), migração aditiva criando `exercise_entries` (múltiplos treinos/dia com snapshot) e `custom_exercises`, backup atômico em 9 stores com remapeamento entre contas e exclusão em cascata.
+- **Página dedicada `/exercicios`, métricas `7d / 30d / 90d` e Dashboard em 4 colunas:** ritmo semanal com meta configurável de dias/semana + mini-calendário 7d + selo informativo da OMS, tags de foco muscular para musculação, pace (`min/km`) e velocidade (`km/h`) automáticos, atalho *Repetir treino recente*, métricas por modalidade na própria tela e em `/evolucao?tab=habits`, acesso direto pela `Navbar`/painel `Mais`, card **Exercícios hoje** alinhado na fileira de 4 cards da Dashboard e largura desktop ampliada (`1480px`).
+
 ### `v1.12.0` — Métricas consolidadas de hábitos diários
 - **Motor puro e serviço de métricas (`habitMetricsCalculator.ts` + `HabitMetricsService`):** consolidação isolada por `userId` em janelas móveis de **7, 30 e 90 dias** para **Hidratação**, **Sono** e **Passos** (ignorando registros futuros e dias vazios/zerados nas médias, sem migração do IndexedDB `v4`), incluindo cruzamento com calorias (`meal_logs`) e variação de peso (`weight_entries`) e blocos semanais estruturados para a futura `v2.0.0`.
 - **Metas de referência configuráveis (`UserPreferences.habitGoalsByUser`):** referências padrão explícitas de **7 h** (sono) e **8.000 passos** configuráveis pelo usuário, preservadas integralmente na exportação/restauração do `BackupService` (`schemaVersion: 1`) e limpas em cascata ao excluir conta.

@@ -4,6 +4,26 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.13.0] - 2026-12-14 — Registro e Acompanhamento de Exercícios (Compendium 2024)
+
+### Adicionado
+- **Catálogo curado do *2024 Adult Compendium of Physical Activities* (`src/data/exercises/exercise-compendium.json`):**
+  - 75 atividades físicas práticas e cotidianas organizadas em 9 categorias (`Musculação e Força`, `Caminhada`, `Corrida`, `Ciclismo`, `Natação e Aquáticos`, `Esportes Coletivos e Raquete`, `Lutas e Artes Marciais`, `Cardio, HIIT e Dança` e `Atividades Domésticas e Cotidianas`), preservando os códigos oficiais de 5 dígitos e os valores MET exatos da edição 2024.
+  - Suporte a **atividades personalizadas do usuário** (`CustomExercise`), isoladas por `userId` em store própria, sem poluir o catálogo científico.
+- **Domínio puro, cálculo MET e persistência IndexedDB `v5` (`exercise.ts`, `exerciseCalculator.ts`, `indexedDbClient.ts`, `LocalExerciseRepository.ts`, `LocalCustomExerciseRepository.ts` e `ExerciseService.ts`):**
+  - Estimativa de gasto energético pela fórmula padrão $\text{kcal} = \text{MET} \times \text{peso corporal (kg)} \times (\text{duração em min} / 60)$ com cascata determinística de peso (`manual` → `WeightRepository` na data ou anterior → `PhysicalProfile.weightKg` → fallback transparente `weightKgUsed: null` / `estimatedKcal: null` sem jamais inventar peso fictício).
+  - **Regra inviolável preservada:** o gasto calórico estimado é estritamente informativo e **nunca** soma à meta calórica diária alimentar nem altera o TDEE ou os critérios do `StreakService` (`v1.10.0`).
+  - Migração aditiva `IndexedDB v4 → v5` criando `exercise_entries` (índice `by_user_date` não-único permitindo múltiplos treinos no mesmo dia, com snapshot imutável de nome, categoria, MET, peso usado e kcal estimadas) e `custom_exercises`, preservando 100% dos registros existentes.
+  - Integração completa com `BackupService` (expansão da transação atômica multi-store de 7 para 9 stores em `LocalUserDataBackupRepository`, retrocompatibilidade com backups legados, remapeamento de `customExerciseId` entre contas e contadores na prévia em `BackupSection`) e limpeza em cascata em `AuthService.deleteAccount()`.
+- **Métricas históricas de exercícios `7d / 30d / 90d` (`exerciseMetrics.ts`, `exerciseMetricsCalculator.ts` e `ExerciseMetricsService.ts`):**
+  - Consolidação por janelas móveis de **7, 30 e 90 dias** (ignorando datas futuras e tratando múltiplos treinos/dia e sessões sem estimativa calórica sem divisão por zero), cobrindo tempo total, dias ativos, frequência semanal, distância acumulada, gasto estimado informativo, distribuição por modalidade e blocos semanais.
+- **Página dedicada `/exercicios`, navegação global e Dashboard com 4 cards alinhados (`ExercisesPage.tsx`, `Navbar.tsx`, `BottomNav.tsx`, `DashboardPage.tsx`, `ExerciseMetricsCard.tsx`):**
+  - Nova rota `/exercicios` com **Ritmo dos últimos 7 dias** (meta semanal configurável de `2x`–`7x` dias/semana salva em `UserPreferences.exerciseWeeklyDaysByUser`, mini-calendário clicável de 7 dias e selo informativo discreto `Ref. OMS: ≥ 150 min/sem`), atalhos 1-clique de **Repetir treino recente**, tags rápidas de foco/divisão muscular para Musculação, cálculo automático de **pace (`min/km`)** para Corrida/Caminhada e **velocidade (`km/h`)** para Ciclismo, estimativa ao vivo `~kcal / 30 min` no catálogo, métricas `7d/30d/90d` e histórico clicável por data.
+  - Link direto **Exercícios** na `Navbar` (desktop/tablet) e no painel **Mais** da `BottomNav` (mobile), 4º card **Exercícios hoje** alinhado na mesma fileira de Água, Sono e Passos na Dashboard (`4×1` no desktop / `2×2` no tablet), bloco de exercícios integrado à aba **Hábitos e exercícios** em `/evolucao?tab=habits` e expansão de `--container-max` para `1480px` para melhor aproveitamento de tela no desktop.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/exerciseCalculator.test.ts`, `src/tests/domain/exerciseMetricsCalculator.test.ts`, `src/tests/application/ExerciseService.test.ts`, `src/tests/application/ExerciseMetricsService.test.ts` e `src/tests/ui/ExerciseFlow.test.tsx`, além do cenário de migração `v4 → v5` em `src/tests/persistence/indexedDbMigration.test.ts`.
+
 ## [1.12.0] - 2026-12-14 — Métricas Consolidadas de Hábitos Diários
 
 ### Adicionado

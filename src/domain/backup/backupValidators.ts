@@ -1,3 +1,12 @@
+import {
+  EXERCISE_BOUNDS,
+  EXERCISE_CATEGORY_SET,
+  EXERCISE_INTENSITY_SET,
+  validateExerciseDistance,
+  validateExerciseDuration,
+  validateExerciseMet,
+  validateExerciseWeeklyDaysGoal,
+} from '@/domain/exercises/exerciseCalculator';
 import { CUSTOM_FOOD_BOUNDS } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import {
@@ -16,10 +25,16 @@ import {
   type BackupPreviewSummary,
   type BackupValidationResult,
   type BiologicalSex,
+  type CustomExercise,
   type CustomFood,
   type DailyHabitRecord,
   type DailyMealLog,
   type DefaultMealSlot,
+  type ExerciseCategory,
+  type ExerciseEntry,
+  type ExerciseIntensity,
+  type ExerciseSource,
+  type ExerciseWeightSource,
   type FavoriteFoodRef,
   type FoodSource,
   type GoalType,
@@ -51,6 +66,13 @@ const VALID_MACRO_MODES = new Set<MacroCustomizationMode>([
   'grams_locked_calories',
 ]);
 const VALID_FOOD_SOURCES = new Set<FoodSource>(['taco', 'tbca', 'supplement', 'custom']);
+const VALID_EXERCISE_SOURCES = new Set<ExerciseSource>(['compendium_2024', 'custom']);
+const VALID_EXERCISE_WEIGHT_SOURCES = new Set<ExerciseWeightSource>([
+  'weight_log',
+  'profile',
+  'manual',
+  'missing',
+]);
 const VALID_MEAL_SLOTS = new Set<DefaultMealSlot | 'custom'>([
   'breakfast',
   'lunch',
@@ -585,6 +607,135 @@ function validateSavedMeals(raw: unknown): { value: SavedMeal[]; error: string |
   return { value: meals, error: null };
 }
 
+function validateCustomExercises(raw: unknown): { value: CustomExercise[]; error: string | null } {
+  if (raw === undefined) {
+    return { value: [], error: null };
+  }
+  if (!Array.isArray(raw)) {
+    return { value: [], error: 'Lista de exercícios personalizados inválida no backup.' };
+  }
+
+  const seenIds = new Set<string>();
+  const exercises: CustomExercise[] = [];
+
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      return { value: [], error: 'Um exercício personalizado está corrompido no backup.' };
+    }
+    const defaultMet = item.defaultMet === undefined ? null : item.defaultMet;
+    if (
+      !isNonEmptyString(item.id) ||
+      !isNonEmptyString(item.userId) ||
+      !isNonEmptyString(item.name) ||
+      item.name.trim().length > EXERCISE_BOUNDS.maxNameLength ||
+      !EXERCISE_CATEGORY_SET.has(item.category as ExerciseCategory) ||
+      !EXERCISE_INTENSITY_SET.has(item.intensity as ExerciseIntensity) ||
+      (defaultMet !== null && (!isFiniteNumber(defaultMet) || validateExerciseMet(defaultMet) !== null)) ||
+      typeof item.supportsDistance !== 'boolean' ||
+      !isValidIsoTimestamp(item.createdAt) ||
+      !isValidIsoTimestamp(item.updatedAt)
+    ) {
+      return { value: [], error: 'Um exercício personalizado possui campos inválidos no backup.' };
+    }
+    if (seenIds.has(item.id)) {
+      return { value: [], error: 'O backup contém exercícios personalizados com IDs duplicados.' };
+    }
+    seenIds.add(item.id);
+
+    exercises.push({
+      id: item.id,
+      userId: item.userId,
+      name: item.name,
+      category: item.category as ExerciseCategory,
+      intensity: item.intensity as ExerciseIntensity,
+      defaultMet: defaultMet as number | null,
+      supportsDistance: item.supportsDistance,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    });
+  }
+
+  return { value: exercises, error: null };
+}
+
+function validateExerciseEntries(raw: unknown): { value: ExerciseEntry[]; error: string | null } {
+  if (raw === undefined) {
+    return { value: [], error: null };
+  }
+  if (!Array.isArray(raw)) {
+    return { value: [], error: 'Histórico de exercícios inválido no arquivo de backup.' };
+  }
+
+  const seenIds = new Set<string>();
+  const entries: ExerciseEntry[] = [];
+
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      return { value: [], error: 'Um registro de exercício está corrompido no backup.' };
+    }
+
+    const met = item.met === undefined ? null : item.met;
+    const distanceKm = item.distanceKm === undefined ? null : item.distanceKm;
+    const weightKgUsed = item.weightKgUsed === undefined ? null : item.weightKgUsed;
+    const estimatedKcal = item.estimatedKcal === undefined ? null : item.estimatedKcal;
+    const compendiumCode = item.compendiumCode === undefined ? null : item.compendiumCode;
+    const customExerciseId = item.customExerciseId === undefined ? null : item.customExerciseId;
+
+    if (
+      !isNonEmptyString(item.id) ||
+      !isNonEmptyString(item.userId) ||
+      typeof item.date !== 'string' ||
+      !isValidISODate(item.date) ||
+      !VALID_EXERCISE_SOURCES.has(item.source as ExerciseSource) ||
+      !isNullableString(compendiumCode) ||
+      !isNullableString(customExerciseId) ||
+      !isNonEmptyString(item.name) ||
+      !EXERCISE_CATEGORY_SET.has(item.category as ExerciseCategory) ||
+      !EXERCISE_INTENSITY_SET.has(item.intensity as ExerciseIntensity) ||
+      (met !== null && (!isFiniteNumber(met) || validateExerciseMet(met) !== null)) ||
+      !isFiniteNumber(item.durationMinutes) ||
+      validateExerciseDuration(item.durationMinutes) !== null ||
+      (distanceKm !== null && (!isFiniteNumber(distanceKm) || validateExerciseDistance(distanceKm) !== null)) ||
+      !isNullableWeight(weightKgUsed) ||
+      !VALID_EXERCISE_WEIGHT_SOURCES.has(item.weightSource as ExerciseWeightSource) ||
+      !isNullableNonNegativeFinite(estimatedKcal) ||
+      typeof item.notes !== 'string' ||
+      item.notes.length > EXERCISE_BOUNDS.maxNotesLength ||
+      !isValidIsoTimestamp(item.createdAt) ||
+      !isValidIsoTimestamp(item.updatedAt)
+    ) {
+      return { value: [], error: 'Um registro de exercício possui dados inválidos no backup.' };
+    }
+    if (seenIds.has(item.id)) {
+      return { value: [], error: 'O backup contém registros de exercícios com IDs duplicados.' };
+    }
+    seenIds.add(item.id);
+
+    entries.push({
+      id: item.id,
+      userId: item.userId,
+      date: item.date,
+      source: item.source as ExerciseSource,
+      compendiumCode,
+      customExerciseId,
+      name: item.name,
+      category: item.category as ExerciseCategory,
+      intensity: item.intensity as ExerciseIntensity,
+      met: met as number | null,
+      durationMinutes: item.durationMinutes,
+      distanceKm: distanceKm as number | null,
+      weightKgUsed: weightKgUsed as number | null,
+      weightSource: item.weightSource as ExerciseWeightSource,
+      estimatedKcal: estimatedKcal as number | null,
+      notes: item.notes,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    });
+  }
+
+  return { value: entries, error: null };
+}
+
 function validatePreferences(
   raw: unknown,
   customFoodIds: ReadonlySet<string>,
@@ -592,6 +743,7 @@ function validatePreferences(
   value: {
     waterSuggestionMl: number | null;
     habitGoals: HabitReferenceGoals | null;
+    exerciseWeeklyDaysGoal: number | null;
     weightGoals: WeightGoals | null;
     favoriteFoods: FavoriteFoodRef[];
   };
@@ -600,6 +752,7 @@ function validatePreferences(
   const empty = {
     waterSuggestionMl: null,
     habitGoals: null,
+    exerciseWeeklyDaysGoal: null,
     weightGoals: null,
     favoriteFoods: [],
   };
@@ -642,6 +795,20 @@ function validatePreferences(
       sleepTargetHours: (rawSleep as number | null | undefined) ?? null,
       stepsTarget: (rawSteps as number | null | undefined) ?? null,
     };
+  }
+
+  let exerciseWeeklyDaysGoal: number | null = null;
+  if (raw.exerciseWeeklyDaysGoal !== null && raw.exerciseWeeklyDaysGoal !== undefined) {
+    if (
+      !isFiniteNumber(raw.exerciseWeeklyDaysGoal) ||
+      validateExerciseWeeklyDaysGoal(raw.exerciseWeeklyDaysGoal) !== null
+    ) {
+      return {
+        value: empty,
+        error: 'Meta semanal de dias de treino inválida nas preferências do backup.',
+      };
+    }
+    exerciseWeeklyDaysGoal = raw.exerciseWeeklyDaysGoal;
   }
 
   let weightGoals: WeightGoals | null = null;
@@ -696,7 +863,7 @@ function validatePreferences(
   }
 
   return {
-    value: { waterSuggestionMl, habitGoals, weightGoals, favoriteFoods },
+    value: { waterSuggestionMl, habitGoals, exerciseWeeklyDaysGoal, weightGoals, favoriteFoods },
     error: null,
   };
 }
@@ -793,6 +960,12 @@ export function parseAndValidateBackup(rawJson: string): BackupValidationResult 
   const savedMealsRes = validateSavedMeals(parsed.data.savedMeals);
   if (savedMealsRes.error) return { payload: null, error: savedMealsRes.error };
 
+  const customExercisesRes = validateCustomExercises(parsed.data.customExercises);
+  if (customExercisesRes.error) return { payload: null, error: customExercisesRes.error };
+
+  const exerciseEntriesRes = validateExerciseEntries(parsed.data.exerciseEntries);
+  if (exerciseEntriesRes.error) return { payload: null, error: exerciseEntriesRes.error };
+
   const customFoodIds = new Set(customFoodsRes.value.map((f) => f.id));
   const prefsRes = validatePreferences(parsed.data.preferences, customFoodIds);
   if (prefsRes.error) return { payload: null, error: prefsRes.error };
@@ -811,6 +984,8 @@ export function parseAndValidateBackup(rawJson: string): BackupValidationResult 
         weightEntries: weightRes.value,
         customFoods: customFoodsRes.value,
         savedMeals: savedMealsRes.value,
+        exerciseEntries: exerciseEntriesRes.value,
+        customExercises: customExercisesRes.value,
         preferences: prefsRes.value,
       },
     },
@@ -841,6 +1016,8 @@ export function buildBackupPreview(
     weightEntriesCount: payload.data.weightEntries.length,
     customFoodsCount: payload.data.customFoods.length,
     savedMealsCount: payload.data.savedMeals.length,
+    exerciseEntriesCount: payload.data.exerciseEntries?.length ?? 0,
+    customExercisesCount: payload.data.customExercises?.length ?? 0,
     favoritesCount: payload.data.preferences.favoriteFoods.length,
   };
 }

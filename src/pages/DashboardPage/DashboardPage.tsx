@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Droplets, Footprints, Moon, Scale } from 'lucide-react';
+import { Droplets, Dumbbell, Footprints, Moon, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DATA_RESTORED_EVENT } from '@/application/BackupService';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
+import { ExerciseService, type DailyExerciseSummary } from '@/application/ExerciseService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { StreakService } from '@/application/StreakService';
 import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
@@ -13,6 +14,7 @@ import { MacroRing } from '@/components/charts/MacroRing';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { StreakIndicator } from '@/components/StreakIndicator/StreakIndicator';
 import { Badge, Button, buttonClassName, Card, ProgressBar, useToast } from '@/components/ui';
+import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { GOAL_LABELS } from '@/domain/metabolic/recommendations';
 import {
   calculateDailyBalance,
@@ -124,12 +126,30 @@ export function DashboardPage() {
     () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
     [repositories.mealLogs, repositories.dailyHabits],
   );
+  const exerciseService = useMemo(
+    () =>
+      new ExerciseService({
+        exerciseEntries: repositories.exerciseEntries,
+        customExercises: repositories.customExercises,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [
+      repositories.exerciseEntries,
+      repositories.customExercises,
+      repositories.weightEntries,
+      repositories.profilePlans,
+      repositories.preferences,
+    ],
+  );
 
   const today = useLocalDate();
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [todayLog, setTodayLog] = useState<DailyMealLog | null>(null);
   const [todayHabits, setTodayHabits] = useState<DailyHabitRecord | null>(null);
+  const [todayExercises, setTodayExercises] = useState<DailyExerciseSummary | null>(null);
   const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
   const [streakBaseline, setStreakBaseline] = useState<HistoricalStreakBaseline | null>(null);
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
@@ -151,6 +171,7 @@ export function DashboardPage() {
           weightData,
           savedMealsList,
           streakData,
+          exerciseDay,
         ] = await Promise.all([
           nutritionService.getProfile(user!.id),
           nutritionService.getActivePlan(user!.id),
@@ -160,6 +181,7 @@ export function DashboardPage() {
           weightService.getOverview(user!.id),
           repositories.savedMeals.listByUser(user!.id),
           streakService.getSummaryWithBaseline(user!.id, today),
+          exerciseService.listByDate(user!.id, today),
         ]);
         if (!mounted) return;
         setProfile(savedProfile);
@@ -170,6 +192,7 @@ export function DashboardPage() {
         setWeightOverview(weightData);
         setSavedMealsCount(savedMealsList.length);
         setStreakBaseline(streakData.baseline);
+        setTodayExercises(exerciseDay);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -189,6 +212,7 @@ export function DashboardPage() {
       window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
     };
   }, [
+    exerciseService,
     habitService,
     nutritionService,
     repositories.savedMeals,
@@ -600,6 +624,37 @@ export function DashboardPage() {
                 className={buttonClassName({ size: 'sm', variant: 'secondary' })}
               >
                 Atualizar passos
+              </Link>
+            </div>
+          </Card>
+
+          <Card compact className={styles.habitMiniCard}>
+            <div className={styles.habitMiniTop}>
+              <span>Exercícios hoje</span>
+              <Dumbbell size={16} aria-hidden="true" />
+            </div>
+            <strong className={styles.habitMiniValue}>
+              {todayExercises && todayExercises.sessionsCount > 0
+                ? formatExerciseDuration(todayExercises.totalDurationMinutes)
+                : '—'}
+            </strong>
+            <span className={styles.habitMiniMeta}>
+              {todayExercises && todayExercises.sessionsCount > 0
+                ? `${todayExercises.sessionsCount} ${
+                    todayExercises.sessionsCount === 1 ? 'sessão' : 'sessões'
+                  }${
+                    todayExercises.sessionsWithEstimate > 0
+                      ? ` · ~${integerFormatter.format(todayExercises.totalEstimatedKcal)} kcal est.`
+                      : ''
+                  }`
+                : 'Nenhum exercício hoje'}
+            </span>
+            <div className={styles.quickActions}>
+              <Link
+                to="/exercicios"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                Registrar exercício
               </Link>
             </div>
           </Card>
