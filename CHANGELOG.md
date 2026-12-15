@@ -4,6 +4,14 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.14.1] - 2026-12-15 — Suporte PWA, iOS Standalone e SPA Routing na Vercel
+
+### Adicionado
+- **Roteamento SPA na Vercel (`vercel.json`):** rewrite global `/(.*) → /index.html` corrigindo `404 Not Found` em recarregamentos e aberturas diretas pela Tela de Início do iOS em rotas internas (`/rastreador`, `/dashboard`, `/evolucao`, etc.), somado a headers de revalidação para `/sw.js` e `/manifest.webmanifest`.
+- **Progressive Web App e cache offline (`vite.config.ts`, `vite-plugin-pwa`):** geração automática de `manifest.webmanifest` (`display: "standalone"`, `start_url: "/"`, `scope: "/"`, `#0F172A`) e Service Worker Workbox (`registerType: 'autoUpdate'`, precache dos assets estáticos `js`, `css`, `html`, `svg`, `png` e fontes sem interferir em `/api/`).
+- **Ícones PNG PWA/iOS e meta tags Apple (`index.html`, `public/`):** gerados `apple-touch-icon.png` (`180×180` opaco), `pwa-192x192.png`, `pwa-512x512.png` e `pwa-maskable-512x512.png` a partir da marca oficial em `public/brand/nutryon-mark.svg`, com `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="black-translucent"` e `apple-mobile-web-app-title`.
+- **Safe Areas do iOS em modo standalone (`Navbar.module.css`, `BottomNav.module.css`, `Modal.module.css`, `layout.css`):** suporte a `env(safe-area-inset-top/bottom/left/right)` no cabeçalho fixo, navegação inferior, folha `Mais`, modais em tela cheia e container principal.
+
 ## [1.14.0] - 2026-12-15 — Qualidade Nutricional e Refinamento Visual do Rastreador
 
 ### Adicionado

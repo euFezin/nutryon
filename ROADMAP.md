@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.14.1` — Suporte PWA, iOS Standalone e SPA Routing na Vercel
+- **Roteamento SPA (`vercel.json`):** rewrite `/(.*) → /index.html` eliminando `404 Not Found` ao abrir o app instalado em rotas internas, com headers de revalidação para `sw.js` e `manifest.webmanifest`.
+- **PWA + Cache Offline (`vite-plugin-pwa`):** manifesto `standalone` (`#0F172A`), ícones PNG opacos (`180×180` iOS, `192×192`, `512×512` e `512×512 maskable`), Service Worker Workbox `autoUpdate` com precache de assets estáticos e suporte completo às *safe areas* do iOS (`env(safe-area-inset-*)`).
+
 ### `v1.14.0` — Qualidade nutricional e refinamento visual do rastreador
 - **Motor puro de qualidade nutricional sem migração do IndexedDB `v5`:** agregação de **Fibras (g)**, **Sódio (mg)** e **Açúcares totais (g)** (campo opcional apenas em `custom_foods`, sem estimativas artificiais para TACO/TBCA), preservando semântica `'Tr'` vs. `null`, enriquecimento somente-leitura para dias legados (`legacyMealQualityEnricher.ts`), referências informativas configuráveis (`25 g/dia` fibras e `2.000 mg/dia` sódio) em `UserPreferences`, integração completa com `BackupService` (retrocompatível) e limpeza em cascata em `AuthService.deleteAccount()`.
 - **Revelação progressiva e relatórios `90d`:** acordeões recolhidos por padrão (`Exibir mais detalhes`) no `AddFoodModal` e no resumo diário do Rastreador (com selo discreto de sódio acima da referência e ajuste inline), campo opcional de açúcares em **Meus alimentos** e janela **Trimestral (90 dias)** + painel recolhível de qualidade nutricional em `/evolucao?tab=reports`.
