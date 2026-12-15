@@ -1,13 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { useAuth } from '@/app/providers/useAuth';
+import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { GuestOnlyRoute } from '@/app/routing/GuestOnlyRoute';
 import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
 import { Footer } from '@/components/Footer/Footer';
 import { BottomNav } from '@/components/Navbar/BottomNav';
 import { Navbar } from '@/components/Navbar/Navbar';
 import { ToastProvider } from '@/components/ui';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { AboutPage } from '@/pages/AboutPage/AboutPage';
 import { LoginPage } from '@/pages/Auth/LoginPage';
 import { RegisterPage } from '@/pages/Auth/RegisterPage';
@@ -25,11 +27,21 @@ import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
 
 export function AppRoutes() {
   const { user, isLoading } = useAuth();
+  const location = useLocation();
+  const isMobile = useMediaQuery('(max-width: 768px)');
   const isAuthenticated = !isLoading && Boolean(user);
+  const isDashboardRoute = location.pathname === '/dashboard';
+  const isInternalAppRoute = isAuthInternalRoute(location.pathname);
+  const hideFooter =
+    isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute));
 
   return (
     <ToastProvider>
-      <div className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''}`}>
+      <div
+        className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''} ${
+          isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
+        }`}
+      >
         <Navbar />
         <main className="app-main">
         <Routes>
@@ -123,7 +135,7 @@ export function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-        <Footer />
+        {!hideFooter && <Footer />}
         <BottomNav />
       </div>
     </ToastProvider>

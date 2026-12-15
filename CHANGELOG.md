@@ -4,6 +4,24 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.15.0] - 2026-12-15 — Redesign da Dashboard e Unificação Visual Multiplataforma
+
+### Adicionado
+- **Redesign completo da Dashboard (`DashboardPage`, `DashboardSummaryCard`, `CalorieArcGauge`, `DashboardNutritionSection`, `DashboardHabitsBodySection`, `mealTargetDistribution.ts`):**
+  - Cabeçalho compacto em 1 linha com navegação rápida de data (`< Hoje >` + seletor de calendário) e pílula unificada de **Streak** e **Conta** (no mobile), preservando recomposição em $O(1)$ do Streak e o IndexedDB `v5` sem migração.
+  - Card protagonista **Resumo** com arco SVG (`CalorieArcGauge` com `role="progressbar"`), **Consumidas**, **Restantes** em destaque, **Queimadas** (informativo, sem alterar a meta alimentar), barras de **Proteínas · Carboidratos · Gorduras** e gaveta recolhível **Detalhes** (Fibras, Sódio e Açúcares com referências editáveis inline).
+  - Seção **Nutrição** com lista limpa de refeições, anéis circulares de progresso, distribuição sugerida (`25% / 35% / 25% / 15%`), prévia em 1 linha (`formatFoodDisplay`), navegação `?date=` para `/rastreador` e botão circular **`+`** abrindo o `AddFoodModal` diretamente na refeição selecionada.
+  - **Faixa inferior desktop (`≥ 1024px`) alinhada em 2 colunas (`1.3fr / 1fr`):** card completo de **Evolução de peso** com `WeightTrendChart` (`variant="dashboard"` em linha dupla) + botão pílula `Registrar peso` à esquerda, alinhado à pilha vertical de 4 cards horizontais (**Exercícios hoje**, **Água hoje**, **Sono hoje** e **Passos hoje**) com ações diretas e modais rápidos inline à direita.
+  - **Mobile (`< 768px`):** navegação inferior flutuante em formato de pílula translúcida (`BottomNav`) com links institucionais e versão no rodapé da folha `Mais`, card horizontal de **Exercícios** somado ao card de **Água** e aos 3 mini-cards (**Sono**, **Passos**, **Peso**) com modais rápidos inline.
+- **Unificação visual das telas internas e páginas institucionais (`InternalPageHeader`, `BrandLogo`, `authInternalRoutes.ts`, `DateNavigator`, `CalorieTrackerPage`, `HabitsPage`, `EvolutionPage`, `ExercisesPage`, `CalculatorPage`, `FoodDatabasePage`, `SettingsPage`, `AboutPage`, `TermsPage`, `PrivacyPage`):**
+  - `BrandLogo` convertido para SVG vetorial inline com gradientes únicos (`useId()`), garantindo integridade do ícone em qualquer rota e modo PWA offline.
+  - Cabeçalho mobile unificado em 1 linha (`Título` + avatar `AccountMenu`, sem Streak) e ocultação global da `Navbar` antiga e do `Footer` no mobile autenticado (`<= 768px`), incluindo `/sobre`, `/termos` e `/privacidade` quando logado.
+  - Remoção de badges verdes de categoria e de citações técnicas operacionais (`TACO`, `TBCA/USP`, `Compendium 2024`) das telas operacionais, reservando créditos metodológicos para `/sobre` e a landing page.
+  - `DateNavigator` e abas do Rastreador em 100% da largura no mobile; título `Evolução`, 4 KPI cards nivelados e histórico recolhido nos **5 registros mais recentes** com botão expansível **`Ver histórico completo`**; título `Perfil e Metas` com grid mobile sem vão vazio no card de hidratação; título `Alimentos` com abas full-width, remoção do `sourceBox` inferior e paginação inicial reduzida de `80` para **`30`** itens com **`Carregar mais`**; suporte a `?date=` em `/rastreador` e `/exercicios`.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/mealTargetDistribution.test.ts` e `src/tests/ui/DashboardRedesignFlow.test.tsx`, além da atualização de `NavigationResponsive.test.tsx`, `AuthFlow.test.tsx`, `OnboardingFlow.test.tsx`, `StreakFlow.test.tsx`, `ExerciseFlow.test.tsx`, `CalculatorFlow.test.tsx`, `EvolutionFlow.test.tsx`, `FoodDatabasePage.test.tsx` e `FullJourney.test.tsx`.
+
 ## [1.14.1] - 2026-12-15 — Suporte PWA, iOS Standalone e SPA Routing na Vercel
 
 ### Adicionado

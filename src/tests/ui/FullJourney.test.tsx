@@ -53,12 +53,12 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
-    expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // 2. Perfil e Metas + ativação de plano para Usuário A
     fireEvent.click(screen.getByRole('link', { name: /^Perfil e Metas$/i }));
     expect(
-      await screen.findByRole('heading', { name: /Perfil e Metas Nutricionais/i }),
+      await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '28' } });
@@ -120,10 +120,10 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
     // Usuário B não enxerga plano, calorias nem hábitos do Usuário A
-    expect(await screen.findByRole('heading', { name: /Olá, Bruno/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Você ainda não ativou uma meta nutricional/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Sem meta calórica ativa/i)).toBeInTheDocument();
     expect(screen.getByText('0 ml')).toBeInTheDocument();
-    expect(screen.getByText('0 kcal')).toBeInTheDocument();
+    expect(screen.queryByText(/Arroz integral cozido/i)).not.toBeInTheDocument();
 
     // 6. Logout do Usuário B e retorno com Usuário A -> todos os dados intactos
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
@@ -139,9 +139,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     });
     fireEvent.click(screen.getByRole('button', { name: /^Entrar$/i }));
 
-    expect(await screen.findByRole('heading', { name: /Olá, Alice/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Ganho muscular controlado/i)).toBeInTheDocument();
-    expect((await screen.findAllByText('123,5 kcal')).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Arroz integral cozido/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Sem meta calórica ativa/i)).not.toBeInTheDocument();
     expect(screen.getByText('500 ml')).toBeInTheDocument();
     expect(screen.getByText('2.500')).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from '@/components/ui';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
@@ -23,6 +24,8 @@ import styles from './EvolutionPage.module.css';
 
 type EvolutionTab = 'weight' | 'reports' | 'habits';
 type ChartRange = '30d' | '90d' | 'all';
+
+const INITIAL_HISTORY_VISIBLE = 5;
 
 function formatShortBrDate(isoDate: ISODateString): string {
   const [y, m, d] = isoDate.split('-');
@@ -130,6 +133,7 @@ export function EvolutionPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [savingEntry, setSavingEntry] = useState(false);
   const [savingGoals, setSavingGoals] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const weightFormCardRef = useRef<HTMLDivElement | null>(null);
 
   const loadOverview = useCallback(async () => {
@@ -296,31 +300,17 @@ export function EvolutionPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>
-              {activeTab === 'weight'
-                ? 'Evolução Corporal'
-                : activeTab === 'reports'
-                  ? 'Histórico Nutricional'
-                  : 'Consistência de Hábitos'}
-            </Badge>
-          </div>
-          <h1 className={styles.title}>
-            {activeTab === 'weight'
-              ? 'Acompanhamento de Peso'
-              : activeTab === 'reports'
-                ? 'Histórico Nutricional e Relatórios'
-                : 'Métricas Consolidadas de Hábitos'}
-          </h1>
-          <p className={styles.subtitle}>
-            {activeTab === 'weight'
+        <InternalPageHeader
+          title="Evolução"
+          subtitle={
+            activeTab === 'weight'
               ? 'Registre suas medições por data, acompanhe sua tendência com a média móvel de 7 dias e compare sua evolução com a meta desejada.'
               : activeTab === 'reports'
                 ? 'Consulte resumos semanais e mensais, médias diárias de calorias e macronutrientes e a comparação frente às suas metas configuradas.'
-                : 'Acompanhe médias, totais e aderência de hidratação, sono e passos em janelas de 7, 30 e 90 dias, cruzados com calorias e peso.'}
-          </p>
-        </header>
+                : 'Acompanhe médias, totais e aderência de hidratação, sono e passos em janelas de 7, 30 e 90 dias, cruzados com calorias e peso.'
+          }
+          justifySubtitle
+        />
 
         <div className={styles.tabRow}>
           <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">
@@ -634,40 +624,69 @@ export function EvolutionPage() {
               primeiro peso.
             </p>
           ) : (
-            <div className={styles.historyList}>
-              {overview.entries.map((entry) => {
-                const avg7 = movingAverageByEntryId.get(entry.id) ?? null;
-                return (
-                  <div key={entry.id} className={styles.historyRow}>
-                    <div className={styles.historyMain}>
-                      <div className={styles.historyTop}>
-                        <strong className={styles.historyWeight}>{formatKg(entry.weightKg)}</strong>
-                        <span className={styles.historyDate}>{formatShortBrDate(entry.date)}</span>
-                        {avg7 !== null && <Badge variant="brand">Média 7d: {formatKg(avg7)}</Badge>}
+            <>
+              <div className={styles.historyList}>
+                {(historyExpanded
+                  ? overview.entries
+                  : overview.entries.slice(0, INITIAL_HISTORY_VISIBLE)
+                ).map((entry) => {
+                  const avg7 = movingAverageByEntryId.get(entry.id) ?? null;
+                  return (
+                    <div key={entry.id} className={styles.historyRow}>
+                      <div className={styles.historyMain}>
+                        <div className={styles.historyTop}>
+                          <strong className={styles.historyWeight}>{formatKg(entry.weightKg)}</strong>
+                          <span className={styles.historyDate}>{formatShortBrDate(entry.date)}</span>
+                          {avg7 !== null && <Badge variant="brand">Média 7d: {formatKg(avg7)}</Badge>}
+                        </div>
+                        {entry.notes && <span className={styles.historyNotes}>{entry.notes}</span>}
                       </div>
-                      {entry.notes && <span className={styles.historyNotes}>{entry.notes}</span>}
-                    </div>
 
-                    <div className={styles.historyActions}>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        aria-label={`Editar peso de ${formatShortBrDate(entry.date)}`}
-                        onClick={() => handleSelectForEdit(entry)}
-                      >
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
-                      <ConfirmInline
-                        triggerLabel={`Excluir peso de ${formatShortBrDate(entry.date)}`}
-                        triggerContent={<Trash2 size={14} aria-hidden="true" />}
-                        onConfirm={() => handleDeleteEntry(entry.id)}
-                      />
+                      <div className={styles.historyActions}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          aria-label={`Editar peso de ${formatShortBrDate(entry.date)}`}
+                          onClick={() => handleSelectForEdit(entry)}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                          Editar
+                        </Button>
+                        <ConfirmInline
+                          triggerLabel={`Excluir peso de ${formatShortBrDate(entry.date)}`}
+                          triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                          onConfirm={() => handleDeleteEntry(entry.id)}
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+
+              {overview.entries.length > INITIAL_HISTORY_VISIBLE && (
+                <div className={styles.historyExpandWrap}>
+                  <button
+                    type="button"
+                    className={styles.historyExpandToggle}
+                    aria-expanded={historyExpanded}
+                    onClick={() => setHistoryExpanded((prev) => !prev)}
+                  >
+                    <span>
+                      {historyExpanded
+                        ? 'Mostrar apenas os 5 mais recentes'
+                        : `Ver histórico completo (${overview.entries.length} medições)`}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={`${styles.historyExpandChevron} ${
+                        historyExpanded ? styles.historyExpandChevronOpen : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </Card>
           </>

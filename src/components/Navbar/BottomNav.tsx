@@ -12,7 +12,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -26,7 +26,15 @@ const PRIMARY_TABS = [
   { to: '/evolucao', label: 'Evolução', icon: TrendingUp },
 ] as const;
 
-const MORE_ROUTES = ['/exercicios', '/calculadora', '/alimentos', '/configuracoes'] as const;
+const MORE_ROUTES = [
+  '/exercicios',
+  '/calculadora',
+  '/alimentos',
+  '/configuracoes',
+  '/sobre',
+  '/termos',
+  '/privacidade',
+] as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -226,6 +234,27 @@ export function BottomNav() {
                 </button>
               </div>
             </section>
+
+            <footer className={styles.sheetFooter} aria-label="Links institucionais">
+              <div className={styles.sheetFooterLinks}>
+                <Link to="/sobre" className={styles.sheetFooterLink} onClick={() => setMoreOpen(false)}>
+                  Sobre
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/termos" className={styles.sheetFooterLink} onClick={() => setMoreOpen(false)}>
+                  Termos
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link
+                  to="/privacidade"
+                  className={styles.sheetFooterLink}
+                  onClick={() => setMoreOpen(false)}
+                >
+                  Privacidade
+                </Link>
+              </div>
+              <span className={styles.sheetVersion}>Nutryon · v1.15.0</span>
+            </footer>
           </div>
         </div>
       )}

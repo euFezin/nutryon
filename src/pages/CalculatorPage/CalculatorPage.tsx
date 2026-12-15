@@ -7,6 +7,7 @@ import {
 } from '@/application/ProfileNutritionService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Badge, Button, buttonClassName, Card, Input, ProgressBar, Select } from '@/components/ui';
 import {
   ACTIVITY_LABELS,
@@ -260,16 +261,11 @@ export function CalculatorPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Perfil físico e metas diárias</Badge>
-          </div>
-          <h1 className={styles.title}>Perfil e Metas Nutricionais</h1>
-          <p className={styles.subtitle}>
-            Informe seus dados e objetivo para estimar seu gasto diário de energia e definir metas
-            claras de calorias e macronutrientes.
-          </p>
-        </header>
+        <InternalPageHeader
+          title="Perfil e Metas"
+          subtitle="Informe seus dados e objetivo para estimar seu gasto diário de energia e definir metas claras de calorias e macronutrientes."
+          justifySubtitle
+        />
 
         <ol className={styles.stepper} aria-label="Etapas de configuração da meta nutricional">
           <li

@@ -39,6 +39,19 @@
   background: var(--color-brand-soft);
 }
 
+.triggerEmbedded {
+  min-height: 2rem;
+  padding: 0.1rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.triggerEmbedded:hover,
+.triggerEmbedded.triggerActive {
+  border-color: transparent;
+  background: transparent;
+}
+
 .avatar {
   position: relative;
   display: inline-flex;
@@ -207,4 +220,36 @@
   color: var(--color-danger-text);
   background: var(--color-danger-soft);
   border-color: rgba(239, 68, 68, 0.3);
+}
+
+.institutionalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 0.72rem;
+  color: var(--color-text-subtle);
+}
+
+.institutionalLinks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.institutionalLink {
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.institutionalLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.versionTag {
+  font-size: 0.7rem;
+  color: var(--color-text-subtle);
 }

@@ -1,19 +1,16 @@
-import { Badge, Card } from '@/components/ui';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { Card } from '@/components/ui';
 import styles from '@/pages/AboutPage/AboutPage.module.css';
 
 export function PrivacyPage() {
   return (
     <div className="container">
       <article className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Institucional</Badge>
-          </div>
-          <h1 className={styles.title}>Política de Privacidade</h1>
-          <p className={styles.lead}>
-            Como o Nutryon v1 armazena e isola seus dados localmente no navegador.
-          </p>
-        </header>
+        <InternalPageHeader
+          title="Política de Privacidade"
+          subtitle="Como o Nutryon v1 armazena e isola seus dados localmente no navegador."
+          justifySubtitle
+        />
 
         <Card>
           <h2 className={styles.sectionTitle}>1. Armazenamento exclusivo no navegador</h2>

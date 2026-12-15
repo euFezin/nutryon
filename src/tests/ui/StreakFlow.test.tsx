@@ -70,7 +70,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     ).toBeInTheDocument();
 
     // Vai para o Rastreador, registra um alimento e volta ao Dashboard -> atualiza silenciosamente para 1 dia
-    fireEvent.click(screen.getByRole('link', { name: /Registrar refeições/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
     const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
     fireEvent.click(addButtons[0]);
 

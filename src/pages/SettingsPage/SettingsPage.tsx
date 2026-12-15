@@ -4,6 +4,7 @@ import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Badge, Button, Card, Input } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
 import type { PhysicalProfile } from '@/domain/types';
@@ -125,15 +126,7 @@ export function SettingsPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Conta</Badge>
-          </div>
-          <h1 className={styles.title}>Configurações</h1>
-          <p className={styles.subtitle}>
-            Gerencie seus dados de acesso, senha e sessão local no Nutryon.
-          </p>
-        </header>
+        <InternalPageHeader title="Configurações" />
 
         <div className={styles.grid}>
           <Card className={styles.sectionCard}>

@@ -135,11 +135,11 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       releases.splice(0).forEach((release) => release());
     });
 
-    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
   });
 
-  it('Desktop (1280px): exibe 6 links + AccountMenu com dados locais e fecha com Escape sem BottomNav', async () => {
+  it('Desktop (1280px): exibe links + AccountMenu com dados locais/links institucionais, oculta Footer no Dashboard e fecha com Escape sem BottomNav', async () => {
     createViewportController(1280);
 
     render(
@@ -152,8 +152,9 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
 
     const trigger = screen.getByRole('button', { name: /Menu da conta/i });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -165,6 +166,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(panel).getByText('camila@nutryon.app')).toBeInTheDocument();
     expect(within(panel).getByText(/Sessão persistente ativa/i)).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /^Sobre$/i })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -184,7 +186,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação principal/i })).not.toBeInTheDocument();
 
@@ -207,7 +209,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
   });
 
-  it('Mobile (390px): monta BottomNav sem links duplicados, abre avatar funcional e painel Mais com Perfil e Metas/Alimentos/Configurações', async () => {
+  it('Mobile (390px): oculta Navbar superior no Dashboard, abre AccountMenu pela pílula unificada e monta BottomNav flutuante com painel Mais', async () => {
     createViewportController(390);
 
     render(
@@ -220,19 +222,20 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Olá, Camila/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    // Zero hambúrguer redundante no header autenticado mobile
+    // Navbar superior redundante oculta no Dashboard mobile (sem hambúrguer nem logo superior)
     expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Nutryon' })).not.toBeInTheDocument();
 
-    // Avatar no cabeçalho mobile abre menu da conta com Perfil e Metas (badge Configurar), Configurações e Sair
+    // Avatar na pílula unificada do Dashboard abre menu da conta com Perfil e Metas (badge Configurar), Configurações e Sair
     const mobileAccountTrigger = screen.getByRole('button', { name: /Menu da conta/i });
     fireEvent.click(mobileAccountTrigger);
     const mobileAccountPanel = screen.getByRole('region', {
       name: /Informações e ações da conta/i,
     });
     expect(within(mobileAccountPanel).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
-    expect(within(mobileAccountPanel).getByText('Configurar')).toBeInTheDocument();
+    expect(await within(mobileAccountPanel).findByText('Configurar')).toBeInTheDocument();
     expect(within(mobileAccountPanel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
     expect(within(mobileAccountPanel).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -255,14 +258,21 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(sheet).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /^Sobre$/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /^Termos$/i })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /^Privacidade$/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
-    // Navegar para Perfil e Metas fecha o sheet automaticamente e preserva rota /calculadora
+    // Navegar para Perfil e Metas fecha o sheet automaticamente, exibe cabeçalho limpo 1-linha sem Navbar antiga/Footer/Streak
     fireEvent.click(within(sheet).getByRole('link', { name: /Perfil e Metas/i }));
     expect(
-      await screen.findByRole('heading', { name: /Perfil e Metas Nutricionais/i }),
+      await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /Mais opções/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Nutryon' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Sequência atual:/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
   });
 
   it('Mobile (390px) visitante: não monta BottomNav e abre menu de visitante sob demanda', async () => {

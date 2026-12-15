@@ -1,19 +1,16 @@
-import { Badge, Card } from '@/components/ui';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { Card } from '@/components/ui';
 import styles from '@/pages/AboutPage/AboutPage.module.css';
 
 export function TermsPage() {
   return (
     <div className="container">
       <article className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Institucional</Badge>
-          </div>
-          <h1 className={styles.title}>Termos de Uso</h1>
-          <p className={styles.lead}>
-            Condições de utilização da primeira versão local do Nutryon.
-          </p>
-        </header>
+        <InternalPageHeader
+          title="Termos de Uso"
+          subtitle="Condições de utilização da primeira versão local do Nutryon."
+          justifySubtitle
+        />
 
         <Card>
           <h2 className={styles.sectionTitle}>1. Finalidade informativa</h2>

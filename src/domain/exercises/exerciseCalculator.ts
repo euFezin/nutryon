@@ -57,7 +57,7 @@ export const CUSTOM_INTENSITY_REFERENCE_MET: Readonly<Record<ExerciseIntensity, 
 };
 
 export const EXERCISE_ESTIMATE_DISCLAIMER =
-  'Estimativa científica referencial baseada no 2024 Adult Compendium of Physical Activities. Valores reais variam conforme composição corporal e eficiência individual. Não altera sua meta calórica alimentar.';
+  'Estimativa referencial baseada na intensidade da atividade (MET) e no seu peso corporal. Valores reais variam conforme composição corporal e eficiência individual. Não altera sua meta calórica alimentar.';
 
 export const DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL = 4;
 

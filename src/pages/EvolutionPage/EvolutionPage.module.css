@@ -82,8 +82,9 @@
 
 .kpiGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
+  align-items: stretch;
 }
 
 .kpiGrid > * {
@@ -93,7 +94,9 @@
 .kpiCard {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--space-2);
+  height: 100%;
 }
 
 .kpiLabel {
@@ -270,6 +273,47 @@
   gap: var(--space-2);
 }
 
+.historyExpandWrap {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.historyExpandToggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.4rem 0.2rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.historyExpandToggle:hover {
+  color: var(--color-brand-primary);
+}
+
+.historyExpandToggle:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.historyExpandChevron {
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.historyExpandChevronOpen {
+  transform: rotate(180deg);
+}
+
 .emptyHistory {
   font-size: 0.9rem;
   color: var(--color-text-muted);
@@ -319,6 +363,12 @@
 
 .mobileQuickJump {
   display: none;
+}
+
+@media (max-width: 1023px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {

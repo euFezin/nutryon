@@ -4,6 +4,12 @@
   gap: var(--space-3);
 }
 
+.wrapperDashboard {
+  flex: 1;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .readout {
   display: flex;
   align-items: center;
@@ -37,6 +43,12 @@
 .svgWrap {
   width: 100%;
   overflow: hidden;
+}
+
+.svgWrapDashboard {
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
 
 .svg {
@@ -88,6 +100,14 @@
   stroke-linecap: round;
 }
 
+.dailyLineDashboard {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .avgLine {
   fill: none;
   stroke: var(--color-brand-primary);
@@ -96,12 +116,31 @@
   stroke-linecap: round;
 }
 
+.avgPoint {
+  fill: var(--color-brand-primary);
+  pointer-events: none;
+}
+
 .point {
   fill: var(--color-bg-base);
   stroke: var(--color-macro-carbs);
   stroke-width: 2.5;
   pointer-events: none;
   transition: r var(--transition-fast);
+}
+
+.pointDashboard {
+  fill: #94a3b8;
+  stroke: var(--color-surface-1);
+  stroke-width: 1.5;
+  pointer-events: none;
+  transition: r var(--transition-fast);
+}
+
+.pointDashboardActive {
+  fill: var(--color-text-primary);
+  stroke: #94a3b8;
+  stroke-width: 2;
 }
 
 .pointGroup:focus-visible .point {
@@ -124,6 +163,20 @@
   color: var(--color-text-muted);
 }
 
+.legendDashboard {
+  padding-top: var(--space-1);
+  font-size: 0.84rem;
+}
+
+.legendRight {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
 .legendItem {
   display: inline-flex;
   align-items: center;
@@ -137,10 +190,17 @@
   background: var(--color-macro-carbs);
 }
 
+.swatchDailyDashboard {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: #94a3b8;
+}
+
 .swatchAvg {
   width: 14px;
-  height: 3px;
-  border-radius: 999px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--color-brand-primary);
 }
 
@@ -161,7 +221,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
+}
+
+.emptyDashboard {
+  flex: 1;
+  min-height: 240px;
 }
 
 @media (max-width: 640px) {

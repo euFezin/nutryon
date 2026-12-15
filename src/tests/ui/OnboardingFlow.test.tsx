@@ -76,7 +76,7 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     ).toBeInTheDocument();
 
     // Mesmo com consumo > 0 kcal, sem meta ativa a barra permanece inativa (aria-valuenow="0")
-    const calorieBar = screen.getByRole('progressbar', { name: /Calorias consumidas hoje/i });
+    const calorieBar = screen.getByRole('progressbar', { name: /Calorias consumidas/i });
     expect(calorieBar).toHaveAttribute('aria-valuenow', '0');
     expect(calorieBar).toHaveAttribute('aria-valuetext', 'Sem meta definida');
 
@@ -154,7 +154,7 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/1 de 2 concluídas/i)).toBeInTheDocument();
     expect(screen.getByText(/^Concluída$/i)).toBeInTheDocument();
-    expect(screen.getByText(/Falta ativar plano/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Pendente$/i)).toBeInTheDocument();
 
     const choosePlanLinks = screen.getAllByRole('link', { name: /Escolher e ativar plano/i });
     expect(choosePlanLinks.length).toBeGreaterThanOrEqual(1);
@@ -175,7 +175,7 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
 
     renderApp(bundle, ['/dashboard']);
 
-    expect(await screen.findByRole('heading', { name: /Olá, Marina/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     // Sugestão discreta de primeira refeição aparece após carregamento quando consumo de hoje ainda é 0
     expect(
       await screen.findByText(/Próximo passo sugerido: registre sua primeira refeição de hoje/i),

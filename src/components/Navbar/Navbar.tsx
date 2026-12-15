@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LogOut, Menu, Settings, X } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
+import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -89,6 +90,12 @@ export function Navbar() {
   const showTabletDrawer = Boolean(user) && isCompactNav && !isMobile;
   const showGuestMobileMenu = !user && isMobile;
   const showMenuToggle = !isLoading && (showTabletDrawer || showGuestMobileMenu);
+
+  // No mobile (<= 768px) das rotas internas autenticadas, o cabeçalho limpo em 1 linha
+  // substitui a barra superior antiga (sem logo redundante nem borda verde).
+  if (!isLoading && user && isMobile && isAuthInternalRoute(location.pathname)) {
+    return null;
+  }
 
   return (
     <header className={styles.header} ref={headerRef}>

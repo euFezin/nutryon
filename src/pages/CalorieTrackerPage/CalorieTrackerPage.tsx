@@ -23,6 +23,7 @@ import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import {
   Badge,
   Button,
@@ -34,7 +35,7 @@ import {
   ProgressBar,
   useToast,
 } from '@/components/ui';
-import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import { formatPtBrDisplayDate, isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
   calculateDailyBalance,
@@ -143,7 +144,10 @@ export function CalorieTrackerPage() {
     setActiveTab(nextTab);
     setSearchParams(nextTab === 'templates' ? { tab: 'templates' } : {}, { replace: true });
   }
-  const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
+  const [selectedDate, setSelectedDate] = useState<ISODateString>(() => {
+    const paramDate = searchParams.get('date');
+    return paramDate && isValidISODate(paramDate) ? paramDate : today;
+  });
   const [dailyLog, setDailyLog] = useState<DailyMealLog | null>(null);
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
@@ -500,21 +504,20 @@ export function CalorieTrackerPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Rastreador Diário · TACO · TBCA/USP</Badge>
-            <h1 className={styles.title}>Rastreador de Calorias</h1>
-            <p className={styles.subtitle}>{formatPtBrDisplayDate(selectedDate)}</p>
-          </div>
-
-          <DateNavigator
-            value={selectedDate}
-            today={today}
-            onChange={setSelectedDate}
-            navAriaLabel="Selecionar data do rastreador"
-            inputAriaLabel="Data selecionada"
-          />
-        </header>
+        <InternalPageHeader
+          title="Rastreador de Calorias"
+          subtitle={formatPtBrDisplayDate(selectedDate)}
+          capitalizeSubtitle
+          rightSlot={
+            <DateNavigator
+              value={selectedDate}
+              today={today}
+              onChange={setSelectedDate}
+              navAriaLabel="Selecionar data do rastreador"
+              inputAriaLabel="Data selecionada"
+            />
+          }
+        />
 
         {error && (
           <div className={styles.alertError} role="alert">

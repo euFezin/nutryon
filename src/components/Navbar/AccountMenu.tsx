@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Settings, Target } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Badge } from '@/components/ui';
 import type { PublicUser } from '@/domain/types';
 import styles from './AccountMenu.module.css';
@@ -15,6 +15,8 @@ export interface AccountMenuProps {
   hasPendingSetup?: boolean;
   /** Modo compacto sem divisor lateral esquerdo (usado no cabeçalho mobile). */
   compact?: boolean;
+  /** Modo embutido dentro da pílula unificada do Dashboard mobile (apenas avatar, sem borda própria). */
+  embedded?: boolean;
 }
 
 function getUserInitials(name: string): string {
@@ -31,6 +33,7 @@ export function AccountMenu({
   showProfileGoalsLink = false,
   hasPendingSetup = false,
   compact = false,
+  embedded = false,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -81,13 +84,13 @@ export function AccountMenu({
 
   return (
     <div
-      className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''}`}
+      className={`${styles.wrapper} ${compact || embedded ? styles.wrapperCompact : ''}`}
       ref={containerRef}
     >
       <button
         ref={triggerRef}
         type="button"
-        className={`${styles.trigger} ${
+        className={`${styles.trigger} ${embedded ? styles.triggerEmbedded : ''} ${
           open || isSettingsActive || (showProfileGoalsLink && isProfileGoalsActive)
             ? styles.triggerActive
             : ''
@@ -102,12 +105,16 @@ export function AccountMenu({
           {initials}
           {hasPendingSetup && <span className={styles.pendingDot} />}
         </span>
-        <span className={styles.firstName}>{firstName}</span>
-        <ChevronDown
-          size={15}
-          aria-hidden="true"
-          className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}
-        />
+        {!embedded && (
+          <>
+            <span className={styles.firstName}>{firstName}</span>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+              className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}
+            />
+          </>
+        )}
       </button>
 
       {open && (
@@ -167,6 +174,27 @@ export function AccountMenu({
               <LogOut size={16} aria-hidden="true" />
               <span className={styles.actionText}>Sair</span>
             </button>
+          </div>
+
+          <div className={styles.institutionalFooter} aria-label="Links institucionais">
+            <div className={styles.institutionalLinks}>
+              <Link to="/sobre" className={styles.institutionalLink} onClick={() => setOpen(false)}>
+                Sobre
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/termos" className={styles.institutionalLink} onClick={() => setOpen(false)}>
+                Termos
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link
+                to="/privacidade"
+                className={styles.institutionalLink}
+                onClick={() => setOpen(false)}
+              >
+                Privacidade
+              </Link>
+            </div>
+            <span className={styles.versionTag}>Nutryon · v1.15.0</span>
           </div>
         </div>
       )}

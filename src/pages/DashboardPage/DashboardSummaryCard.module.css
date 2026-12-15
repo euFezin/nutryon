@@ -1,0 +1,358 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.detailsTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--color-brand-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.detailsTrigger:hover {
+  background: var(--color-brand-soft);
+}
+
+.warningDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-warning);
+  flex-shrink: 0;
+}
+
+.chevron {
+  transition: transform var(--transition-fast);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.card {
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+}
+
+.loadingText {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.heroRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sideStat,
+.sideStatLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+
+.sideStatLink {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+}
+
+.sideStatLink:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.sideValue {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.sideLabel {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.macrosRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.macroCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.macroName {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.macroValue {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.inlineNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.inlineActionLink {
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}
+
+.inlineActionLink:hover {
+  text-decoration: underline;
+}
+
+.nextStepRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-border-accent);
+  font-size: 0.84rem;
+  color: var(--color-text-primary);
+}
+
+.nextStepActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detailsDrawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.detailsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detailsTitle {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.qualityGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.qualityItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.qualityTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.82rem;
+}
+
+.qualityName {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.qualityValue {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.qualityExceeded {
+  color: var(--color-danger-text);
+}
+
+.qualityNote {
+  font-size: 0.76rem;
+  color: var(--color-text-subtle);
+  line-height: 1.4;
+}
+
+.detailsFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.goalsForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.goalsInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.goalsActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.goalsError {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+  font-size: 0.8rem;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: var(--space-6) var(--space-8);
+    gap: var(--space-6);
+    justify-content: space-between;
+  }
+
+  .heroRow {
+    gap: var(--space-6);
+    margin-block: auto;
+    padding-block: var(--space-2);
+  }
+
+  .sideValue {
+    font-size: 1.75rem;
+  }
+
+  .sideLabel {
+    font-size: 0.88rem;
+    margin-top: 2px;
+  }
+
+  .macrosRow {
+    gap: var(--space-6);
+    padding: var(--space-5) var(--space-2) 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.1);
+  }
+
+  .macroCol {
+    gap: 0.55rem;
+  }
+
+  .macroName {
+    font-size: 0.88rem;
+  }
+
+  .macroValue {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .card {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .sideValue {
+    font-size: 1.15rem;
+  }
+
+  .macrosRow {
+    gap: var(--space-3);
+  }
+
+  .macroName {
+    font-size: 0.76rem;
+  }
+
+  .macroValue {
+    font-size: 0.72rem;
+  }
+
+  .goalsInputs {
+    grid-template-columns: 1fr;
+  }
+}

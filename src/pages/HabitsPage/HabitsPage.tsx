@@ -15,6 +15,7 @@ import {
 } from '@/application/DailyHabitService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import {
   Badge,
   Button,
@@ -360,21 +361,20 @@ export function HabitsPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Acompanhamento Diário</Badge>
-            <h1 className={styles.title}>Hábitos Diários</h1>
-            <p className={styles.subtitle}>{formatPtBrDisplayDate(selectedDate)}</p>
-          </div>
-
-          <DateNavigator
-            value={selectedDate}
-            today={today}
-            onChange={setSelectedDate}
-            navAriaLabel="Selecionar data dos hábitos"
-            inputAriaLabel="Data dos hábitos"
-          />
-        </header>
+        <InternalPageHeader
+          title="Hábitos Diários"
+          subtitle={formatPtBrDisplayDate(selectedDate)}
+          capitalizeSubtitle
+          rightSlot={
+            <DateNavigator
+              value={selectedDate}
+              today={today}
+              onChange={setSelectedDate}
+              navAriaLabel="Selecionar data dos hábitos"
+              inputAriaLabel="Data dos hábitos"
+            />
+          }
+        />
 
         {error && (
           <div className={styles.alertError} role="alert">

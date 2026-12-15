@@ -58,13 +58,13 @@ describe('Fluxos de autenticação na UI', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
-    expect(await screen.findByRole('heading', { name: /Olá, Marina/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // Simula recarregamento completo da aplicação com o mesmo banco local
     firstRender.unmount();
     renderWithApp(bundle, ['/dashboard']);
 
-    expect(await screen.findByRole('heading', { name: /Olá, Marina/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // Logout volta para a página inicial pública (via Menu da conta no desktop)
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
@@ -92,7 +92,7 @@ describe('Fluxos de autenticação na UI', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
-    expect(await screen.findByRole('heading', { name: /Olá, Lucas/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));

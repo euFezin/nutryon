@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui';
 import type { ISODateString } from '@/domain/types';
 import type { WeightChartPoint } from '@/domain/weight/weightAnalytics';
@@ -9,6 +9,9 @@ export interface WeightTrendChartProps {
   points: WeightChartPoint[];
   targetWeightKg: number | null;
   onEmptyAction?: () => void;
+  /** 'dashboard' oculta a barra de leitura superior, destaca pontos na média móvel e alinha legenda com footerRight. */
+  variant?: 'default' | 'dashboard';
+  footerRight?: ReactNode;
 }
 
 function toUtcDay(dateStr: ISODateString): number {
@@ -34,13 +37,16 @@ export function WeightTrendChart({
   points,
   targetWeightKg,
   onEmptyAction,
+  variant = 'default',
+  footerRight,
 }: WeightTrendChartProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const isCompact = useMediaQuery('(max-width: 640px)');
+  const isDashboard = variant === 'dashboard';
 
   if (points.length === 0) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} ${isDashboard ? styles.emptyDashboard : ''}`}>
         <p>Registre sua primeira medição de peso para visualizar o gráfico de evolução.</p>
         {onEmptyAction && (
           <Button type="button" size="sm" variant="secondary" onClick={onEmptyAction}>
@@ -51,12 +57,13 @@ export function WeightTrendChart({
     );
   }
 
+  const effectiveTargetKg = isDashboard ? null : targetWeightKg;
   const chartWidth = isCompact ? 340 : 680;
-  const chartHeight = isCompact ? 220 : 260;
-  const padLeft = isCompact ? 42 : 54;
-  const padRight = isCompact ? 14 : 24;
-  const padTop = isCompact ? 26 : 24;
-  const padBottom = isCompact ? 30 : 34;
+  const chartHeight = isCompact ? 220 : isDashboard ? 310 : 260;
+  const padLeft = isCompact ? 42 : 48;
+  const padRight = isCompact ? 14 : 20;
+  const padTop = isCompact ? 26 : 18;
+  const padBottom = isCompact ? 30 : 32;
 
   const plotWidth = chartWidth - padLeft - padRight;
   const plotHeight = chartHeight - padTop - padBottom;
@@ -71,13 +78,13 @@ export function WeightTrendChart({
     numericValues.push(p.weightKg);
     if (p.movingAverage7d !== null) numericValues.push(p.movingAverage7d);
   }
-  if (targetWeightKg !== null) {
-    numericValues.push(targetWeightKg);
+  if (effectiveTargetKg !== null) {
+    numericValues.push(effectiveTargetKg);
   }
 
   const rawMin = Math.min(...numericValues);
   const rawMax = Math.max(...numericValues);
-  const spread = Math.max(2, rawMax - rawMin);
+  const spread = Math.max(isDashboard ? 1.5 : 2, rawMax - rawMin);
   const yMin = Math.floor((rawMin - spread * 0.15) * 2) / 2;
   const yMax = Math.ceil((rawMax + spread * 0.15) * 2) / 2;
   const yRange = Math.max(1, yMax - yMin);
@@ -93,7 +100,8 @@ export function WeightTrendChart({
     return padTop + (1 - (kg - yMin) / yRange) * plotHeight;
   };
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+  const tickRatios = isDashboard ? [0, 0.2, 0.4, 0.6, 0.8, 1] : [0, 0.25, 0.5, 0.75, 1];
+  const yTicks = tickRatios.map((ratio) => {
     const val = yMin + ratio * yRange;
     return { value: val, y: getY(val) };
   });
@@ -128,9 +136,18 @@ export function WeightTrendChart({
     avgSegments.push(currentSegment.join(' '));
   }
 
-  // Rótulos de data no eixo X (até 4 pontos bem distribuídos)
+  // Rótulos de data no eixo X
   const xLabelIndices = new Set<number>([0, plotted.length - 1]);
-  if (plotted.length >= 4) {
+  if (isDashboard && plotted.length <= 12) {
+    for (let i = 0; i < plotted.length; i += 1) {
+      xLabelIndices.add(i);
+    }
+  } else if (isDashboard && plotted.length > 12) {
+    const slots = 7;
+    for (let s = 1; s < slots; s += 1) {
+      xLabelIndices.add(Math.round(((plotted.length - 1) * s) / slots));
+    }
+  } else if (plotted.length >= 4) {
     xLabelIndices.add(Math.floor((plotted.length - 1) / 3));
     xLabelIndices.add(Math.floor(((plotted.length - 1) * 2) / 3));
   } else if (plotted.length === 3) {
@@ -140,7 +157,7 @@ export function WeightTrendChart({
   const inspected =
     plotted.find((p) => p.id === activeId) ?? plotted[plotted.length - 1];
 
-  const targetY = targetWeightKg !== null ? getY(targetWeightKg) : null;
+  const targetY = effectiveTargetKg !== null ? getY(effectiveTargetKg) : null;
   const targetLabelY =
     targetY !== null
       ? targetY - 8 < padTop
@@ -149,26 +166,28 @@ export function WeightTrendChart({
       : null;
 
   return (
-    <div className={styles.wrapper}>
-      <div className={styles.readout} aria-live="polite">
-        <div className={styles.readoutPrimary}>
-          <span>
-            Data: <strong>{formatFullDate(inspected.date)}</strong>
-          </span>
-          <span>
-            Peso: <strong>{formatKg(inspected.weightKg)}</strong>
-          </span>
-          <span>
-            Média 7d:{' '}
-            <strong>
-              {inspected.movingAverage7d !== null ? formatKg(inspected.movingAverage7d) : '—'}
-            </strong>
-          </span>
+    <div className={`${styles.wrapper} ${isDashboard ? styles.wrapperDashboard : ''}`}>
+      {!isDashboard && (
+        <div className={styles.readout} aria-live="polite">
+          <div className={styles.readoutPrimary}>
+            <span>
+              Data: <strong>{formatFullDate(inspected.date)}</strong>
+            </span>
+            <span>
+              Peso: <strong>{formatKg(inspected.weightKg)}</strong>
+            </span>
+            <span>
+              Média 7d:{' '}
+              <strong>
+                {inspected.movingAverage7d !== null ? formatKg(inspected.movingAverage7d) : '—'}
+              </strong>
+            </span>
+          </div>
+          {inspected.notes && <span className={styles.readoutNote}>“{inspected.notes}”</span>}
         </div>
-        {inspected.notes && <span className={styles.readoutNote}>“{inspected.notes}”</span>}
-      </div>
+      )}
 
-      <div className={styles.svgWrap}>
+      <div className={`${styles.svgWrap} ${isDashboard ? styles.svgWrapDashboard : ''}`}>
         <svg
           className={styles.svg}
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
@@ -185,7 +204,7 @@ export function WeightTrendChart({
                 className={styles.gridLine}
               />
               <text
-                x={padLeft - 7}
+                x={padLeft - 8}
                 y={tick.y + 4}
                 textAnchor="end"
                 className={styles.axisText}
@@ -198,7 +217,7 @@ export function WeightTrendChart({
             </g>
           ))}
 
-          {targetY !== null && targetLabelY !== null && targetWeightKg !== null && (
+          {targetY !== null && targetLabelY !== null && effectiveTargetKg !== null && (
             <g>
               <line
                 x1={padLeft}
@@ -213,31 +232,60 @@ export function WeightTrendChart({
                 textAnchor="end"
                 className={styles.targetLabel}
               >
-                Meta: {formatKg(targetWeightKg)}
+                Meta: {formatKg(effectiveTargetKg)}
               </text>
             </g>
           )}
 
-          {plotted.length >= 2 && <path d={dailyPath} className={styles.dailyLine} />}
+          {plotted.length >= 2 && (
+            <path
+              d={dailyPath}
+              className={isDashboard ? styles.dailyLineDashboard : styles.dailyLine}
+            />
+          )}
 
           {avgSegments.map((segment, idx) => (
             <path key={idx} d={segment} className={styles.avgLine} />
           ))}
 
+          {isDashboard &&
+            plotted.map((p) =>
+              p.avgY !== null ? (
+                <circle
+                  key={`avg-${p.id}`}
+                  cx={p.x}
+                  cy={p.avgY}
+                  r={4.2}
+                  className={styles.avgPoint}
+                />
+              ) : null,
+            )}
+
           {plotted.map((p) => {
             const isSelected = p.id === inspected.id;
-            const dotRadius = isCompact ? (isSelected ? 6.5 : 5) : isSelected ? 6 : 4.5;
+            const dotRadius = isDashboard
+              ? isSelected
+                ? 5
+                : 4.2
+              : isCompact
+                ? isSelected
+                  ? 6.5
+                  : 5
+                : isSelected
+                  ? 6
+                  : 4.5;
+            const tooltipLabel = `${formatFullDate(p.date)}: ${formatKg(p.weightKg)}${
+              p.movingAverage7d !== null
+                ? `, média móvel de 7 dias ${formatKg(p.movingAverage7d)}`
+                : ''
+            }`;
             return (
               <g
                 key={p.id}
                 className={styles.pointGroup}
                 tabIndex={0}
                 role="button"
-                aria-label={`${formatFullDate(p.date)}: ${formatKg(p.weightKg)}${
-                  p.movingAverage7d !== null
-                    ? `, média móvel de 7 dias ${formatKg(p.movingAverage7d)}`
-                    : ''
-                }`}
+                aria-label={tooltipLabel}
                 onMouseEnter={() => setActiveId(p.id)}
                 onFocus={() => setActiveId(p.id)}
                 onClick={() => setActiveId(p.id)}
@@ -248,6 +296,7 @@ export function WeightTrendChart({
                   }
                 }}
               >
+                <title>{tooltipLabel}</title>
                 <circle
                   cx={p.x}
                   cy={p.y}
@@ -258,7 +307,11 @@ export function WeightTrendChart({
                   cx={p.x}
                   cy={p.y}
                   r={dotRadius}
-                  className={`${styles.point} ${isSelected ? styles.pointActive : ''}`}
+                  className={
+                    isDashboard
+                      ? `${styles.pointDashboard} ${isSelected ? styles.pointDashboardActive : ''}`
+                      : `${styles.point} ${isSelected ? styles.pointActive : ''}`
+                  }
                 />
               </g>
             );
@@ -278,7 +331,7 @@ export function WeightTrendChart({
                 <text
                   key={p.id}
                   x={p.x}
-                  y={chartHeight - 10}
+                  y={chartHeight - 8}
                   textAnchor={anchor}
                   className={styles.axisText}
                 >
@@ -289,21 +342,25 @@ export function WeightTrendChart({
         </svg>
       </div>
 
-      <div className={styles.legend}>
+      <div className={`${styles.legend} ${isDashboard ? styles.legendDashboard : ''}`}>
         <span className={styles.legendItem}>
-          <span className={styles.swatchDaily} aria-hidden="true" />
+          <span
+            className={isDashboard ? styles.swatchDailyDashboard : styles.swatchDaily}
+            aria-hidden="true"
+          />
           Peso registrado
         </span>
         <span className={styles.legendItem}>
           <span className={styles.swatchAvg} aria-hidden="true" />
-          Média móvel (7 dias)
+          {isDashboard ? 'Média móvel de 7 dias' : 'Média móvel (7 dias)'}
         </span>
-        {targetWeightKg !== null && (
+        {effectiveTargetKg !== null && (
           <span className={styles.legendItem}>
             <span className={styles.swatchTarget} aria-hidden="true" />
             Peso desejado
           </span>
         )}
+        {footerRight && <div className={styles.legendRight}>{footerRight}</div>}
       </div>
     </div>
   );

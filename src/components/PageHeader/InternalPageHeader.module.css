@@ -1,0 +1,103 @@
+.header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.topRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+}
+
+.title {
+  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  min-width: 0;
+}
+
+.mobileAccountPill {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 41, 59, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.28);
+  flex-shrink: 0;
+}
+
+.subtitle {
+  color: var(--color-text-muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  max-width: 720px;
+}
+
+.subtitleJustified {
+  text-align: justify;
+  hyphens: auto;
+}
+
+.subtitleCapitalize {
+  text-transform: capitalize;
+}
+
+.rightSlot {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .topRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .titleBlock {
+    width: 100%;
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: clamp(1.42rem, 4.6vw, 1.8rem);
+  }
+
+  .subtitle {
+    max-width: none;
+    font-size: 0.9rem;
+    margin-top: var(--space-1);
+  }
+
+  .rightSlot {
+    width: 100%;
+  }
+}

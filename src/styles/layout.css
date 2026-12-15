@@ -35,7 +35,17 @@
 
 @media (max-width: 768px) {
   .app-shell-authenticated {
-    padding-bottom: calc(var(--bottom-nav-height) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(
+      var(--bottom-nav-height) + var(--space-8) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .app-shell-mobile-app {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .app-shell-mobile-app .app-main {
+    padding-top: var(--space-4);
   }
 
   .app-shell:not(.app-shell-authenticated) {

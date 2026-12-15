@@ -37,7 +37,7 @@ export function ExerciseMetricsCard({ summary, loading }: ExerciseMetricsCardPro
             </p>
           </div>
         </div>
-        <Badge variant="neutral">Informativo · Compendium 2024</Badge>
+        <Badge variant="neutral">Informativo</Badge>
       </div>
 
       {!summary.hasAnyExerciseData ? (

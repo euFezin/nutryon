@@ -39,6 +39,8 @@
 .paragraph {
   color: var(--color-text-secondary);
   margin-bottom: var(--space-3);
+  text-align: justify;
+  line-height: 1.6;
 }
 
 .paragraph:last-child {

@@ -45,8 +45,13 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: /Tabela Nutricional TACO/i }),
+      await screen.findByRole('heading', { name: /^Alimentos$/i }),
     ).toBeInTheDocument();
+
+    // Amostragem inicial reduzida para 30 itens com botão Carregar mais
+    const listbox = await screen.findByRole('listbox', { name: /Alimentos TACO/i });
+    expect(within(listbox).getAllByRole('option')).toHaveLength(30);
+    expect(screen.getByRole('button', { name: /Carregar mais/i })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
@@ -109,7 +114,7 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
       );
 
       expect(
-        await screen.findByRole('heading', { name: /Tabela Nutricional TACO/i }),
+        await screen.findByRole('heading', { name: /^Alimentos$/i }),
       ).toBeInTheDocument();
 
       fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
@@ -146,11 +151,11 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
       </PersistenceProvider>,
     );
 
-    const suppTab = await screen.findByRole('tab', { name: /Suplementos \(genéricos\) \(5\)/i });
+    const suppTab = await screen.findByRole('tab', { name: /Suplementos \(5\)/i });
     fireEvent.click(suppTab);
 
     expect(
-      await screen.findByRole('heading', { name: /Suplementos \(genéricos\)/i }),
+      await screen.findByRole('heading', { name: /^Alimentos$/i }),
     ).toBeInTheDocument();
 
     const wpcOption = await screen.findByRole('option', {

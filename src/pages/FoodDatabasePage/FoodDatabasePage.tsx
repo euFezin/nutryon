@@ -7,6 +7,7 @@ import {
 } from '@/application/CalorieTrackerService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Badge, Button, buttonClassName, Card, Input, Modal, Select } from '@/components/ui';
 import {
   GENERIC_SUPPLEMENTS,
@@ -36,7 +37,7 @@ import { CustomFoodsSection } from './CustomFoodsSection';
 import styles from './FoodDatabasePage.module.css';
 
 const QUICK_GRAM_PRESETS = [50, 100, 150, 200];
-const PAGE_SIZE = 80;
+const PAGE_SIZE = 30;
 
 type FoodsTab = 'taco' | 'tbca' | 'supplement' | 'custom';
 
@@ -641,26 +642,7 @@ export function FoodDatabasePage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>TACO · TBCA/USP · Suplementos · Personalizados</Badge>
-          </div>
-          <h1 className={styles.title}>
-            {activeTab === 'taco'
-              ? 'Tabela Nutricional TACO'
-              : activeTab === 'tbca'
-                ? 'Catálogo TBCA/USP'
-                : activeTab === 'supplement'
-                  ? 'Suplementos (genéricos)'
-                  : 'Meus Alimentos Personalizados'}
-          </h1>
-          <p className={styles.subtitle}>
-            Consulte os {TACO_METADATA.totalFoods} alimentos oficiais da TACO, os{' '}
-            {TBCA_METADATA.totalFoods.toLocaleString('pt-BR')} alimentos da TBCA/USP, as{' '}
-            {GENERIC_SUPPLEMENTS.length} referências genéricas de suplementos ou gerencie seus
-            próprios alimentos cadastrados pelo rótulo.
-          </p>
-        </header>
+        <InternalPageHeader title="Alimentos" />
 
         <div className={styles.tabBar} role="tablist" aria-label="Origem dos alimentos">
           <button
@@ -670,7 +652,7 @@ export function FoodDatabasePage() {
             className={`${styles.tabButton} ${activeTab === 'taco' ? styles.tabButtonActive : ''}`}
             onClick={() => handleSelectTab('taco')}
           >
-            Tabela TACO ({TACO_METADATA.totalFoods})
+            TACO ({TACO_METADATA.totalFoods})
           </button>
           <button
             type="button"
@@ -688,7 +670,7 @@ export function FoodDatabasePage() {
             className={`${styles.tabButton} ${activeTab === 'supplement' ? styles.tabButtonActive : ''}`}
             onClick={() => handleSelectTab('supplement')}
           >
-            Suplementos (genéricos) ({GENERIC_SUPPLEMENTS.length})
+            Suplementos ({GENERIC_SUPPLEMENTS.length})
           </button>
           <button
             type="button"
@@ -792,21 +774,24 @@ export function FoodDatabasePage() {
             )}
 
             <div className={styles.layout}>
-              <Card>
-                <div className={styles.listMeta}>
-                  <span>
-                    {searching ? (
-                      'Buscando alimentos...'
-                    ) : (
-                      <>
-                        Exibindo <strong>{foods.length}</strong> de{' '}
-                        <strong>{totalMatches}</strong>{' '}
-                        {totalMatches === 1 ? 'alimento' : 'alimentos'}
-                      </>
-                    )}
-                  </span>
-                  <span>{isCompactLayout ? 'Toque para ver detalhes · 100 g' : 'Valores base: 100 g'}</span>
-                </div>
+              <Card className={styles.listCard}>
+                <div className={styles.listCardInner}>
+                  <div className={styles.listMeta}>
+                    <span>
+                      {searching ? (
+                        'Buscando alimentos...'
+                      ) : (
+                        <>
+                          Exibindo <strong>{foods.length}</strong> de{' '}
+                          <strong>{totalMatches}</strong>{' '}
+                          {totalMatches === 1 ? 'alimento' : 'alimentos'}
+                        </>
+                      )}
+                    </span>
+                    <span>
+                      {isCompactLayout ? 'Toque para ver detalhes · 100 g' : 'Valores base: 100 g'}
+                    </span>
+                  </div>
 
                 {foods.length === 0 ? (
                   <p className={styles.emptyState}>
@@ -910,6 +895,7 @@ export function FoodDatabasePage() {
                     )}
                   </>
                 )}
+                </div>
               </Card>
 
               {!isCompactLayout && (
@@ -946,48 +932,6 @@ export function FoodDatabasePage() {
                 </div>
               </Modal>
             )}
-
-            <Card>
-              <div className={styles.sourceBox}>
-                {activeTab === 'taco' ? (
-                  <>
-                    <p>
-                      <strong>Fonte oficial:</strong> {TACO_METADATA.title} —{' '}
-                      {TACO_METADATA.edition}, {TACO_METADATA.institution}.
-                    </p>
-                    <p>
-                      <strong>Legenda de integridade:</strong> {TACO_METADATA.missingValuePolicy}
-                    </p>
-                  </>
-                ) : activeTab === 'tbca' ? (
-                  <>
-                    <p>
-                      <strong>Fonte oficial:</strong> {TBCA_METADATA.title} —{' '}
-                      {TBCA_METADATA.edition}, {TBCA_METADATA.institution} ({TBCA_METADATA.portalUrl}
-                      ).
-                    </p>
-                    <p>
-                      <strong>Critérios de curadoria:</strong> {TBCA_METADATA.curationNotes}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      <strong>Biblioteca isolada de suplementos genéricos:</strong> os 5 itens desta
-                      aba são mantidos separados das bases oficiais TACO e TBCA/USP e representam a
-                      média por 100 g de 4 rótulos comerciais brasileiros por categoria (WPH 100%
-                      hidrolisado, albumina pura e hipercalórico em pó sem leite).
-                    </p>
-                    <p>
-                      <strong>Transparência nutricional:</strong> os valores são estimativas de
-                      referência (diferenças &lt; 1% frente a Atwater refletem arredondamentos
-                      regulamentares de rotulagem). Para exatidão com sua marca e sabor, cadastre o
-                      produto em <strong>Meus alimentos</strong>.
-                    </p>
-                  </>
-                )}
-              </div>
-            </Card>
           </>
         )}
       </div>

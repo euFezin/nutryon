@@ -45,7 +45,7 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: /Perfil e Metas Nutricionais/i }),
+      await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '30' } });
@@ -68,8 +68,9 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
 
-    expect(await screen.findByRole('heading', { name: /Olá, Rafael/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Emagrecimento gradual/i)).toBeInTheDocument();
-    expect(screen.getByText(/Recalcular metas/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    const gauge = await screen.findByRole('progressbar', { name: /Calorias consumidas/i });
+    expect(Number(gauge.getAttribute('aria-valuemax'))).toBeGreaterThan(0);
+    expect(screen.queryByText(/Sem meta calórica ativa/i)).not.toBeInTheDocument();
   });
 });

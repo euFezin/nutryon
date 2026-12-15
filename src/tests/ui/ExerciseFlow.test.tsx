@@ -52,10 +52,13 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
   }
 
   it('navega da Dashboard para /exercicios, ajusta meta semanal, usa tags de musculação, calcula pace e cria atividade personalizada', async () => {
-    // 1. Dashboard exibe o 4º card alinhado "Exercícios hoje" e leva direto para /exercicios
+    // 1. Dashboard exibe o indicador "Queimadas" no card Resumo e leva direto para /exercicios
     renderApp('/dashboard');
-    expect(await screen.findByText('Exercícios hoje')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Registrar exercício' }));
+    const burnedLink = await screen.findByRole('link', {
+      name: /Calorias queimadas em exercícios/i,
+    });
+    expect(burnedLink).toBeInTheDocument();
+    fireEvent.click(burnedLink);
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/Ref\. OMS: ≥ 150 min\/sem/i)).toBeInTheDocument();

@@ -1,20 +1,16 @@
-import { Badge, Card } from '@/components/ui';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { Card } from '@/components/ui';
 import styles from './AboutPage.module.css';
 
 export function AboutPage() {
   return (
     <div className="container">
       <article className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Institucional</Badge>
-          </div>
-          <h1 className={styles.title}>Sobre o Nutryon</h1>
-          <p className={styles.lead}>
-            Uma aplicação independente voltada à nutrição, alimentação consciente e acompanhamento
-            diário de hábitos de saúde e atividade física.
-          </p>
-        </header>
+        <InternalPageHeader
+          title="Sobre o Nutryon"
+          subtitle="Uma aplicação independente voltada à nutrição, alimentação consciente e acompanhamento diário de hábitos de saúde e atividade física."
+          justifySubtitle
+        />
 
         <blockquote className={styles.quote}>
           &ldquo;Nutryon is the successor to the original Vitracka project, rebuilt with a renewed

@@ -11,20 +11,25 @@
 }
 
 .tabBar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .tabButton {
-  padding: 0.55rem 1.05rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-base);
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
@@ -148,13 +153,28 @@
   padding-top: var(--space-3);
   display: flex;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .layout {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: var(--space-5);
-  align-items: start;
+  align-items: stretch;
+}
+
+.listCard {
+  position: relative;
+  min-height: 520px;
+  height: 100%;
+}
+
+.listCardInner {
+  position: absolute;
+  inset: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .listMeta {
@@ -164,13 +184,15 @@
   margin-bottom: var(--space-3);
   font-size: 0.85rem;
   color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .foodList {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-height: 620px;
   overflow-y: auto;
   padding-right: var(--space-1);
 }
@@ -255,11 +277,10 @@
 }
 
 .detailCard {
-  position: sticky;
-  top: calc(var(--navbar-height) + var(--space-4));
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  height: 100%;
 }
 
 .detailHeader {
@@ -457,6 +478,26 @@
   .controlsSingle,
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .tabBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabButton {
+    padding: 0.58rem 0.65rem;
+    font-size: 0.84rem;
+  }
+
+  .listCard {
+    position: static;
+    min-height: 0;
+    height: auto;
+  }
+
+  .listCardInner {
+    position: static;
+    inset: auto;
   }
 
   .foodList {

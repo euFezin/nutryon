@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   ExerciseService,
@@ -20,6 +20,7 @@ import {
 } from '@/application/ExerciseService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import {
   Badge,
   Button,
@@ -46,6 +47,7 @@ import {
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import {
   formatPtBrDisplayDate,
+  isValidISODate,
   shiftISODate,
   toLocalISODate,
 } from '@/domain/tracker/dateUtils';
@@ -166,7 +168,13 @@ export function ExercisesPage() {
   );
 
   const today = toLocalISODate();
-  const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
+  const [searchParams] = useSearchParams();
+  const initialDateParam = searchParams.get('date');
+  const [selectedDate, setSelectedDate] = useState<ISODateString>(
+    initialDateParam && isValidISODate(initialDateParam) && initialDateParam <= today
+      ? initialDateParam
+      : today,
+  );
   const [catalogTab, setCatalogTab] = useState<CatalogTab>('compendium');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ExerciseCategory | 'all'>('all');
@@ -650,21 +658,20 @@ export function ExercisesPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <header className={styles.header}>
-          <div>
-            <Badge>Treinos e Movimento</Badge>
-            <h1 className={styles.title}>Exercícios</h1>
-            <p className={styles.subtitle}>{formatPtBrDisplayDate(selectedDate)}</p>
-          </div>
-
-          <DateNavigator
-            value={selectedDate}
-            today={today}
-            onChange={setSelectedDate}
-            navAriaLabel="Selecionar data dos exercícios"
-            inputAriaLabel="Data dos exercícios"
-          />
-        </header>
+        <InternalPageHeader
+          title="Exercícios"
+          subtitle={formatPtBrDisplayDate(selectedDate)}
+          capitalizeSubtitle
+          rightSlot={
+            <DateNavigator
+              value={selectedDate}
+              today={today}
+              onChange={setSelectedDate}
+              navAriaLabel="Selecionar data dos exercícios"
+              inputAriaLabel="Data dos exercícios"
+            />
+          }
+        />
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -790,7 +797,6 @@ export function ExercisesPage() {
                   </p>
                 </div>
               </div>
-              <Badge variant="neutral">Compendium 2024</Badge>
             </div>
 
             <div className={styles.dayStatsGrid}>
@@ -869,7 +875,7 @@ export function ExercisesPage() {
                   }`}
                   onClick={() => setCatalogTab('compendium')}
                 >
-                  Compendium 2024 (75)
+                  Catálogo base (75)
                 </button>
                 <button
                   type="button"
@@ -926,7 +932,7 @@ export function ExercisesPage() {
                 <div
                   className={styles.activityList}
                   role="listbox"
-                  aria-label="Atividades do Compendium 2024"
+                  aria-label="Atividades do catálogo"
                 >
                   {filteredCompendium.length === 0 ? (
                     <p className={styles.emptyListText}>
@@ -970,7 +976,7 @@ export function ExercisesPage() {
               <div className={styles.customPane}>
                 <div className={styles.customHeaderRow}>
                   <span className={styles.mutedText}>
-                    Atividades próprias ficam isoladas na sua conta sem alterar o Compendium 2024.
+                    Atividades próprias ficam isoladas na sua conta sem alterar o catálogo base.
                   </span>
                   <Button
                     type="button"
@@ -1121,7 +1127,7 @@ export function ExercisesPage() {
                     <p className={styles.activityMeta}>
                       {getExerciseCategoryLabel(activeSelection.category)}
                       {activeSelection.code
-                        ? ` · Compendium #${activeSelection.code}`
+                        ? ` · Código #${activeSelection.code}`
                         : ' · Personalizado'}
                       {activeSelection.met !== null
                         ? ` · ${activeSelection.met.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} MET`

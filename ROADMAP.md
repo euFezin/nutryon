@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.15.0` — Redesign da Dashboard e unificação visual multiplataforma
+- **Dashboard redesenhada (`Painel`):** cabeçalho compacto em 1 linha (`< Hoje >` + pílula unificada de Streak/Conta), card protagonista **Resumo** com arco calórico (`CalorieArcGauge`), `Consumidas`, `Restantes`, `Queimadas` (informativo), macros **Proteínas · Carboidratos · Gorduras** e gaveta recolhível `Detalhes`; seção **Nutrição** com anéis por refeição, distribuição sugerida e botão **`+`** abrindo o `AddFoodModal` inline; faixa inferior desktop alinhada (`1.3fr / 1fr`) com gráfico de **Evolução de peso** (`WeightTrendChart` variante dashboard) + pilha de 4 cards horizontais (**Exercícios**, **Água**, **Sono**, **Passos**) com modais rápidos inline; no mobile, `BottomNav` flutuante em pílula translúcida e card horizontal de **Exercícios** preservando a experiência compacta.
+- **Unificação visual das telas internas e institucionais:** `BrandLogo` em SVG inline, cabeçalho mobile unificado em 1 linha (`InternalPageHeader`) sem Streak, ocultação global da `Navbar` antiga e do `Footer` no mobile autenticado, remoção de badges verdes e citações técnicas das telas operacionais, `DateNavigator` e abas full-width no mobile, histórico expansível a partir de 5 registros em `/evolucao`, grid mobile equilibrado em `/calculadora` e paginação inicial de 30 itens com `Carregar mais` em `/alimentos`.
+
 ### `v1.14.1` — Suporte PWA, iOS Standalone e SPA Routing na Vercel
 - **Roteamento SPA (`vercel.json`):** rewrite `/(.*) → /index.html` eliminando `404 Not Found` ao abrir o app instalado em rotas internas, com headers de revalidação para `sw.js` e `manifest.webmanifest`.
 - **PWA + Cache Offline (`vite-plugin-pwa`):** manifesto `standalone` (`#0F172A`), ícones PNG opacos (`180×180` iOS, `192×192`, `512×512` e `512×512 maskable`), Service Worker Workbox `autoUpdate` com precache de assets estáticos e suporte completo às *safe areas* do iOS (`env(safe-area-inset-*)`).

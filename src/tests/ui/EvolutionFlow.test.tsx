@@ -47,7 +47,7 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Acompanhamento de Peso/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Evolução$/i })).toBeInTheDocument();
 
     const dateInput = screen.getByLabelText(/Data da medição/i);
     const weightInput = screen.getByLabelText(/^Peso$/i);
@@ -80,13 +80,18 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
 
     expect(await screen.findByText(/4,1 kg acima da meta/i)).toBeInTheDocument();
 
-    // Navega ao Painel e verifica integração do card Evolução de peso
+    // Navega ao Painel e verifica integração do card Evolução de peso com gráfico
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
-    expect(await screen.findByRole('heading', { name: /Olá, Thiago/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Ver evolução completa/i)).toBeInTheDocument();
-    expect(screen.getByText(/79,1 kg/i)).toBeInTheDocument();
-    expect(screen.getByText(/-0,3 kg vs dia anterior/i)).toBeInTheDocument();
-    expect(screen.getByText(/79,5 kg/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Evolução de peso/i }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: /79,1 kg · 07\/12/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /Gráfico de evolução do peso corporal com 3 registros/i }),
+    ).toBeInTheDocument();
   });
 
   it('oferece atalho com o peso do perfil quando ainda não há medições e oculta o card vazio após registrar', async () => {
@@ -123,5 +128,50 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
     expect(
       screen.queryByRole('heading', { name: /Comece seu acompanhamento de peso/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('exibe inicialmente os 5 registros mais recentes no histórico e expande ao clicar em Ver histórico completo', async () => {
+    const entries = [
+      { date: '2026-12-01', weightKg: 81.2 },
+      { date: '2026-12-02', weightKg: 81.0 },
+      { date: '2026-12-03', weightKg: 80.8 },
+      { date: '2026-12-04', weightKg: 80.5 },
+      { date: '2026-12-05', weightKg: 80.3 },
+      { date: '2026-12-06', weightKg: 80.0 },
+      { date: '2026-12-07', weightKg: 79.8 },
+    ];
+    for (const item of entries) {
+      await bundle.repositories.weightEntries.save({
+        id: `${userId}:${item.date}`,
+        userId,
+        date: item.date,
+        weightKg: item.weightKg,
+        notes: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/evolucao']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const toggleBtn = await screen.findByRole('button', {
+      name: /Ver histórico completo \(7 medições\)/i,
+    });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('button', { name: /Editar peso de/i })).toHaveLength(5);
+
+    fireEvent.click(toggleBtn);
+    expect(screen.getAllByRole('button', { name: /Editar peso de/i })).toHaveLength(7);
+    expect(
+      screen.getByRole('button', { name: /Mostrar apenas os 5 mais recentes/i }),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 });

@@ -1,15 +1,21 @@
 .bar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: max(0.85rem, env(safe-area-inset-left, 0px));
+  right: max(0.85rem, env(safe-area-inset-right, 0px));
+  bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  max-width: 440px;
+  margin: 0 auto;
   z-index: var(--z-navbar);
-  min-height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-  padding: 0.35rem max(var(--space-2), env(safe-area-inset-right, 0px))
-    calc(0.35rem + env(safe-area-inset-bottom, 0px))
-    max(var(--space-2), env(safe-area-inset-left, 0px));
-  background: rgba(15, 23, 42, 0.96);
-  border-top: 1px solid var(--color-border-accent);
+  min-height: var(--bottom-nav-height);
+  padding: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 12px 32px rgba(2, 6, 23, 0.58),
+    inset 0 1px 0 rgba(248, 250, 252, 0.08);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
@@ -21,10 +27,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.18rem;
   min-height: 3.25rem;
-  padding: 0.3rem 0.25rem;
-  border-radius: var(--radius-md);
+  padding: 0.3rem 0.2rem;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-muted);
@@ -41,8 +47,8 @@
 
 .tabActive {
   color: var(--color-brand-primary);
-  background: var(--color-brand-soft);
-  border-color: var(--color-border-accent);
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.28);
 }
 
 .tabLabel {
@@ -73,23 +79,25 @@
 .sheetBackdrop {
   position: fixed;
   inset: 0;
-  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   z-index: var(--z-sheet);
-  background: rgba(2, 6, 23, 0.84);
+  padding: 0 0.75rem calc(var(--bottom-nav-height) + 1.35rem + env(safe-area-inset-bottom, 0px));
+  background: rgba(2, 6, 23, 0.78);
   display: flex;
   align-items: flex-end;
+  justify-content: center;
 }
 
 .sheet {
   width: 100%;
+  max-width: 440px;
   max-height: calc(
     100dvh - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px) -
-      env(safe-area-inset-top, 0px) - var(--space-6)
+      env(safe-area-inset-top, 0px) - 2.75rem
   );
   overflow-y: auto;
   background: var(--color-surface-1);
-  border-top: 1px solid var(--color-border-default);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xl);
   padding: var(--space-4);
   box-shadow: var(--shadow-card);
   display: flex;
@@ -284,4 +292,36 @@
 .itemSubtitle {
   font-size: 0.78rem;
   color: var(--color-text-muted);
+}
+
+.sheetFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 0.76rem;
+  color: var(--color-text-subtle);
+}
+
+.sheetFooterLinks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sheetFooterLink {
+  color: var(--color-text-muted);
+  transition: color var(--transition-fast);
+}
+
+.sheetFooterLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.sheetVersion {
+  font-size: 0.74rem;
+  color: var(--color-text-subtle);
 }
