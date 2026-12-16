@@ -51,16 +51,17 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
     fireEvent.click(addButtons[0]);
 
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('tab', { name: /Tabela TACO/i }));
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
     });
 
-    const option = await within(dialog).findByRole(
-      'option',
-      { name: /Arroz integral cozido/i },
-      { timeout: 3000 },
-    );
+    const option = (
+      await within(dialog).findAllByRole(
+        'option',
+        { name: /Arroz integral cozido/i },
+        { timeout: 3000 },
+      )
+    )[0];
     fireEvent.click(option);
     fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
@@ -131,8 +132,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     const dialog = await screen.findByRole('dialog');
 
-    // Alterna para TBCA/USP, busca leite integral e define 250 g
-    fireEvent.click(within(dialog).getByRole('tab', { name: /TBCA\/USP/i }));
+    // Busca leite integral UHT (TBCA) na busca unificada e define 250 ml
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'leite vaca integral uht' },
     });
@@ -159,10 +159,6 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
     expect(
       (within(dialog).getByLabelText(/Pesquisar alimento/i) as HTMLInputElement).value,
     ).toBe('leite vaca integral uht');
-    expect(within(dialog).getByRole('tab', { name: /TBCA\/USP/i })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
     expect(
       (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
     ).toBe('250');

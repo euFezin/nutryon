@@ -229,6 +229,9 @@ export function prepareBackupForTargetUser(
         ? { ...payload.data.preferences.weightGoals }
         : null,
       favoriteFoods,
+      ...(payload.data.preferences.uiPreferences
+        ? { uiPreferences: { ...payload.data.preferences.uiPreferences } }
+        : {}),
     },
     isCrossAccount,
     remappedCustomFoodIds,
@@ -308,6 +311,7 @@ export class BackupService {
           nutritionQualityGoals: prefs.nutritionQualityGoalsByUser?.[userId] ?? null,
           weightGoals: prefs.weightGoalsByUser?.[userId] ?? null,
           favoriteFoods,
+          uiPreferences: prefs.uiPreferencesByUser?.[userId] ?? null,
         },
       },
     };
@@ -424,6 +428,16 @@ export class BackupService {
       delete nextFavorites[targetUserId];
     }
     nextPrefs.favoriteFoodsByUser = nextFavorites;
+
+    if (prepared.preferences.uiPreferences !== undefined) {
+      const nextUiPrefs = { ...(currentPrefs.uiPreferencesByUser ?? {}) };
+      if (prepared.preferences.uiPreferences) {
+        nextUiPrefs[targetUserId] = { ...prepared.preferences.uiPreferences };
+      } else {
+        delete nextUiPrefs[targetUserId];
+      }
+      nextPrefs.uiPreferencesByUser = nextUiPrefs;
+    }
 
     await this.repos.preferences.savePreferences(nextPrefs);
 

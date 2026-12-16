@@ -13,6 +13,7 @@ import { StreakService } from '@/application/StreakService';
 import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { AccountMenu } from '@/components/Navbar/AccountMenu';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { useToast } from '@/components/ui';
@@ -44,6 +45,7 @@ import { AddFoodModal } from '@/pages/CalorieTrackerPage/AddFoodModal';
 import { DashboardHabitsBodySection } from './DashboardHabitsBodySection';
 import { DashboardNutritionSection } from './DashboardNutritionSection';
 import { DashboardSummaryCard } from './DashboardSummaryCard';
+import { SimplifiedDashboardView } from './SimplifiedDashboardView';
 import styles from './DashboardPage.module.css';
 
 const decimalFormatter = new Intl.NumberFormat('pt-BR', {
@@ -77,6 +79,7 @@ function formatStreakDays(days: number): string {
 
 export function DashboardPage() {
   const { user, persistAcrossRestarts, logout } = useAuth();
+  const { isSimplifiedActive, simplifiedFocusMacro, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -533,9 +536,50 @@ export function DashboardPage() {
   const dayHeadingLabel = formatDayHeading(selectedDate, today);
   const fullSelectedDateLabel = formatFullPtBrDate(selectedDate);
   const isToday = selectedDate === today;
+  const firstName = user?.name.trim().split(/\s+/)[0] || 'Usuário';
+
+  function handleOpenSimplifiedRegisterMeal() {
+    if (!dayLog || dayLog.meals.length === 0) {
+      navigate(`/rastreador?date=${encodeURIComponent(selectedDate)}`);
+      return;
+    }
+    const hour = new Date().getHours();
+    const preferredSlot =
+      hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 19 ? 'snack' : 'dinner';
+    const match = dayLog.meals.find((m) => m.slot === preferredSlot) ?? dayLog.meals[0];
+    setAddingToMealId(match.id);
+  }
 
   return (
     <div className={styles.pageContainer}>
+      {isSimplifiedActive ? (
+        <SimplifiedDashboardView
+          firstName={firstName}
+          user={user}
+          persistAcrossRestarts={persistAcrossRestarts}
+          hasPendingSetup={!loadingAccountData && !hasActivePlan}
+          streakSummary={streakSummary}
+          onLogout={handleLogout}
+          selectedDate={selectedDate}
+          today={today}
+          loading={loading}
+          balance={balance}
+          focusMacro={simplifiedFocusMacro}
+          onChangeFocusMacro={(macro) => updateUiPreferences({ simplifiedFocusMacro: macro })}
+          onRegisterMeal={handleOpenSimplifiedRegisterMeal}
+          dayHabits={dayHabits}
+          dayExercises={dayExercises}
+          waterSuggestionMl={waterSuggestionMl}
+          sleepTargetHours={sleepTargetHours}
+          stepsTarget={stepsTarget}
+          weightOverview={weightOverview}
+          onQuickAddWater={handleQuickAddWater}
+          onSaveSleep={handleSaveSleep}
+          onSaveSteps={handleSaveSteps}
+          onAddSteps={handleAddSteps}
+          onSaveWeight={handleSaveWeight}
+        />
+      ) : (
       <div className={styles.wrapper}>
         <header className={styles.compactHeader}>
           <div className={styles.dateCluster}>
@@ -704,6 +748,7 @@ export function DashboardPage() {
           onSaveWeight={handleSaveWeight}
         />
       </div>
+      )}
 
       {addingToMeal && user && dayLog && (
         <AddFoodModal

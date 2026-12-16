@@ -4,6 +4,7 @@ import type { DailyHabitRecord } from './habit';
 import type { HabitReferenceGoals } from './habitMetrics';
 import type { NutritionPlan, PhysicalProfile } from './nutrition';
 import type { NutritionQualityGoals } from './nutritionQuality';
+import type { UserUiPreferences } from './uiPreferences';
 import type { WeightEntry, WeightGoals } from './weight';
 
 export const NUTRYON_BACKUP_APP_ID = 'nutryon' as const;
@@ -17,6 +18,7 @@ export interface NutryonBackupPreferences {
   nutritionQualityGoals?: NutritionQualityGoals | null;
   weightGoals: WeightGoals | null;
   favoriteFoods: FavoriteFoodRef[];
+  uiPreferences?: UserUiPreferences | null;
 }
 
 export interface NutryonBackupData {

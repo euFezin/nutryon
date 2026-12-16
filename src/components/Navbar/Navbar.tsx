@@ -4,6 +4,12 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
+import {
+  ExerciseDumbbellIcon,
+  HabitsHeartCheckIcon,
+  HomeNavIcon,
+  MealsPlateIcon,
+} from '@/components/icons/NutryonIcons';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
@@ -11,13 +17,13 @@ import { AccountMenu } from './AccountMenu';
 import styles from './Navbar.module.css';
 
 const PRIMARY_AUTH_LINKS = [
-  { to: '/dashboard', label: 'Painel' },
-  { to: '/calculadora', label: 'Perfil e Metas' },
-  { to: '/rastreador', label: 'Refeições' },
-  { to: '/habitos', label: 'Hábitos' },
-  { to: '/exercicios', label: 'Exercícios' },
-  { to: '/evolucao', label: 'Evolução' },
-  { to: '/alimentos', label: 'Alimentos' },
+  { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
+  { to: '/calculadora', label: 'Perfil e Metas', icon: null },
+  { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
+  { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
+  { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
+  { to: '/evolucao', label: 'Evolução', icon: null },
+  { to: '/alimentos', label: 'Alimentos', icon: null },
 ] as const;
 
 function getInitials(name: string): string {
@@ -121,6 +127,7 @@ export function Navbar() {
                 >
                   {PRIMARY_AUTH_LINKS.map((item) => {
                     const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
+                    const Icon = item.icon;
                     return (
                       <NavLink
                         key={item.to}
@@ -134,6 +141,7 @@ export function Navbar() {
                           `${styles.navLink} ${isActive ? styles.active : ''}`
                         }
                       >
+                        {Icon && <Icon size={15} aria-hidden="true" />}
                         {item.label}
                         {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
                       </NavLink>
@@ -198,6 +206,7 @@ export function Navbar() {
                 <div className={styles.drawerLinksGrid}>
                   {PRIMARY_AUTH_LINKS.map((item) => {
                     const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
+                    const Icon = item.icon;
                     return (
                       <NavLink
                         key={item.to}
@@ -207,6 +216,7 @@ export function Navbar() {
                         }
                         onClick={() => setMenuOpen(false)}
                       >
+                        {Icon && <Icon size={16} aria-hidden="true" />}
                         {item.label}
                         {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
                       </NavLink>

@@ -35,6 +35,7 @@ import {
   ProgressBar,
   useToast,
 } from '@/components/ui';
+import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
 import { formatPtBrDisplayDate, isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
@@ -165,6 +166,8 @@ export function CalorieTrackerPage() {
     mealId: string;
     itemId: string;
     grams: string;
+    measureId?: string | null;
+    multiplier?: number;
   } | null>(null);
 
   const [customMealName, setCustomMealName] = useState('');
@@ -988,6 +991,16 @@ export function CalorieTrackerPage() {
                           source: item.foodSource,
                           unit: item.unit,
                         });
+                        const inlineMeasures = isEditing
+                          ? suggestHouseholdMeasures({
+                              name: item.foodName,
+                              source: item.foodSource ?? 'taco',
+                              unit: itemUnit,
+                            })
+                          : [];
+                        const activeInlineMeasure = isEditing
+                          ? (inlineMeasures.find((m) => m.id === editingItem.measureId) ?? null)
+                          : null;
 
                         return (
                           <div key={item.id} className={styles.itemRow}>
@@ -1017,33 +1030,133 @@ export function CalorieTrackerPage() {
 
                             <div className={styles.itemControls}>
                               {isEditing ? (
-                                <form
-                                  className={styles.inlineEditForm}
-                                  onSubmit={handleSaveEditedGrams}
-                                >
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={5000}
-                                    step="1"
-                                    aria-label={`Nova gramagem para ${display.primaryName}`}
-                                    className={styles.inlineGramsInput}
-                                    value={editingItem.grams}
-                                    onChange={(e) =>
-                                      setEditingItem({ ...editingItem, grams: e.target.value })
-                                    }
-                                  />
-                                  <Button type="submit" size="sm">
-                                    Salvar
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setEditingItem(null)}
+                                <div className={styles.inlineEditWrap}>
+                                  <form
+                                    className={styles.inlineEditForm}
+                                    onSubmit={handleSaveEditedGrams}
                                   >
-                                    Cancelar
-                                  </Button>
-                                </form>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={5000}
+                                      step="1"
+                                      aria-label={`Nova gramagem para ${display.primaryName}`}
+                                      className={styles.inlineGramsInput}
+                                      value={editingItem.grams}
+                                      onChange={(e) =>
+                                        setEditingItem({
+                                          ...editingItem,
+                                          grams: e.target.value,
+                                          measureId: null,
+                                          multiplier: 1,
+                                        })
+                                      }
+                                    />
+                                    <Button type="submit" size="sm">
+                                      Salvar
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setEditingItem(null)}
+                                    >
+                                      Cancelar
+                                    </Button>
+                                  </form>
+
+                                  {inlineMeasures.length > 0 && (
+                                    <div
+                                      className={styles.inlineMeasuresRow}
+                                      role="group"
+                                      aria-label="Medidas caseiras rápidas"
+                                    >
+                                      {inlineMeasures.map((measure) => {
+                                        const isActive = editingItem.measureId === measure.id;
+                                        return (
+                                          <button
+                                            key={measure.id}
+                                            type="button"
+                                            className={`${styles.inlineMeasureChip} ${
+                                              isActive ? styles.inlineMeasureChipActive : ''
+                                            }`}
+                                            onClick={() =>
+                                              setEditingItem({
+                                                ...editingItem,
+                                                grams: String(measure.amount),
+                                                measureId: measure.id,
+                                                multiplier: 1,
+                                              })
+                                            }
+                                          >
+                                            {measure.label} ({measure.amount} {measure.unit})
+                                          </button>
+                                        );
+                                      })}
+
+                                      {activeInlineMeasure && (
+                                        <div className={styles.inlineMultipliers}>
+                                          <button
+                                            type="button"
+                                            className={styles.inlineMultBtn}
+                                            aria-label="Diminuir porções"
+                                            disabled={(editingItem.multiplier ?? 1) <= 0.5}
+                                            onClick={() => {
+                                              const current = editingItem.multiplier ?? 1;
+                                              const next = Math.max(
+                                                0.5,
+                                                Math.round(
+                                                  (current <= 1 ? current - 0.5 : current - 1) * 10,
+                                                ) / 10,
+                                              );
+                                              setEditingItem({
+                                                ...editingItem,
+                                                grams: String(
+                                                  Math.max(
+                                                    1,
+                                                    Math.round(activeInlineMeasure.amount * next),
+                                                  ),
+                                                ),
+                                                multiplier: next,
+                                              });
+                                            }}
+                                          >
+                                            −
+                                          </button>
+                                          <span className={styles.inlineMultBtnActive}>
+                                            {editingItem.multiplier ?? 1}×
+                                          </span>
+                                          <button
+                                            type="button"
+                                            className={styles.inlineMultBtn}
+                                            aria-label="Aumentar porções"
+                                            disabled={(editingItem.multiplier ?? 1) >= 20}
+                                            onClick={() => {
+                                              const current = editingItem.multiplier ?? 1;
+                                              const next = Math.min(
+                                                20,
+                                                Math.round(
+                                                  (current < 1 ? current + 0.5 : current + 1) * 10,
+                                                ) / 10,
+                                              );
+                                              setEditingItem({
+                                                ...editingItem,
+                                                grams: String(
+                                                  Math.max(
+                                                    1,
+                                                    Math.round(activeInlineMeasure.amount * next),
+                                                  ),
+                                                ),
+                                                multiplier: next,
+                                              });
+                                            }}
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               ) : (
                                 <>
                                   <Button

@@ -49,13 +49,14 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(addButtons[0]);
 
     const addDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(addDialog).getByRole('tab', { name: /Tabela TACO/i }));
     fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
     });
-    const arrozOption = await within(addDialog).findByRole('option', {
-      name: /Arroz integral cozido/i,
-    });
+    const arrozOption = (
+      await within(addDialog).findAllByRole('option', {
+        name: /Arroz integral cozido/i,
+      })
+    )[0];
     fireEvent.click(arrozOption);
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
@@ -117,7 +118,9 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(addButtons[0]);
 
     const addDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(addDialog).getByRole('tab', { name: /Suplementos/i }));
+    fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'whey protein concentrado' },
+    });
     const wpcOption = await within(addDialog).findByRole('option', {
       name: /Whey Protein Concentrado \(WPC\)/i,
     });
@@ -130,9 +133,10 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
 
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
-    // 2. Selo Genérico · Estimativa permanece visível no diário alimentar
-    const diaryRow = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
-    expect(diaryRow).toHaveTextContent('Genérico · Estimativa');
+    // 2. Suplemento registrado com porção correta no diário (sem badges de fonte repetitivos no diário)
+    expect(
+      await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i),
+    ).toBeInTheDocument();
 
     // 3. Salva a refeição como modelo e verifica selo visível na aba Refeições salvas
     fireEvent.click(screen.getByRole('button', { name: /Salvar Café da manhã como modelo/i }));
@@ -148,7 +152,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     const savedRow = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
     expect(savedRow).toHaveTextContent('Genérico · Estimativa');
 
-    // 4. Aplica o modelo no Jantar e confirma preservação do selo no diário
+    // 4. Aplica o modelo no Jantar e confirma preservação do item no diário
     fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Usar modelo em Jantar/i }));
     const applyDialog = await screen.findByRole('dialog');
@@ -157,9 +161,6 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     await waitFor(() => {
       const allWpcRows = screen.getAllByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
       expect(allWpcRows).toHaveLength(2);
-      expect(allWpcRows.every((el) => el.textContent?.includes('Genérico · Estimativa'))).toBe(
-        true,
-      );
     });
   });
 });

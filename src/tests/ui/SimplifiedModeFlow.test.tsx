@@ -1,0 +1,203 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { AuthService } from '@/application/AuthService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+function mockMobileViewport() {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: vi.fn((query: string) => ({
+      matches: /max-width:\s*(820|768)px/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => true,
+    })),
+  });
+}
+
+describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configurações', () => {
+  let bundle: LocalPersistenceBundle;
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    delete document.documentElement.dataset.uiMode;
+    bundle = createLocalPersistence(`nutryon_simple_mode_${crypto.randomUUID()}`);
+
+    const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+    const user = await auth.register({
+      name: 'Fernando Lins',
+      email: 'fernando@nutryon.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+
+    const profileService = new ProfileNutritionService(bundle.repositories.profilePlans);
+    const { metrics, scenarios } = await profileService.calculateAndSaveProfile(user.id, {
+      sex: 'male',
+      ageYears: 25,
+      weightKg: 80,
+      heightCm: 180,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
+    await profileService.activateScenario(user.id, metrics, scenarios[0]);
+  });
+
+  afterEach(async () => {
+    delete document.documentElement.dataset.uiMode;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: originalMatchMedia,
+    });
+    await bundle.dbClient.close();
+  });
+
+  it('ativa Modo Simplificado em Configurações, renderiza protótipo fiel com 4 hábitos + peso, troca macro em foco e reduz BottomNav para 4 abas', async () => {
+    mockMobileViewport();
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/configuracoes']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const simplifiedBtn = await screen.findByRole('radio', { name: /Modo Simplificado/i });
+    fireEvent.click(simplifiedBtn);
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.uiMode).toBe('simplified');
+    });
+
+    // BottomNav no Modo Simplificado possui 4 abas: Painel, Refeições, Hábitos e Mais (Exercícios vai para Mais)
+    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    expect(within(bottomNav).getByRole('link', { name: /^Painel$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('button', { name: /^Mais$/i })).toBeInTheDocument();
+    expect(within(bottomNav).queryByRole('link', { name: /^Exercícios$/i })).not.toBeInTheDocument();
+
+    // Navega para Painel
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Painel$/i }));
+
+    // Verifica elementos do protótipo do Modo Simplificado + cápsula Streak e Perfil no canto superior direito
+    expect(await screen.findByText(/Olá, Fernando!/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Modo Simples/i)).not.toBeInTheDocument();
+    expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+    expect(await screen.findByText(/kcal restantes/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Registrar Refeição/i })).toBeInTheDocument();
+
+    // Hábitos de Hoje: 4 cards no grid (Água, Passos, Sono, Exercícios) + Peso corporal abaixo
+    expect(screen.getByRole('heading', { name: /Hábitos de Hoje/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\+ Copo \(\+250 ml\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/^Passos:/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Sono:/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Exercícios:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Peso corporal/i)).toBeInTheDocument();
+
+    // Alterna macro em destaque de Proteína para Carboidratos
+    fireEvent.click(screen.getByRole('button', { name: /Macro em destaque: Proteína/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Carboidratos$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
+    });
+
+    // Botão laranja Registrar Refeição abre AddFoodModal já com Porção Caseira ativa por padrão
+    fireEvent.click(screen.getByRole('button', { name: /Registrar Refeição/i }));
+    const addDialog = await screen.findByRole('dialog');
+    expect(within(addDialog).getByRole('button', { name: /Porção Caseira/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Folha Mais contém Exercícios e o atalho rápido para voltar ao Modo Padrão
+    fireEvent.click(within(bottomNav).getByRole('button', { name: /^Mais$/i }));
+    const moreDialog = await screen.findByRole('dialog', { name: /Mais opções/i });
+    expect(within(moreDialog).getByRole('link', { name: /Exercícios/i })).toBeInTheDocument();
+    fireEvent.click(within(moreDialog).getByRole('button', { name: /Voltar ao Modo Padrão/i }));
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.uiMode).toBeUndefined();
+    });
+    expect(within(bottomNav).getByRole('link', { name: /^Exercícios$/i })).toBeInTheDocument();
+    expect(within(bottomNav).queryByRole('link', { name: /^Refeições$/i })).not.toBeInTheDocument();
+  });
+
+  it('Desktop (> 768px): mantém sempre a interface padrão e oculta seletor de Modo Simplificado em Configurações', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: () => true,
+      })),
+    });
+
+    const user = (await bundle.repositories.users.findByEmail('fernando@nutryon.app'))!;
+    const currentPrefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...currentPrefs,
+      uiPreferencesByUser: {
+        ...(currentPrefs.uiPreferencesByUser ?? {}),
+        [user.id]: { interfaceMode: 'simplified' },
+      },
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    // Mesmo com preferência 'simplified' salva, desktop exibe sempre a Dashboard padrão
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(document.documentElement.dataset.uiMode).toBeUndefined();
+
+    // AccountMenu no desktop não exibe alternância do Modo Simplificado
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
+    const accountPanel = screen.getByRole('region', { name: /Informações e ações da conta/i });
+    expect(within(accountPanel).queryByRole('button', { name: /Modo Simples|Modo Padrão/i })).not.toBeInTheDocument();
+
+    // Em Configurações no desktop, o seletor de Modo Simplificado fica oculto
+    fireEvent.click(within(accountPanel).getByRole('link', { name: /Configurações/i }));
+    expect(await screen.findByRole('heading', { name: /Preferências de interface/i })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: /Modo da interface/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /Modo dos avisos rápidos/i })).toBeInTheDocument();
+  });
+});

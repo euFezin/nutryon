@@ -387,6 +387,7 @@
 
 .activityRow {
   width: 100%;
+  flex-shrink: 0;
   text-align: left;
   padding: var(--space-3);
   border-radius: var(--radius-md);

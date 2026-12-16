@@ -1,15 +1,20 @@
 import type {
   FavoriteFoodRef,
   HabitReferenceGoals,
+  InterfaceMode,
   NutritionQualityGoals,
+  SimplifiedFocusMacro,
+  ToastPreferenceMode,
+  UserUiPreferences,
   WeightGoals,
 } from '@/domain/types';
 
-export type ToastPreferenceMode = 'normal' | 'short' | 'actions_only';
-
-export interface UserUiPreferences {
-  toastMode: ToastPreferenceMode;
-}
+export type {
+  InterfaceMode,
+  SimplifiedFocusMacro,
+  ToastPreferenceMode,
+  UserUiPreferences,
+};
 
 export interface UserPreferences {
   rememberSessionDefault: boolean;

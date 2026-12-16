@@ -1,9 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Droplets, Dumbbell, Footprints, Moon, Scale } from 'lucide-react';
+import { Moon, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
+import {
+  ExerciseDumbbellIcon,
+  FootprintsPairIcon,
+  WaterGlassIcon,
+} from '@/components/icons/NutryonIcons';
 import { Button, Input, Modal, ProgressBar } from '@/components/ui';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import type { DailyHabitRecord, ISODateString, WeightEntry } from '@/domain/types';
@@ -218,7 +223,7 @@ export function DashboardHabitsBodySection({
               <div className={styles.exerciseMobileInfo}>
                 <div className={styles.waterTitleRow}>
                   <span className={styles.exerciseIcon} aria-hidden="true">
-                    <Dumbbell size={16} />
+                    <ExerciseDumbbellIcon size={17} />
                   </span>
                   <strong className={styles.waterValue}>{exerciseDurationLabel}</strong>
                 </div>
@@ -251,7 +256,7 @@ export function DashboardHabitsBodySection({
               <div className={styles.waterTop}>
                 <div className={styles.waterTitleRow}>
                   <span className={styles.waterIcon} aria-hidden="true">
-                    <Droplets size={16} />
+                    <WaterGlassIcon size={17} />
                   </span>
                   <strong className={styles.waterValue}>
                     {integerFormatter.format(waterMl)} ml
@@ -309,7 +314,7 @@ export function DashboardHabitsBodySection({
               onClick={openStepsModal}
             >
               <span className={styles.tileTop}>
-                <Footprints size={15} className={styles.tileIcon} aria-hidden="true" />
+                <FootprintsPairIcon size={16} className={styles.tileIcon} aria-hidden="true" />
                 <span className={styles.tileLabel}>Passos</span>
               </span>
               <strong className={styles.tileValue}>{steps.toLocaleString('pt-BR')}</strong>

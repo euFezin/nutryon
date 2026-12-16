@@ -3,16 +3,47 @@ import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { Badge, Button, Card, Input, notifyUiPreferencesUpdated } from '@/components/ui';
+import { Badge, Button, Card, Input } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
-import type { PhysicalProfile } from '@/domain/types';
+import type {
+  InterfaceMode,
+  PhysicalProfile,
+  SimplifiedFocusMacro,
+  ToastPreferenceMode,
+} from '@/domain/types';
 import { MIN_PASSWORD_LENGTH } from '@/domain/validation/authValidators';
-import type { ToastPreferenceMode } from '@/persistence/contracts';
 import { BackupSection } from './BackupSection';
 import styles from './SettingsPage.module.css';
+
+const INTERFACE_MODE_OPTIONS: ReadonlyArray<{
+  value: InterfaceMode;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: 'standard',
+    label: 'Modo Padrão',
+    hint: 'Visão completa com todas as métricas, gráficos e detalhes nutricionais.',
+  },
+  {
+    value: 'simplified',
+    label: 'Modo Simplificado',
+    hint: 'Letras maiores, menos termos técnicos e foco nas ações essenciais do dia.',
+  },
+];
+
+const SIMPLIFIED_MACRO_OPTIONS: ReadonlyArray<{
+  value: SimplifiedFocusMacro;
+  label: string;
+}> = [
+  { value: 'protein', label: 'Proteína' },
+  { value: 'carbs', label: 'Carboidratos' },
+  { value: 'fat', label: 'Gorduras' },
+];
 
 const TOAST_MODE_OPTIONS: ReadonlyArray<{
   value: ToastPreferenceMode;
@@ -39,7 +70,14 @@ const TOAST_MODE_OPTIONS: ReadonlyArray<{
 export function SettingsPage() {
   const { user, persistAcrossRestarts, updateAccount, changePassword, deleteAccount, logout } =
     useAuth();
-  const { profilePlans, preferences } = useRepositories();
+  const {
+    toastMode,
+    interfaceMode,
+    simplifiedFocusMacro,
+    isMobileViewport,
+    updateUiPreferences,
+  } = useUiPreferences();
+  const { profilePlans } = useRepositories();
   const nutritionService = useMemo(
     () => new ProfileNutritionService(profilePlans),
     [profilePlans],
@@ -53,8 +91,6 @@ export function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [savedProfile, setSavedProfile] = useState<PhysicalProfile | null>(null);
-
-  const [toastMode, setToastMode] = useState<ToastPreferenceMode>('normal');
   const [uiPrefsNotice, setUiPrefsNotice] = useState<string | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -86,42 +122,36 @@ export function SettingsPage() {
     if (!user) return;
     let mounted = true;
     async function loadSettingsData() {
-      const [profile, prefs] = await Promise.all([
-        nutritionService.getProfile(user!.id),
-        preferences.getPreferences(),
-      ]);
-      if (!mounted) return;
-      setSavedProfile(profile);
-      const savedToastMode = prefs.uiPreferencesByUser?.[user!.id]?.toastMode;
-      if (
-        savedToastMode === 'normal' ||
-        savedToastMode === 'short' ||
-        savedToastMode === 'actions_only'
-      ) {
-        setToastMode(savedToastMode);
-      } else {
-        setToastMode('normal');
+      const profile = await nutritionService.getProfile(user!.id);
+      if (mounted) {
+        setSavedProfile(profile);
       }
     }
     void loadSettingsData();
     return () => {
       mounted = false;
     };
-  }, [nutritionService, preferences, user]);
+  }, [nutritionService, user]);
+
+  async function handleSelectInterfaceMode(nextMode: InterfaceMode) {
+    setUiPrefsNotice(null);
+    await updateUiPreferences({ interfaceMode: nextMode });
+    setUiPrefsNotice(
+      nextMode === 'simplified'
+        ? 'Modo Simplificado ativado.'
+        : 'Modo Padrão ativado.',
+    );
+  }
+
+  async function handleSelectFocusMacro(nextMacro: SimplifiedFocusMacro) {
+    setUiPrefsNotice(null);
+    await updateUiPreferences({ simplifiedFocusMacro: nextMacro });
+    setUiPrefsNotice('Macro em destaque atualizado.');
+  }
 
   async function handleSelectToastMode(nextMode: ToastPreferenceMode) {
-    if (!user) return;
-    setToastMode(nextMode);
     setUiPrefsNotice(null);
-    const current = await preferences.getPreferences();
-    await preferences.savePreferences({
-      ...current,
-      uiPreferencesByUser: {
-        ...(current.uiPreferencesByUser ?? {}),
-        [user.id]: { toastMode: nextMode },
-      },
-    });
-    notifyUiPreferencesUpdated(nextMode);
+    await updateUiPreferences({ toastMode: nextMode });
     setUiPrefsNotice('Preferência de avisos atualizada.');
   }
 
@@ -338,33 +368,96 @@ export function SettingsPage() {
           <Card className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>Preferências de interface</h2>
             <p className={styles.sectionDescription}>
-              Escolha como os avisos rápidos (toasts) aparecem após registrar refeições, hábitos ou
-              exercícios.
+              {isMobileViewport
+                ? 'Ajuste o nível de simplicidade da tela, o macro em destaque no Modo Simplificado e a duração dos avisos rápidos.'
+                : 'Ajuste a duração e o comportamento dos avisos rápidos na tela.'}
             </p>
 
-            <div
-              className={styles.toastModeGroup}
-              role="radiogroup"
-              aria-label="Modo dos avisos rápidos"
-            >
-              {TOAST_MODE_OPTIONS.map((option) => {
-                const selected = toastMode === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={`${styles.toastModeOption} ${
-                      selected ? styles.toastModeOptionActive : ''
-                    }`}
-                    onClick={() => void handleSelectToastMode(option.value)}
+            {isMobileViewport && (
+              <>
+                <div className={styles.prefSubsection}>
+                  <span className={styles.prefSubLabel}>Modo da interface</span>
+                  <div
+                    className={styles.modeGrid}
+                    role="radiogroup"
+                    aria-label="Modo da interface"
                   >
-                    <strong className={styles.toastModeLabel}>{option.label}</strong>
-                    <span className={styles.toastModeHint}>{option.hint}</span>
-                  </button>
-                );
-              })}
+                    {INTERFACE_MODE_OPTIONS.map((option) => {
+                      const selected = interfaceMode === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`${styles.toastModeOption} ${
+                            selected ? styles.toastModeOptionActive : ''
+                          }`}
+                          onClick={() => void handleSelectInterfaceMode(option.value)}
+                        >
+                          <strong className={styles.toastModeLabel}>{option.label}</strong>
+                          <span className={styles.toastModeHint}>{option.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.prefSubsection}>
+                  <span className={styles.prefSubLabel}>Macro em destaque (Modo Simplificado)</span>
+                  <div
+                    className={styles.macroPillGroup}
+                    role="radiogroup"
+                    aria-label="Macro em destaque no Modo Simplificado"
+                  >
+                    {SIMPLIFIED_MACRO_OPTIONS.map((option) => {
+                      const selected = simplifiedFocusMacro === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`${styles.macroPillBtn} ${
+                            selected ? styles.macroPillBtnActive : ''
+                          }`}
+                          onClick={() => void handleSelectFocusMacro(option.value)}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className={styles.prefSubsection}>
+              <span className={styles.prefSubLabel}>Avisos rápidos (toasts)</span>
+              <div
+                className={styles.toastModeGroup}
+                role="radiogroup"
+                aria-label="Modo dos avisos rápidos"
+              >
+                {TOAST_MODE_OPTIONS.map((option) => {
+                  const selected = toastMode === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`${styles.toastModeOption} ${
+                        selected ? styles.toastModeOptionActive : ''
+                      }`}
+                      onClick={() => void handleSelectToastMode(option.value)}
+                    >
+                      <strong className={styles.toastModeLabel}>{option.label}</strong>
+                      <span className={styles.toastModeHint}>{option.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {uiPrefsNotice && (

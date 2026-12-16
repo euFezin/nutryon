@@ -12,10 +12,12 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
-  Clock,
+  HelpCircle,
   Plus,
+  PlusCircle,
   RotateCcw,
-  SlidersHorizontal,
+  Scale,
+  Search,
   Star,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -26,7 +28,13 @@ import {
   type UnifiedCatalogSearchResult,
 } from '@/application/CalorieTrackerService';
 import { FavoriteFoodError, type FavoriteFoodService } from '@/application/FavoriteFoodService';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Badge, Button, buttonClassName, Input, Modal, Select } from '@/components/ui';
+import { isRawFoodItem, suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
+import {
+  customFoodToCatalogFood,
+  type CustomFoodDraftInput,
+} from '@/domain/tracker/customFoodValidators';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
@@ -49,15 +57,19 @@ import {
 } from '@/domain/tracker/tacoCalculator';
 import type { CatalogFood, CustomFood, FoodSource, MealSection } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { QuickCreateFoodForm } from './QuickCreateFoodForm';
 import styles from './AddFoodModal.module.css';
 
 const QUICK_GRAMS = [50, 100, 150, 200];
 const QUICK_ML = [100, 200, 250, 300];
+const MEASURE_MULTIPLIERS = [1, 2, 3] as const;
+const MIN_MEASURE_MULTIPLIER = 0.5;
+const MAX_MEASURE_MULTIPLIER = 20;
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 120;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
-type SourceTabValue = 'all' | 'recent' | 'favorites' | FoodSource;
+type CollectionFilterValue = 'all' | 'recent' | 'favorites' | 'custom';
 type MobileStep = 'browse' | 'confirm';
 
 export interface AddFoodModalProps {
@@ -115,7 +127,8 @@ const FoodResultRow = memo(function FoodResultRow({
   onToggleFavorite,
 }: FoodResultRowProps) {
   const energy = resolveFoodEnergy(food);
-  const sourceBadge = getSourceBadge(food);
+  const sourceBadge =
+    food.source === 'custom' || food.source === 'supplement' ? getSourceBadge(food) : null;
   const display = formatFoodDisplay(food);
   const foodUnit = resolveFoodUnit(food);
 
@@ -141,7 +154,7 @@ const FoodResultRow = memo(function FoodResultRow({
               </span>
             )}
           </div>
-          <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge>
+          {sourceBadge && <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge>}
         </div>
 
         <div className={styles.resultMeta}>
@@ -214,7 +227,7 @@ interface FoodResultsListProps {
   recentGramsByKey: ReadonlyMap<string, number>;
   totalRecentCount: number;
   searching: boolean;
-  sourceFilter: SourceTabValue;
+  sourceFilter: CollectionFilterValue;
   hasActiveFilters: boolean;
   query: string;
   category: string;
@@ -224,6 +237,7 @@ interface FoodResultsListProps {
   onExploreCatalog: () => void;
   onLoadMore: () => void;
   onClearFilters: () => void;
+  onOpenQuickCreate?: () => void;
   onClose: () => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
@@ -247,6 +261,7 @@ const FoodResultsList = memo(function FoodResultsList({
   onExploreCatalog,
   onLoadMore,
   onClearFilters,
+  onOpenQuickCreate,
   onClose,
   onKeyDown,
 }: FoodResultsListProps) {
@@ -314,15 +329,20 @@ const FoodResultsList = memo(function FoodResultsList({
               </Button>
             )
           )}
-          {sourceFilter === 'custom' && (
-            <Link
-              to="/alimentos?tab=custom"
-              className={buttonClassName({ size: 'sm', variant: 'secondary' })}
-              onClick={onClose}
-            >
-              Cadastrar alimento personalizado
-            </Link>
-          )}
+          {sourceFilter === 'custom' &&
+            (onOpenQuickCreate ? (
+              <Button type="button" size="sm" variant="secondary" onClick={onOpenQuickCreate}>
+                Criar alimento personalizado
+              </Button>
+            ) : (
+              <Link
+                to="/alimentos?tab=custom"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+                onClick={onClose}
+              >
+                Cadastrar alimento personalizado
+              </Link>
+            ))}
         </div>
       ) : (
         <>
@@ -369,14 +389,27 @@ export function AddFoodModal({
   const isMobileLayout = useMediaQuery('(max-width: 820px)');
   const isMobileLayoutRef = useRef(isMobileLayout);
   isMobileLayoutRef.current = isMobileLayout;
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const { householdMeasuresEnabled, updateUiPreferences } = useUiPreferences();
+  const [householdEnabled, setHouseholdEnabled] = useState<boolean>(householdMeasuresEnabled);
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [selectedMeasureId, setSelectedMeasureId] = useState<string | null>(null);
+  const [measureMultiplier, setMeasureMultiplier] = useState<number>(1);
+  const [multiplierInput, setMultiplierInput] = useState<string>('1');
+  const [showVisualGuide, setShowVisualGuide] = useState(false);
+
+  useEffect(() => {
+    setHouseholdEnabled(householdMeasuresEnabled);
+  }, [householdMeasuresEnabled]);
 
   const [mobileStep, setMobileStep] = useState<MobileStep>('browse');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileMealBarOpen, setMobileMealBarOpen] = useState(false);
   const [hasVisitedConfirmStep, setHasVisitedConfirmStep] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<SourceTabValue>('all');
+  const [sourceFilter, setSourceFilter] = useState<CollectionFilterValue>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Pré-carregamento isolado ao ciclo de vida do modal (sempre atualizado ao reabrir o modal)
@@ -429,6 +462,8 @@ export function AddFoodModal({
         if (showCreateMeal) {
           setShowCreateMeal(false);
           setMealError(null);
+        } else if (showQuickCreate) {
+          setShowQuickCreate(false);
         } else if (isMobileLayout && mobileStep === 'confirm') {
           setMobileStep('browse');
         } else {
@@ -438,7 +473,7 @@ export function AddFoodModal({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileLayout, mobileStep, onClose, showCreateMeal]);
+  }, [isMobileLayout, mobileStep, onClose, showCreateMeal, showQuickCreate]);
 
   const favoriteKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -460,7 +495,7 @@ export function AddFoodModal({
   const recentGramsByKeyRef = useRef<ReadonlyMap<string, number>>(recentGramsByKey);
   recentGramsByKeyRef.current = recentGramsByKey;
 
-  const sourceFilterRef = useRef<SourceTabValue>(sourceFilter);
+  const sourceFilterRef = useRef<CollectionFilterValue>(sourceFilter);
   sourceFilterRef.current = sourceFilter;
 
   // Carrega os alimentos personalizados, recentes e favoritos do usuário uma única vez na abertura do modal
@@ -731,29 +766,22 @@ export function AddFoodModal({
     [activeItemsPool, visibleCount],
   );
 
-  const sourceTabItems = useMemo(() => {
-    const tabs: Array<{ id: SourceTabValue; label: string; mobileLabel: string }> = [
-      { id: 'all', label: 'Todos', mobileLabel: 'Todos' },
+  const collectionOptions = useMemo(() => {
+    const options: Array<{ value: CollectionFilterValue; label: string }> = [
+      { value: 'all', label: 'Todos os alimentos' },
       {
-        id: 'recent',
+        value: 'recent',
         label: recentItems.length > 0 ? `Recentes (${recentItems.length})` : 'Recentes',
-        mobileLabel: recentItems.length > 0 ? `Rec. (${recentItems.length})` : 'Recentes',
       },
     ];
     if (favoriteService) {
-      tabs.push({
-        id: 'favorites',
+      options.push({
+        value: 'favorites',
         label: favoriteFoods.length > 0 ? `Favoritos (${favoriteFoods.length})` : 'Favoritos',
-        mobileLabel: favoriteFoods.length > 0 ? `Fav. (${favoriteFoods.length})` : 'Favoritos',
       });
     }
-    tabs.push(
-      { id: 'taco', label: 'Tabela TACO', mobileLabel: 'TACO' },
-      { id: 'tbca', label: 'TBCA/USP', mobileLabel: 'TBCA/USP' },
-      { id: 'supplement', label: 'Suplementos', mobileLabel: 'Supl.' },
-      { id: 'custom', label: 'Meus alimentos', mobileLabel: 'Meus' },
-    );
-    return tabs;
+    options.push({ value: 'custom', label: 'Meus alimentos' });
+    return options;
   }, [favoriteService, favoriteFoods.length, recentItems.length]);
 
   const activeMealName = useMemo(() => {
@@ -771,7 +799,7 @@ export function AddFoodModal({
 
   const categoryOptions = useMemo(
     () => [
-      { value: '', label: `Todas as categorias (${categories.length})` },
+      { value: '', label: 'Todas as categorias' },
       ...categories.map((cat) => ({ value: cat, label: cat })),
     ],
     [categories],
@@ -817,12 +845,59 @@ export function AddFoodModal({
 
   useEffect(() => {
     setShowFoodDetails(false);
+    setSelectedMeasureId(null);
+    setMeasureMultiplier(1);
+    setMultiplierInput('1');
+    setShowVisualGuide(false);
   }, [selectedFood?.id, selectedFood?.source]);
 
   const hasActiveFilters = query.trim() !== '' || category !== '' || sourceFilter !== 'all';
+  const canCreateCustom = trackerService.canCreateCustomFood();
+
+  const handleToggleHouseholdMode = useCallback(() => {
+    setHouseholdEnabled((prev) => {
+      const next = !prev;
+      void updateUiPreferences({ householdMeasuresEnabled: next });
+      return next;
+    });
+  }, [updateUiPreferences]);
+
+  const handleFocusSearch = useCallback(() => {
+    setShowQuickCreate(false);
+    window.setTimeout(() => {
+      searchWrapRef.current?.querySelector('input')?.focus();
+    }, 0);
+  }, []);
+
+  const handleQuickCreateFood = useCallback(
+    async (input: CustomFoodDraftInput): Promise<CustomFood> => {
+      const created = await trackerService.createCustomFood(userId, input);
+      const catalogFood = customFoodToCatalogFood(created);
+      setPreloadedCustomFoods((prev) => [created, ...(prev ?? [])]);
+      setShowQuickCreate(false);
+      setSourceFilter('all');
+      setCategory('');
+      setQuery('');
+      setDebouncedQuery('');
+      setSelectedFood(catalogFood);
+      setSelectedMeasureId(null);
+      setMeasureMultiplier(1);
+      setGramsInput(created.servingGrams !== null ? String(created.servingGrams) : '100');
+      gramsTouchedRef.current = false;
+      setError(null);
+      if (isMobileLayoutRef.current) {
+        setHasVisitedConfirmStep(true);
+        setMobileStep('confirm');
+      }
+      return created;
+    },
+    [trackerService, userId],
+  );
 
   const handleSelectFood = useCallback((food: CatalogFood) => {
     setSelectedFood(food);
+    setSelectedMeasureId(null);
+    setMeasureMultiplier(1);
     setError(null);
     if (sourceFilterRef.current === 'recent') {
       const lastGrams = recentGramsByKeyRef.current.get(
@@ -845,7 +920,7 @@ export function AddFoodModal({
     }
   }, []);
 
-  const handleChangeSource = useCallback((nextSource: SourceTabValue) => {
+  const handleChangeSource = useCallback((nextSource: CollectionFilterValue) => {
     if (nextSource === 'recent') {
       gramsTouchedRef.current = false;
     }
@@ -1031,7 +1106,7 @@ export function AddFoodModal({
       .join(' ')
       .replace(/\bde vaca\b/i, 'vaca')
       .trim();
-    setSourceFilter('tbca');
+    setSourceFilter('all');
     setCategory('');
     setQuery(rootTerm);
     setDebouncedQuery(rootTerm);
@@ -1046,22 +1121,57 @@ export function AddFoodModal({
   const selectedDisplay = selectedFood ? formatFoodDisplay(selectedFood) : null;
   const selectedUnit = selectedFood ? resolveFoodUnit(selectedFood) : 'g';
   const quickPresets = selectedUnit === 'ml' ? QUICK_ML : QUICK_GRAMS;
+  const householdMeasures = useMemo(
+    () => (selectedFood ? suggestHouseholdMeasures(selectedFood) : []),
+    [selectedFood],
+  );
+  const isExclusiveHousehold = householdEnabled && householdMeasures.length > 0;
+  const activeHouseholdMeasure = useMemo(
+    () =>
+      householdMeasures.find((opt) => opt.id === selectedMeasureId) ??
+      (isExclusiveHousehold ? (householdMeasures[0] ?? null) : null),
+    [householdMeasures, selectedMeasureId, isExclusiveHousehold],
+  );
+  const isRawSelected = useMemo(
+    () => (selectedFood ? isRawFoodItem(selectedFood) : false),
+    [selectedFood],
+  );
+
+  useEffect(() => {
+    if (!isExclusiveHousehold || householdMeasures.length === 0) return;
+    const hasValidSelected = householdMeasures.some((opt) => opt.id === selectedMeasureId);
+    if (hasValidSelected) return;
+    const defaultMeasure = householdMeasures[0];
+    setSelectedMeasureId(defaultMeasure.id);
+    setMeasureMultiplier(1);
+    setMultiplierInput('1');
+    setGramsInput(String(defaultMeasure.amount));
+  }, [isExclusiveHousehold, householdMeasures, selectedMeasureId]);
+
+  function applyMeasureMultiplier(nextRaw: number) {
+    if (!activeHouseholdMeasure) return;
+    const clamped = Math.min(
+      MAX_MEASURE_MULTIPLIER,
+      Math.max(MIN_MEASURE_MULTIPLIER, Math.round(nextRaw * 10) / 10),
+    );
+    setMeasureMultiplier(clamped);
+    setMultiplierInput(String(clamped));
+    setGramsInput(String(Math.max(1, Math.round(activeHouseholdMeasure.amount * clamped))));
+    gramsTouchedRef.current = true;
+  }
   const selectedRecentGrams = selectedFood
     ? recentGramsByKey.get(buildFoodFavoriteKey(selectedFood.source, selectedFood.id))
     : undefined;
   const supplementGuidance = useMemo(() => {
     const fromQuery = detectSupplementGuidance(debouncedQuery);
     if (fromQuery) return fromQuery;
-    if (sourceFilter === 'supplement') {
+    if (category.toLowerCase().includes('suplemento')) {
       return detectSupplementGuidance('suplementos');
     }
     return null;
-  }, [debouncedQuery, sourceFilter]);
+  }, [debouncedQuery, category]);
   const showBrowseArea = !isMobileLayout || mobileStep === 'browse';
   const showConfirmArea = !isMobileLayout || mobileStep === 'confirm';
-  const mobileFilterSummary = meals && onCreateMeal
-    ? `${activeMealName} · ${category || 'Todas as categorias'}`
-    : category || 'Todas as categorias';
 
   const mealTargetSection =
     meals && onCreateMeal ? (
@@ -1170,86 +1280,100 @@ export function AddFoodModal({
               <ArrowLeft size={15} aria-hidden="true" />
               Voltar aos resultados
             </Button>
-            <span className={styles.mobileStepLabel}>Definir quantidade</span>
+            {householdMeasures.length > 0 ? (
+              <button
+                type="button"
+                aria-pressed={householdEnabled}
+                className={`${styles.mobileHouseholdToggle} ${
+                  householdEnabled ? styles.mobileHouseholdToggleActive : ''
+                }`}
+                onClick={handleToggleHouseholdMode}
+              >
+                <Scale size={14} aria-hidden="true" />
+                Porção Caseira
+              </button>
+            ) : (
+              <span className={styles.mobileStepLabel}>Definir quantidade</span>
+            )}
           </div>
         )}
 
         {!isMobileLayout && mealTargetSection}
 
         {showBrowseArea && (
-          isMobileLayout ? (
-            <div className={styles.mobileControlsStack}>
-              <Input
-                label="Pesquisar alimento"
-                type="search"
-                placeholder="Ex.: pão francês, arroz cozido, frango, whey..."
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-              />
+          <div className={styles.topControls}>
+            <div className={styles.actionCardsRow} role="toolbar" aria-label="Ações rápidas de alimentos">
+              <button
+                type="button"
+                className={`${styles.actionCard} ${!showQuickCreate ? styles.actionCardActive : ''}`}
+                aria-pressed={!showQuickCreate}
+                onClick={handleFocusSearch}
+              >
+                <span className={styles.actionCardIcon}>
+                  <Search size={18} aria-hidden="true" />
+                </span>
+                <span className={styles.actionCardLabel}>Buscar</span>
+              </button>
 
-              <div className={styles.sourceTabs} role="tablist" aria-label="Origem dos alimentos">
-                {sourceTabItems.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-label={tab.label}
-                    aria-selected={sourceFilter === tab.id}
-                    className={`${styles.sourceTab} ${
-                      sourceFilter === tab.id ? styles.sourceTabActive : ''
-                    }`}
-                    onClick={() => handleChangeSource(tab.id)}
-                  >
-                    {tab.id === 'recent' && <Clock size={12} aria-hidden="true" />}
-                    {tab.id === 'favorites' && (
-                      <Star
-                        size={12}
-                        fill={sourceFilter === 'favorites' ? 'currentColor' : 'none'}
-                        aria-hidden="true"
-                      />
-                    )}
-                    {tab.mobileLabel}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                className={`${styles.actionCard} ${
+                  householdEnabled ? styles.actionCardHouseholdActive : ''
+                }`}
+                aria-pressed={householdEnabled}
+                onClick={handleToggleHouseholdMode}
+              >
+                <span className={styles.actionCardIcon}>
+                  <Scale size={18} aria-hidden="true" />
+                </span>
+                <span className={styles.actionCardLabel}>Porção Caseira</span>
+              </button>
 
-              <div className={styles.mobileFilterToggleRow}>
+              {canCreateCustom ? (
                 <button
                   type="button"
-                  className={`${styles.mobileFilterToggle} ${
-                    category ? styles.mobileFilterToggleActive : ''
+                  className={`${styles.actionCard} ${
+                    showQuickCreate ? styles.actionCardCreateActive : ''
                   }`}
-                  aria-expanded={mobileFiltersOpen}
-                  aria-controls="mobile-food-filters-panel"
-                  onClick={() => setMobileFiltersOpen((open) => !open)}
+                  aria-pressed={showQuickCreate}
+                  onClick={() => setShowQuickCreate((prev) => !prev)}
                 >
-                  <span className={styles.mobileFilterToggleText}>
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    <span className={styles.mobileFilterSummary}>{mobileFilterSummary}</span>
+                  <span className={styles.actionCardIcon}>
+                    <PlusCircle size={18} aria-hidden="true" />
                   </span>
-                  <ChevronDown
-                    size={15}
-                    aria-hidden="true"
-                    className={`${styles.mobileFilterChevron} ${
-                      mobileFiltersOpen ? styles.mobileFilterChevronOpen : ''
-                    }`}
-                  />
+                  <span className={styles.actionCardLabel}>Criar Alimento</span>
                 </button>
+              ) : (
+                <Link
+                  to="/alimentos?tab=custom"
+                  className={styles.actionCard}
+                  onClick={onClose}
+                >
+                  <span className={styles.actionCardIcon}>
+                    <PlusCircle size={18} aria-hidden="true" />
+                  </span>
+                  <span className={styles.actionCardLabel}>Criar Alimento</span>
+                </Link>
+              )}
+            </div>
 
-                {hasActiveFilters && (
-                  <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
-                    <RotateCcw size={14} aria-hidden="true" />
-                    Limpar
-                  </Button>
-                )}
-              </div>
+            {!showQuickCreate && (
+              <>
+                <div ref={searchWrapRef} className={styles.searchWrap}>
+                  <Input
+                    label="Pesquisar alimento"
+                    type="search"
+                    placeholder="Ex.: pão francês, arroz cozido, leite, frango, whey..."
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                    autoFocus={!isMobileLayout}
+                  />
+                </div>
 
-              {mobileFiltersOpen && (
-                <div id="mobile-food-filters-panel" className={styles.mobileFiltersPanel}>
-                  {mealTargetSection}
+                <div className={styles.dropdownFiltersRow}>
                   <Select
                     label="Categoria"
                     value={category}
@@ -1259,71 +1383,53 @@ export function AddFoodModal({
                     }}
                     options={categoryOptions}
                   />
+                  <Select
+                    label="Lista"
+                    value={sourceFilter}
+                    onChange={(e) => handleChangeSource(e.target.value as CollectionFilterValue)}
+                    options={collectionOptions}
+                  />
                 </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className={styles.sourceTabsRow}>
-                <div className={styles.sourceTabs} role="tablist" aria-label="Origem dos alimentos">
-                  {sourceTabItems.map((tab) => (
+
+                {isMobileLayout && meals && onCreateMeal && (
+                  <div className={styles.mobileMealRow}>
                     <button
-                      key={tab.id}
                       type="button"
-                      role="tab"
-                      aria-selected={sourceFilter === tab.id}
-                      className={`${styles.sourceTab} ${
-                        sourceFilter === tab.id ? styles.sourceTabActive : ''
-                      }`}
-                      onClick={() => handleChangeSource(tab.id)}
+                      className={styles.mobileMealToggle}
+                      aria-expanded={mobileMealBarOpen}
+                      aria-controls="mobile-meal-target-panel"
+                      onClick={() => setMobileMealBarOpen((open) => !open)}
                     >
-                      {tab.id === 'recent' && <Clock size={13} aria-hidden="true" />}
-                      {tab.id === 'favorites' && (
-                        <Star
-                          size={13}
-                          fill={sourceFilter === 'favorites' ? 'currentColor' : 'none'}
-                          aria-hidden="true"
-                        />
-                      )}
-                      {tab.label}
+                      <span className={styles.mobileMealSummary}>
+                        Refeição: <strong>{activeMealName}</strong>
+                      </span>
+                      <ChevronDown
+                        size={15}
+                        aria-hidden="true"
+                        className={`${styles.mobileFilterChevron} ${
+                          mobileMealBarOpen ? styles.mobileFilterChevronOpen : ''
+                        }`}
+                      />
                     </button>
-                  ))}
-                </div>
-
-                {hasActiveFilters && (
-                  <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
-                    <RotateCcw size={14} aria-hidden="true" />
-                    Limpar filtros
-                  </Button>
+                    {mobileMealBarOpen && (
+                      <div id="mobile-meal-target-panel" className={styles.mobileFiltersPanel}>
+                        {mealTargetSection}
+                      </div>
+                    )}
+                  </div>
                 )}
-              </div>
-
-              <div className={styles.filters}>
-                <Input
-                  label="Pesquisar alimento"
-                  type="search"
-                  placeholder="Ex.: pão francês, arroz cozido, leite integral, frango..."
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                  autoFocus
-                />
-                <Select
-                  label="Categoria"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                  options={categoryOptions}
-                />
-              </div>
-            </>
-          )
+              </>
+            )}
+          </div>
         )}
 
+        {showQuickCreate && showBrowseArea ? (
+          <QuickCreateFoodForm
+            initialName={query.trim()}
+            onCreate={handleQuickCreateFood}
+            onCancel={() => setShowQuickCreate(false)}
+          />
+        ) : (
         <div className={`${styles.body} ${isMobileLayout ? styles.bodySinglePane : ''}`}>
           {showBrowseArea && (
             <div className={styles.resultsPane}>
@@ -1335,6 +1441,12 @@ export function AddFoodModal({
                         activeTotalMatches === 1 ? 'resultado' : 'resultados'
                       }`}
                 </span>
+                {hasActiveFilters && (
+                  <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
+                    <RotateCcw size={13} aria-hidden="true" />
+                    Limpar filtros
+                  </Button>
+                )}
               </div>
 
               {favoriteError && (
@@ -1362,6 +1474,7 @@ export function AddFoodModal({
                 onExploreCatalog={handleExploreCatalog}
                 onLoadMore={handleLoadMore}
                 onClearFilters={handleClearFilters}
+                onOpenQuickCreate={canCreateCustom ? () => setShowQuickCreate(true) : undefined}
                 onClose={onClose}
                 onKeyDown={handleResultsKeyDown}
               />
@@ -1518,66 +1631,256 @@ export function AddFoodModal({
                     )}
 
                     <div className={styles.portionRow}>
-                      <Input
-                        label="Quantidade consumida"
-                        type="number"
-                        min={1}
-                        max={5000}
-                        step="1"
-                        unit={selectedUnit}
-                        value={gramsInput}
-                        onChange={(e) => {
-                          setGramsInput(e.target.value);
-                          gramsTouchedRef.current = true;
-                        }}
-                        required
-                      />
-                      <div className={styles.quickGrams}>
-                        {sourceFilter === 'recent' && selectedRecentGrams !== undefined && (
-                          <button
-                            type="button"
-                            className={`${styles.quickBtn} ${
-                              validGrams === selectedRecentGrams ? styles.quickBtnActive : ''
-                            }`}
-                            onClick={() => {
-                              setGramsInput(String(selectedRecentGrams));
+                      {isExclusiveHousehold ? (
+                        <div className={styles.householdSection}>
+                          <div className={styles.householdHeader}>
+                            <span className={styles.householdTitle}>Medidas caseiras</span>
+                            <button
+                              type="button"
+                              className={styles.visualGuideTrigger}
+                              aria-expanded={showVisualGuide}
+                              aria-controls="household-visual-guide"
+                              onClick={() => setShowVisualGuide((open) => !open)}
+                            >
+                              <HelpCircle size={13} aria-hidden="true" />
+                              Guia visual de porções
+                            </button>
+                          </div>
+
+                          {showVisualGuide && (
+                            <div
+                              id="household-visual-guide"
+                              className={styles.visualGuideCard}
+                              role="note"
+                            >
+                              <div className={styles.visualGuideItem}>
+                                <strong>Palma da mão:</strong> ~120 g (bife, filé ou posta média)
+                              </div>
+                              <div className={styles.visualGuideItem}>
+                                <strong>Punho fechado:</strong> ~1 xícara ou escumadeira (arroz,
+                                massa, legumes)
+                              </div>
+                              <div className={styles.visualGuideItem}>
+                                <strong>Polegar:</strong> ~1 colher de sopa (pasta de amendoim,
+                                azeite, requeijão)
+                              </div>
+                            </div>
+                          )}
+
+                          <div
+                            className={styles.householdChips}
+                            role="group"
+                            aria-label="Medidas caseiras calibradas"
+                          >
+                            {householdMeasures.map((measure) => {
+                              const isSelectedMeasure = activeHouseholdMeasure?.id === measure.id;
+                              return (
+                                <button
+                                  key={measure.id}
+                                  type="button"
+                                  aria-pressed={isSelectedMeasure}
+                                  className={`${styles.householdChip} ${
+                                    isSelectedMeasure ? styles.householdChipActive : ''
+                                  }`}
+                                  onClick={() => {
+                                    setSelectedMeasureId(measure.id);
+                                    setMeasureMultiplier(1);
+                                    setMultiplierInput('1');
+                                    setGramsInput(String(measure.amount));
+                                    gramsTouchedRef.current = true;
+                                  }}
+                                >
+                                  <span className={styles.householdChipLabel}>{measure.label}</span>
+                                  <span className={styles.householdChipAmount}>
+                                    {measure.amount} {measure.unit}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {activeHouseholdMeasure && (
+                            <div
+                              className={styles.multiplierRow}
+                              role="group"
+                              aria-label="Multiplicador da medida caseira"
+                            >
+                              <div className={styles.multiplierControls}>
+                                <span className={styles.multiplierLabel}>Qtd.:</span>
+                                <div className={styles.multiplierStepper}>
+                                  <button
+                                    type="button"
+                                    className={styles.stepperBtn}
+                                    aria-label="Diminuir porções"
+                                    disabled={measureMultiplier <= MIN_MEASURE_MULTIPLIER}
+                                    onClick={() =>
+                                      applyMeasureMultiplier(
+                                        measureMultiplier <= 1
+                                          ? measureMultiplier - 0.5
+                                          : measureMultiplier - 1,
+                                      )
+                                    }
+                                  >
+                                    −
+                                  </button>
+                                  <input
+                                    type="number"
+                                    min={MIN_MEASURE_MULTIPLIER}
+                                    max={MAX_MEASURE_MULTIPLIER}
+                                    step="0.5"
+                                    aria-label="Quantidade de porções"
+                                    className={styles.multiplierInput}
+                                    value={multiplierInput}
+                                    onChange={(e) => {
+                                      const raw = e.target.value;
+                                      setMultiplierInput(raw);
+                                      const parsed = Number(raw.replace(',', '.'));
+                                      if (
+                                        Number.isFinite(parsed) &&
+                                        parsed >= MIN_MEASURE_MULTIPLIER &&
+                                        parsed <= MAX_MEASURE_MULTIPLIER
+                                      ) {
+                                        setMeasureMultiplier(parsed);
+                                        setGramsInput(
+                                          String(
+                                            Math.max(
+                                              1,
+                                              Math.round(activeHouseholdMeasure.amount * parsed),
+                                            ),
+                                          ),
+                                        );
+                                        gramsTouchedRef.current = true;
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      const parsed = Number(multiplierInput.replace(',', '.'));
+                                      if (!Number.isFinite(parsed) || parsed < MIN_MEASURE_MULTIPLIER) {
+                                        applyMeasureMultiplier(1);
+                                      } else {
+                                        applyMeasureMultiplier(parsed);
+                                      }
+                                    }}
+                                  />
+                                  <button
+                                    type="button"
+                                    className={styles.stepperBtn}
+                                    aria-label="Aumentar porções"
+                                    disabled={measureMultiplier >= MAX_MEASURE_MULTIPLIER}
+                                    onClick={() =>
+                                      applyMeasureMultiplier(
+                                        measureMultiplier < 1
+                                          ? measureMultiplier + 0.5
+                                          : measureMultiplier + 1,
+                                      )
+                                    }
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                <div className={styles.multiplierQuickGroup}>
+                                  {MEASURE_MULTIPLIERS.map((mult) => (
+                                    <button
+                                      key={mult}
+                                      type="button"
+                                      aria-pressed={measureMultiplier === mult}
+                                      className={`${styles.multiplierBtn} ${
+                                        measureMultiplier === mult ? styles.multiplierBtnActive : ''
+                                      }`}
+                                      onClick={() => applyMeasureMultiplier(mult)}
+                                    >
+                                      {mult}×
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <span className={styles.householdEstimateNote} aria-live="polite">
+                                Estimativa: ~{formatNutrientValue(validGrams, selectedUnit)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          <Input
+                            label="Quantidade consumida"
+                            type="number"
+                            min={1}
+                            max={5000}
+                            step="1"
+                            unit={selectedUnit}
+                            value={gramsInput}
+                            onChange={(e) => {
+                              setGramsInput(e.target.value);
+                              setSelectedMeasureId(null);
+                              setMeasureMultiplier(1);
                               gramsTouchedRef.current = true;
                             }}
-                          >
-                            Última ({formatNutrientValue(selectedRecentGrams, selectedUnit)})
-                          </button>
-                        )}
-                        {selectedFood.servingGrams !== null && (
-                          <button
-                            type="button"
-                            className={`${styles.quickBtn} ${
-                              validGrams === selectedFood.servingGrams ? styles.quickBtnActive : ''
-                            }`}
-                            onClick={() => {
-                              setGramsInput(String(selectedFood.servingGrams));
-                              gramsTouchedRef.current = true;
-                            }}
-                          >
-                            {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams}{' '}
-                            {selectedUnit})
-                          </button>
-                        )}
-                        {quickPresets.map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            className={`${styles.quickBtn} ${
-                              validGrams === preset ? styles.quickBtnActive : ''
-                            }`}
-                            onClick={() => {
-                              setGramsInput(String(preset));
-                              gramsTouchedRef.current = true;
-                            }}
-                          >
-                            {preset} {selectedUnit}
-                          </button>
-                        ))}
-                      </div>
+                            required
+                          />
+
+                          <div className={styles.quickGrams}>
+                            {sourceFilter === 'recent' && selectedRecentGrams !== undefined && (
+                              <button
+                                type="button"
+                                className={`${styles.quickBtn} ${
+                                  validGrams === selectedRecentGrams ? styles.quickBtnActive : ''
+                                }`}
+                                onClick={() => {
+                                  setGramsInput(String(selectedRecentGrams));
+                                  setSelectedMeasureId(null);
+                                  setMeasureMultiplier(1);
+                                  gramsTouchedRef.current = true;
+                                }}
+                              >
+                                Última ({formatNutrientValue(selectedRecentGrams, selectedUnit)})
+                              </button>
+                            )}
+                            {selectedFood.servingGrams !== null && (
+                              <button
+                                type="button"
+                                className={`${styles.quickBtn} ${
+                                  validGrams === selectedFood.servingGrams
+                                    ? styles.quickBtnActive
+                                    : ''
+                                }`}
+                                onClick={() => {
+                                  setGramsInput(String(selectedFood.servingGrams));
+                                  setSelectedMeasureId(null);
+                                  setMeasureMultiplier(1);
+                                  gramsTouchedRef.current = true;
+                                }}
+                              >
+                                {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams}{' '}
+                                {selectedUnit})
+                              </button>
+                            )}
+                            {quickPresets.map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                className={`${styles.quickBtn} ${
+                                  validGrams === preset ? styles.quickBtnActive : ''
+                                }`}
+                                onClick={() => {
+                                  setGramsInput(String(preset));
+                                  setSelectedMeasureId(null);
+                                  setMeasureMultiplier(1);
+                                  gramsTouchedRef.current = true;
+                                }}
+                              >
+                                {preset} {selectedUnit}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {isRawSelected && (
+                        <div className={styles.rawFoodNotice} role="note">
+                          Alimento em estado cru — o peso e o rendimento mudam após o preparo.
+                        </div>
+                      )}
                     </div>
 
                     {preview && (
@@ -1700,6 +2003,7 @@ export function AddFoodModal({
             </div>
           )}
         </div>
+        )}
       </div>
     </Modal>
   );

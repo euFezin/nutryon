@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { DATA_RESTORED_EVENT } from '@/application/BackupService';
+import { useAuth } from '@/app/providers/useAuth';
+import { useRepositories } from '@/app/providers/useRepositories';
+import { notifyUiPreferencesUpdated } from '@/components/ui';
+import {
+  DEFAULT_USER_UI_PREFERENCES,
+  resolveUserUiPreferences,
+  type ResolvedUserUiPreferences,
+  type UserUiPreferences,
+} from '@/domain/types';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { UiPreferencesContext } from './UiPreferencesContext';
+
+export interface UiPreferencesProviderProps {
+  children: ReactNode;
+}
+
+export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) {
+  const { user } = useAuth();
+  const { preferences } = useRepositories();
+  const isMobileViewport = useMediaQuery('(max-width: 768px)');
+  const [resolved, setResolved] = useState<ResolvedUserUiPreferences>(DEFAULT_USER_UI_PREFERENCES);
+  const isSimplifiedActive = Boolean(user) && resolved.interfaceMode === 'simplified' && isMobileViewport;
+
+  const loadForUser = useCallback(async () => {
+    if (!user) {
+      setResolved(DEFAULT_USER_UI_PREFERENCES);
+      return;
+    }
+    const prefs = await preferences.getPreferences();
+    const next = resolveUserUiPreferences(prefs.uiPreferencesByUser?.[user.id]);
+    setResolved(next);
+  }, [preferences, user]);
+
+  useEffect(() => {
+    void loadForUser();
+  }, [loadForUser]);
+
+  useEffect(() => {
+    function handleDataRestored() {
+      void loadForUser();
+    }
+    window.addEventListener(DATA_RESTORED_EVENT, handleDataRestored);
+    return () => window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
+  }, [loadForUser]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isSimplifiedActive) {
+      document.documentElement.dataset.uiMode = 'simplified';
+    } else {
+      delete document.documentElement.dataset.uiMode;
+    }
+    return () => {
+      delete document.documentElement.dataset.uiMode;
+    };
+  }, [isSimplifiedActive]);
+
+  const updateUiPreferences = useCallback(
+    async (patch: Partial<UserUiPreferences>) => {
+      if (!user) return;
+      const current = await preferences.getPreferences();
+      const existingUserPrefs = current.uiPreferencesByUser?.[user.id] ?? {};
+      const merged: UserUiPreferences = {
+        ...existingUserPrefs,
+        ...patch,
+      };
+      if (
+        patch.interfaceMode === 'simplified' &&
+        patch.householdMeasuresEnabled === undefined
+      ) {
+        merged.householdMeasuresEnabled = true;
+      }
+      const nextResolved = resolveUserUiPreferences(merged);
+      setResolved(nextResolved);
+
+      await preferences.savePreferences({
+        ...current,
+        uiPreferencesByUser: {
+          ...(current.uiPreferencesByUser ?? {}),
+          [user.id]: merged,
+        },
+      });
+
+      if (patch.toastMode !== undefined) {
+        notifyUiPreferencesUpdated(nextResolved.toastMode);
+      }
+    },
+    [preferences, user],
+  );
+
+  const value = useMemo(
+    () => ({
+      ...resolved,
+      isMobileViewport,
+      isSimplifiedActive,
+      updateUiPreferences,
+    }),
+    [resolved, isMobileViewport, isSimplifiedActive, updateUiPreferences],
+  );
+
+  return (
+    <UiPreferencesContext.Provider value={value}>{children}</UiPreferencesContext.Provider>
+  );
+}

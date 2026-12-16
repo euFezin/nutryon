@@ -1,4 +1,5 @@
 import { enrichLegacyMealLogsQuality } from '@/application/legacyMealQualityEnricher';
+import { CustomFoodService } from '@/application/CustomFoodService';
 import {
   GENERIC_SUPPLEMENT_CATEGORY,
   GENERIC_SUPPLEMENTS,
@@ -9,6 +10,7 @@ import {
   genericSupplementToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
+  type CustomFoodDraftInput,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import {
@@ -762,6 +764,18 @@ export class CalorieTrackerService {
 
   listGenericSupplements(): CatalogFood[] {
     return GENERIC_SUPPLEMENTS.map(genericSupplementToCatalogFood);
+  }
+
+  canCreateCustomFood(): boolean {
+    return Boolean(this.customFoods);
+  }
+
+  async createCustomFood(userId: string, input: CustomFoodDraftInput): Promise<CustomFood> {
+    if (!this.customFoods) {
+      throw new CalorieTrackerError('Cadastro rápido de alimento indisponível neste contexto.');
+    }
+    const service = new CustomFoodService(this.customFoods);
+    return service.create(userId, input);
   }
 
   async searchCatalog(

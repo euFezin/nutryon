@@ -79,8 +79,8 @@
 
 .ringWrap {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -88,8 +88,8 @@
 }
 
 .ringSvg {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
 }
 
 .ringTrack {
@@ -139,7 +139,7 @@
 }
 
 .mealName {
-  font-size: 0.96rem;
+  font-size: 1.02rem;
   font-weight: 700;
   color: var(--color-text-primary);
   overflow: hidden;
@@ -154,13 +154,13 @@
 }
 
 .mealKcal {
-  font-size: 0.82rem;
+  font-size: 0.87rem;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .mealPreview {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
-  Droplets,
-  Footprints,
   Moon,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
+import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   DailyHabitService,
@@ -473,7 +472,7 @@ export function HabitsPage() {
             <div className={styles.cardTop}>
               <div className={styles.cardTitleGroup}>
                 <span className={styles.cardIcon} aria-hidden="true">
-                  <Droplets size={18} />
+                  <WaterGlassIcon size={19} />
                 </span>
                 <h2 className={styles.cardTitle}>Água</h2>
               </div>
@@ -747,7 +746,7 @@ export function HabitsPage() {
             <div className={styles.cardTop}>
               <div className={styles.cardTitleGroup}>
                 <span className={styles.cardIcon} aria-hidden="true">
-                  <Footprints size={18} />
+                  <FootprintsPairIcon size={19} />
                 </span>
                 <h2 className={styles.cardTitle}>Passos</h2>
               </div>

@@ -59,17 +59,18 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
     expect(within(dialog).queryByText(/Dica: digite o que você comeu/i)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/TACO: \d+ · TBCA:/i)).not.toBeInTheDocument();
 
-    // Pesquisa por "pao frances" na aba TACO
-    fireEvent.click(within(dialog).getByRole('tab', { name: /Tabela TACO/i }));
+    // Pesquisa por "pao frances" na busca unificada
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'pao frances' },
     });
 
-    const paoOption = await within(dialog).findByRole(
-      'option',
-      { name: /Pão francês.*TACO #53/i },
-      { timeout: 3000 },
-    );
+    const paoOption = (
+      await within(dialog).findAllByRole(
+        'option',
+        { name: /^Pão francês/i },
+        { timeout: 3000 },
+      )
+    )[0];
     fireEvent.click(paoOption);
 
     // Acordeão de detalhes do alimento começa fechado

@@ -28,15 +28,15 @@ export interface DashboardNutritionSectionProps {
 
 const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
-const RING_RADIUS = 18;
+const RING_RADIUS = 21;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function MealSlotIcon({ slot }: { slot: MealSection['slot'] }) {
-  if (slot === 'breakfast') return <Coffee size={17} aria-hidden="true" />;
-  if (slot === 'lunch') return <Utensils size={17} aria-hidden="true" />;
-  if (slot === 'dinner') return <UtensilsCrossed size={17} aria-hidden="true" />;
-  if (slot === 'snack') return <Apple size={17} aria-hidden="true" />;
-  return <Soup size={17} aria-hidden="true" />;
+  if (slot === 'breakfast') return <Coffee size={20} aria-hidden="true" />;
+  if (slot === 'lunch') return <Utensils size={20} aria-hidden="true" />;
+  if (slot === 'dinner') return <UtensilsCrossed size={20} aria-hidden="true" />;
+  if (slot === 'snack') return <Apple size={20} aria-hidden="true" />;
+  return <Soup size={20} aria-hidden="true" />;
 }
 
 export function DashboardNutritionSection({
@@ -117,19 +117,19 @@ export function DashboardNutritionSection({
                     }. Abrir em Refeições.`}
                   >
                     <div className={styles.ringWrap} aria-hidden="true">
-                      <svg className={styles.ringSvg} viewBox="0 0 44 44">
-                        <circle cx="22" cy="22" r={RING_RADIUS} className={styles.ringTrack} />
+                      <svg className={styles.ringSvg} viewBox="0 0 50 50">
+                        <circle cx="25" cy="25" r={RING_RADIUS} className={styles.ringTrack} />
                         {ratio > 0 && (
                           <circle
-                            cx="22"
-                            cy="22"
+                            cx="25"
+                            cy="25"
                             r={RING_RADIUS}
                             className={`${styles.ringProgress} ${
                               exceeded ? styles.ringExceeded : ''
                             }`}
                             strokeDasharray={RING_CIRCUMFERENCE}
                             strokeDashoffset={dashOffset}
-                            transform="rotate(-90 22 22)"
+                            transform="rotate(-90 25 25)"
                           />
                         )}
                       </svg>

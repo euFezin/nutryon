@@ -69,7 +69,7 @@
   /* Layout */
   --container-max: 1480px;
   --navbar-height: 4.5rem;
-  --bottom-nav-height: 3.35rem;
+  --bottom-nav-height: 3.85rem;
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -80,4 +80,13 @@
   --z-sheet: 150;
   --z-modal: 200;
   --z-toast: 250;
+}
+
+/* Modo Simplificado / Acessível: escala tipográfica ampliada, maior contraste e alvos de toque >= 48px */
+[data-ui-mode='simplified'] {
+  --color-text-secondary: #e2e8f0;
+  --color-text-muted: #b6c4d8;
+  --color-text-subtle: #94a3b8;
+  --color-border-subtle: rgba(148, 163, 184, 0.24);
+  --color-border-default: #475569;
 }

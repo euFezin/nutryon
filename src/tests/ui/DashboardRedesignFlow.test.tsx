@@ -141,12 +141,11 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Adicionar alimento em Almoço/i)).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole('tab', { name: /Tabela TACO/i }));
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
     });
     fireEvent.click(
-      await within(dialog).findByRole('option', { name: /Arroz integral cozido/i }),
+      (await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i }))[0],
     );
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 

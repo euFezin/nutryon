@@ -49,6 +49,7 @@ import {
   type MealFoodItem,
   type MealSection,
   type NutryonBackupPayload,
+  type NutryonBackupPreferences,
   type NutritionPlan,
   type NutritionQualityGoals,
   type PhysicalProfile,
@@ -969,6 +970,36 @@ function validatePreferences(
     });
   }
 
+  let uiPreferences: NutryonBackupPreferences['uiPreferences'] = null;
+  if (raw.uiPreferences !== null && raw.uiPreferences !== undefined) {
+    if (!isRecord(raw.uiPreferences)) {
+      return { value: empty, error: 'Preferências de interface inválidas no backup.' };
+    }
+    const rawToast = raw.uiPreferences.toastMode;
+    const rawMode = raw.uiPreferences.interfaceMode;
+    const rawMacro = raw.uiPreferences.simplifiedFocusMacro;
+    const rawHousehold = raw.uiPreferences.householdMeasuresEnabled;
+
+    if (
+      (rawToast !== undefined &&
+        rawToast !== 'normal' &&
+        rawToast !== 'short' &&
+        rawToast !== 'actions_only') ||
+      (rawMode !== undefined && rawMode !== 'standard' && rawMode !== 'simplified') ||
+      (rawMacro !== undefined && rawMacro !== 'protein' && rawMacro !== 'carbs' && rawMacro !== 'fat') ||
+      (rawHousehold !== undefined && typeof rawHousehold !== 'boolean')
+    ) {
+      return { value: empty, error: 'Preferências de interface inválidas no backup.' };
+    }
+
+    uiPreferences = {
+      ...(rawToast !== undefined ? { toastMode: rawToast } : {}),
+      ...(rawMode !== undefined ? { interfaceMode: rawMode } : {}),
+      ...(rawMacro !== undefined ? { simplifiedFocusMacro: rawMacro } : {}),
+      ...(rawHousehold !== undefined ? { householdMeasuresEnabled: rawHousehold } : {}),
+    };
+  }
+
   return {
     value: {
       waterSuggestionMl,
@@ -977,6 +1008,7 @@ function validatePreferences(
       nutritionQualityGoals,
       weightGoals,
       favoriteFoods,
+      ...(uiPreferences !== null ? { uiPreferences } : {}),
     },
     error: null,
   };

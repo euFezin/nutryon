@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Settings, Target } from 'lucide-react';
+import { ChevronDown, LogOut, Settings, Sparkles, Target } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Badge } from '@/components/ui';
 import type { PublicUser } from '@/domain/types';
 import styles from './AccountMenu.module.css';
@@ -39,6 +40,7 @@ export function AccountMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const { isMobileViewport, isSimplifiedActive, updateUiPreferences } = useUiPreferences();
 
   const firstName = user.name.trim().split(/\s+/)[0] ?? 'Conta';
   const initials = getUserInitials(user.name);
@@ -159,6 +161,24 @@ export function AccountMenu({
               </NavLink>
             )}
 
+            {isMobileViewport && (
+              <button
+                type="button"
+                className={styles.actionLink}
+                onClick={() => {
+                  const nextMode = isSimplifiedActive ? 'standard' : 'simplified';
+                  void updateUiPreferences({ interfaceMode: nextMode });
+                  setOpen(false);
+                }}
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                <span className={styles.actionText}>
+                  {isSimplifiedActive ? 'Voltar ao Modo Padrão' : 'Modo Simples'}
+                </span>
+                {isSimplifiedActive && <Badge variant="brand">Ativo</Badge>}
+              </button>
+            )}
+
             <NavLink
               to="/configuracoes"
               className={({ isActive }) =>
@@ -194,7 +214,7 @@ export function AccountMenu({
                 Privacidade
               </Link>
             </div>
-            <span className={styles.versionTag}>Nutryon · v1.16.0</span>
+            <span className={styles.versionTag}>Nutryon · v1.17.0</span>
           </div>
         </div>
       )}

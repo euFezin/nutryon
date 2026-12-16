@@ -4,6 +4,25 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.17.0] - 2026-12-16 — Medidas Caseiras Calibradas, Modo Simplificado Mobile e Refinamentos de UI
+
+### Adicionado
+- **Medidas caseiras calibradas e novo `AddFoodModal` (`householdMeasures.ts`, `QuickCreateFoodForm`, `AddFoodModal`, `CalorieTrackerPage`, `CalorieTrackerService`, `Modal.module.css`):**
+  - Motor puro `suggestHouseholdMeasures(food)` com 19 faixas calibradas (base Pinheiro / TBCA / IBGE-POF) respeitando `resolveFoodUnit(food)` (`g`/`ml`), aviso discreto `isRawFoodItem(food)` para alimentos crus e exclusão explícita para suplementos (`source === 'supplement'`), preservando integralmente os atalhos de scoop.
+  - Redesign dark do `AddFoodModal` com 3 cartões rápidos no topo (**`Buscar`**, toggle persistido **`Porção Caseira`** e **`Criar Alimento`** inline via `QuickCreateFoodForm`), remoção das abas técnicas (`TACO`/`TBCA/USP`) substituídas por 2 seletores limpos (**`Categoria`** sem truncamento + **`Lista`**: *Todos*, *Recentes*, *Favoritos*, *Meus alimentos*), ocultação de badges técnicas nos cards de resultado do modal e tela cheia real (`100dvh`, `position: fixed; inset: 0`, acima da `BottomNav`) no mobile.
+  - Modo exclusivo de **`Porção Caseira`** ocultando input manual de `g`/`ml` e atalhos fixos quando ativo (em itens não suplementos), exibindo grade simétrica de cartões arredondados, multiplicador livre (`−` / campo numérico `0,5`–`20` / `+` + atalhos `1×`/`2×`/`3×`), **`Guia visual de porções`** (*Palma da mão*, *Punho fechado*, *Polegar*) e legenda discreta `Estimativa: ~X g/ml`; medidas caseiras com multiplicador livre também na edição inline em **Refeições**.
+- **Modo Simplificado exclusivo mobile (`uiPreferences.ts`, `UiPreferencesProvider`, `SimplifiedDashboardView`, `DashboardPage`, `SettingsPage`, `AccountMenu`, `BackupService`, `tokens.css`, `reset.css`):**
+  - Restrito automaticamente a viewports mobile (`<= 768px`), mantendo sempre a interface padrão no desktop (`> 768px`) e ocultando seletores/atalhos do Modo Simplificado fora do mobile.
+  - Dashboard simplificada com cabeçalho `Nutryon` + cápsula unificada de **Streak + `AccountMenu`**, arco calórico esmeralda luminoso com amplo respiro interno, barra única de macro alternável (*Proteína* / *Carboidratos* / *Gorduras*), CTA laranja **`Registrar Refeição`**, grade 2×2 de **`Hábitos de Hoje`** (**Água** com `+ Copo (+250 ml)`, **Passos**, **Sono**, **Exercícios**) + card largo de **Peso corporal** com modais rápidos inline.
+  - Ativação automática de `Porção Caseira` por padrão ao habilitar o Modo Simplificado (mantendo alternância livre), ampliação de contraste/tipografia/alvos de toque via `[data-ui-mode='simplified']` e preservação completa das preferências de interface no `BackupService` sem alterar o IndexedDB `v5`.
+- **Navegação inferior equilibrada e ícones SVG padronizados (`NutryonIcons.tsx`, `BottomNav`, `Navbar`, `DashboardNutritionSection`, `DashboardHabitsBodySection`, `HabitsPage`, `ExercisesPage`, `FoodDatabasePage`):**
+  - `BottomNav` reestruturada para **4 abas amplas** em ambos os modos: **`Painel · Hábitos · Exercícios · Mais`** no Modo Padrão (com **`Refeições`** no topo da folha `Mais`) e **`Painel · Refeições · Hábitos · Mais`** no Modo Simplificado (com **`Exercícios`** em `Mais`), com altura elevada (`--bottom-nav-height: 3.85rem`).
+  - Ícones SVG unificados em `NutryonIcons.tsx` aplicados em `BottomNav`, `Navbar`, `DashboardHabitsBodySection` e `HabitsPage`; anéis de refeição ampliados para `50px` na seção `Nutrição` da Dashboard.
+  - Correção de `flex-shrink: 0` nas listas roláveis de `/exercicios`, `/alimentos` e `AddFoodModal` eliminando sobreposição de títulos no Modo Simplificado.
+
+### Testes
+- Adicionadas suítes `src/tests/domain/householdMeasures.test.ts` (7 testes) e `src/tests/ui/SimplifiedModeFlow.test.tsx` (2 testes cobrindo mobile e restrição desktop), além da atualização e validação de `FoodSelectionUx.test.tsx`, `NavigationResponsive.test.tsx`, `DashboardRedesignFlow.test.tsx`, `CalorieTrackerFlow.test.tsx`, `CustomFoodsFlow.test.tsx`, `FullJourney.test.tsx`, `NutritionalQualityFlow.test.tsx`, `SavedMealsFlow.test.tsx`, `StreakFlow.test.tsx` e `BackupService.test.ts`.
+
 ## [1.16.0] - 2026-12-15 — Refinamentos Mobile/iOS, Musculação Inteligente, Configurações, Agilidade e Unidades `g`/`ml`
 
 ### Adicionado

@@ -1,32 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Database,
-  Droplets,
-  Dumbbell,
-  LayoutDashboard,
-  LayoutGrid,
   LogOut,
   Settings,
+  Sparkles,
   Target,
   TrendingUp,
-  Utensils,
   X,
 } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
+import {
+  ExerciseDumbbellIcon,
+  HabitsHeartCheckIcon,
+  HomeNavIcon,
+  MealsPlateIcon,
+  MoreDotsIcon,
+} from '@/components/icons/NutryonIcons';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
 import styles from './BottomNav.module.css';
 
-const PRIMARY_TABS = [
-  { to: '/dashboard', label: 'Painel', icon: LayoutDashboard },
-  { to: '/rastreador', label: 'Refeições', icon: Utensils },
-  { to: '/habitos', label: 'Hábitos', icon: Droplets },
-  { to: '/exercicios', label: 'Exercícios', icon: Dumbbell },
+const STANDARD_TABS = [
+  { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
+  { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
+  { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
 ] as const;
 
-const MORE_ROUTES = [
+const SIMPLIFIED_TABS = [
+  { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
+  { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
+  { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
+] as const;
+
+const BASE_MORE_ROUTES = [
   '/evolucao',
   '/calculadora',
   '/alimentos',
@@ -35,6 +44,10 @@ const MORE_ROUTES = [
   '/termos',
   '/privacidade',
 ] as const;
+
+const STANDARD_MORE_ROUTES = ['/rastreador', ...BASE_MORE_ROUTES] as const;
+
+const SIMPLIFIED_MORE_ROUTES = ['/exercicios', ...BASE_MORE_ROUTES] as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -45,6 +58,7 @@ function getInitials(name: string): string {
 
 export function BottomNav() {
   const { user, isLoading, persistAcrossRestarts, logout } = useAuth();
+  const { isSimplifiedActive: isSimplified, updateUiPreferences } = useUiPreferences();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const { loading: setupLoading, hasActivePlan } = useSetupStatus();
   const location = useLocation();
@@ -83,7 +97,9 @@ export function BottomNav() {
     return null;
   }
 
-  const isMoreRouteActive = MORE_ROUTES.some((route) => location.pathname.startsWith(route));
+  const primaryTabs = isSimplified ? SIMPLIFIED_TABS : STANDARD_TABS;
+  const moreRoutes = isSimplified ? SIMPLIFIED_MORE_ROUTES : STANDARD_MORE_ROUTES;
+  const isMoreRouteActive = moreRoutes.some((route) => location.pathname.startsWith(route));
 
   async function handleLogout() {
     setMoreOpen(false);
@@ -141,6 +157,44 @@ export function BottomNav() {
             <section className={styles.sheetSection} aria-label="Evolução, metas e catálogo">
               <span className={styles.sectionLabel}>Evolução, metas e catálogo</span>
               <div className={styles.sheetLinks}>
+                {!isSimplified ? (
+                  <NavLink
+                    to="/rastreador"
+                    className={({ isActive }) =>
+                      `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                    }
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <span className={styles.itemIcon} aria-hidden="true">
+                      <MealsPlateIcon size={18} />
+                    </span>
+                    <span className={styles.itemText}>
+                      <strong className={styles.itemTitle}>Refeições</strong>
+                      <span className={styles.itemSubtitle}>
+                        Diário alimentar, macros e refeições salvas
+                      </span>
+                    </span>
+                  </NavLink>
+                ) : (
+                  <NavLink
+                    to="/exercicios"
+                    className={({ isActive }) =>
+                      `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                    }
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <span className={styles.itemIcon} aria-hidden="true">
+                      <ExerciseDumbbellIcon size={18} />
+                    </span>
+                    <span className={styles.itemText}>
+                      <strong className={styles.itemTitle}>Exercícios</strong>
+                      <span className={styles.itemSubtitle}>
+                        Treinos, equilíbrio muscular e gasto estimado
+                      </span>
+                    </span>
+                  </NavLink>
+                )}
+
                 <NavLink
                   to="/evolucao"
                   className={({ isActive }) =>
@@ -205,6 +259,34 @@ export function BottomNav() {
             <section className={styles.sheetSection} aria-label="Conta e sessão">
               <span className={styles.sectionLabel}>Conta e sessão</span>
               <div className={styles.sheetLinks}>
+                <button
+                  type="button"
+                  className={`${styles.sheetItem} ${isSimplified ? styles.sheetItemActive : ''}`}
+                  onClick={() => {
+                    void updateUiPreferences({
+                      interfaceMode: isSimplified ? 'standard' : 'simplified',
+                    });
+                    setMoreOpen(false);
+                  }}
+                >
+                  <span className={styles.itemIcon} aria-hidden="true">
+                    <Sparkles size={18} />
+                  </span>
+                  <span className={styles.itemText}>
+                    <span className={styles.itemTitleRow}>
+                      <strong className={styles.itemTitle}>
+                        {isSimplified ? 'Voltar ao Modo Padrão' : 'Modo Simplificado'}
+                      </strong>
+                      {isSimplified && <Badge variant="brand">Ativo</Badge>}
+                    </span>
+                    <span className={styles.itemSubtitle}>
+                      {isSimplified
+                        ? 'Reativar visão completa com gráficos e métricas avançadas'
+                        : 'Letras maiores, visual limpo e foco no essencial'}
+                    </span>
+                  </span>
+                </button>
+
                 <NavLink
                   to="/configuracoes"
                   className={({ isActive }) =>
@@ -253,14 +335,17 @@ export function BottomNav() {
                   Privacidade
                 </Link>
               </div>
-              <span className={styles.sheetVersion}>Nutryon · v1.16.0</span>
+              <span className={styles.sheetVersion}>Nutryon · v1.17.0</span>
             </footer>
           </div>
         </div>
       )}
 
-      <nav className={styles.bar} aria-label="Navegação móvel">
-        {PRIMARY_TABS.map((tab) => {
+      <nav
+        className={`${styles.bar} ${isSimplified ? styles.barSimplified : ''}`}
+        aria-label="Navegação móvel"
+      >
+        {primaryTabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <NavLink
@@ -271,7 +356,7 @@ export function BottomNav() {
               }
               onClick={() => setMoreOpen(false)}
             >
-              <Icon size={18} aria-hidden="true" />
+              <Icon size={21} aria-hidden="true" />
               <span className={styles.tabLabel}>{tab.label}</span>
             </NavLink>
           );
@@ -286,7 +371,7 @@ export function BottomNav() {
           onClick={() => setMoreOpen((prev) => !prev)}
         >
           <span className={styles.tabIconWrap} aria-hidden="true">
-            <LayoutGrid size={18} />
+            <MoreDotsIcon size={21} />
             {hasPendingSetup && <span className={styles.pendingDot} />}
           </span>
           <span className={styles.tabLabel}>Mais</span>
