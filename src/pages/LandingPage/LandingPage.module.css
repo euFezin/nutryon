@@ -146,6 +146,80 @@
   color: var(--color-text-muted);
 }
 
+.methodology {
+  padding: var(--space-4) 0 var(--space-10);
+}
+
+.methodologyCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.methodologyHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.methodologyHeaderText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 640px;
+}
+
+.eyebrowIcon {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+
+.methodologyTitle {
+  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
+}
+
+.methodologySubtitle {
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+
+.methodologyGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.methodologyItem {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.methodologyItemTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.methodologyItemDetail {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 960px) {
+  .methodologyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .stepsGrid {
     grid-template-columns: 1fr;
@@ -153,6 +227,9 @@
 }
 
 @media (max-width: 640px) {
+  .methodologyGrid {
+    grid-template-columns: 1fr;
+  }
   .hero {
     padding: var(--space-8) 0 var(--space-6);
   }

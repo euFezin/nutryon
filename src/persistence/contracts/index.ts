@@ -4,7 +4,12 @@ import type { DailyHabitRepository } from './DailyHabitRepository';
 import type { ExerciseRepository } from './ExerciseRepository';
 import type { FoodCatalogRepository, FoodSearchOptions, TacoSearchResult } from './FoodCatalogRepository';
 import type { MealLogRepository } from './MealLogRepository';
-import type { PreferencesRepository, UserPreferences } from './PreferencesRepository';
+import type {
+  PreferencesRepository,
+  ToastPreferenceMode,
+  UserPreferences,
+  UserUiPreferences,
+} from './PreferencesRepository';
 import type { ProfilePlanRepository } from './ProfilePlanRepository';
 import type { SavedMealRepository } from './SavedMealRepository';
 import type { SessionRepository } from './SessionRepository';
@@ -31,10 +36,12 @@ export type {
   TacoSearchResult,
   TbcaCatalogRepository,
   TbcaSearchResult,
+  ToastPreferenceMode,
   UserBackupDomainSnapshot,
   UserDataBackupRepository,
   UserPreferences,
   UserRepository,
+  UserUiPreferences,
   WeightRepository,
 };
 

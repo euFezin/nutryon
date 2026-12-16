@@ -6,6 +6,7 @@ import {
   calculateExerciseKcal,
   getCompendiumCatalog,
   getCompendiumExerciseByCode,
+  normalizeMuscleGroups,
   resolveExerciseWeight,
   searchCompendiumExercises,
   validateExerciseDate,
@@ -16,6 +17,7 @@ import {
   validateExerciseName,
   validateExerciseNotes,
   validateExerciseWeeklyDaysGoal,
+  validateMuscleGroups,
 } from '@/domain/exercises/exerciseCalculator';
 import type {
   CompendiumExerciseItem,
@@ -24,6 +26,7 @@ import type {
   ExerciseEntry,
   ExerciseIntensity,
   ISODateString,
+  MuscleGroup,
   ResolvedExerciseWeight,
 } from '@/domain/types';
 import type {
@@ -64,6 +67,7 @@ export interface LogCompendiumExerciseInput {
   durationMinutes: number;
   distanceKm?: number | null;
   manualWeightKg?: number | null;
+  muscleGroups?: MuscleGroup[];
   notes?: string;
 }
 
@@ -76,6 +80,7 @@ export interface LogCustomExerciseInput {
   intensityOverride?: ExerciseIntensity;
   metOverride?: number | null;
   manualWeightKg?: number | null;
+  muscleGroups?: MuscleGroup[];
   notes?: string;
 }
 
@@ -87,6 +92,7 @@ export interface UpdateExerciseEntryInput {
   distanceKm?: number | null;
   intensity?: ExerciseIntensity;
   manualWeightKg?: number | null;
+  muscleGroups?: MuscleGroup[];
   notes?: string;
 }
 
@@ -251,6 +257,12 @@ export class ExerciseService {
       input.durationMinutes,
     );
 
+    const muscleError = validateMuscleGroups(input.muscleGroups);
+    if (muscleError) {
+      throw new ExerciseValidationError(muscleError);
+    }
+    const normalizedMuscleGroups = normalizeMuscleGroups(input.muscleGroups);
+
     const now = new Date().toISOString();
     const entry: ExerciseEntry = {
       id: `ex-${crypto.randomUUID()}`,
@@ -268,6 +280,7 @@ export class ExerciseService {
       weightKgUsed: resolvedWeight.weightKg,
       weightSource: resolvedWeight.source,
       estimatedKcal,
+      ...(normalizedMuscleGroups.length > 0 ? { muscleGroups: normalizedMuscleGroups } : {}),
       notes: (input.notes ?? '').trim(),
       createdAt: now,
       updatedAt: now,
@@ -312,6 +325,12 @@ export class ExerciseService {
       input.durationMinutes,
     );
 
+    const muscleError = validateMuscleGroups(input.muscleGroups);
+    if (muscleError) {
+      throw new ExerciseValidationError(muscleError);
+    }
+    const normalizedMuscleGroups = normalizeMuscleGroups(input.muscleGroups);
+
     const now = new Date().toISOString();
     const entry: ExerciseEntry = {
       id: `ex-${crypto.randomUUID()}`,
@@ -329,6 +348,7 @@ export class ExerciseService {
       weightKgUsed: resolvedWeight.weightKg,
       weightSource: resolvedWeight.source,
       estimatedKcal,
+      ...(normalizedMuscleGroups.length > 0 ? { muscleGroups: normalizedMuscleGroups } : {}),
       notes: (input.notes ?? '').trim(),
       createdAt: now,
       updatedAt: now,
@@ -383,6 +403,15 @@ export class ExerciseService {
       input.durationMinutes,
     );
 
+    const muscleError = validateMuscleGroups(input.muscleGroups);
+    if (muscleError) {
+      throw new ExerciseValidationError(muscleError);
+    }
+    const nextMuscleGroups =
+      input.muscleGroups !== undefined
+        ? normalizeMuscleGroups(input.muscleGroups)
+        : existing.muscleGroups;
+
     const updated: ExerciseEntry = {
       ...existing,
       date: nextDate,
@@ -392,6 +421,7 @@ export class ExerciseService {
       weightKgUsed: nextWeightKg,
       weightSource: nextWeightSource,
       estimatedKcal,
+      muscleGroups: nextMuscleGroups && nextMuscleGroups.length > 0 ? nextMuscleGroups : undefined,
       notes: nextNotes.trim(),
       updatedAt: new Date().toISOString(),
     };

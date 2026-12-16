@@ -16,6 +16,8 @@ export interface DashboardHabitsBodySectionProps {
   dayHabits: DailyHabitRecord | null;
   dayExercises: DailyExerciseSummary | null;
   waterSuggestionMl: number;
+  sleepTargetHours: number;
+  stepsTarget: number;
   weightOverview: WeightOverview | null;
   onQuickAddWater: (deltaMl: number) => Promise<void>;
   onSaveSleep: (hours: number | null) => Promise<void>;
@@ -56,6 +58,8 @@ export function DashboardHabitsBodySection({
   dayHabits,
   dayExercises,
   waterSuggestionMl,
+  sleepTargetHours,
+  stepsTarget,
   weightOverview,
   onQuickAddWater,
   onSaveSleep,
@@ -85,6 +89,7 @@ export function DashboardHabitsBodySection({
   const latestWeightEntry = weightEntries[0] ?? null;
 
   const exercisesUrl = `/exercicios?date=${encodeURIComponent(selectedDate)}`;
+  const habitsUrl = `/habitos?date=${encodeURIComponent(selectedDate)}`;
   const hasExercises = Boolean(dayExercises && dayExercises.sessionsCount > 0);
   const exerciseDurationLabel =
     dayExercises && dayExercises.sessionsCount > 0
@@ -196,59 +201,83 @@ export function DashboardHabitsBodySection({
   return (
     <section aria-label="Hábitos e corpo" className={styles.section}>
       {isCompactViewport ? (
-        <>
-          <div className={styles.exerciseMobileCard}>
-            <div className={styles.exerciseMobileInfo}>
-              <div className={styles.waterTitleRow}>
-                <span className={styles.exerciseIcon} aria-hidden="true">
-                  <Dumbbell size={16} />
-                </span>
-                <span className={styles.waterLabel}>Exercícios</span>
-                <strong className={styles.waterValue}>{exerciseDurationLabel}</strong>
-              </div>
-              <span className={styles.exerciseMobileMeta}>{exerciseMetaLabel}</span>
+        <div className={styles.mobileStack}>
+          <div className={styles.mobileBlock}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Exercícios</h2>
+              <Link
+                to={exercisesUrl}
+                className={styles.headerLink}
+                aria-label="Abrir página completa de Exercícios"
+              >
+                Ver tudo
+              </Link>
             </div>
 
-            <Link
-              to={exercisesUrl}
-              className={styles.mobilePillLink}
-              aria-label="Registrar exercício"
-            >
-              {hasExercises ? 'Ver / +' : 'Registrar'}
-            </Link>
+            <div className={styles.exerciseMobileCard}>
+              <div className={styles.exerciseMobileInfo}>
+                <div className={styles.waterTitleRow}>
+                  <span className={styles.exerciseIcon} aria-hidden="true">
+                    <Dumbbell size={16} />
+                  </span>
+                  <strong className={styles.waterValue}>{exerciseDurationLabel}</strong>
+                </div>
+                <span className={styles.exerciseMobileMeta}>{exerciseMetaLabel}</span>
+              </div>
+
+              <Link
+                to={exercisesUrl}
+                className={styles.mobilePillLink}
+                aria-label="Registrar exercício"
+              >
+                {hasExercises ? 'Ver / +' : 'Registrar'}
+              </Link>
+            </div>
           </div>
 
-          <div className={styles.waterCard}>
-            <div className={styles.waterTop}>
-              <div className={styles.waterTitleRow}>
-                <span className={styles.waterIcon} aria-hidden="true">
-                  <Droplets size={16} />
-                </span>
-                <span className={styles.waterLabel}>Água</span>
-                <strong className={styles.waterValue}>
-                  {integerFormatter.format(waterMl)} ml
-                </strong>
-                <span className={styles.waterTarget}>
-                  / {integerFormatter.format(waterSuggestionMl)} ml
-                </span>
-              </div>
-
-              <div className={styles.waterActions}>
-                <Button size="sm" onClick={() => void onQuickAddWater(250)}>
-                  +250 ml
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => void onQuickAddWater(500)}>
-                  +500 ml
-                </Button>
-              </div>
+          <div className={styles.mobileBlock}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Água</h2>
+              <Link
+                to={habitsUrl}
+                className={styles.headerLink}
+                aria-label="Abrir página completa de Hábitos"
+              >
+                Ver tudo
+              </Link>
             </div>
 
-            <ProgressBar
-              value={waterMl}
-              max={waterSuggestionMl}
-              tone="carbs"
-              label="Água consumida"
-            />
+            <div className={styles.waterCard}>
+              <div className={styles.waterTop}>
+                <div className={styles.waterTitleRow}>
+                  <span className={styles.waterIcon} aria-hidden="true">
+                    <Droplets size={16} />
+                  </span>
+                  <strong className={styles.waterValue}>
+                    {integerFormatter.format(waterMl)} ml
+                  </strong>
+                  <span className={styles.waterTarget}>
+                    / {integerFormatter.format(waterSuggestionMl)} ml
+                  </span>
+                </div>
+
+                <div className={styles.waterActions}>
+                  <Button size="sm" onClick={() => void onQuickAddWater(250)}>
+                    +250 ml
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => void onQuickAddWater(500)}>
+                    +500 ml
+                  </Button>
+                </div>
+              </div>
+
+              <ProgressBar
+                value={waterMl}
+                max={waterSuggestionMl}
+                tone="carbs"
+                label="Água consumida"
+              />
+            </div>
           </div>
 
           <div className={styles.metricsGrid}>
@@ -312,7 +341,7 @@ export function DashboardHabitsBodySection({
               </span>
             </button>
           </div>
-        </>
+        </div>
       ) : (
         <div className={styles.desktopLowerBand}>
           <div className={styles.weightEvolutionCard}>
@@ -416,14 +445,18 @@ export function DashboardHabitsBodySection({
                     : '—'}
                 </strong>
                 <span className={styles.stackCardMeta}>
-                  {sleepHours !== null
-                    ? isToday
-                      ? 'Registrado para hoje'
-                      : 'Registrado nesta data'
-                    : isToday
-                      ? 'Nenhum registro ainda hoje'
-                      : 'Nenhum registro nesta data'}
+                  Meta diária: {sleepTargetHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h
+                  {sleepHours !== null ? '' : isToday ? ' · Sem registro hoje' : ' · Sem registro'}
                 </span>
+                <div className={styles.stackProgressWrap}>
+                  <ProgressBar
+                    value={sleepHours ?? 0}
+                    max={sleepTargetHours}
+                    inactive={sleepHours === null}
+                    tone="brand"
+                    label="Sono registrado frente à meta diária"
+                  />
+                </div>
               </div>
               <div className={styles.stackCardActions}>
                 <button
@@ -445,14 +478,18 @@ export function DashboardHabitsBodySection({
                   {steps > 0 ? steps.toLocaleString('pt-BR') : '—'}
                 </strong>
                 <span className={styles.stackCardMeta}>
-                  {steps > 0
-                    ? isToday
-                      ? 'Passos registrados para hoje'
-                      : 'Passos registrados nesta data'
-                    : isToday
-                      ? 'Nenhum registro ainda hoje'
-                      : 'Nenhum registro nesta data'}
+                  Meta diária: {integerFormatter.format(stepsTarget)} passos
+                  {steps > 0 ? '' : isToday ? ' · Sem registro hoje' : ' · Sem registro'}
                 </span>
+                <div className={styles.stackProgressWrap}>
+                  <ProgressBar
+                    value={steps}
+                    max={stepsTarget}
+                    inactive={steps === 0}
+                    tone="brand"
+                    label="Passos registrados frente à meta diária"
+                  />
+                </div>
               </div>
               <div className={styles.stackCardActions}>
                 <button

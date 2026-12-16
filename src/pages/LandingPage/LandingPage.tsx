@@ -1,4 +1,4 @@
-import { Activity, Target, TrendingUp, Utensils } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, Target, TrendingUp, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
@@ -51,6 +51,25 @@ const CORE_PILLARS = [
     title: 'Evolução de Peso e Relatórios',
     description:
       'Acompanhe sua tendência real de peso com média móvel de 7 dias e consulte médias semanais e mensais de consumo.',
+  },
+] as const;
+
+const METHODOLOGY_PILLS = [
+  {
+    title: 'TACO 4ª ed. & TBCA/USP v7.2',
+    detail: 'Tabelas oficiais brasileiras + referências genéricas de suplementos e itens próprios.',
+  },
+  {
+    title: 'Compendium 2024 (MET)',
+    detail: 'Gasto energético informativo em exercícios, sem alterar sua meta alimentar.',
+  },
+  {
+    title: 'Mifflin-St Jeor & Atwater',
+    detail: 'Cálculos transparentes de TMB, TDEE e macronutrientes com pisos de segurança.',
+  },
+  {
+    title: 'Média móvel de 7 dias',
+    detail: 'Tendência real de peso corporal e aderência consolidada em 7, 30 e 90 dias.',
   },
 ] as const;
 
@@ -136,6 +155,42 @@ export function LandingPage() {
             );
           })}
         </div>
+      </section>
+
+      <section className={styles.methodology} aria-labelledby="landing-methodology-heading">
+        <Card className={styles.methodologyCard}>
+          <div className={styles.methodologyHeader}>
+            <div className={styles.methodologyHeaderText}>
+              <p className={styles.eyebrow}>
+                <BookOpen size={13} aria-hidden="true" className={styles.eyebrowIcon} />
+                Transparência científica
+              </p>
+              <h2 id="landing-methodology-heading" className={styles.methodologyTitle}>
+                Base Científica e Metodologia
+              </h2>
+              <p className={styles.methodologySubtitle}>
+                Sem fórmulas ocultas: conheça as referências brasileiras e internacionais por trás
+                dos cálculos do Nutryon.
+              </p>
+            </div>
+            <Link
+              to="/sobre#metodologia"
+              className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+            >
+              Ler metodologia completa
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className={styles.methodologyGrid}>
+            {METHODOLOGY_PILLS.map((item) => (
+              <div key={item.title} className={styles.methodologyItem}>
+                <strong className={styles.methodologyItemTitle}>{item.title}</strong>
+                <span className={styles.methodologyItemDetail}>{item.detail}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
       </section>
     </div>
   );

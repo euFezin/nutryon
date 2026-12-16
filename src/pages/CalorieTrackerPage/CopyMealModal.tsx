@@ -7,6 +7,7 @@ import {
 } from '@/application/CalorieTrackerService';
 import { Badge, Button, Modal, Select } from '@/components/ui';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { calculateMealTotals } from '@/domain/tracker/mealAggregator';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type { ISODateString, MealSection } from '@/domain/types';
@@ -268,6 +269,11 @@ export function CopyMealModal({
                     name: item.foodName,
                     source: item.foodSource ?? 'taco',
                   });
+                  const itemUnit = resolveFoodUnit({
+                    name: item.foodName,
+                    source: item.foodSource,
+                    unit: item.unit,
+                  });
                   return (
                     <li key={item.id} className={styles.itemRow}>
                       <div className={styles.itemInfo}>
@@ -279,7 +285,7 @@ export function CopyMealModal({
                               : undefined
                           }
                         >
-                          {display.primaryName} ({item.grams} g)
+                          {display.primaryName} ({item.grams} {itemUnit})
                         </span>
                         {display.secondaryDetails && (
                           <span className={styles.itemDetails}>{display.secondaryDetails}</span>

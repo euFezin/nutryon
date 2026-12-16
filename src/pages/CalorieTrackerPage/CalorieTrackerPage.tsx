@@ -37,6 +37,7 @@ import {
 } from '@/components/ui';
 import { formatPtBrDisplayDate, isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   calculateDailyBalance,
   calculateDailyQualityTotals,
@@ -349,6 +350,16 @@ export function CalorieTrackerPage() {
 
     try {
       const parsed = Number(editingItem.grams.replace(',', '.'));
+      const currentItem = dailyLog?.meals
+        .find((m) => m.id === editingItem.mealId)
+        ?.items.find((entry) => entry.id === editingItem.itemId);
+      const itemUnit = currentItem
+        ? resolveFoodUnit({
+            name: currentItem.foodName,
+            source: currentItem.foodSource,
+            unit: currentItem.unit,
+          })
+        : 'g';
       const updated = await trackerService.updateFoodItemGrams(
         user.id,
         selectedDate,
@@ -359,7 +370,7 @@ export function CalorieTrackerPage() {
       setDailyLog(updated);
       setEditingItem(null);
       showToast({
-        message: `Quantidade atualizada para ${parsed} g.`,
+        message: `Quantidade atualizada para ${parsed} ${itemUnit}.`,
         tone: 'success',
       });
     } catch (err) {
@@ -505,7 +516,7 @@ export function CalorieTrackerPage() {
     <div className="container">
       <div className={styles.wrapper}>
         <InternalPageHeader
-          title="Rastreador de Calorias"
+          title="Refeições"
           subtitle={formatPtBrDisplayDate(selectedDate)}
           capitalizeSubtitle
           rightSlot={
@@ -513,7 +524,7 @@ export function CalorieTrackerPage() {
               value={selectedDate}
               today={today}
               onChange={setSelectedDate}
-              navAriaLabel="Selecionar data do rastreador"
+              navAriaLabel="Selecionar data das refeições"
               inputAriaLabel="Data selecionada"
             />
           }
@@ -972,6 +983,11 @@ export function CalorieTrackerPage() {
                           name: item.foodName,
                           source: item.foodSource ?? 'taco',
                         });
+                        const itemUnit = resolveFoodUnit({
+                          name: item.foodName,
+                          source: item.foodSource,
+                          unit: item.unit,
+                        });
 
                         return (
                           <div key={item.id} className={styles.itemRow}>
@@ -984,21 +1000,7 @@ export function CalorieTrackerPage() {
                                     : undefined
                                 }
                               >
-                                {display.primaryName} ({item.grams} g){' '}
-                                {item.foodSource === 'custom' && (
-                                  <Badge variant="warning">Personalizado</Badge>
-                                )}
-                                {item.foodSource === 'supplement' && (
-                                  <Badge
-                                    variant="info"
-                                    title="Referência genérica estimada a partir da média de rótulos comerciais. Para precisão exata, cadastre seu produto pelo rótulo em Meus alimentos."
-                                  >
-                                    Genérico · Estimativa
-                                  </Badge>
-                                )}
-                                {item.foodSource === 'tbca' && (
-                                  <Badge variant="brand">TBCA/USP</Badge>
-                                )}
+                                {display.primaryName} ({item.grams} {itemUnit})
                               </span>
                               {display.secondaryDetails && (
                                 <span className={styles.itemDetails}>

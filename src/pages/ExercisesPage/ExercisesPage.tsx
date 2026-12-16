@@ -38,13 +38,15 @@ import {
   DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL,
   EXERCISE_CATEGORIES,
   EXERCISE_ESTIMATE_DISCLAIMER,
-  STRENGTH_FOCUS_TAGS,
+  MUSCLE_GROUPS,
   calculateExerciseKcal,
   formatExercisePace,
   formatExerciseSpeedKmh,
   getExerciseCategoryLabel,
+  getMuscleGroupLabel,
 } from '@/domain/exercises/exerciseCalculator';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
+import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
 import {
   formatPtBrDisplayDate,
   isValidISODate,
@@ -60,10 +62,12 @@ import type {
   ExerciseMetricsPeriod,
   ExerciseMetricsSummary,
   ISODateString,
+  MuscleGroup,
   ResolvedExerciseWeight,
 } from '@/domain/types';
 import { ExerciseMetricsCard } from '@/pages/EvolutionPage/ExerciseMetricsCard';
 import { scrollToElement } from '@/utils/scrollToElement';
+import { MuscleBalanceCard } from './MuscleBalanceCard';
 import styles from './ExercisesPage.module.css';
 
 type CatalogTab = 'compendium' | 'custom';
@@ -201,6 +205,7 @@ export function ExercisesPage() {
   const [durationInput, setDurationInput] = useState('45');
   const [distanceInput, setDistanceInput] = useState('');
   const [manualWeightInput, setManualWeightInput] = useState('');
+  const [selectedMuscleGroups, setSelectedMuscleGroups] = useState<MuscleGroup[]>([]);
   const [notesInput, setNotesInput] = useState('');
 
   // Formulário de atividade personalizada
@@ -217,6 +222,7 @@ export function ExercisesPage() {
   const [editingEntry, setEditingEntry] = useState<ExerciseEntry | null>(null);
   const [editDurationInput, setEditDurationInput] = useState('');
   const [editDistanceInput, setEditDistanceInput] = useState('');
+  const [editMuscleGroups, setEditMuscleGroups] = useState<MuscleGroup[]>([]);
   const [editNotesInput, setEditNotesInput] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -405,6 +411,18 @@ export function ExercisesPage() {
     return getCardioPerformanceBadge(activeSelection.category, parsedDuration, parsedDistance);
   }, [activeSelection, parsedDistance, parsedDuration]);
 
+  function toggleMuscleGroup(group: MuscleGroup) {
+    setSelectedMuscleGroups((prev) =>
+      prev.includes(group) ? prev.filter((item) => item !== group) : [...prev, group],
+    );
+  }
+
+  function toggleEditMuscleGroup(group: MuscleGroup) {
+    setEditMuscleGroups((prev) =>
+      prev.includes(group) ? prev.filter((item) => item !== group) : [...prev, group],
+    );
+  }
+
   function handlePrefillRecent(entry: ExerciseEntry) {
     if (entry.source === 'compendium_2024' && entry.compendiumCode) {
       setCatalogTab('compendium');
@@ -422,6 +440,7 @@ export function ExercisesPage() {
 
     setDurationInput(String(entry.durationMinutes));
     setDistanceInput(entry.distanceKm !== null ? String(entry.distanceKm) : '');
+    setSelectedMuscleGroups(resolveEntryMuscleGroups(entry));
     setNotesInput(entry.notes);
     scrollToElement(logFormRef.current, 'center');
     showToast({
@@ -468,6 +487,11 @@ export function ExercisesPage() {
     const manualWeight =
       manualWeightInput.trim() !== '' ? Number(manualWeightInput.replace(',', '.')) : null;
 
+    const muscleGroupsPayload =
+      activeSelection.category === 'strength' && selectedMuscleGroups.length > 0
+        ? selectedMuscleGroups
+        : undefined;
+
     setSavingLog(true);
     try {
       if (catalogTab === 'compendium' && selectedCompendium) {
@@ -478,10 +502,12 @@ export function ExercisesPage() {
           durationMinutes: duration,
           distanceKm: distance,
           manualWeightKg: manualWeight,
+          muscleGroups: muscleGroupsPayload,
           notes: notesInput,
         });
         await loadData();
         setDistanceInput('');
+        setSelectedMuscleGroups([]);
         setNotesInput('');
         showToast({
           message:
@@ -498,10 +524,12 @@ export function ExercisesPage() {
           durationMinutes: duration,
           distanceKm: distance,
           manualWeightKg: manualWeight,
+          muscleGroups: muscleGroupsPayload,
           notes: notesInput,
         });
         await loadData();
         setDistanceInput('');
+        setSelectedMuscleGroups([]);
         setNotesInput('');
         showToast({
           message:
@@ -586,6 +614,7 @@ export function ExercisesPage() {
     setEditingEntry(entry);
     setEditDurationInput(String(entry.durationMinutes));
     setEditDistanceInput(entry.distanceKm !== null ? String(entry.distanceKm) : '');
+    setEditMuscleGroups(resolveEntryMuscleGroups(entry));
     setEditNotesInput(entry.notes);
     setError(null);
   }
@@ -606,6 +635,7 @@ export function ExercisesPage() {
         id: editingEntry.id,
         durationMinutes: duration,
         distanceKm: distance,
+        muscleGroups: editingEntry.category === 'strength' ? editMuscleGroups : undefined,
         notes: editNotesInput,
       });
 
@@ -1190,20 +1220,27 @@ export function ExercisesPage() {
 
                   {activeSelection.category === 'strength' && (
                     <div className={styles.focusTagsBlock}>
-                      <span className={styles.focusTagsLabel}>Foco / divisão muscular (opcional):</span>
-                      <div className={styles.focusTagsRow}>
-                        {STRENGTH_FOCUS_TAGS.map((tag) => {
-                          const isActive = notesInput.trim() === tag;
+                      <span className={styles.focusTagsLabel}>
+                        Grupos musculares trabalhados (opcional — selecione um ou mais):
+                      </span>
+                      <div
+                        className={styles.focusTagsRow}
+                        role="group"
+                        aria-label="Selecionar grupos musculares"
+                      >
+                        {MUSCLE_GROUPS.map((item) => {
+                          const isActive = selectedMuscleGroups.includes(item.key);
                           return (
                             <button
-                              key={tag}
+                              key={item.key}
                               type="button"
+                              aria-pressed={isActive}
                               className={`${styles.presetPill} ${
                                 isActive ? styles.presetPillActive : ''
                               }`}
-                              onClick={() => setNotesInput(isActive ? '' : tag)}
+                              onClick={() => toggleMuscleGroup(item.key)}
                             >
-                              {tag}
+                              {item.label}
                             </button>
                           );
                         })}
@@ -1334,6 +1371,19 @@ export function ExercisesPage() {
                           </span>
                         )}
                       </div>
+                      {(() => {
+                        const resolvedGroups = resolveEntryMuscleGroups(entry);
+                        if (resolvedGroups.length === 0) return null;
+                        return (
+                          <div className={styles.entryMuscleChips} aria-label="Grupos musculares">
+                            {resolvedGroups.map((group) => (
+                              <Badge key={group} variant="brand">
+                                {getMuscleGroupLabel(group)}
+                              </Badge>
+                            ))}
+                          </div>
+                        );
+                      })()}
                       {entry.notes && <p className={styles.entryNotes}>{entry.notes}</p>}
                     </div>
 
@@ -1360,6 +1410,9 @@ export function ExercisesPage() {
             </div>
           )}
         </Card>
+
+        {/* Equilíbrio Muscular e Recuperação (Últimos 7 dias) */}
+        <MuscleBalanceCard entries={allEntries} today={today} />
 
         {/* Consistência e Modalidades (7 / 30 / 90 dias) na própria tela */}
         <section className={styles.metricsSection} aria-label="Métricas históricas de exercícios">
@@ -1467,8 +1520,35 @@ export function ExercisesPage() {
                 value={editDistanceInput}
                 onChange={(e) => setEditDistanceInput(e.target.value)}
               />
+              {editingEntry.category === 'strength' && (
+                <div className={styles.focusTagsBlock}>
+                  <span className={styles.focusTagsLabel}>Grupos musculares trabalhados:</span>
+                  <div
+                    className={styles.focusTagsRow}
+                    role="group"
+                    aria-label="Editar grupos musculares"
+                  >
+                    {MUSCLE_GROUPS.map((item) => {
+                      const isActive = editMuscleGroups.includes(item.key);
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          aria-pressed={isActive}
+                          className={`${styles.presetPill} ${
+                            isActive ? styles.presetPillActive : ''
+                          }`}
+                          onClick={() => toggleEditMuscleGroup(item.key)}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <Input
-                label="Observações / foco (opcional)"
+                label="Observações (opcional)"
                 maxLength={300}
                 value={editNotesInput}
                 onChange={(e) => setEditNotesInput(e.target.value)}

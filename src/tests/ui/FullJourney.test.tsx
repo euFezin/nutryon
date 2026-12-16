@@ -73,8 +73,8 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(activateButtons[0]);
     expect(await screen.findByRole('status')).toHaveTextContent(/Ganho muscular controlado/i);
 
-    // 3. Rastreador de calorias com alimento oficial TACO
-    fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
+    // 3. Refeições com alimento oficial TACO
+    fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
     const addFoodButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
     fireEvent.click(addFoodButtons[0]);
 

@@ -22,6 +22,7 @@ import {
 } from '@/domain/tracker/customFoodValidators';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   detectSupplementGuidance,
   type SupplementLabelPrefill,
@@ -37,6 +38,7 @@ import { CustomFoodsSection } from './CustomFoodsSection';
 import styles from './FoodDatabasePage.module.css';
 
 const QUICK_GRAM_PRESETS = [50, 100, 150, 200];
+const QUICK_ML_PRESETS = [100, 200, 250, 300];
 const PAGE_SIZE = 30;
 
 type FoodsTab = 'taco' | 'tbca' | 'supplement' | 'custom';
@@ -274,8 +276,9 @@ export function FoodDatabasePage() {
       setTodayMeals(updatedLog.meals);
       const targetMeal = updatedLog.meals.find((m) => m.id === targetMealId);
       const display = formatFoodDisplay(food);
+      const unit = resolveFoodUnit(food);
       setDiaryNotice(
-        `${display.primaryName} (${validGrams} g) adicionado em ${targetMeal?.name ?? 'sua refeição'} de hoje.`,
+        `${display.primaryName} (${validGrams} ${unit}) adicionado em ${targetMeal?.name ?? 'sua refeição'} de hoje.`,
       );
     } catch (err) {
       setDiaryError(
@@ -351,6 +354,8 @@ export function FoodDatabasePage() {
 
   function renderFoodDetailContent(food: CatalogFood, showHeader: boolean) {
     const display = formatFoodDisplay(food);
+    const unit = resolveFoodUnit(food);
+    const quickPresets = unit === 'ml' ? QUICK_ML_PRESETS : QUICK_GRAM_PRESETS;
     const supplementMeta =
       food.source === 'supplement' ? getGenericSupplementById(food.id) : null;
 
@@ -368,6 +373,7 @@ export function FoodDatabasePage() {
                 <Badge variant="neutral">TACO #{food.tacoCode}</Badge>
               )}
               {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+              <Badge variant="neutral">Porção base: 100 {unit}</Badge>
             </div>
             <h2 className={styles.detailTitle}>{display.primaryName}</h2>
             {display.secondaryDetails && (
@@ -387,18 +393,15 @@ export function FoodDatabasePage() {
           </div>
         ) : (
           <>
-            {(food.preparation || display.secondaryDetails) && (
-              <div className={styles.modalDetailSubheader}>
-                {food.preparation && (
-                  <div className={styles.foodMeta}>
-                    <Badge variant="brand">{food.preparation}</Badge>
-                  </div>
-                )}
-                {display.secondaryDetails && (
-                  <p className={styles.detailSubline}>{display.secondaryDetails}</p>
-                )}
+            <div className={styles.modalDetailSubheader}>
+              <div className={styles.foodMeta}>
+                {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
+                <Badge variant="neutral">Porção base: 100 {unit}</Badge>
               </div>
-            )}
+              {display.secondaryDetails && (
+                <p className={styles.detailSubline}>{display.secondaryDetails}</p>
+              )}
+            </div>
             {(display.originalName !== display.primaryName || display.scientificName) && (
               <p className={styles.detailSourceRef}>
                 Registro original na fonte: {display.originalName}
@@ -480,11 +483,13 @@ export function FoodDatabasePage() {
             min={1}
             max={5000}
             step="1"
-            unit="g"
+            unit={unit}
             value={gramsInput}
             onChange={(e) => setGramsInput(e.target.value)}
             error={
-              validGrams <= 0 ? 'Informe uma quantidade maior que zero em gramas.' : undefined
+              validGrams <= 0
+                ? `Informe uma quantidade maior que zero em ${unit === 'ml' ? 'mililitros' : 'gramas'}.`
+                : undefined
             }
           />
 
@@ -495,17 +500,17 @@ export function FoodDatabasePage() {
                 className={`${styles.quickButton} ${validGrams === food.servingGrams ? styles.quickButtonActive : ''}`}
                 onClick={() => setGramsInput(String(food.servingGrams))}
               >
-                {food.servingLabel ?? '1 porção'} ({food.servingGrams} g)
+                {food.servingLabel ?? '1 porção'} ({food.servingGrams} {unit})
               </button>
             )}
-            {QUICK_GRAM_PRESETS.map((preset) => (
+            {quickPresets.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 className={`${styles.quickButton} ${validGrams === preset ? styles.quickButtonActive : ''}`}
                 onClick={() => setGramsInput(String(preset))}
               >
-                {preset} g
+                {preset} {unit}
               </button>
             ))}
           </div>
@@ -516,7 +521,7 @@ export function FoodDatabasePage() {
             <div className={styles.macroHighlights}>
               <div className={styles.macroBox}>
                 <span className={styles.macroBoxLabel}>
-                  Energia ({calculatedPortion.grams} g)
+                  Energia ({calculatedPortion.grams} {unit})
                   {calculatedPortion.energyStatus === 'atwater_calculated' ? ' · Atwater' : ''}
                 </span>
                 <strong className={styles.macroBoxValue}>

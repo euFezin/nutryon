@@ -170,11 +170,11 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
       expect(screen.getByText(/62 kg · 166 cm · 26 anos/i)).toBeInTheDocument();
 
       // 6. Navegar ao Dashboard sem recarregar a página confirma perfil, calorias e Streak atualizados
-      fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
+      fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);
       expect(
         await screen.findByLabelText(/Sequência atual: 2 dias\. Recorde histórico: 2 dias\./i),
       ).toBeInTheDocument();
-      expect((await screen.findAllByText('123,5 kcal')).length).toBeGreaterThanOrEqual(1);
+      expect((await screen.findAllByText(/^124$/)).length).toBeGreaterThanOrEqual(1);
     } finally {
       Object.defineProperty(URL, 'createObjectURL', {
         configurable: true,

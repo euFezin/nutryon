@@ -3,6 +3,7 @@ import type {
   CatalogFood,
   CustomFood,
   CustomFoodNutrientsPer100g,
+  FoodUnit,
   GenericSupplementFood,
   TacoFood,
   TbcaFood,
@@ -36,6 +37,7 @@ export interface CustomFoodDraftInput {
   name: string;
   brandOrNotes?: string | null;
   category: string;
+  unit?: FoodUnit;
   mode: CustomFoodEntryMode;
   servingLabel?: string | null;
   servingGrams?: number | null;
@@ -52,6 +54,7 @@ export interface NormalizedCustomFoodDraft {
   name: string;
   brandOrNotes: string | null;
   category: string;
+  unit: FoodUnit;
   servingLabel: string | null;
   servingGrams: number | null;
   per100g: CustomFoodNutrientsPer100g;
@@ -90,6 +93,7 @@ export function validateAndNormalizeCustomFood(
   }
 
   const category = input.category.trim() || 'Outros';
+  const unit: FoodUnit = input.unit === 'ml' ? 'ml' : 'g';
   const servingLabel = cleanOptionalText(input.servingLabel);
   if (servingLabel && servingLabel.length > CUSTOM_FOOD_BOUNDS.maxServingLabelLength) {
     return {
@@ -228,6 +232,7 @@ export function validateAndNormalizeCustomFood(
       name,
       brandOrNotes,
       category,
+      unit,
       servingLabel: servingGrams !== null ? (servingLabel ?? `1 porção`) : servingLabel,
       servingGrams,
       per100g,
@@ -329,6 +334,7 @@ export function customFoodToCatalogFood(food: CustomFood): CatalogFood {
     tbcaCode: null,
     name: food.name,
     category: food.category,
+    unit: food.unit === 'ml' ? 'ml' : 'g',
     preparation: null,
     brandOrNotes: food.brandOrNotes,
     servingLabel: food.servingLabel,

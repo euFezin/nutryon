@@ -2,10 +2,12 @@ import {
   EXERCISE_BOUNDS,
   EXERCISE_CATEGORY_SET,
   EXERCISE_INTENSITY_SET,
+  normalizeMuscleGroups,
   validateExerciseDistance,
   validateExerciseDuration,
   validateExerciseMet,
   validateExerciseWeeklyDaysGoal,
+  validateMuscleGroups,
 } from '@/domain/exercises/exerciseCalculator';
 import { CUSTOM_FOOD_BOUNDS } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
@@ -339,6 +341,13 @@ function validateMealLogs(raw: unknown): { value: DailyMealLog[]; error: string 
           return { value: [], error: `Origem de alimento inválida em um registro de ${log.date}.` };
         }
         if (
+          entry.unit !== undefined &&
+          entry.unit !== 'g' &&
+          entry.unit !== 'ml'
+        ) {
+          return { value: [], error: `Unidade de medida inválida em um registro de ${log.date}.` };
+        }
+        if (
           !isOptionalNullableNonNegativeFinite(entry.fiberG) ||
           !isOptionalNullableNonNegativeFinite(entry.sodiumMg) ||
           !isOptionalNullableNonNegativeFinite(entry.sugarG)
@@ -354,6 +363,7 @@ function validateMealLogs(raw: unknown): { value: DailyMealLog[]; error: string 
           foodId: entry.foodId,
           ...(entry.foodSource !== undefined ? { foodSource: entry.foodSource as FoodSource } : {}),
           foodName: entry.foodName,
+          ...(entry.unit !== undefined ? { unit: entry.unit } : {}),
           grams: entry.grams,
           kcal: entry.kcal,
           proteinG: entry.proteinG,
@@ -523,6 +533,13 @@ function validateCustomFoods(raw: unknown): { value: CustomFood[]; error: string
     ) {
       return { value: [], error: 'Um alimento personalizado contém dados nutricionais inválidos.' };
     }
+    if (
+      item.unit !== undefined &&
+      item.unit !== 'g' &&
+      item.unit !== 'ml'
+    ) {
+      return { value: [], error: 'Unidade de medida inválida em um alimento personalizado do backup.' };
+    }
     if (seenIds.has(item.id)) {
       return { value: [], error: 'O backup contém alimentos personalizados com IDs duplicados.' };
     }
@@ -534,6 +551,7 @@ function validateCustomFoods(raw: unknown): { value: CustomFood[]; error: string
       name: item.name,
       brandOrNotes: item.brandOrNotes,
       category: item.category,
+      ...(item.unit !== undefined ? { unit: item.unit } : {}),
       servingLabel: item.servingLabel,
       servingGrams: servingGrams as number | null,
       per100g: {
@@ -606,11 +624,20 @@ function validateSavedMeals(raw: unknown): { value: SavedMeal[]; error: string |
         return { value: [], error: `Item com nutrientes inválidos na refeição salva "${meal.name}".` };
       }
 
+      if (
+        entry.unit !== undefined &&
+        entry.unit !== 'g' &&
+        entry.unit !== 'ml'
+      ) {
+        return { value: [], error: `Unidade inválida na refeição salva "${meal.name}".` };
+      }
+
       items.push({
         id: entry.id,
         foodId: entry.foodId,
         foodSource: entry.foodSource as FoodSource,
         foodName: entry.foodName,
+        ...(entry.unit !== undefined ? { unit: entry.unit } : {}),
         grams: entry.grams,
         snapshotPer100g: {
           kcal: snap.kcal,
@@ -732,6 +759,7 @@ function validateExerciseEntries(raw: unknown): { value: ExerciseEntry[]; error:
       !isNullableNonNegativeFinite(estimatedKcal) ||
       typeof item.notes !== 'string' ||
       item.notes.length > EXERCISE_BOUNDS.maxNotesLength ||
+      validateMuscleGroups(item.muscleGroups as unknown[] | undefined) !== null ||
       !isValidIsoTimestamp(item.createdAt) ||
       !isValidIsoTimestamp(item.updatedAt)
     ) {
@@ -741,6 +769,10 @@ function validateExerciseEntries(raw: unknown): { value: ExerciseEntry[]; error:
       return { value: [], error: 'O backup contém registros de exercícios com IDs duplicados.' };
     }
     seenIds.add(item.id);
+
+    const parsedMuscleGroups = normalizeMuscleGroups(
+      item.muscleGroups as ExerciseEntry['muscleGroups'],
+    );
 
     entries.push({
       id: item.id,
@@ -758,6 +790,7 @@ function validateExerciseEntries(raw: unknown): { value: ExerciseEntry[]; error:
       weightKgUsed: weightKgUsed as number | null,
       weightSource: item.weightSource as ExerciseWeightSource,
       estimatedKcal: estimatedKcal as number | null,
+      ...(parsedMuscleGroups.length > 0 ? { muscleGroups: parsedMuscleGroups } : {}),
       notes: item.notes,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,

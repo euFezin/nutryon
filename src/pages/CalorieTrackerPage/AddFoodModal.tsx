@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
+  Clock,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -21,11 +22,13 @@ import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
+  type RecentCatalogFoodItem,
   type UnifiedCatalogSearchResult,
 } from '@/application/CalorieTrackerService';
 import { FavoriteFoodError, type FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { Badge, Button, buttonClassName, Input, Modal, Select } from '@/components/ui';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   buildFoodFavoriteKey,
   compareScoredFoodEntries,
@@ -49,11 +52,12 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './AddFoodModal.module.css';
 
 const QUICK_GRAMS = [50, 100, 150, 200];
+const QUICK_ML = [100, 200, 250, 300];
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 120;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
-type SourceTabValue = 'all' | 'favorites' | FoodSource;
+type SourceTabValue = 'all' | 'recent' | 'favorites' | FoodSource;
 type MobileStep = 'browse' | 'confirm';
 
 export interface AddFoodModalProps {
@@ -97,6 +101,7 @@ interface FoodResultRowProps {
   food: CatalogFood;
   selected: boolean;
   isFavorite: boolean;
+  recentGrams?: number;
   onSelect: (food: CatalogFood) => void;
   onToggleFavorite?: (food: CatalogFood) => void;
 }
@@ -105,12 +110,14 @@ const FoodResultRow = memo(function FoodResultRow({
   food,
   selected,
   isFavorite,
+  recentGrams,
   onSelect,
   onToggleFavorite,
 }: FoodResultRowProps) {
   const energy = resolveFoodEnergy(food);
   const sourceBadge = getSourceBadge(food);
   const display = formatFoodDisplay(food);
+  const foodUnit = resolveFoodUnit(food);
 
   const prepText = display.preparationLabel ?? food.preparation ?? null;
   const isRawPrep = display.preparationState === 'raw';
@@ -150,6 +157,11 @@ const FoodResultRow = memo(function FoodResultRow({
                 <span className={styles.resultPrepText}>{prepText}</span>
               </>
             ))}
+          {recentGrams !== undefined && (
+            <span className={styles.recentGramsHint}>
+              Última: {formatNutrientValue(recentGrams, foodUnit)}
+            </span>
+          )}
           {!energy.isLoggable && <Badge variant="warning">Dados indisponíveis na fonte</Badge>}
           {energy.status === 'atwater_calculated' && (
             <Badge variant="neutral">Calculado (Atwater)</Badge>
@@ -169,7 +181,7 @@ const FoodResultRow = memo(function FoodResultRow({
           <span className={styles.resultMacroChip}>
             G: {formatNutrientValue(food.per100g.fatG, 'g')}
           </span>
-          <span className={styles.resultCode}>/ 100g</span>
+          <span className={styles.resultCode}>/ 100{foodUnit}</span>
         </div>
       </button>
 
@@ -199,6 +211,8 @@ interface FoodResultsListProps {
   selectedFoodId: string | null;
   favoriteKeys: ReadonlySet<string>;
   totalFavoritesCount: number;
+  recentGramsByKey: ReadonlyMap<string, number>;
+  totalRecentCount: number;
   searching: boolean;
   sourceFilter: SourceTabValue;
   hasActiveFilters: boolean;
@@ -220,6 +234,8 @@ const FoodResultsList = memo(function FoodResultsList({
   selectedFoodId,
   favoriteKeys,
   totalFavoritesCount,
+  recentGramsByKey,
+  totalRecentCount,
   searching,
   sourceFilter,
   hasActiveFilters,
@@ -242,6 +258,8 @@ const FoodResultsList = memo(function FoodResultsList({
       )
     : null;
 
+  const isEmptyRecent =
+    sourceFilter === 'recent' && totalRecentCount === 0 && !query && !category;
   const isEmptyFavorites =
     sourceFilter === 'favorites' && totalFavoritesCount === 0 && !query && !category;
 
@@ -273,15 +291,19 @@ const FoodResultsList = memo(function FoodResultsList({
       ) : items.length === 0 ? (
         <div className={styles.empty}>
           <span>
-            {isEmptyFavorites
-              ? 'Você ainda não marcou alimentos como favoritos. Toque na estrela em qualquer alimento das outras abas para acessá-lo rapidamente aqui.'
-              : sourceFilter === 'favorites'
-                ? 'Nenhum favorito encontrado para os filtros informados.'
-                : sourceFilter === 'custom' && !query && !category
-                  ? 'Você ainda não cadastrou alimentos personalizados.'
-                  : 'Nenhum alimento encontrado para os filtros informados.'}
+            {isEmptyRecent
+              ? 'Os alimentos que você registrar nas suas refeições aparecerão aqui para lançamento rápido.'
+              : sourceFilter === 'recent'
+                ? 'Nenhum alimento recente encontrado para os filtros informados.'
+                : isEmptyFavorites
+                  ? 'Você ainda não marcou alimentos como favoritos. Toque na estrela em qualquer alimento das outras abas para acessá-lo rapidamente aqui.'
+                  : sourceFilter === 'favorites'
+                    ? 'Nenhum favorito encontrado para os filtros informados.'
+                    : sourceFilter === 'custom' && !query && !category
+                      ? 'Você ainda não cadastrou alimentos personalizados.'
+                      : 'Nenhum alimento encontrado para os filtros informados.'}
           </span>
-          {isEmptyFavorites ? (
+          {isEmptyRecent || isEmptyFavorites ? (
             <Button type="button" size="sm" variant="secondary" onClick={onExploreCatalog}>
               Explorar catálogo
             </Button>
@@ -304,16 +326,20 @@ const FoodResultsList = memo(function FoodResultsList({
         </div>
       ) : (
         <>
-          {items.map((food) => (
-            <FoodResultRow
-              key={`${food.source}:${food.id}`}
-              food={food}
-              selected={selectedFoodId === food.id}
-              isFavorite={favoriteKeys.has(buildFoodFavoriteKey(food.source, food.id))}
-              onSelect={onSelectFood}
-              onToggleFavorite={onToggleFavorite}
-            />
-          ))}
+          {items.map((food) => {
+            const key = buildFoodFavoriteKey(food.source, food.id);
+            return (
+              <FoodResultRow
+                key={`${food.source}:${food.id}`}
+                food={food}
+                selected={selectedFoodId === food.id}
+                isFavorite={favoriteKeys.has(key)}
+                recentGrams={sourceFilter === 'recent' ? recentGramsByKey.get(key) : undefined}
+                onSelect={onSelectFood}
+                onToggleFavorite={onToggleFavorite}
+              />
+            );
+          })}
 
           {hasMore && (
             <div className={styles.loadMoreWrap}>
@@ -358,6 +384,8 @@ export function AddFoodModal({
   const [favoriteFoods, setFavoriteFoods] = useState<CatalogFood[]>([]);
   const [favoritesReady, setFavoritesReady] = useState(!favoriteService);
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
+  const [recentItems, setRecentItems] = useState<RecentCatalogFoodItem[]>([]);
+  const [recentReady, setRecentReady] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [searchResult, setSearchResult] = useState<UnifiedCatalogSearchResult>({
     items: [],
@@ -422,7 +450,20 @@ export function AddFoodModal({
   const favoriteKeysRef = useRef<ReadonlySet<string>>(favoriteKeys);
   favoriteKeysRef.current = favoriteKeys;
 
-  // Carrega os alimentos personalizados e favoritos do usuário uma única vez na abertura do modal
+  const recentGramsByKey = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of recentItems) {
+      map.set(buildFoodFavoriteKey(item.food.source, item.food.id), item.lastGrams);
+    }
+    return map;
+  }, [recentItems]);
+  const recentGramsByKeyRef = useRef<ReadonlyMap<string, number>>(recentGramsByKey);
+  recentGramsByKeyRef.current = recentGramsByKey;
+
+  const sourceFilterRef = useRef<SourceTabValue>(sourceFilter);
+  sourceFilterRef.current = sourceFilter;
+
+  // Carrega os alimentos personalizados, recentes e favoritos do usuário uma única vez na abertura do modal
   useEffect(() => {
     let mounted = true;
     async function loadPreloadedData() {
@@ -430,22 +471,18 @@ export function AddFoodModal({
       if (!mounted) return;
       setPreloadedCustomFoods(customList);
 
-      if (favoriteService) {
-        try {
-          const favList = await favoriteService.listFavoriteCatalogFoods(userId, customList);
-          if (mounted) {
-            setFavoriteFoods(favList);
-            setFavoritesReady(true);
-          }
-        } catch {
-          if (mounted) {
-            setFavoriteFoods([]);
-            setFavoritesReady(true);
-          }
-        }
-      } else {
-        setFavoritesReady(true);
-      }
+      const [favResult, recentResult] = await Promise.all([
+        favoriteService
+          ? favoriteService.listFavoriteCatalogFoods(userId, customList).catch(() => [])
+          : Promise.resolve<CatalogFood[]>([]),
+        trackerService.listRecentCatalogFoods(userId, 20, customList).catch(() => []),
+      ]);
+
+      if (!mounted) return;
+      setFavoriteFoods(favResult);
+      setFavoritesReady(true);
+      setRecentItems(recentResult);
+      setRecentReady(true);
     }
     void loadPreloadedData();
     return () => {
@@ -464,6 +501,46 @@ export function AddFoodModal({
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  // Visão dedicada da aba Recentes (síncrona em memória, ordem mais recente quando sem busca)
+  const recentView = useMemo(() => {
+    const recentFoods = recentItems.map((entry) => entry.food);
+    const availableCategories = Array.from(
+      new Set(recentFoods.map((food) => food.category).filter(Boolean)),
+    ).sort((a, b) => ptBrCollator.compare(a, b));
+
+    const effectiveCategory =
+      category && availableCategories.includes(category) ? category : '';
+    const parsedQuery = parseFoodSearchQuery(debouncedQuery);
+    const hasQuery = parsedQuery.meaningfulTokens.length > 0;
+
+    let filtered = recentFoods;
+    if (effectiveCategory) {
+      filtered = filtered.filter((food) => food.category === effectiveCategory);
+    }
+
+    if (hasQuery) {
+      const scored = filtered
+        .map((food) => {
+          const entry = getCatalogFoodIndexEntry(food);
+          return {
+            food,
+            entry,
+            score: scoreFoodSearchEntry(entry, parsedQuery),
+          };
+        })
+        .filter(({ entry }) => matchesFoodSearchEntry(entry, parsedQuery))
+        .sort((a, b) => compareScoredFoodEntries(a, b, true));
+
+      filtered = scored.map((row) => row.food);
+    }
+
+    return {
+      items: filtered,
+      categories: availableCategories,
+      effectiveCategory,
+    };
+  }, [recentItems, category, debouncedQuery]);
 
   // Visão dedicada da aba Favoritos (síncrona em memória, ordem mais recente quando sem busca)
   const favoritesView = useMemo(() => {
@@ -506,6 +583,35 @@ export function AddFoodModal({
 
   // Busca unificada + sincronização de categorias em um único fluxo sem cascatas duplicadas
   useEffect(() => {
+    if (sourceFilter === 'recent') {
+      if (!recentReady) return;
+      setCategories(recentView.categories);
+      if (recentView.effectiveCategory !== category) {
+        setCategory('');
+      }
+      setSearching(false);
+      setSelectedFood((prev) => {
+        const next =
+          prev && recentView.items.some((f) => f.id === prev.id && f.source === prev.source)
+            ? prev
+            : (recentView.items[0] ?? null);
+        if (next && !gramsTouchedRef.current) {
+          const lastGrams = recentGramsByKeyRef.current.get(
+            buildFoodFavoriteKey(next.source, next.id),
+          );
+          setGramsInput(
+            lastGrams !== undefined
+              ? String(lastGrams)
+              : next.servingGrams !== null
+                ? String(next.servingGrams)
+                : '100',
+          );
+        }
+        return next;
+      });
+      return;
+    }
+
     if (sourceFilter === 'favorites') {
       if (!favoritesReady) return;
       setCategories(favoritesView.categories);
@@ -603,12 +709,22 @@ export function AddFoodModal({
     preloadedCustomFoods,
     favoritesReady,
     favoritesView,
+    recentReady,
+    recentView,
   ]);
 
   const activeItemsPool =
-    sourceFilter === 'favorites' ? favoritesView.items : searchResult.items;
+    sourceFilter === 'recent'
+      ? recentView.items
+      : sourceFilter === 'favorites'
+        ? favoritesView.items
+        : searchResult.items;
   const activeTotalMatches =
-    sourceFilter === 'favorites' ? favoritesView.items.length : searchResult.totalMatches;
+    sourceFilter === 'recent'
+      ? recentView.items.length
+      : sourceFilter === 'favorites'
+        ? favoritesView.items.length
+        : searchResult.totalMatches;
 
   const visibleItems = useMemo(
     () => activeItemsPool.slice(0, visibleCount),
@@ -618,6 +734,11 @@ export function AddFoodModal({
   const sourceTabItems = useMemo(() => {
     const tabs: Array<{ id: SourceTabValue; label: string; mobileLabel: string }> = [
       { id: 'all', label: 'Todos', mobileLabel: 'Todos' },
+      {
+        id: 'recent',
+        label: recentItems.length > 0 ? `Recentes (${recentItems.length})` : 'Recentes',
+        mobileLabel: recentItems.length > 0 ? `Rec. (${recentItems.length})` : 'Recentes',
+      },
     ];
     if (favoriteService) {
       tabs.push({
@@ -633,7 +754,7 @@ export function AddFoodModal({
       { id: 'custom', label: 'Meus alimentos', mobileLabel: 'Meus' },
     );
     return tabs;
-  }, [favoriteService, favoriteFoods.length]);
+  }, [favoriteService, favoriteFoods.length, recentItems.length]);
 
   const activeMealName = useMemo(() => {
     if (meals && activeMealId) {
@@ -703,7 +824,19 @@ export function AddFoodModal({
   const handleSelectFood = useCallback((food: CatalogFood) => {
     setSelectedFood(food);
     setError(null);
-    if (!gramsTouchedRef.current) {
+    if (sourceFilterRef.current === 'recent') {
+      const lastGrams = recentGramsByKeyRef.current.get(
+        buildFoodFavoriteKey(food.source, food.id),
+      );
+      setGramsInput(
+        lastGrams !== undefined
+          ? String(lastGrams)
+          : food.servingGrams !== null
+            ? String(food.servingGrams)
+            : '100',
+      );
+      gramsTouchedRef.current = false;
+    } else if (!gramsTouchedRef.current) {
       setGramsInput(food.servingGrams !== null ? String(food.servingGrams) : '100');
     }
     if (isMobileLayoutRef.current) {
@@ -713,6 +846,9 @@ export function AddFoodModal({
   }, []);
 
   const handleChangeSource = useCallback((nextSource: SourceTabValue) => {
+    if (nextSource === 'recent') {
+      gramsTouchedRef.current = false;
+    }
     setSourceFilter(nextSource);
     setVisibleCount(PAGE_SIZE);
     setError(null);
@@ -791,7 +927,19 @@ export function AddFoodModal({
         if (next) {
           setSelectedFood(next);
           setError(null);
-          if (!gramsTouchedRef.current) {
+          if (sourceFilterRef.current === 'recent') {
+            const lastGrams = recentGramsByKeyRef.current.get(
+              buildFoodFavoriteKey(next.source, next.id),
+            );
+            setGramsInput(
+              lastGrams !== undefined
+                ? String(lastGrams)
+                : next.servingGrams !== null
+                  ? String(next.servingGrams)
+                  : '100',
+            );
+            gramsTouchedRef.current = false;
+          } else if (!gramsTouchedRef.current) {
             setGramsInput(next.servingGrams !== null ? String(next.servingGrams) : '100');
           }
         }
@@ -801,7 +949,19 @@ export function AddFoodModal({
         if (prev) {
           setSelectedFood(prev);
           setError(null);
-          if (!gramsTouchedRef.current) {
+          if (sourceFilterRef.current === 'recent') {
+            const lastGrams = recentGramsByKeyRef.current.get(
+              buildFoodFavoriteKey(prev.source, prev.id),
+            );
+            setGramsInput(
+              lastGrams !== undefined
+                ? String(lastGrams)
+                : prev.servingGrams !== null
+                  ? String(prev.servingGrams)
+                  : '100',
+            );
+            gramsTouchedRef.current = false;
+          } else if (!gramsTouchedRef.current) {
             setGramsInput(prev.servingGrams !== null ? String(prev.servingGrams) : '100');
           }
         }
@@ -841,7 +1001,8 @@ export function AddFoodModal({
       return;
     }
     if (validGrams <= 0) {
-      setError('Informe uma quantidade válida em gramas.');
+      const unitLabel = selectedFood && resolveFoodUnit(selectedFood) === 'ml' ? 'mililitros' : 'gramas';
+      setError(`Informe uma quantidade válida em ${unitLabel}.`);
       return;
     }
     if (preview && !preview.isLoggable) {
@@ -883,6 +1044,11 @@ export function AddFoodModal({
 
   const selectedSourceBadge = selectedFood ? getSourceBadge(selectedFood) : null;
   const selectedDisplay = selectedFood ? formatFoodDisplay(selectedFood) : null;
+  const selectedUnit = selectedFood ? resolveFoodUnit(selectedFood) : 'g';
+  const quickPresets = selectedUnit === 'ml' ? QUICK_ML : QUICK_GRAMS;
+  const selectedRecentGrams = selectedFood
+    ? recentGramsByKey.get(buildFoodFavoriteKey(selectedFood.source, selectedFood.id))
+    : undefined;
   const supplementGuidance = useMemo(() => {
     const fromQuery = detectSupplementGuidance(debouncedQuery);
     if (fromQuery) return fromQuery;
@@ -1037,6 +1203,7 @@ export function AddFoodModal({
                     }`}
                     onClick={() => handleChangeSource(tab.id)}
                   >
+                    {tab.id === 'recent' && <Clock size={12} aria-hidden="true" />}
                     {tab.id === 'favorites' && (
                       <Star
                         size={12}
@@ -1110,6 +1277,7 @@ export function AddFoodModal({
                       }`}
                       onClick={() => handleChangeSource(tab.id)}
                     >
+                      {tab.id === 'recent' && <Clock size={13} aria-hidden="true" />}
                       {tab.id === 'favorites' && (
                         <Star
                           size={13}
@@ -1181,6 +1349,8 @@ export function AddFoodModal({
                 selectedFoodId={selectedFood?.id ?? null}
                 favoriteKeys={favoriteKeys}
                 totalFavoritesCount={favoriteFoods.length}
+                recentGramsByKey={recentGramsByKey}
+                totalRecentCount={recentItems.length}
                 searching={searching}
                 sourceFilter={sourceFilter}
                 hasActiveFilters={hasActiveFilters}
@@ -1354,7 +1524,7 @@ export function AddFoodModal({
                         min={1}
                         max={5000}
                         step="1"
-                        unit="g"
+                        unit={selectedUnit}
                         value={gramsInput}
                         onChange={(e) => {
                           setGramsInput(e.target.value);
@@ -1363,6 +1533,20 @@ export function AddFoodModal({
                         required
                       />
                       <div className={styles.quickGrams}>
+                        {sourceFilter === 'recent' && selectedRecentGrams !== undefined && (
+                          <button
+                            type="button"
+                            className={`${styles.quickBtn} ${
+                              validGrams === selectedRecentGrams ? styles.quickBtnActive : ''
+                            }`}
+                            onClick={() => {
+                              setGramsInput(String(selectedRecentGrams));
+                              gramsTouchedRef.current = true;
+                            }}
+                          >
+                            Última ({formatNutrientValue(selectedRecentGrams, selectedUnit)})
+                          </button>
+                        )}
                         {selectedFood.servingGrams !== null && (
                           <button
                             type="button"
@@ -1375,10 +1559,10 @@ export function AddFoodModal({
                             }}
                           >
                             {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams}{' '}
-                            g)
+                            {selectedUnit})
                           </button>
                         )}
-                        {QUICK_GRAMS.map((preset) => (
+                        {quickPresets.map((preset) => (
                           <button
                             key={preset}
                             type="button"
@@ -1390,7 +1574,7 @@ export function AddFoodModal({
                               gramsTouchedRef.current = true;
                             }}
                           >
-                            {preset} g
+                            {preset} {selectedUnit}
                           </button>
                         ))}
                       </div>

@@ -10,6 +10,8 @@ export type TacoNutrientValue = number | 'Tr' | null;
 
 export type FoodSource = 'taco' | 'tbca' | 'supplement' | 'custom';
 
+export type FoodUnit = 'g' | 'ml';
+
 /** Referência leve de alimento favoritado pelo usuário (isolada por userId). */
 export interface FavoriteFoodRef {
   foodId: string;
@@ -73,6 +75,8 @@ export interface CustomFood {
   name: string;
   brandOrNotes: string | null;
   category: string;
+  /** Unidade de medida de referência do alimento (padrão retroativo: 'g'; 1 ml equivale a 1 g na base). */
+  unit?: FoodUnit;
   servingLabel: string | null;
   servingGrams: number | null;
   per100g: CustomFoodNutrientsPer100g;
@@ -122,6 +126,8 @@ export interface CatalogFood {
   tbcaCode: string | null;
   name: string;
   category: string;
+  /** Unidade de medida explícita quando definida (ex.: alimento personalizado em ml). */
+  unit?: FoodUnit;
   preparation: string | null;
   brandOrNotes: string | null;
   servingLabel: string | null;
@@ -141,6 +147,8 @@ export interface MealFoodItem {
   /** Default implícito 'taco' para retrocompatibilidade com registros da v1.0/v1.1. */
   foodSource?: FoodSource;
   foodName: string;
+  /** Unidade opcional de exibição ('g' ou 'ml'); inferida retroativamente via resolveFoodUnit quando ausente. */
+  unit?: FoodUnit;
   grams: number;
   kcal: number;
   proteinG: number;
@@ -186,6 +194,7 @@ export interface SavedMealItem {
   foodId: string;
   foodSource: FoodSource;
   foodName: string;
+  unit?: FoodUnit;
   grams: number;
   snapshotPer100g: NutrientSnapshotPer100g;
 }

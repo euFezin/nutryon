@@ -4,6 +4,31 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.16.0] - 2026-12-15 — Refinamentos Mobile/iOS, Musculação Inteligente, Configurações, Agilidade e Unidades `g`/`ml`
+
+### Adicionado
+- **Navegação mobile/iOS e acabamento PWA nativo (`BottomNav`, `Navbar`, `CalorieTrackerPage`, `tokens.css`, `layout.css`, `reset.css`):**
+  - Barra inferior flutuante mais enxuta (`--bottom-nav-height: 3.35rem`, ícones `18px`) com encaixe rente ao Home Indicator do iOS (`env(safe-area-inset-bottom)`), renomeação visível de `Rastreador` → **`Refeições`** (mantendo a rota `/rastreador`), acesso direto a **`Exercícios`** na `BottomNav` (`Painel · Refeições · Hábitos · Exercícios · Mais`) e movimentação de **`Evolução`** para o topo da folha `Mais`.
+  - Ocultação completa dos indicadores visuais de scrollbar no mobile/touch (`<= 768px` e `pointer: coarse`, restringindo a barra customizada de `9px` ao desktop `pointer: fine`) e viewport rolável em `#root` no PWA `standalone` para acabamento de app nativo no iOS e Android.
+- **Toasts mais discretos e configuráveis (`ToastProvider`, `toastContext`, `PreferencesRepository`, `LocalPreferencesRepository`, `AuthService`, `App.tsx`):**
+  - Duração reduzida (`2,2s` padrão / `3,5s` com *Desfazer*), layout compacto em 1 linha no mobile (`MAX_VISIBLE_TOASTS = 2`), dispensa por toque direto no container e preferência por usuário em `UserPreferences.uiPreferencesByUser` (`Normal (2,2s)` · `Ultra-curto (1,5s)` · `Apenas com Desfazer`) com limpeza em cascata ao excluir conta.
+- **Refinamentos da Dashboard (`CalorieArcGauge`, `DashboardSummaryCard`, `DashboardHabitsBodySection`, `DashboardNutritionSection`):**
+  - Maior respiro interno no `CalorieArcGauge` (`viewBox 196×160`, `RADIUS = 80`), troca de `Queimadas` → **`Gastas`**, formatação compacta sem quebra órfã de `mg` na gaveta **Detalhes** (`Qualidade nutricional`), títulos externos padronizados (**`Exercícios`** e **`Água`** + `Ver tudo`) no mobile e reflexo das metas diárias de Sono e Passos nos cards desktop.
+- **Musculação multi-grupo e Radar de Equilíbrio Muscular (`exercise.ts`, `exerciseCalculator.ts`, `muscleRecovery.ts`, `ExerciseService`, `MuscleBalanceCard`, `ExercisesPage`):**
+  - Seleção múltipla dos 10 grupos musculares (*Peito, Costas, Ombros, Bíceps, Tríceps, Quadríceps, Posterior, Glúteos, Panturrilha, Abdômen*) no formulário e edição de treinos (campo aditivo `muscleGroups?`, sem migração do IndexedDB `v5`, com leitura retroativa das tags legadas em `notes` e preservação no `BackupService`).
+  - Card **"Equilíbrio Muscular · Últimos 7 dias"** com frequência semanal por grupo e janela referencial de recuperação de 48h (*Em recuperação*, *Pronto para treinar*, *Sem estímulo há +7 dias*), além da correção de layout mobile ao abrir confirmação inline de exclusão.
+- **Metas contextuais em `Hábitos`, topo simétrico em `Evolução` e aba `Recentes` no `AddFoodModal` (`HabitsPage`, `EvolutionPage`, `CalorieTrackerService`, `AddFoodModal`):**
+  - Configuração discreta de metas diárias de **Sono** e **Passos** diretamente nos cards de `/habitos` (reaproveitando `HabitMetricsService`), topo alinhado em `/evolucao` e nova aba **`Recentes`** (até 20 itens por recência via `listRecentCatalogFoods`) com selo `Última: X g/ml` e pré-preenchimento automático da última porção.
+- **Exibição em `ml` para líquidos e limpeza de badges nas refeições (`foodUnit.ts`, `food.ts`, `customFoodValidators.ts`, `backupValidators.ts`, `CustomFoodsSection`, `FoodDatabasePage`, `CalorieTrackerPage`, `AddFoodModal`, `CopyMealModal`, `SavedMealsSection`):**
+  - Função pura `resolveFoodUnit(food)` inferindo `'ml'` para bebidas/líquidos das bases TACO e TBCA/USP com exclusões explícitas de formas sólidas, em pó ou compostas; campo opcional `unit?: 'g' | 'ml'` em `CustomFood` com seletor **`Gramas (g)` / `Mililitros (ml)`** em **Meus alimentos** e suporte total no `BackupService`.
+  - Remoção dos badges repetitivos de fonte nos itens já registrados em **Refeições** (`/rastreador`), mantendo a identificação de origem no `AddFoodModal` e em `/alimentos`.
+- **Configurações niveladas e seção pública de Metodologia (`SettingsPage`, `BackupSection`, `AboutPage`, `LandingPage`):**
+  - Grid horizontalmente nivelado em `/configuracoes` (`Dados da conta | Sessão e perfil local`, `Alterar senha | Preferências de interface`, `Backup local (JSON)` em largura total e `Zona de risco · Excluir conta local` em acordeão recolhido por padrão).
+  - Seção pública **`#metodologia`** (*Metodologia e Fontes Científicas*) em `/sobre` e bloco resumido **Base Científica e Metodologia** na `LandingPage`.
+
+### Testes
+- Adicionadas suítes unitárias `src/tests/domain/muscleRecovery.test.ts`, `src/tests/application/RecentFoods.test.ts` e `src/tests/domain/foodUnit.test.ts`, além da expansão e validação de `NavigationResponsive.test.tsx`, `DashboardRedesignFlow.test.tsx`, `ExerciseFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `HabitsFlow.test.tsx`, `EvolutionFlow.test.tsx`, `CalorieTrackerFlow.test.tsx`, `CustomFoodsFlow.test.tsx`, `FoodDatabasePage.test.tsx`, `AuthFlow.test.tsx`, `BackupFlow.test.tsx`, `App.test.tsx`, `NutritionalQualityFlow.test.tsx` e `FullJourney.test.tsx`.
+
 ## [1.15.0] - 2026-12-15 — Redesign da Dashboard e Unificação Visual Multiplataforma
 
 ### Adicionado

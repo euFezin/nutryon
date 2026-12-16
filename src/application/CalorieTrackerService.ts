@@ -12,6 +12,7 @@ import {
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import {
+  buildFoodFavoriteKey,
   compareScoredFoodEntries,
   getCatalogFoodIndexEntry,
   indexCustomFood,
@@ -21,6 +22,7 @@ import {
   scoreFoodSearchEntry,
   type FoodSearchIndexEntry,
 } from '@/domain/tracker/foodSearch';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import { calculatePortionNutrients } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -90,6 +92,12 @@ export interface CopyMealResult {
   copiedCount: number;
   sourceMealName: string;
   targetMealName: string;
+}
+
+export interface RecentCatalogFoodItem {
+  food: CatalogFood;
+  lastGrams: number;
+  lastUsedDate: ISODateString;
 }
 
 const MAX_GRAMS_PER_ITEM = 5000;
@@ -239,6 +247,7 @@ export class CalorieTrackerService {
         foodId: food.id,
         foodSource: food.source,
         foodName: food.name,
+        unit: resolveFoodUnit(food),
         grams: portion.grams,
         kcal: portion.totals.kcal,
         proteinG: portion.totals.proteinG,
@@ -447,6 +456,7 @@ export class CalorieTrackerService {
               foodId: resolved.id,
               foodSource: resolved.source,
               foodName: resolved.name,
+              unit: resolveFoodUnit(resolved),
               grams: portion.grams,
               kcal: portion.totals.kcal,
               proteinG: portion.totals.proteinG,
@@ -553,6 +563,93 @@ export class CalorieTrackerService {
   async listUserCustomFoods(userId: string): Promise<CustomFood[]> {
     if (!this.customFoods) return [];
     return this.customFoods.listByUser(userId);
+  }
+
+  async listRecentCatalogFoods(
+    userId: string,
+    limit = 20,
+    preloadedCustomFoods?: readonly CustomFood[],
+  ): Promise<RecentCatalogFoodItem[]> {
+    const safeLimit = Math.max(1, Math.min(limit, 50));
+    const allLogs = await this.mealLogs.listByUser(userId);
+    const userLogs = allLogs
+      .filter((log) => log.userId === userId)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    if (userLogs.length === 0) return [];
+
+    const customList =
+      preloadedCustomFoods !== undefined
+        ? preloadedCustomFoods
+        : this.customFoods
+          ? await this.customFoods.listByUser(userId)
+          : [];
+    const customMap = new Map<string, CustomFood>();
+    for (const custom of customList) {
+      if (custom.userId === userId) {
+        customMap.set(custom.id, custom);
+      }
+    }
+
+    const seenKeys = new Set<string>();
+    const results: RecentCatalogFoodItem[] = [];
+
+    for (const log of userLogs) {
+      const dayItems: Array<{ item: MealFoodItem; order: number }> = [];
+      let orderCounter = 0;
+      for (const meal of log.meals) {
+        for (const item of meal.items) {
+          dayItems.push({ item, order: orderCounter++ });
+        }
+      }
+
+      dayItems.sort((a, b) => {
+        const addedA = a.item.addedAt ?? '';
+        const addedB = b.item.addedAt ?? '';
+        if (addedA && addedB && addedA !== addedB) {
+          return addedB.localeCompare(addedA);
+        }
+        return b.order - a.order;
+      });
+
+      for (const { item } of dayItems) {
+        const inferredSource = inferFoodSource(item.foodId, item.foodSource);
+        const key = buildFoodFavoriteKey(inferredSource, item.foodId);
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+
+        let food: CatalogFood | null = null;
+        if (inferredSource === 'custom') {
+          const custom = customMap.get(item.foodId);
+          food = custom ? customFoodToCatalogFood(custom) : null;
+        } else if (inferredSource === 'supplement') {
+          const supp = getGenericSupplementById(item.foodId);
+          food = supp ? genericSupplementToCatalogFood(supp) : null;
+        } else if (inferredSource === 'tbca') {
+          if (this.tbcaCatalog) {
+            const tbca = await this.tbcaCatalog.getById(item.foodId);
+            food = tbca ? tbcaFoodToCatalogFood(tbca) : null;
+          }
+        } else {
+          const taco = await this.foodCatalog.getById(item.foodId);
+          food = taco ? tacoFoodToCatalogFood(taco) : null;
+        }
+
+        if (!food) continue;
+
+        results.push({
+          food,
+          lastGrams: item.grams > 0 ? item.grams : (food.servingGrams ?? 100),
+          lastUsedDate: log.date,
+        });
+
+        if (results.length >= safeLimit) {
+          return results;
+        }
+      }
+    }
+
+    return results;
   }
 
   async searchCatalogWithMeta(

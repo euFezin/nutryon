@@ -5,6 +5,12 @@ import type {
   WeightGoals,
 } from '@/domain/types';
 
+export type ToastPreferenceMode = 'normal' | 'short' | 'actions_only';
+
+export interface UserUiPreferences {
+  toastMode: ToastPreferenceMode;
+}
+
 export interface UserPreferences {
   rememberSessionDefault: boolean;
   /** Sugestões de hidratação configuradas por usuário (ml/dia), nunca prescrição clínica. */
@@ -19,6 +25,8 @@ export interface UserPreferences {
   weightGoalsByUser?: Record<string, WeightGoals>;
   /** Referências leves de alimentos favoritos por usuário (sem duplicar dados nutricionais). */
   favoriteFoodsByUser?: Record<string, FavoriteFoodRef[]>;
+  /** Preferências leves de interface por usuário (ex.: comportamento de avisos rápidos). */
+  uiPreferencesByUser?: Record<string, UserUiPreferences>;
 }
 
 export interface PreferencesRepository {

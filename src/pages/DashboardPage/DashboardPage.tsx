@@ -6,6 +6,7 @@ import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService, type DailyExerciseSummary } from '@/application/ExerciseService';
 import { FavoriteFoodService } from '@/application/FavoriteFoodService';
+import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { NutritionQualityService } from '@/application/NutritionQualityService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { StreakService } from '@/application/StreakService';
@@ -15,6 +16,7 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { AccountMenu } from '@/components/Navbar/AccountMenu';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { useToast } from '@/components/ui';
+import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
@@ -158,6 +160,23 @@ export function DashboardPage() {
     () => new NutritionQualityService(repositories.preferences),
     [repositories.preferences],
   );
+  const habitMetricsService = useMemo(
+    () =>
+      new HabitMetricsService({
+        dailyHabits: repositories.dailyHabits,
+        mealLogs: repositories.mealLogs,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [
+      repositories.dailyHabits,
+      repositories.mealLogs,
+      repositories.weightEntries,
+      repositories.profilePlans,
+      repositories.preferences,
+    ],
+  );
 
   const today = useLocalDate();
   const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
@@ -182,6 +201,8 @@ export function DashboardPage() {
     DEFAULT_NUTRITION_QUALITY_GOALS,
   );
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
+  const [sleepTargetHours, setSleepTargetHours] = useState<number>(DEFAULT_HABIT_GOALS.sleepHours);
+  const [stepsTarget, setStepsTarget] = useState<number>(DEFAULT_HABIT_GOALS.steps);
   const [savedMealsCount, setSavedMealsCount] = useState(0);
   const [addingToMealId, setAddingToMealId] = useState<string | null>(null);
   const [loadingAccountData, setLoadingAccountData] = useState(true);
@@ -197,7 +218,7 @@ export function DashboardPage() {
         const [
           savedProfile,
           savedPlan,
-          waterSuggestion,
+          habitRefGoals,
           weightData,
           savedMealsList,
           streakData,
@@ -205,7 +226,7 @@ export function DashboardPage() {
         ] = await Promise.all([
           nutritionService.getProfile(user!.id),
           nutritionService.getActivePlan(user!.id),
-          habitService.getWaterSuggestion(user!.id),
+          habitMetricsService.getReferenceGoals(user!.id),
           weightService.getOverview(user!.id),
           repositories.savedMeals.listByUser(user!.id),
           streakService.getSummaryWithBaseline(user!.id, today),
@@ -214,7 +235,9 @@ export function DashboardPage() {
         if (!mounted) return;
         setProfile(savedProfile);
         setActivePlan(savedPlan);
-        setWaterSuggestionMl(waterSuggestion.ml);
+        setWaterSuggestionMl(habitRefGoals.water.ml);
+        setSleepTargetHours(habitRefGoals.sleep.hours);
+        setStepsTarget(habitRefGoals.steps.steps);
         setWeightOverview(weightData);
         setSavedMealsCount(savedMealsList.length);
         setStreakBaseline(streakData.baseline);
@@ -238,7 +261,7 @@ export function DashboardPage() {
       window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
     };
   }, [
-    habitService,
+    habitMetricsService,
     nutritionService,
     qualityService,
     repositories.savedMeals,
@@ -671,6 +694,8 @@ export function DashboardPage() {
           dayHabits={dayHabits}
           dayExercises={dayExercises}
           waterSuggestionMl={waterSuggestionMl}
+          sleepTargetHours={sleepTargetHours}
+          stepsTarget={stepsTarget}
           weightOverview={weightOverview}
           onQuickAddWater={handleQuickAddWater}
           onSaveSleep={handleSaveSleep}

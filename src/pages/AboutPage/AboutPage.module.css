@@ -46,3 +46,43 @@
 .paragraph:last-child {
   margin-bottom: 0;
 }
+
+.methodologyAnchor {
+  scroll-margin-top: 5.5rem;
+}
+
+.methodologyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.methodologyItem {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.methodologyTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.methodologyText {
+  font-size: 0.87rem;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  text-align: justify;
+}
+
+@media (max-width: 720px) {
+  .methodologyGrid {
+    grid-template-columns: 1fr;
+  }
+}

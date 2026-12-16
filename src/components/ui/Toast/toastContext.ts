@@ -1,4 +1,16 @@
 import { createContext, useContext } from 'react';
+import type { ToastPreferenceMode } from '@/persistence/contracts/PreferencesRepository';
+
+export const UI_PREFS_UPDATED_EVENT = 'nutryon:ui-prefs-updated';
+
+export function notifyUiPreferencesUpdated(toastMode: ToastPreferenceMode): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<{ toastMode: ToastPreferenceMode }>(UI_PREFS_UPDATED_EVENT, {
+      detail: { toastMode },
+    }),
+  );
+}
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'error';
 

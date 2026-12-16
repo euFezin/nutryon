@@ -6,6 +6,8 @@ import type {
   ExerciseCategoryMeta,
   ExerciseIntensity,
   ISODateString,
+  MuscleGroup,
+  MuscleGroupMeta,
   PhysicalProfile,
   ResolvedExerciseWeight,
   WeightEntry,
@@ -60,6 +62,57 @@ export const EXERCISE_ESTIMATE_DISCLAIMER =
   'Estimativa referencial baseada na intensidade da atividade (MET) e no seu peso corporal. Valores reais variam conforme composição corporal e eficiência individual. Não altera sua meta calórica alimentar.';
 
 export const DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL = 4;
+
+export const MUSCLE_GROUPS: readonly MuscleGroupMeta[] = [
+  { key: 'chest', label: 'Peito' },
+  { key: 'back', label: 'Costas' },
+  { key: 'shoulders', label: 'Ombros' },
+  { key: 'biceps', label: 'Bíceps' },
+  { key: 'triceps', label: 'Tríceps' },
+  { key: 'quads', label: 'Quadríceps' },
+  { key: 'hamstrings', label: 'Posterior' },
+  { key: 'glutes', label: 'Glúteos' },
+  { key: 'calves', label: 'Panturrilha' },
+  { key: 'abs', label: 'Abdômen' },
+] as const;
+
+export const MUSCLE_GROUP_SET: ReadonlySet<MuscleGroup> = new Set(
+  MUSCLE_GROUPS.map((group) => group.key),
+);
+
+const MUSCLE_GROUP_LABELS: ReadonlyMap<MuscleGroup, string> = new Map(
+  MUSCLE_GROUPS.map((group) => [group.key, group.label]),
+);
+
+export function getMuscleGroupLabel(group: MuscleGroup): string {
+  return MUSCLE_GROUP_LABELS.get(group) ?? group;
+}
+
+export function normalizeMuscleGroups(groups?: readonly MuscleGroup[] | null): MuscleGroup[] {
+  if (!groups || groups.length === 0) return [];
+  const unique: MuscleGroup[] = [];
+  const seen = new Set<MuscleGroup>();
+  for (const item of groups) {
+    if (MUSCLE_GROUP_SET.has(item) && !seen.has(item)) {
+      seen.add(item);
+      unique.push(item);
+    }
+  }
+  return unique;
+}
+
+export function validateMuscleGroups(groups?: readonly unknown[] | null): string | null {
+  if (groups === undefined || groups === null) return null;
+  if (!Array.isArray(groups)) {
+    return 'Lista de grupos musculares inválida.';
+  }
+  for (const item of groups) {
+    if (typeof item !== 'string' || !MUSCLE_GROUP_SET.has(item as MuscleGroup)) {
+      return 'Um ou mais grupos musculares informados são inválidos.';
+    }
+  }
+  return null;
+}
 
 export const STRENGTH_FOCUS_TAGS = [
   'Peito / Tríceps',

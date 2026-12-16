@@ -194,7 +194,7 @@ export function AccountMenu({
                 Privacidade
               </Link>
             </div>
-            <span className={styles.versionTag}>Nutryon · v1.15.0</span>
+            <span className={styles.versionTag}>Nutryon · v1.16.0</span>
           </div>
         </div>
       )}

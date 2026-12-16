@@ -74,8 +74,8 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     expect(await screen.findByText('Whey Concentrado Baunilha')).toBeInTheDocument();
     expect(screen.getByText(/400 kcal/i)).toBeInTheDocument();
 
-    // Vai ao Rastreador e adiciona o alimento personalizado usando a porção cadastrada (30 g)
-    fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
+    // Vai a Refeições e adiciona o alimento personalizado usando a porção cadastrada (30 g)
+    fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
     const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
     fireEvent.click(addButtons[0]);
 
@@ -90,7 +90,7 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     expect(await screen.findByText(/Whey Concentrado Baunilha \(30 g\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText('Personalizado').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Personalizado')).not.toBeInTheDocument();
     expect(screen.getAllByText(/120 kcal/i).length).toBeGreaterThanOrEqual(1);
   });
 });

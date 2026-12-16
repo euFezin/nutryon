@@ -40,6 +40,9 @@ export class LocalPreferencesRepository implements PreferencesRepository {
       if (parsed.favoriteFoodsByUser && typeof parsed.favoriteFoodsByUser === 'object') {
         result.favoriteFoodsByUser = parsed.favoriteFoodsByUser;
       }
+      if (parsed.uiPreferencesByUser && typeof parsed.uiPreferencesByUser === 'object') {
+        result.uiPreferencesByUser = parsed.uiPreferencesByUser;
+      }
       return result;
     } catch {
       return { ...DEFAULT_PREFERENCES };

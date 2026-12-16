@@ -6,6 +6,7 @@ import {
   tbcaFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import {
   calculateSavedMealItemNutrients,
@@ -115,6 +116,7 @@ export class SavedMealService {
           foodId: catalogFood.id,
           foodSource: catalogFood.source,
           foodName: catalogFood.name,
+          unit: resolveFoodUnit(catalogFood),
           grams: draft.grams,
           snapshotPer100g: catalogFoodToSnapshotPer100g(catalogFood),
         });
@@ -299,6 +301,7 @@ export class SavedMealService {
           foodId: catalogFood.id,
           foodSource: catalogFood.source,
           foodName: catalogFood.name,
+          unit: resolveFoodUnit(catalogFood),
           grams: portion.grams,
           kcal: portion.totals.kcal,
           proteinG: portion.totals.proteinG,

@@ -17,6 +17,47 @@ export type ExerciseSource = 'compendium_2024' | 'custom';
 
 export type ExerciseWeightSource = 'weight_log' | 'profile' | 'manual' | 'missing';
 
+export type MuscleGroup =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'calves'
+  | 'abs';
+
+export interface MuscleGroupMeta {
+  key: MuscleGroup;
+  label: string;
+}
+
+export type MuscleRecoveryStatus = 'recovering' | 'ready' | 'neglected';
+
+export interface MuscleGroupBalanceItem {
+  group: MuscleGroup;
+  label: string;
+  sessionsLast7Days: number;
+  lastTrainedDate: ISODateString | null;
+  hoursSinceLastTrained: number | null;
+  status: MuscleRecoveryStatus;
+  statusLabel: string;
+}
+
+export interface MuscleBalanceSummary {
+  windowStart: ISODateString;
+  windowEnd: ISODateString;
+  totalGroups: number;
+  groupsTrainedLast7Days: number;
+  totalStrengthSessionsLast7Days: number;
+  recoveringCount: number;
+  readyCount: number;
+  neglectedCount: number;
+  items: MuscleGroupBalanceItem[];
+}
+
 export interface CompendiumExerciseItem {
   id: string;
   compendiumCode: string;
@@ -62,6 +103,8 @@ export interface ExerciseEntry {
   weightKgUsed: number | null;
   weightSource: ExerciseWeightSource;
   estimatedKcal: number | null;
+  /** Grupos musculares trabalhados na sessão (aditivo/opcional, focado em musculação). */
+  muscleGroups?: MuscleGroup[];
   notes: string;
   createdAt: string;
   updatedAt: string;

@@ -26,8 +26,9 @@ import {
   type CustomFoodEntryMode,
 } from '@/domain/tracker/customFoodValidators';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
-import type { CustomFood, MealSection } from '@/domain/types';
+import type { CustomFood, FoodUnit, MealSection } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
 import styles from './CustomFoodsSection.module.css';
 
@@ -44,6 +45,11 @@ const CATEGORY_OPTIONS = CUSTOM_FOOD_CATEGORIES.map((cat) => ({
   value: cat,
   label: cat,
 }));
+
+const UNIT_OPTIONS: Array<{ value: FoodUnit; label: string }> = [
+  { value: 'g', label: 'Gramas (g)' },
+  { value: 'ml', label: 'Mililitros (ml)' },
+];
 
 function resolveInitialCategory(candidate?: string): string {
   if (
@@ -105,6 +111,7 @@ export function CustomFoodsSection({
   const [mode, setMode] = useState<CustomFoodEntryMode>(
     initialMode === 'perServing' ? 'perServing' : 'per100g',
   );
+  const [unit, setUnit] = useState<FoodUnit>('g');
   const [name, setName] = useState(initialName ?? '');
   const [brandOrNotes, setBrandOrNotes] = useState('');
   const [category, setCategory] = useState<string>(resolveInitialCategory(initialCategory));
@@ -175,8 +182,9 @@ export function CustomFoodsSection({
         'custom',
       );
       const meal = updated.meals.find((m) => m.id === logMealId);
+      const loggingUnit = resolveFoodUnit(loggingFood);
       setDiaryAddedNotice(
-        `${loggingFood.name} (${parsed} g) adicionado em ${meal?.name ?? 'sua refeição'} de hoje.`,
+        `${loggingFood.name} (${parsed} ${loggingUnit}) adicionado em ${meal?.name ?? 'sua refeição'} de hoje.`,
       );
       setLoggingFood(null);
     } catch (err) {
@@ -193,6 +201,7 @@ export function CustomFoodsSection({
   function resetForm() {
     setEditingId(null);
     setMode('per100g');
+    setUnit('g');
     setName('');
     setBrandOrNotes('');
     setCategory(CUSTOM_FOOD_CATEGORIES[0]);
@@ -223,6 +232,7 @@ export function CustomFoodsSection({
             name,
             brandOrNotes,
             category,
+            unit,
             mode,
             servingLabel,
             servingGrams: sg,
@@ -256,6 +266,7 @@ export function CustomFoodsSection({
     servingLabel,
     sodiumMg,
     sugarG,
+    unit,
   ]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -270,6 +281,7 @@ export function CustomFoodsSection({
         name,
         brandOrNotes,
         category,
+        unit,
         mode,
         servingLabel,
         servingGrams: servingGrams.trim() !== '' ? parseNumber(servingGrams) : null,
@@ -300,8 +312,10 @@ export function CustomFoodsSection({
   }
 
   function handleStartEdit(food: CustomFood) {
+    const resolvedUnit = resolveFoodUnit(food);
     setEditingId(food.id);
     setMode('per100g');
+    setUnit(resolvedUnit);
     setName(food.name);
     setBrandOrNotes(food.brandOrNotes ?? '');
     setCategory(food.category);
@@ -319,7 +333,7 @@ export function CustomFoodsSection({
         : '',
     );
     setError(null);
-    setStatusMessage(`Editando "${food.name}" (valores normalizados por 100 g).`);
+    setStatusMessage(`Editando "${food.name}" (valores normalizados por 100 ${resolvedUnit}).`);
     scrollToElement(formCardRef.current, 'start');
     const nameInput = formCardRef.current?.querySelector<HTMLInputElement>('input');
     nameInput?.focus({ preventScroll: true });
@@ -378,7 +392,7 @@ export function CustomFoodsSection({
               className={`${styles.modeBtn} ${mode === 'per100g' ? styles.modeBtnActive : ''}`}
               onClick={() => setMode('per100g')}
             >
-              Informar por 100 g
+              Informar por 100 {unit}
             </button>
             <button
               type="button"
@@ -391,13 +405,13 @@ export function CustomFoodsSection({
 
           <Input
             label="Nome do alimento"
-            placeholder="Ex.: Whey Protein Concentrado"
+            placeholder={unit === 'ml' ? 'Ex.: Suco verde natural' : 'Ex.: Whey Protein Concentrado'}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
 
-          <div className={styles.grid2}>
+          <div className={styles.grid3}>
             <Input
               label="Marca ou observação (opcional)"
               placeholder="Ex.: Sabor baunilha"
@@ -410,6 +424,12 @@ export function CustomFoodsSection({
               onChange={(e) => setCategory(e.target.value)}
               options={CATEGORY_OPTIONS}
             />
+            <Select
+              label="Unidade de medida"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value === 'ml' ? 'ml' : 'g')}
+              options={UNIT_OPTIONS}
+            />
           </div>
 
           <div className={styles.grid2}>
@@ -417,18 +437,26 @@ export function CustomFoodsSection({
               label={
                 mode === 'perServing' ? 'Descrição da porção' : 'Porção de referência (opcional)'
               }
-              placeholder="Ex.: 1 scoop, 1 fatia, 1 pote"
+              placeholder={unit === 'ml' ? 'Ex.: 1 copo, 1 garrafa' : 'Ex.: 1 scoop, 1 fatia, 1 pote'}
               value={servingLabel}
               onChange={(e) => setServingLabel(e.target.value)}
             />
             <Input
-              label={mode === 'perServing' ? 'Peso da porção' : 'Peso da porção (opcional)'}
+              label={
+                mode === 'perServing'
+                  ? unit === 'ml'
+                    ? 'Volume da porção'
+                    : 'Peso da porção'
+                  : unit === 'ml'
+                    ? 'Volume da porção (opcional)'
+                    : 'Peso da porção (opcional)'
+              }
               type="number"
               step="0.5"
               min={1}
               max={2000}
-              unit="g"
-              placeholder="Ex.: 30"
+              unit={unit}
+              placeholder={unit === 'ml' ? 'Ex.: 200' : 'Ex.: 30'}
               value={servingGrams}
               onChange={(e) => setServingGrams(e.target.value)}
               required={mode === 'perServing'}
@@ -437,7 +465,9 @@ export function CustomFoodsSection({
 
           <div className={styles.grid2}>
             <Input
-              label={mode === 'perServing' ? 'Calorias (por porção)' : 'Calorias (por 100 g)'}
+              label={
+                mode === 'perServing' ? 'Calorias (por porção)' : `Calorias (por 100 ${unit})`
+              }
               type="number"
               step="0.1"
               min={0}
@@ -447,7 +477,9 @@ export function CustomFoodsSection({
               required
             />
             <Input
-              label={mode === 'perServing' ? 'Proteínas (por porção)' : 'Proteínas (por 100 g)'}
+              label={
+                mode === 'perServing' ? 'Proteínas (por porção)' : `Proteínas (por 100 ${unit})`
+              }
               type="number"
               step="0.1"
               min={0}
@@ -458,7 +490,9 @@ export function CustomFoodsSection({
             />
             <Input
               label={
-                mode === 'perServing' ? 'Carboidratos (por porção)' : 'Carboidratos (por 100 g)'
+                mode === 'perServing'
+                  ? 'Carboidratos (por porção)'
+                  : `Carboidratos (por 100 ${unit})`
               }
               type="number"
               step="0.1"
@@ -469,7 +503,9 @@ export function CustomFoodsSection({
               required
             />
             <Input
-              label={mode === 'perServing' ? 'Gorduras (por porção)' : 'Gorduras (por 100 g)'}
+              label={
+                mode === 'perServing' ? 'Gorduras (por porção)' : `Gorduras (por 100 ${unit})`
+              }
               type="number"
               step="0.1"
               min={0}
@@ -512,7 +548,7 @@ export function CustomFoodsSection({
 
           {mode === 'perServing' && parsedDraft.preview?.data && (
             <div className={styles.previewBox}>
-              Equivalente por 100 g:{' '}
+              Equivalente por 100 {unit}:{' '}
               <strong>{formatNutrientValue(parsedDraft.preview.data.per100g.kcal, 'kcal')}</strong>{' '}
               · P: {formatNutrientValue(parsedDraft.preview.data.per100g.proteinG, 'g')} · C:{' '}
               {formatNutrientValue(parsedDraft.preview.data.per100g.carbsG, 'g')} · G:{' '}
@@ -575,7 +611,9 @@ export function CustomFoodsSection({
           </p>
         ) : (
           <div className={styles.list}>
-            {foods.map((food) => (
+            {foods.map((food) => {
+              const foodUnit = resolveFoodUnit(food);
+              return (
               <div key={food.id} className={styles.itemCard}>
                 <div className={styles.itemTop}>
                   <div>
@@ -615,13 +653,13 @@ export function CustomFoodsSection({
                   <Badge variant="neutral">{food.category}</Badge>
                   {food.servingGrams !== null && (
                     <Badge variant="brand">
-                      {food.servingLabel ?? '1 porção'} ({food.servingGrams} g)
+                      {food.servingLabel ?? '1 porção'} ({food.servingGrams} {foodUnit})
                     </Badge>
                   )}
                 </div>
 
                 <p className={styles.macroLine}>
-                  <strong>Por 100 g:</strong> {formatNutrientValue(food.per100g.kcal, 'kcal')} · P:{' '}
+                  <strong>Por 100 {foodUnit}:</strong> {formatNutrientValue(food.per100g.kcal, 'kcal')} · P:{' '}
                   {formatNutrientValue(food.per100g.proteinG, 'g')} · C:{' '}
                   {formatNutrientValue(food.per100g.carbsG, 'g')} · G:{' '}
                   {formatNutrientValue(food.per100g.fatG, 'g')}
@@ -646,7 +684,8 @@ export function CustomFoodsSection({
                   </p>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
@@ -678,7 +717,7 @@ export function CustomFoodsSection({
               min={1}
               max={5000}
               step="1"
-              unit="g"
+              unit={resolveFoodUnit(loggingFood)}
               value={logGrams}
               onChange={(e) => setLogGrams(e.target.value)}
               required

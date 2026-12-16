@@ -23,6 +23,7 @@
   color: var(--color-text-primary);
   font-size: 0.86rem;
   line-height: 1.4;
+  cursor: pointer;
   animation: toastSlideIn 180ms ease-out;
 }
 
@@ -118,7 +119,38 @@
   .viewport {
     left: var(--space-3);
     right: var(--space-3);
-    bottom: calc(var(--bottom-nav-height) + 1.4rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--bottom-nav-height) + 0.9rem + env(safe-area-inset-bottom, 0px) * 0.55);
     width: auto;
+    align-items: center;
+  }
+
+  .toast {
+    width: auto;
+    max-width: 100%;
+    gap: var(--space-2);
+    padding: 0.48rem 0.78rem;
+    border-radius: var(--radius-pill);
+    background: rgba(30, 41, 59, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .message {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .actionBtn {
+    padding: 0.22rem 0.55rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.75rem;
+  }
+
+  .closeBtn {
+    width: 1.35rem;
+    height: 1.35rem;
   }
 }

@@ -195,7 +195,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
 
     const drawer = screen.getByRole('navigation', { name: /Navegação principal/i });
     expect(within(drawer).getByText('Camila Andrade')).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /^Rastreador$/i })).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
@@ -245,9 +245,9 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
 
     const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
     expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
-    expect(within(bottomNav).getByRole('link', { name: /^Rastreador$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();
-    expect(within(bottomNav).getByRole('link', { name: /^Evolução$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Exercícios$/i })).toBeInTheDocument();
 
     const moreBtn = within(bottomNav).getByRole('button', { name: /^Mais$/i });
     fireEvent.click(moreBtn);
@@ -255,6 +255,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     const sheet = screen.getByRole('dialog', { name: /Mais opções/i });
     expect(within(sheet).getByText('Camila Andrade')).toBeInTheDocument();
     expect(within(sheet).getByText('camila@nutryon.app')).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Evolução/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();

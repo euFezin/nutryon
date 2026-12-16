@@ -10,9 +10,9 @@ export interface CalorieArcGaugeProps {
 
 const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
-const CX = 90;
-const CY = 92;
-const RADIUS = 72;
+const CX = 98;
+const CY = 98;
+const RADIUS = 80;
 const START_ANGLE_DEG = 150;
 const SWEEP_DEG = 240;
 
@@ -63,7 +63,7 @@ export function CalorieArcGauge({
       aria-valuenow={hasTarget ? Math.round(consumedKcal) : 0}
       aria-valuetext={ariaValueText}
     >
-      <svg className={styles.svg} viewBox="0 0 180 148" aria-hidden="true">
+      <svg className={styles.svg} viewBox="0 0 196 160" aria-hidden="true">
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="100%" x2="100%" y2="0%">
             {exceeded ? (

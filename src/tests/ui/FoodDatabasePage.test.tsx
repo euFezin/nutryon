@@ -180,6 +180,7 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Ver no Rastreador/i }));
     const loggedItem = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(30 g\)/i);
-    expect(loggedItem).toHaveTextContent('Genérico · Estimativa');
+    expect(loggedItem).toBeInTheDocument();
+    expect(loggedItem).not.toHaveTextContent('Genérico · Estimativa');
   });
 });

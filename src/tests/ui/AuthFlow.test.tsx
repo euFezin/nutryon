@@ -105,4 +105,72 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent(/atualizados com sucesso/i);
   });
+
+  it('mantém zona de risco recolhida por padrão em /configuracoes, persiste modo de toasts e limpa preferências ao excluir conta', async () => {
+    renderWithApp(bundle, ['/cadastro']);
+
+    fireEvent.change(await screen.findByLabelText(/^Nome$/i), {
+      target: { value: 'Renata Lima' },
+    });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), {
+      target: { value: 'renata@nutryon.app' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Senha$/i), {
+      target: { value: 'Nutryon123' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirmar senha/i), {
+      target: { value: 'Nutryon123' },
+    });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
+    fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
+
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
+    expect(await screen.findByRole('heading', { name: /Configurações/i })).toBeInTheDocument();
+
+    // 1. Preferência de avisos rápidos (toasts) salva em UserPreferences
+    const actionsOnlyRadio = screen.getByRole('radio', { name: /Apenas com Desfazer/i });
+    fireEvent.click(actionsOnlyRadio);
+    await waitFor(async () => {
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      const values = Object.values(prefs.uiPreferencesByUser ?? {});
+      expect(values).toEqual([{ toastMode: 'actions_only' }]);
+    });
+
+    // 2. Zona de risco começa recolhida
+    expect(screen.queryByLabelText(/Confirme sua senha atual para excluir/i)).not.toBeInTheDocument();
+
+    // 3. Ao expandir, permite confirmar senha e excluir conta limpando uiPreferencesByUser
+    fireEvent.click(screen.getByRole('button', { name: /Zona de risco · Excluir conta local/i }));
+    fireEvent.change(screen.getByLabelText(/Confirme sua senha atual para excluir/i), {
+      target: { value: 'Nutryon123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Excluir minha conta/i }));
+
+    await waitFor(async () => {
+      expect(screen.getByRole('heading', { name: /Entrar no Nutryon/i })).toBeInTheDocument();
+      const prefsAfter = await bundle.repositories.preferences.getPreferences();
+      expect(Object.keys(prefsAfter.uiPreferencesByUser ?? {})).toHaveLength(0);
+    });
+  });
+
+  it('exibe Base Científica e Metodologia na LandingPage e seção completa em /sobre', async () => {
+    renderWithApp(bundle, ['/']);
+
+    expect(
+      await screen.findByRole('heading', { name: /Base Científica e Metodologia/i }),
+    ).toBeInTheDocument();
+
+    const methodLink = screen.getByRole('link', { name: /Ler metodologia completa/i });
+    expect(methodLink).toHaveAttribute('href', '/sobre#metodologia');
+
+    fireEvent.click(methodLink);
+    expect(
+      await screen.findByRole('heading', { name: /Metodologia e Fontes Científicas/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/2024 Adult Compendium of Physical Activities/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mifflin-St Jeor \(1990\)/i)).toBeInTheDocument();
+  });
 });

@@ -80,8 +80,8 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     expect(calorieBar).toHaveAttribute('aria-valuenow', '0');
     expect(calorieBar).toHaveAttribute('aria-valuetext', 'Sem meta definida');
 
-    // No Rastreador, o mesmo comportamento de barra inativa e aviso no topo se aplica após carregar o dia
-    fireEvent.click(screen.getByRole('link', { name: /^Rastreador$/i }));
+    // Em Refeições, o mesmo comportamento de barra inativa e aviso no topo se aplica após carregar o dia
+    fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
     expect(
       await screen.findByText(/Você ainda não ativou uma meta nutricional/i),
     ).toBeInTheDocument();

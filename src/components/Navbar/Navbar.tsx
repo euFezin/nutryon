@@ -13,7 +13,7 @@ import styles from './Navbar.module.css';
 const PRIMARY_AUTH_LINKS = [
   { to: '/dashboard', label: 'Painel' },
   { to: '/calculadora', label: 'Perfil e Metas' },
-  { to: '/rastreador', label: 'Rastreador' },
+  { to: '/rastreador', label: 'Refeições' },
   { to: '/habitos', label: 'Hábitos' },
   { to: '/exercicios', label: 'Exercícios' },
   { to: '/evolucao', label: 'Evolução' },

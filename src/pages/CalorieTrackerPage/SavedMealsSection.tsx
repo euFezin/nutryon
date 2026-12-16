@@ -5,6 +5,7 @@ import type { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { Badge, Button, Card, ConfirmInline, Input, Select, useToast } from '@/components/ui';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   calculateSavedMealItemNutrients,
   calculateSavedMealTotals,
@@ -473,6 +474,11 @@ export function SavedMealsSection({
                         name: item.foodName,
                         source: item.foodSource ?? 'taco',
                       });
+                      const itemUnit = resolveFoodUnit({
+                        name: item.foodName,
+                        source: item.foodSource,
+                        unit: item.unit,
+                      });
                       return (
                         <li key={item.id} className={styles.savedCardItem}>
                           <div className={styles.savedCardItemInfo}>
@@ -483,7 +489,7 @@ export function SavedMealsSection({
                                   : undefined
                               }
                             >
-                              {display.primaryName} ({item.grams} g){' '}
+                              {display.primaryName} ({item.grams} {itemUnit}){' '}
                               {item.foodSource === 'custom' && (
                                 <Badge variant="warning">Personalizado</Badge>
                               )}

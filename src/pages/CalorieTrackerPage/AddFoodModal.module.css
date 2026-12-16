@@ -348,6 +348,18 @@
   font-weight: 500;
 }
 
+.recentGramsHint {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  color: #86efac;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
 .resultMacros {
   display: flex;
   align-items: baseline;

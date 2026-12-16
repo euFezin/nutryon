@@ -44,7 +44,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Rastreador de Calorias/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Refeições$/i })).toBeInTheDocument();
 
     // Abre modal de adição no Café da manhã (primeiro botão "Adicionar alimento")
     const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
@@ -172,9 +172,9 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pré-treino' })).toBeInTheDocument();
     expect(
-      await screen.findByText(/Leite integral UHT \(250 g\)/i),
+      await screen.findByText(/Leite integral UHT \(250 ml\)/i),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('TBCA/USP').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('TBCA/USP')).not.toBeInTheDocument();
     expect(screen.getAllByText(/162,5 kcal/i).length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -52,10 +52,10 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
   }
 
   it('navega da Dashboard para /exercicios, ajusta meta semanal, usa tags de musculação, calcula pace e cria atividade personalizada', async () => {
-    // 1. Dashboard exibe o indicador "Queimadas" no card Resumo e leva direto para /exercicios
+    // 1. Dashboard exibe o indicador "Gastas" no card Resumo e leva direto para /exercicios
     renderApp('/dashboard');
     const burnedLink = await screen.findByRole('link', {
-      name: /Calorias queimadas em exercícios/i,
+      name: /Calorias gastas em exercícios/i,
     });
     expect(burnedLink).toBeInTheDocument();
     fireEvent.click(burnedLink);
@@ -68,9 +68,11 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(screen.getByRole('button', { name: '5x' }));
     expect(await screen.findByText('0 / 5 dias')).toBeInTheDocument();
 
-    // 3. Sem peso cadastrado: exibe aviso transparente e registra musculação com foco muscular 1-clique
+    // 3. Sem peso cadastrado: exibe aviso transparente e registra musculação com multi-select de grupos musculares
     expect(screen.getByText(/Sem peso corporal cadastrado/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Pernas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quadríceps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Posterior' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Glúteos' }));
     fireEvent.change(screen.getByLabelText('Duração (obrigatória)'), {
       target: { value: '60' },
     });
@@ -80,6 +82,10 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       expect(screen.getByText('1 / 5 dias')).toBeInTheDocument();
       expect(screen.getByText('#02054')).toBeInTheDocument();
       expect(screen.getByText('Repetir treino recente (1 clique)')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: /Equilíbrio Muscular · Últimos 7 dias/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('3/10 grupos estimulados')).toBeInTheDocument();
     });
 
     // 4. Corrida com distância exibe pace calculado automaticamente (30 min / 5 km = 6:00 min/km)

@@ -35,11 +35,17 @@ describe('Identidade visual e componentes base do Nutryon', () => {
     await bundle.dbClient.close();
   });
 
-  it('exibe a declaração histórica obrigatória na página institucional Sobre', () => {
+  it('exibe a declaração histórica obrigatória na página institucional Sobre', async () => {
+    const bundle = createLocalPersistence(`nutryon_ui_about_${crypto.randomUUID()}`);
+
     render(
-      <MemoryRouter initialEntries={['/sobre']}>
-        <AboutPage />
-      </MemoryRouter>,
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/sobre']}>
+            <AboutPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
     );
 
     expect(
@@ -47,6 +53,8 @@ describe('Identidade visual e componentes base do Nutryon', () => {
         /Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose\./i,
       ),
     ).toBeInTheDocument();
+
+    await bundle.dbClient.close();
   });
 
   it('expõe atributos de acessibilidade corretos em Input e ProgressBar', () => {

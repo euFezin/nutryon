@@ -309,6 +309,13 @@ export class AuthService {
       prefsChanged = true;
     }
 
+    if (prefs.uiPreferencesByUser && user.id in prefs.uiPreferencesByUser) {
+      const rest = { ...prefs.uiPreferencesByUser };
+      delete rest[user.id];
+      nextPrefs.uiPreferencesByUser = rest;
+      prefsChanged = true;
+    }
+
     if (prefsChanged) {
       await this.repositories.preferences.savePreferences(nextPrefs);
     }

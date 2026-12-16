@@ -141,12 +141,12 @@ export function DashboardSummaryCard({
                 to="/exercicios"
                 className={styles.sideStatLink}
                 title="Estimativa informativa dos exercícios registrados — não altera sua meta alimentar."
-                aria-label={`Calorias queimadas em exercícios (informativo): ${burnedLabel} kcal${
+                aria-label={`Calorias gastas em exercícios (informativo): ${burnedLabel} kcal${
                   sessionsCount > 0 ? ` em ${sessionsCount} ${sessionsCount === 1 ? 'sessão' : 'sessões'}` : ''
                 }. Abrir página de Exercícios.`}
               >
                 <strong className={styles.sideValue}>{burnedLabel}</strong>
-                <span className={styles.sideLabel}>Queimadas</span>
+                <span className={styles.sideLabel}>Gastas</span>
               </Link>
             </div>
 
@@ -234,7 +234,9 @@ export function DashboardSummaryCard({
                       <span className={styles.qualityName}>Fibras</span>
                       <strong className={styles.qualityValue}>
                         {dailyQuality.itemsWithFiber > 0
-                          ? formatNutrientValue(dailyQuality.fiberG, 'g')
+                          ? dailyQuality.fiberG.toLocaleString('pt-BR', {
+                              maximumFractionDigits: 1,
+                            })
                           : '—'}{' '}
                         / {integerFormatter.format(qualityGoals.fiberTargetG)} g
                       </strong>
@@ -257,7 +259,9 @@ export function DashboardSummaryCard({
                         }`}
                       >
                         {dailyQuality.itemsWithSodium > 0
-                          ? formatNutrientValue(dailyQuality.sodiumMg, 'mg')
+                          ? dailyQuality.sodiumMg.toLocaleString('pt-BR', {
+                              maximumFractionDigits: 1,
+                            })
                           : '—'}{' '}
                         / {integerFormatter.format(qualityGoals.sodiumLimitMg)} mg
                       </strong>
@@ -290,13 +294,13 @@ export function DashboardSummaryCard({
                 <div className={styles.detailsFooter}>
                   <span className={styles.qualityNote}>
                     {dailyQuality.totalItems === 0
-                      ? 'Queimadas é uma estimativa informativa de exercícios e não altera sua meta alimentar.'
+                      ? 'Gastas é uma estimativa informativa de exercícios e não altera sua meta alimentar.'
                       : dailyQuality.itemsWithFiber < dailyQuality.totalItems ||
                           dailyQuality.itemsWithSodium < dailyQuality.totalItems
-                        ? `Fibras em ${dailyQuality.itemsWithFiber}/${dailyQuality.totalItems} e sódio em ${dailyQuality.itemsWithSodium}/${dailyQuality.totalItems} itens · Queimadas não soma à meta.`
+                        ? `Fibras em ${dailyQuality.itemsWithFiber}/${dailyQuality.totalItems} e sódio em ${dailyQuality.itemsWithSodium}/${dailyQuality.totalItems} itens · Gastas não soma à meta.`
                         : `Baseado nos ${dailyQuality.totalItems} ${
                             dailyQuality.totalItems === 1 ? 'item' : 'itens'
-                          } do dia · Queimadas não soma à meta.`}
+                          } do dia · Gastas não soma à meta.`}
                   </span>
                   <Button type="button" size="sm" variant="ghost" onClick={handleOpenEditGoals}>
                     <SlidersHorizontal size={14} aria-hidden="true" />

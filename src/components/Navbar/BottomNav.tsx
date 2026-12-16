@@ -21,13 +21,13 @@ import styles from './BottomNav.module.css';
 
 const PRIMARY_TABS = [
   { to: '/dashboard', label: 'Painel', icon: LayoutDashboard },
-  { to: '/rastreador', label: 'Rastreador', icon: Utensils },
+  { to: '/rastreador', label: 'Refeições', icon: Utensils },
   { to: '/habitos', label: 'Hábitos', icon: Droplets },
-  { to: '/evolucao', label: 'Evolução', icon: TrendingUp },
+  { to: '/exercicios', label: 'Exercícios', icon: Dumbbell },
 ] as const;
 
 const MORE_ROUTES = [
-  '/exercicios',
+  '/evolucao',
   '/calculadora',
   '/alimentos',
   '/configuracoes',
@@ -138,23 +138,23 @@ export function BottomNav() {
               </Badge>
             </div>
 
-            <section className={styles.sheetSection} aria-label="Metas e catálogo">
-              <span className={styles.sectionLabel}>Treinos, metas e catálogo</span>
+            <section className={styles.sheetSection} aria-label="Evolução, metas e catálogo">
+              <span className={styles.sectionLabel}>Evolução, metas e catálogo</span>
               <div className={styles.sheetLinks}>
                 <NavLink
-                  to="/exercicios"
+                  to="/evolucao"
                   className={({ isActive }) =>
                     `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
                   }
                   onClick={() => setMoreOpen(false)}
                 >
                   <span className={styles.itemIcon} aria-hidden="true">
-                    <Dumbbell size={18} />
+                    <TrendingUp size={18} />
                   </span>
                   <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Exercícios</strong>
+                    <strong className={styles.itemTitle}>Evolução</strong>
                     <span className={styles.itemSubtitle}>
-                      Treinos, Compendium 2024 e ritmo semanal
+                      Peso corporal, relatórios nutricionais e consistência
                     </span>
                   </span>
                 </NavLink>
@@ -253,7 +253,7 @@ export function BottomNav() {
                   Privacidade
                 </Link>
               </div>
-              <span className={styles.sheetVersion}>Nutryon · v1.15.0</span>
+              <span className={styles.sheetVersion}>Nutryon · v1.16.0</span>
             </footer>
           </div>
         </div>
@@ -271,7 +271,7 @@ export function BottomNav() {
               }
               onClick={() => setMoreOpen(false)}
             >
-              <Icon size={20} aria-hidden="true" />
+              <Icon size={18} aria-hidden="true" />
               <span className={styles.tabLabel}>{tab.label}</span>
             </NavLink>
           );
@@ -286,7 +286,7 @@ export function BottomNav() {
           onClick={() => setMoreOpen((prev) => !prev)}
         >
           <span className={styles.tabIconWrap} aria-hidden="true">
-            <LayoutGrid size={20} />
+            <LayoutGrid size={18} />
             {hasPendingSetup && <span className={styles.pendingDot} />}
           </span>
           <span className={styles.tabLabel}>Mais</span>

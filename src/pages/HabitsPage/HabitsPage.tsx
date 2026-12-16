@@ -13,6 +13,8 @@ import {
   HabitValidationError,
   type WaterSuggestionInfo,
 } from '@/application/DailyHabitService';
+import { HabitMetricsError, HabitMetricsService } from '@/application/HabitMetricsService';
+import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
@@ -54,6 +56,23 @@ export function HabitsPage() {
       ),
     [repositories.dailyHabits, repositories.profilePlans, repositories.preferences],
   );
+  const habitMetricsService = useMemo(
+    () =>
+      new HabitMetricsService({
+        dailyHabits: repositories.dailyHabits,
+        mealLogs: repositories.mealLogs,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [
+      repositories.dailyHabits,
+      repositories.mealLogs,
+      repositories.weightEntries,
+      repositories.profilePlans,
+      repositories.preferences,
+    ],
+  );
 
   const today = toLocalISODate();
   const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
@@ -63,12 +82,18 @@ export function HabitsPage() {
     ml: 2000,
     source: 'default',
   });
+  const [sleepGoalHours, setSleepGoalHours] = useState<number>(DEFAULT_HABIT_GOALS.sleepHours);
+  const [stepsGoal, setStepsGoal] = useState<number>(DEFAULT_HABIT_GOALS.steps);
 
   const [waterInput, setWaterInput] = useState('0');
   const [waterSuggestionInput, setWaterSuggestionInput] = useState('2000');
   const [waterConfigOpen, setWaterConfigOpen] = useState(false);
   const [sleepInput, setSleepInput] = useState('');
+  const [sleepGoalInput, setSleepGoalInput] = useState(String(DEFAULT_HABIT_GOALS.sleepHours));
+  const [sleepConfigOpen, setSleepConfigOpen] = useState(false);
   const [stepsInput, setStepsInput] = useState('0');
+  const [stepsGoalInput, setStepsGoalInput] = useState(String(DEFAULT_HABIT_GOALS.steps));
+  const [stepsConfigOpen, setStepsConfigOpen] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -112,15 +137,20 @@ export function HabitsPage() {
     let mounted = true;
 
     async function load() {
-      const [dayRecord, suggestion, list] = await Promise.all([
+      const [dayRecord, suggestion, list, refGoals] = await Promise.all([
         habitService.getByDate(user!.id, selectedDate),
         habitService.getWaterSuggestion(user!.id),
         habitService.listHistory(user!.id, 30),
+        habitMetricsService.getReferenceGoals(user!.id),
       ]);
       if (!mounted) return;
       syncInputs(dayRecord);
       setWaterSuggestion(suggestion);
       setWaterSuggestionInput(String(suggestion.ml));
+      setSleepGoalHours(refGoals.sleep.hours);
+      setSleepGoalInput(String(refGoals.sleep.hours));
+      setStepsGoal(refGoals.steps.steps);
+      setStepsGoalInput(String(refGoals.steps.steps));
       setHistory(list);
     }
 
@@ -130,7 +160,7 @@ export function HabitsPage() {
     return () => {
       mounted = false;
     };
-  }, [habitService, selectedDate, syncInputs, user]);
+  }, [habitMetricsService, habitService, selectedDate, syncInputs, user]);
 
   async function handleAddWater(deltaMl: number) {
     if (!user) return;
@@ -211,6 +241,52 @@ export function HabitsPage() {
     } catch (err) {
       setError(
         err instanceof HabitValidationError ? err.message : 'Valor de sugestão de água inválido.',
+      );
+    }
+  }
+
+  async function handleSaveSleepGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const value = Number(sleepGoalInput.replace(',', '.'));
+      const updated = await habitMetricsService.saveReferenceGoals(user.id, {
+        sleepTargetHours: value,
+        stepsTarget: stepsGoal,
+      });
+      setSleepGoalHours(updated.sleep.hours);
+      setSleepGoalInput(String(updated.sleep.hours));
+      setSleepConfigOpen(false);
+      const msg = `Meta diária de sono atualizada para ${updated.sleep.hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`;
+      setStatusMessage(msg);
+      showToast({ message: msg, tone: 'success' });
+    } catch (err) {
+      setError(err instanceof HabitMetricsError ? err.message : 'Valor de meta de sono inválido.');
+    }
+  }
+
+  async function handleSaveStepsGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const value = Number(stepsGoalInput.replace(',', '.'));
+      const updated = await habitMetricsService.saveReferenceGoals(user.id, {
+        sleepTargetHours: sleepGoalHours,
+        stepsTarget: value,
+      });
+      setStepsGoal(updated.steps.steps);
+      setStepsGoalInput(String(updated.steps.steps));
+      setStepsConfigOpen(false);
+      const msg = `Meta diária de passos atualizada para ${updated.steps.steps.toLocaleString('pt-BR')} passos.`;
+      setStatusMessage(msg);
+      showToast({ message: msg, tone: 'success' });
+    } catch (err) {
+      setError(
+        err instanceof HabitMetricsError ? err.message : 'Valor de meta de passos inválido.',
       );
     }
   }
@@ -534,7 +610,9 @@ export function HabitsPage() {
                 </span>
                 <h2 className={styles.cardTitle}>Sono</h2>
               </div>
-              <Badge variant="neutral">0 a 24 h</Badge>
+              <Badge variant="neutral">
+                Meta: {sleepGoalHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h
+              </Badge>
             </div>
 
             <div>
@@ -545,10 +623,18 @@ export function HabitsPage() {
               </strong>
               <p className={styles.metaText}>
                 {currentSleep !== null
-                  ? 'Horas de sono registradas para esta data'
+                  ? `${Math.min(100, Math.round((currentSleep / sleepGoalHours) * 100))}% da sua meta diária`
                   : 'Nenhum registro de sono nesta data'}
               </p>
             </div>
+
+            <ProgressBar
+              value={currentSleep ?? 0}
+              max={sleepGoalHours}
+              inactive={currentSleep === null}
+              tone="brand"
+              label="Progresso de sono diário"
+            />
 
             <div
               className={styles.sleepPresets}
@@ -602,6 +688,52 @@ export function HabitsPage() {
                   </Button>
                 </div>
               )}
+
+              <div className={styles.suggestionBox}>
+                <button
+                  type="button"
+                  className={styles.configToggle}
+                  aria-expanded={sleepConfigOpen}
+                  aria-controls="sleep-goal-panel"
+                  onClick={() => setSleepConfigOpen((open) => !open)}
+                >
+                  <span className={styles.configToggleLabel}>
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    Configurar meta diária
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={`${styles.configChevron} ${sleepConfigOpen ? styles.configChevronOpen : ''}`}
+                  />
+                </button>
+
+                {sleepConfigOpen && (
+                  <div id="sleep-goal-panel" className={styles.configPanel}>
+                    <form
+                      className={styles.inlineForm}
+                      onSubmit={handleSaveSleepGoal}
+                      noValidate
+                    >
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Meta diária de sono"
+                          type="number"
+                          min={4}
+                          max={12}
+                          step="0.5"
+                          unit="h"
+                          value={sleepGoalInput}
+                          onChange={(e) => setSleepGoalInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Ajustar
+                      </Button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </div>
           </Card>
           </div>
@@ -619,15 +751,24 @@ export function HabitsPage() {
                 </span>
                 <h2 className={styles.cardTitle}>Passos</h2>
               </div>
-              <Badge variant="neutral">Registro manual</Badge>
+              <Badge variant="neutral">Meta: {stepsGoal.toLocaleString('pt-BR')}</Badge>
             </div>
 
             <div>
               <strong className={styles.bigValue}>
                 {currentSteps.toLocaleString('pt-BR')} passos
               </strong>
-              <p className={styles.metaText}>Total de passos registrados nesta data</p>
+              <p className={styles.metaText}>
+                {Math.min(100, Math.round((currentSteps / stepsGoal) * 100))}% da sua meta diária
+              </p>
             </div>
+
+            <ProgressBar
+              value={currentSteps}
+              max={stepsGoal}
+              tone="brand"
+              label="Progresso de passos diários"
+            />
 
             <div className={styles.quickRow}>
               <Button size="sm" onClick={() => handleAddSteps(1000)}>
@@ -664,6 +805,51 @@ export function HabitsPage() {
                   Salvar
                 </Button>
               </form>
+
+              <div className={styles.suggestionBox}>
+                <button
+                  type="button"
+                  className={styles.configToggle}
+                  aria-expanded={stepsConfigOpen}
+                  aria-controls="steps-goal-panel"
+                  onClick={() => setStepsConfigOpen((open) => !open)}
+                >
+                  <span className={styles.configToggleLabel}>
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    Configurar meta diária
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={`${styles.configChevron} ${stepsConfigOpen ? styles.configChevronOpen : ''}`}
+                  />
+                </button>
+
+                {stepsConfigOpen && (
+                  <div id="steps-goal-panel" className={styles.configPanel}>
+                    <form
+                      className={styles.inlineForm}
+                      onSubmit={handleSaveStepsGoal}
+                      noValidate
+                    >
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Meta diária de passos"
+                          type="number"
+                          min={1000}
+                          max={50000}
+                          step={500}
+                          value={stepsGoalInput}
+                          onChange={(e) => setStepsGoalInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Ajustar
+                      </Button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </div>
           </Card>
           </div>

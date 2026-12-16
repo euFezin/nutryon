@@ -69,7 +69,7 @@
   /* Layout */
   --container-max: 1480px;
   --navbar-height: 4.5rem;
-  --bottom-nav-height: 4rem;
+  --bottom-nav-height: 3.35rem;
 
   /* Transitions */
   --transition-fast: 150ms ease;

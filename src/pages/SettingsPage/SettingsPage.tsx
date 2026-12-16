@@ -1,21 +1,45 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { Badge, Button, Card, Input } from '@/components/ui';
+import { Badge, Button, Card, Input, notifyUiPreferencesUpdated } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
 import type { PhysicalProfile } from '@/domain/types';
 import { MIN_PASSWORD_LENGTH } from '@/domain/validation/authValidators';
+import type { ToastPreferenceMode } from '@/persistence/contracts';
 import { BackupSection } from './BackupSection';
 import styles from './SettingsPage.module.css';
+
+const TOAST_MODE_OPTIONS: ReadonlyArray<{
+  value: ToastPreferenceMode;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: 'normal',
+    label: 'Normal (2,2s)',
+    hint: 'Confirmações breves e discretas em 1 linha.',
+  },
+  {
+    value: 'short',
+    label: 'Ultra-curto (1,5s)',
+    hint: 'Desaparece mais rápido após ações rotineiras.',
+  },
+  {
+    value: 'actions_only',
+    label: 'Apenas com Desfazer',
+    hint: 'Oculta confirmações simples; mantém alertas de erro e botões de Desfazer.',
+  },
+];
 
 export function SettingsPage() {
   const { user, persistAcrossRestarts, updateAccount, changePassword, deleteAccount, logout } =
     useAuth();
-  const { profilePlans } = useRepositories();
+  const { profilePlans, preferences } = useRepositories();
   const nutritionService = useMemo(
     () => new ProfileNutritionService(profilePlans),
     [profilePlans],
@@ -30,6 +54,9 @@ export function SettingsPage() {
 
   const [savedProfile, setSavedProfile] = useState<PhysicalProfile | null>(null);
 
+  const [toastMode, setToastMode] = useState<ToastPreferenceMode>('normal');
+  const [uiPrefsNotice, setUiPrefsNotice] = useState<string | null>(null);
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -37,6 +64,7 @@ export function SettingsPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [savingPassword, setSavingPassword] = useState(false);
 
+  const [dangerOpen, setDangerOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -57,17 +85,45 @@ export function SettingsPage() {
   useEffect(() => {
     if (!user) return;
     let mounted = true;
-    async function loadPhysicalProfile() {
-      const profile = await nutritionService.getProfile(user!.id);
-      if (mounted) {
-        setSavedProfile(profile);
+    async function loadSettingsData() {
+      const [profile, prefs] = await Promise.all([
+        nutritionService.getProfile(user!.id),
+        preferences.getPreferences(),
+      ]);
+      if (!mounted) return;
+      setSavedProfile(profile);
+      const savedToastMode = prefs.uiPreferencesByUser?.[user!.id]?.toastMode;
+      if (
+        savedToastMode === 'normal' ||
+        savedToastMode === 'short' ||
+        savedToastMode === 'actions_only'
+      ) {
+        setToastMode(savedToastMode);
+      } else {
+        setToastMode('normal');
       }
     }
-    void loadPhysicalProfile();
+    void loadSettingsData();
     return () => {
       mounted = false;
     };
-  }, [nutritionService, user]);
+  }, [nutritionService, preferences, user]);
+
+  async function handleSelectToastMode(nextMode: ToastPreferenceMode) {
+    if (!user) return;
+    setToastMode(nextMode);
+    setUiPrefsNotice(null);
+    const current = await preferences.getPreferences();
+    await preferences.savePreferences({
+      ...current,
+      uiPreferencesByUser: {
+        ...(current.uiPreferencesByUser ?? {}),
+        [user.id]: { toastMode: nextMode },
+      },
+    });
+    notifyUiPreferencesUpdated(nextMode);
+    setUiPrefsNotice('Preferência de avisos atualizada.');
+  }
 
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -172,6 +228,59 @@ export function SettingsPage() {
           </Card>
 
           <Card className={styles.sectionCard}>
+            <div className={styles.cardHeaderRow}>
+              <h2 className={styles.sectionTitle}>Sessão e perfil local</h2>
+              <Badge variant={persistAcrossRestarts ? 'brand' : 'neutral'}>
+                {persistAcrossRestarts ? 'Sessão persistente' : 'Sessão da aba'}
+              </Badge>
+            </div>
+            <p className={styles.sectionDescription}>
+              Seus dados ficam salvos apenas neste navegador e separados por conta. Se você limpar
+              os dados do navegador ou acessar em outro dispositivo, eles não aparecerão lá.
+            </p>
+
+            <div className={styles.localDetails}>
+              <div className={styles.detailBlock}>
+                <span className={styles.detailLabel}>Modo de sessão ativo</span>
+                <p className={styles.sessionInfo}>
+                  {persistAcrossRestarts
+                    ? 'Mantido conectado mesmo ao fechar e reabrir este navegador'
+                    : 'Ativo apenas enquanto esta aba permanecer aberta'}
+                </p>
+              </div>
+
+              <div className={styles.detailBlock}>
+                <span className={styles.detailLabel}>Perfil físico salvo</span>
+                {savedProfile ? (
+                  <p className={styles.sessionInfo}>
+                    <strong>
+                      {savedProfile.weightKg} kg · {savedProfile.heightCm} cm ·{' '}
+                      {savedProfile.ageYears} anos
+                    </strong>
+                  </p>
+                ) : (
+                  <p className={styles.sessionInfo}>
+                    Nenhum perfil físico salvo ainda. Preencha em Perfil e Metas para ativar seu
+                    plano.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.sessionActions}>
+              <Link
+                to="/calculadora"
+                className={buttonClassName({ variant: 'secondary', size: 'sm' })}
+              >
+                {savedProfile ? 'Editar em Perfil e Metas' : 'Configurar Perfil e Metas'}
+              </Link>
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
+                Sair da conta
+              </Button>
+            </div>
+          </Card>
+
+          <Card className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>Alterar senha</h2>
             <p className={styles.sectionDescription}>
               Atualize sua senha de acesso local. Ela é protegida com criptografia individual neste
@@ -227,92 +336,102 @@ export function SettingsPage() {
           </Card>
 
           <Card className={styles.sectionCard}>
-            <div className={styles.cardHeaderRow}>
-              <h2 className={styles.sectionTitle}>Sessão e perfil local</h2>
-              <Badge variant={persistAcrossRestarts ? 'brand' : 'neutral'}>
-                {persistAcrossRestarts ? 'Sessão persistente' : 'Sessão da aba'}
-              </Badge>
-            </div>
+            <h2 className={styles.sectionTitle}>Preferências de interface</h2>
             <p className={styles.sectionDescription}>
-              Seus dados ficam salvos apenas neste navegador e separados por conta. Se você limpar
-              os dados do navegador ou acessar em outro dispositivo, eles não aparecerão lá.
+              Escolha como os avisos rápidos (toasts) aparecem após registrar refeições, hábitos ou
+              exercícios.
             </p>
 
-            <div className={styles.localDetails}>
-              <div className={styles.detailBlock}>
-                <span className={styles.detailLabel}>Modo de sessão ativo</span>
-                <p className={styles.sessionInfo}>
-                  {persistAcrossRestarts
-                    ? 'Mantido conectado mesmo ao fechar e reabrir este navegador'
-                    : 'Ativo apenas enquanto esta aba permanecer aberta'}
-                </p>
-              </div>
-
-              <div className={styles.detailBlock}>
-                <span className={styles.detailLabel}>Perfil físico salvo</span>
-                {savedProfile ? (
-                  <p className={styles.sessionInfo}>
-                    <strong>
-                      {savedProfile.weightKg} kg · {savedProfile.heightCm} cm ·{' '}
-                      {savedProfile.ageYears} anos
-                    </strong>
-                  </p>
-                ) : (
-                  <p className={styles.sessionInfo}>
-                    Nenhum perfil físico salvo ainda. Preencha em Perfil e Metas para ativar seu
-                    plano.
-                  </p>
-                )}
-              </div>
+            <div
+              className={styles.toastModeGroup}
+              role="radiogroup"
+              aria-label="Modo dos avisos rápidos"
+            >
+              {TOAST_MODE_OPTIONS.map((option) => {
+                const selected = toastMode === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`${styles.toastModeOption} ${
+                      selected ? styles.toastModeOptionActive : ''
+                    }`}
+                    onClick={() => void handleSelectToastMode(option.value)}
+                  >
+                    <strong className={styles.toastModeLabel}>{option.label}</strong>
+                    <span className={styles.toastModeHint}>{option.hint}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className={styles.sessionActions}>
-              <Link
-                to="/calculadora"
-                className={buttonClassName({ variant: 'secondary', size: 'sm' })}
-              >
-                {savedProfile ? 'Editar em Perfil e Metas' : 'Configurar Perfil e Metas'}
-              </Link>
-              <Button variant="ghost" size="sm" onClick={handleLogout}>
-                Sair da conta
-              </Button>
-            </div>
+            {uiPrefsNotice && (
+              <p className={styles.inlineNotice} role="status">
+                {uiPrefsNotice}
+              </p>
+            )}
           </Card>
 
           <BackupSection onBackupRestored={refreshPhysicalProfile} />
-
-          <Card className={`${styles.sectionCard} ${styles.dangerCard}`}>
-            <h2 className={styles.sectionTitle}>Excluir conta local</h2>
-            <p className={styles.sectionDescription}>
-              Esta ação remove permanentemente sua conta, perfil, planos nutricionais, hábitos
-              diários e registros de refeições deste navegador. Outras contas salvas no mesmo
-              navegador não serão afetadas.
-            </p>
-
-            <form className={styles.form} onSubmit={handleDeleteSubmit} noValidate>
-              {deleteError && (
-                <div className={styles.alertError} role="alert">
-                  {deleteError}
-                </div>
-              )}
-
-              <Input
-                label="Confirme sua senha atual para excluir"
-                type="password"
-                autoComplete="current-password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                required
-              />
-
-              <div className={styles.formActions}>
-                <Button type="submit" variant="danger" disabled={deleting}>
-                  {deleting ? 'Excluindo...' : 'Excluir minha conta'}
-                </Button>
-              </div>
-            </form>
-          </Card>
         </div>
+
+        <Card className={`${styles.dangerCard} ${styles.dangerAccordion}`}>
+          <button
+            type="button"
+            className={styles.dangerToggle}
+            aria-expanded={dangerOpen}
+            aria-controls="danger-delete-account-panel"
+            onClick={() => setDangerOpen((open) => !open)}
+          >
+            <span className={styles.dangerToggleLead}>
+              <AlertTriangle size={17} aria-hidden="true" className={styles.dangerIcon} />
+              <span className={styles.dangerToggleText}>
+                <strong>Zona de risco · Excluir conta local</strong>
+                <span>Remove permanentemente todos os dados desta conta neste navegador.</span>
+              </span>
+            </span>
+            <ChevronDown
+              size={18}
+              aria-hidden="true"
+              className={`${styles.dangerChevron} ${dangerOpen ? styles.dangerChevronOpen : ''}`}
+            />
+          </button>
+
+          {dangerOpen && (
+            <div id="danger-delete-account-panel" className={styles.dangerPanel}>
+              <p className={styles.sectionDescription}>
+                Esta ação remove permanentemente sua conta, perfil, planos nutricionais, hábitos
+                diários, exercícios e registros de refeições deste navegador. Outras contas salvas
+                no mesmo navegador não serão afetadas.
+              </p>
+
+              <form className={styles.form} onSubmit={handleDeleteSubmit} noValidate>
+                {deleteError && (
+                  <div className={styles.alertError} role="alert">
+                    {deleteError}
+                  </div>
+                )}
+
+                <Input
+                  label="Confirme sua senha atual para excluir"
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  required
+                />
+
+                <div className={styles.formActions}>
+                  <Button type="submit" variant="danger" disabled={deleting}>
+                    {deleting ? 'Excluindo...' : 'Excluir minha conta'}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          )}
+        </Card>
       </div>
     </div>
   );

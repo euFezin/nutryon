@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.16.0` — Refinamentos Mobile/iOS, Musculação Inteligente, Configurações, Agilidade e Unidades `g`/`ml`
+- **Mobile/iOS, PWA nativo e toasts discretos:** `BottomNav` mais enxuta (`3.35rem`) rente ao *Home Indicator*, renomeação visível de `Rastreador` → **`Refeições`**, **`Exercícios`** direto na barra inferior (`Evolução` na folha `Mais`), ocultação completa de scrollbars em mobile/touch e PWA `standalone`, toasts compactos em 1 linha (`2,2s` / `3,5s` com *Desfazer*) e preferência de exibição configurável por conta.
+- **Dashboard e Musculação Inteligente:** maior respiro interno no `CalorieArcGauge`, rótulo `Gastas`, qualidade nutricional sem quebra órfã de `mg`, títulos externos em **`Exercícios`** e **`Água`** no mobile; seleção múltipla dos 10 grupos musculares em `/exercicios` (retrocompatível) e card **Equilíbrio Muscular · Últimos 7 dias** com janela de recuperação de 48h.
+- **Agilidade alimentar, unidades `g`/`ml` e Configurações/Metodologia:** metas contextuais de Sono e Passos em `/habitos` refletindo na Dashboard, topo simétrico em `/evolucao`, aba **`Recentes`** no `AddFoodModal` com porção automática, resolução pura `resolveFoodUnit` (`ml` para líquidos e seletor `g`/`ml` em alimentos personalizados) com remoção de badges nos itens registrados das refeições, `/configuracoes` nivelado horizontalmente com zona de risco recolhida e seção pública de **Metodologia e Fontes Científicas** em `/sobre#metodologia` e na `LandingPage`.
+
 ### `v1.15.0` — Redesign da Dashboard e unificação visual multiplataforma
 - **Dashboard redesenhada (`Painel`):** cabeçalho compacto em 1 linha (`< Hoje >` + pílula unificada de Streak/Conta), card protagonista **Resumo** com arco calórico (`CalorieArcGauge`), `Consumidas`, `Restantes`, `Queimadas` (informativo), macros **Proteínas · Carboidratos · Gorduras** e gaveta recolhível `Detalhes`; seção **Nutrição** com anéis por refeição, distribuição sugerida e botão **`+`** abrindo o `AddFoodModal` inline; faixa inferior desktop alinhada (`1.3fr / 1fr`) com gráfico de **Evolução de peso** (`WeightTrendChart` variante dashboard) + pilha de 4 cards horizontais (**Exercícios**, **Água**, **Sono**, **Passos**) com modais rápidos inline; no mobile, `BottomNav` flutuante em pílula translúcida e card horizontal de **Exercícios** preservando a experiência compacta.
 - **Unificação visual das telas internas e institucionais:** `BrandLogo` em SVG inline, cabeçalho mobile unificado em 1 linha (`InternalPageHeader`) sem Streak, ocultação global da `Navbar` antiga e do `Footer` no mobile autenticado, remoção de badges verdes e citações técnicas das telas operacionais, `DateNavigator` e abas full-width no mobile, histórico expansível a partir de 5 registros em `/evolucao`, grid mobile equilibrado em `/calculadora` e paginação inicial de 30 itens com `Carregar mais` em `/alimentos`.
@@ -116,7 +121,7 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 2. Em Desenvolvimento
 
-- Ciclo `v1.10.0` concluído e validado. A arquitetura permanece 100% local via IndexedDB `v4` (`src/persistence/local/`).
+- Ciclo `v1.16.0` concluído e validado. A arquitetura permanece 100% local via IndexedDB `v5` (`src/persistence/local/`).
 
 ---
 

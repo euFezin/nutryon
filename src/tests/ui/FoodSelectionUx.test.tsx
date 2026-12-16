@@ -112,7 +112,8 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     const tbcaTab = await screen.findByRole('tab', { name: /TBCA\/USP/i });
     fireEvent.click(tbcaTab);
 
-    expect(await screen.findByRole('heading', { name: /Catálogo TBCA\/USP/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Alimentos$/i })).toBeInTheDocument();
+    expect(tbcaTab).toHaveAttribute('aria-selected', 'true');
     fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz polido cozido' },
     });
@@ -409,8 +410,12 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     // Navega para /alimentos?tab=custom com identificação e porção pré-preenchidas e macros VAZIOS
     expect(
-      await screen.findByRole('heading', { name: /Meus Alimentos Personalizados/i }),
+      await screen.findByRole('heading', { name: /^Alimentos$/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Meus alimentos/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
     expect(screen.getByLabelText(/^Categoria$/i)).toHaveValue('Industrializados e suplementos');
     expect(screen.getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
@@ -522,6 +527,67 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       expect(
         within(listbox).getByText(/Nenhum favorito encontrado para os filtros informados/i),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('exibe aba Recentes no AddFoodModal com última porção pré-preenchida automaticamente', async () => {
+    const trackerService = new CalorieTrackerService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
+    );
+
+    // Registra dois alimentos com porções distintas
+    await trackerService.addFoodToMeal(userId, '2026-12-12', 'meal-breakfast', 'taco-53', 70, 'taco');
+    await trackerService.addFoodToMeal(userId, '2026-12-14', 'meal-lunch', 'taco-410', 180, 'taco');
+
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <AddFoodModal
+          userId={userId}
+          mealName="Almoço"
+          trackerService={trackerService}
+          onConfirm={onConfirm}
+          onClose={onClose}
+        />
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const recentTab = await within(dialog).findByRole('tab', { name: /Recentes \(2\)/i });
+    fireEvent.click(recentTab);
+
+    const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
+    await waitFor(() => {
+      const options = within(listbox).getAllByRole('option');
+      expect(options).toHaveLength(2);
+      expect(options[0]).toHaveTextContent(/Última: 180 g/i);
+      expect(options[1]).toHaveTextContent(/Última: 70 g/i);
+    });
+
+    // Primeiro recente selecionado já pré-preenche 180 g
+    const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
+    expect(gramsInput.value).toBe('180');
+
+    // Ao clicar no segundo recente (Pão francês — 70 g), atualiza automaticamente para 70 g
+    const secondOption = within(listbox).getAllByRole('option')[1];
+    fireEvent.click(secondOption);
+    expect(gramsInput.value).toBe('70');
+
+    // Confirma adição em 1 clique com os 70 g pré-preenchidos
+    fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledWith(
+        'taco-53',
+        70,
+        'taco',
+        expect.objectContaining({ id: 'taco-53' }),
+        undefined,
+      );
     });
   });
 });

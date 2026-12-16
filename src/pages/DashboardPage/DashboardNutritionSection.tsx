@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { calculateMealTotals } from '@/domain/tracker/mealAggregator';
 import {
   estimateMealCalorieTargets,
@@ -56,7 +57,7 @@ export function DashboardNutritionSection({
         <Link
           to={trackerUrl}
           className={styles.headerLink}
-          aria-label="Abrir diário completo no Rastreador"
+          aria-label="Abrir diário completo em Refeições"
         >
           Ver tudo
         </Link>
@@ -87,13 +88,18 @@ export function DashboardNutritionSection({
 
               const foodPreview = hasItems
                 ? meal.items
-                    .map(
-                      (item) =>
-                        formatFoodDisplay({
-                          name: item.foodName,
-                          source: item.foodSource ?? 'taco',
-                        }).primaryName,
-                    )
+                    .map((item) => {
+                      const primaryName = formatFoodDisplay({
+                        name: item.foodName,
+                        source: item.foodSource ?? 'taco',
+                      }).primaryName;
+                      const unit = resolveFoodUnit({
+                        name: item.foodName,
+                        source: item.foodSource,
+                        unit: item.unit,
+                      });
+                      return `${primaryName} (${item.grams} ${unit})`;
+                    })
                     .join(', ')
                 : null;
 
@@ -108,7 +114,7 @@ export function DashboardNutritionSection({
                             suggestedTarget,
                           )} kcal sugeridas`
                         : `${integerFormatter.format(consumedRounded)} kcal`
-                    }. Abrir no Rastreador.`}
+                    }. Abrir em Refeições.`}
                   >
                     <div className={styles.ringWrap} aria-hidden="true">
                       <svg className={styles.ringSvg} viewBox="0 0 44 44">

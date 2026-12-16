@@ -92,9 +92,10 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     expect(gauge).toHaveAttribute('aria-valuemax', String(targetCalories));
     expect(
       within(summarySection).getByRole('link', {
-        name: /Calorias queimadas em exercícios \(informativo\): 390 kcal/i,
+        name: /Calorias gastas em exercícios \(informativo\): 390 kcal/i,
       }),
     ).toBeInTheDocument();
+    expect(within(summarySection).getByText(/^Gastas$/i)).toBeInTheDocument();
 
     // Ordem dos 3 macros: Proteínas · Carboidratos · Gorduras
     const macroLabels = Array.from(

@@ -15,6 +15,7 @@ export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { ToastProvider, type ToastProviderProps } from './Toast/ToastProvider';
 export {
+  notifyUiPreferencesUpdated,
   useToast,
   type ToastAction,
   type ToastInput,

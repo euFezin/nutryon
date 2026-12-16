@@ -70,11 +70,11 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     expect(await screen.findByText('500 ml')).toBeInTheDocument();
 
     // Vai ao Painel e verifica os valores de hoje integrados
-    fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
-    expect(await screen.findByRole('heading', { name: /Olá, Juliana/i })).toBeInTheDocument();
-    expect(await screen.findByText('500 ml')).toBeInTheDocument();
-    expect(screen.getByText('8 h')).toBeInTheDocument();
-    expect(screen.getByText('2.500')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect((await screen.findAllByText('500 ml')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('8 h').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('2.500').length).toBeGreaterThanOrEqual(1);
   });
 
   it('salva imediatamente nos atalhos de sono (6h/7h/8h), preserva edição manual livre e permite desfazer ao zerar água', async () => {
@@ -155,5 +155,41 @@ describe('Fluxo Hábitos Diários -> Painel', () => {
     );
 
     expect(await screen.findByText(/Calculada pelo seu peso \(35 ml\/kg\)/i)).toBeInTheDocument();
+  });
+
+  it('permite configurar metas diárias de sono e passos em Hábitos e reflete no Painel', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+
+    // Configura meta de sono para 8 h
+    const goalToggles = screen.getAllByText(/Configurar meta diária/i);
+    fireEvent.click(goalToggles[0]);
+    fireEvent.change(screen.getByLabelText(/Meta diária de sono/i), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Ajustar$/i }));
+    expect(await screen.findByText(/Meta: 8 h/i)).toBeInTheDocument();
+
+    // Configura meta de passos para 10000
+    fireEvent.click(goalToggles[1]);
+    fireEvent.change(screen.getByLabelText(/Meta diária de passos/i), {
+      target: { value: '10000' },
+    });
+    const adjustButtons = screen.getAllByRole('button', { name: /^Ajustar$/i });
+    fireEvent.click(adjustButtons[adjustButtons.length - 1]);
+    expect(await screen.findByText(/Meta: 10\.000/i)).toBeInTheDocument();
+
+    // Navega ao Painel e valida que as novas metas refletem nos cards de Sono e Passos
+    fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Meta diária: 8 h/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Meta diária: 10\.000 passos/i)).toBeInTheDocument();
   });
 });
