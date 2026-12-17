@@ -1,31 +1,45 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 20px;
+  min-width: 0;
+  font-size: 17px;
+}
+
+.wrapper button,
+.wrapper input,
+.wrapper select {
+  min-height: 48px;
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .tabBar {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 7px;
   width: 100%;
+  padding: 6px;
+  border-radius: 18px;
+  background: #0b1220;
+  border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
 .tabButton {
   width: 100%;
-  padding: 0.6rem 0.9rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-base);
+  min-width: 0;
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--color-text-muted);
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -38,15 +52,15 @@
 }
 
 .tabButton:hover {
-  border-color: var(--color-border-accent);
   color: var(--color-text-primary);
+  background: rgba(148, 163, 184, 0.08);
 }
 
 .tabButtonActive {
-  border-color: var(--color-brand-primary);
-  color: var(--color-brand-primary);
-  background: rgba(34, 197, 94, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.25);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.14);
 }
 
 .title {
@@ -56,6 +70,13 @@
 .subtitle {
   color: var(--color-text-muted);
   max-width: 720px;
+}
+
+.controlsCard {
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  border-radius: 1.15rem;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.3);
 }
 
 .controls {
@@ -75,18 +96,18 @@
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: rgba(6, 182, 212, 0.08);
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  padding: 1rem 1.15rem;
+  border-radius: 1.05rem;
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.1) 0%, rgba(12, 20, 34, 0.96) 100%);
+  border: 1px solid rgba(6, 182, 212, 0.28);
 }
 
 .supplementBannerText {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1;
-  min-width: 240px;
+  flex: 1 1 200px;
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
   line-height: 1.45;
@@ -102,6 +123,7 @@
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .supplementDetailNote {
@@ -109,9 +131,9 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: 0.95rem;
   background: rgba(6, 182, 212, 0.08);
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  border: 1px solid rgba(6, 182, 212, 0.28);
   color: var(--color-text-secondary);
   font-size: 0.82rem;
   line-height: 1.45;
@@ -129,7 +151,7 @@
 
 .alertWarning {
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: 0.95rem;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #fde68a;
@@ -142,7 +164,7 @@
 
 .alertInfo {
   padding: var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: 0.85rem;
   background: rgba(6, 182, 212, 0.1);
   border: 1px solid rgba(6, 182, 212, 0.3);
   color: var(--color-text-secondary);
@@ -161,17 +183,22 @@
   grid-template-columns: 1.2fr 1fr;
   gap: var(--space-5);
   align-items: stretch;
+  min-width: 0;
 }
 
 .listCard {
   position: relative;
-  min-height: 520px;
+  min-height: 540px;
   height: 100%;
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  border-radius: 1.15rem;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.32);
 }
 
 .listCardInner {
   position: absolute;
-  inset: var(--space-6);
+  inset: var(--space-5);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -181,8 +208,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   margin-bottom: var(--space-3);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
@@ -192,67 +220,72 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 10px;
   overflow-y: auto;
-  padding-right: var(--space-1);
+  padding-right: 4px;
 }
 
 .foodItem {
   width: 100%;
+  min-width: 0;
   flex-shrink: 0;
   text-align: left;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-base);
+  padding: 16px 17px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: #0d1523;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast);
 }
 
 .foodItem:hover {
-  border-color: var(--color-border-accent);
-  background: rgba(34, 197, 94, 0.05);
+  border-color: rgba(52, 211, 153, 0.42);
+  background: #121d30;
 }
 
 .foodItemActive {
-  border-color: var(--color-brand-primary);
-  background: rgba(34, 197, 94, 0.1);
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
 }
 
 .foodTop {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 8px;
+  min-width: 0;
 }
 
 .foodName {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--color-text-primary);
+  font-weight: 700;
+  font-size: 16px;
+  color: #f8fafc;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .foodDetails {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
+  font-size: 13.5px;
+  color: #94a3b8;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .foodTopRight {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .foodCode {
-  font-size: 0.75rem;
+  font-size: 12.5px;
   color: var(--color-text-subtle);
   flex-shrink: 0;
 }
@@ -265,45 +298,55 @@
 .foodMeta {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 7px;
   flex-wrap: wrap;
 }
 
 .macroPreview {
   display: flex;
-  gap: var(--space-4);
+  gap: 6px 14px;
   flex-wrap: wrap;
-  font-size: 0.82rem;
+  font-size: 14px;
   color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .detailCard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 20px;
   height: 100%;
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.32);
 }
 
 .detailHeader {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .detailTitle {
-  font-size: 1.25rem;
+  font-size: 22px;
+  color: #f8fafc;
+  line-height: 1.25;
 }
 
 .detailSubline {
-  font-size: 0.86rem;
-  color: var(--color-text-secondary);
+  font-size: 14.5px;
+  color: #94a3b8;
   line-height: 1.4;
 }
 
 .detailSourceRef {
-  font-size: 0.76rem;
+  font-size: 13px;
   color: var(--color-text-subtle);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .modalDetailSubheader {
@@ -320,78 +363,121 @@
 
 .quickGrams {
   display: flex;
-  gap: var(--space-2);
+  gap: 0.45rem;
   flex-wrap: wrap;
 }
 
 .quickButton {
-  padding: 0.35rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-base);
-  color: var(--color-text-secondary);
-  font-size: 0.8rem;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #0c1422;
+  color: #cbd5e1;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .quickButton:hover,
 .quickButtonActive {
-  border-color: var(--color-brand-primary);
-  color: var(--color-brand-primary);
-  background: var(--color-brand-soft);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.15);
 }
 
 .macroHighlights {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .macroBox {
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
+  background: #0c1422;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 0.95rem;
+  padding: 0.85rem 0.95rem;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.energyAccent {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, rgba(12, 20, 34, 0.98) 100%);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.proteinAccent {
+  border-color: rgba(34, 197, 94, 0.24);
+}
+
+.carbsAccent {
+  border-color: rgba(6, 182, 212, 0.24);
+}
+
+.fatAccent {
+  border-color: rgba(245, 158, 11, 0.24);
 }
 
 .macroBoxLabel {
-  font-size: 0.76rem;
-  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  min-width: 0;
+}
+
+.macroDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.macroDotEnergy {
+  background: #34d399;
+}
+
+.macroDotProtein {
+  background: var(--color-macro-protein);
+}
+
+.macroDotCarbs {
+  background: var(--color-macro-carbs);
+}
+
+.macroDotFat {
+  background: var(--color-macro-fat);
 }
 
 .macroBoxValue {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 21px;
   font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 
-.proteinAccent {
-  border-left: 3px solid var(--color-macro-protein);
-}
-
-.carbsAccent {
-  border-left: 3px solid var(--color-macro-carbs);
-}
-
-.fatAccent {
-  border-left: 3px solid var(--color-macro-fat);
+.macroBoxValueEnergy {
+  color: #6ee7b7;
 }
 
 .diaryActionBox {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-accent);
+  padding: 0.95rem 1rem;
+  border-radius: 0.95rem;
+  background: #0c1422;
+  border: 1px solid rgba(52, 211, 153, 0.28);
 }
 
 .diaryActionControls {
@@ -402,13 +488,13 @@
 }
 
 .diaryMealSelect {
-  flex: 1 1 180px;
+  flex: 1 1 160px;
   min-width: 0;
 }
 
 .alertError {
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: 0.75rem;
   background: var(--color-danger-soft);
   border: 1px solid rgba(239, 68, 68, 0.35);
   color: var(--color-danger-text);
@@ -421,36 +507,42 @@
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-brand-soft);
-  border: 1px solid var(--color-border-accent);
-  color: var(--color-brand-primary);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
   font-size: 0.82rem;
 }
 
 .nutrientTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 15px;
 }
 
 .nutrientTable th,
 .nutrientTable td {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.nutrientTable tr:last-child th,
+.nutrientTable tr:last-child td {
+  border-bottom: none;
 }
 
 .nutrientTable th {
   text-align: left;
   font-weight: 500;
-  color: var(--color-text-secondary);
+  color: #94a3b8;
 }
 
 .nutrientTable td {
   text-align: right;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
 }
 
 .sourceBox {
@@ -483,11 +575,12 @@
 
   .tabBar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .tabButton {
-    padding: 0.58rem 0.65rem;
-    font-size: 0.84rem;
+    padding: 9px 10px;
+    font-size: 14px;
   }
 
   .listCard {
@@ -508,7 +601,7 @@
   }
 
   .foodItem {
-    padding: var(--space-3);
+    padding: 15px 16px;
   }
 
   .mobileChevron {
@@ -522,5 +615,24 @@
   .listMeta {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
+  }
+}
+
+@media (max-width: 390px) {
+  .tabButton {
+    font-size: 13.2px;
+    padding: 8px 6px;
+  }
+
+  .macroHighlights {
+    gap: 9px;
+  }
+
+  .macroBox {
+    padding: 12px 13px;
+  }
+
+  .macroBoxValue {
+    font-size: 19px;
   }
 }

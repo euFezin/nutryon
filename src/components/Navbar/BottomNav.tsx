@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
+  ChevronRight,
   Database,
   LogOut,
   Settings,
@@ -8,7 +10,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import {
@@ -107,6 +109,13 @@ export function BottomNav() {
     await logout();
   }
 
+  function handleToggleSimplified() {
+    void updateUiPreferences({
+      interfaceMode: isSimplified ? 'standard' : 'simplified',
+    });
+    setMoreOpen(false);
+  }
+
   return (
     <>
       {moreOpen && (
@@ -139,204 +148,151 @@ export function BottomNav() {
               </button>
             </div>
 
-            <div className={styles.accountBlock}>
-              <div className={styles.accountTop}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {getInitials(user.name)}
-                </span>
-                <div className={styles.accountIdentity}>
-                  <strong className={styles.accountName}>{user.name}</strong>
-                  <span className={styles.accountEmail}>{user.email}</span>
-                </div>
+            <div className={styles.accountCompact}>
+              <span className={styles.avatar} aria-hidden="true">
+                {getInitials(user.name)}
+              </span>
+              <div className={styles.accountIdentity}>
+                <strong className={styles.accountName}>{user.name}</strong>
+                <span className={styles.accountEmail}>{user.email}</span>
               </div>
-              <Badge variant="neutral">
-                {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
-              </Badge>
+              <span className={styles.sessionPill}>
+                <Check size={12} aria-hidden="true" />
+                <span>{persistAcrossRestarts ? 'Sessão local' : 'Temporária'}</span>
+              </span>
             </div>
 
-            <section className={styles.sheetSection} aria-label="Evolução, metas e catálogo">
-              <span className={styles.sectionLabel}>Evolução, metas e catálogo</span>
-              <div className={styles.sheetLinks}>
+            <section className={styles.sheetSection} aria-label="Navegação e ferramentas">
+              <span className={styles.sectionLabel}>Navegação rápida</span>
+              <div className={styles.gridCards}>
                 {!isSimplified ? (
                   <NavLink
                     to="/rastreador"
                     className={({ isActive }) =>
-                      `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                      `${styles.gridCard} ${isActive ? styles.gridCardActive : ''}`
                     }
                     onClick={() => setMoreOpen(false)}
                   >
-                    <span className={styles.itemIcon} aria-hidden="true">
-                      <MealsPlateIcon size={18} />
+                    <span className={`${styles.gridIcon} ${styles.gridIconMeals}`} aria-hidden="true">
+                      <MealsPlateIcon size={21} />
                     </span>
-                    <span className={styles.itemText}>
-                      <strong className={styles.itemTitle}>Refeições</strong>
-                      <span className={styles.itemSubtitle}>
-                        Diário alimentar, macros e refeições salvas
-                      </span>
-                    </span>
+                    <strong className={styles.gridTitle}>Refeições</strong>
+                    <span className={styles.gridSub}>Diário e macros</span>
                   </NavLink>
                 ) : (
                   <NavLink
                     to="/exercicios"
                     className={({ isActive }) =>
-                      `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                      `${styles.gridCard} ${isActive ? styles.gridCardActive : ''}`
                     }
                     onClick={() => setMoreOpen(false)}
                   >
-                    <span className={styles.itemIcon} aria-hidden="true">
-                      <ExerciseDumbbellIcon size={18} />
+                    <span className={`${styles.gridIcon} ${styles.gridIconMeals}`} aria-hidden="true">
+                      <ExerciseDumbbellIcon size={21} />
                     </span>
-                    <span className={styles.itemText}>
-                      <strong className={styles.itemTitle}>Exercícios</strong>
-                      <span className={styles.itemSubtitle}>
-                        Treinos, equilíbrio muscular e gasto estimado
-                      </span>
-                    </span>
+                    <strong className={styles.gridTitle}>Exercícios</strong>
+                    <span className={styles.gridSub}>Treinos e gasto</span>
                   </NavLink>
                 )}
 
                 <NavLink
-                  to="/evolucao"
+                  to="/alimentos"
                   className={({ isActive }) =>
-                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
+                    `${styles.gridCard} ${isActive ? styles.gridCardActive : ''}`
                   }
                   onClick={() => setMoreOpen(false)}
                 >
-                  <span className={styles.itemIcon} aria-hidden="true">
-                    <TrendingUp size={18} />
+                  <span className={`${styles.gridIcon} ${styles.gridIconFoods}`} aria-hidden="true">
+                    <Database size={20} />
                   </span>
-                  <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Evolução</strong>
-                    <span className={styles.itemSubtitle}>
-                      Peso corporal, relatórios nutricionais e consistência
-                    </span>
+                  <strong className={styles.gridTitle}>Alimentos</strong>
+                  <span className={styles.gridSub}>Catálogo e itens</span>
+                </NavLink>
+
+                <NavLink
+                  to="/evolucao"
+                  className={({ isActive }) =>
+                    `${styles.gridCard} ${isActive ? styles.gridCardActive : ''}`
+                  }
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <span className={`${styles.gridIcon} ${styles.gridIconEvolution}`} aria-hidden="true">
+                    <TrendingUp size={20} />
                   </span>
+                  <strong className={styles.gridTitle}>Evolução</strong>
+                  <span className={styles.gridSub}>Peso e relatórios</span>
                 </NavLink>
 
                 <NavLink
                   to="/calculadora"
                   className={({ isActive }) =>
-                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''} ${
-                      hasPendingSetup ? styles.sheetItemFeatured : ''
+                    `${styles.gridCard} ${isActive ? styles.gridCardActive : ''} ${
+                      hasPendingSetup ? styles.gridCardFeatured : ''
                     }`
                   }
                   onClick={() => setMoreOpen(false)}
                 >
-                  <span className={styles.itemIcon} aria-hidden="true">
-                    <Target size={18} />
-                  </span>
-                  <span className={styles.itemText}>
-                    <span className={styles.itemTitleRow}>
-                      <strong className={styles.itemTitle}>Perfil e Metas</strong>
-                      {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
+                  <div className={styles.gridCardTopRow}>
+                    <span className={`${styles.gridIcon} ${styles.gridIconGoals}`} aria-hidden="true">
+                      <Target size={20} />
                     </span>
-                    <span className={styles.itemSubtitle}>
-                      Seus dados físicos, objetivo e meta diária
-                    </span>
-                  </span>
-                </NavLink>
-
-                <NavLink
-                  to="/alimentos"
-                  className={({ isActive }) =>
-                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
-                  }
-                  onClick={() => setMoreOpen(false)}
-                >
-                  <span className={styles.itemIcon} aria-hidden="true">
-                    <Database size={18} />
-                  </span>
-                  <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Alimentos</strong>
-                    <span className={styles.itemSubtitle}>
-                      Tabelas oficiais e seus alimentos personalizados
-                    </span>
-                  </span>
+                    {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
+                  </div>
+                  <strong className={styles.gridTitle}>Perfil e Metas</strong>
+                  <span className={styles.gridSub}>Objetivo e meta</span>
                 </NavLink>
               </div>
             </section>
 
-            <section className={styles.sheetSection} aria-label="Conta e sessão">
-              <span className={styles.sectionLabel}>Conta e sessão</span>
-              <div className={styles.sheetLinks}>
-                <button
-                  type="button"
-                  className={`${styles.sheetItem} ${isSimplified ? styles.sheetItemActive : ''}`}
-                  onClick={() => {
-                    void updateUiPreferences({
-                      interfaceMode: isSimplified ? 'standard' : 'simplified',
-                    });
-                    setMoreOpen(false);
-                  }}
-                >
-                  <span className={styles.itemIcon} aria-hidden="true">
-                    <Sparkles size={18} />
-                  </span>
-                  <span className={styles.itemText}>
-                    <span className={styles.itemTitleRow}>
-                      <strong className={styles.itemTitle}>
-                        {isSimplified ? 'Voltar ao Modo Padrão' : 'Modo Simplificado'}
-                      </strong>
-                      {isSimplified && <Badge variant="brand">Ativo</Badge>}
-                    </span>
-                    <span className={styles.itemSubtitle}>
-                      {isSimplified
-                        ? 'Reativar visão completa com gráficos e métricas avançadas'
-                        : 'Letras maiores, visual limpo e foco no essencial'}
-                    </span>
-                  </span>
-                </button>
+            <section className={styles.sheetSection} aria-label="Preferências e conta">
+              <span className={styles.sectionLabel}>Preferências e conta</span>
 
-                <NavLink
-                  to="/configuracoes"
-                  className={({ isActive }) =>
-                    `${styles.sheetItem} ${isActive ? styles.sheetItemActive : ''}`
-                  }
-                  onClick={() => setMoreOpen(false)}
-                >
-                  <span className={styles.itemIcon} aria-hidden="true">
-                    <Settings size={18} />
-                  </span>
-                  <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Configurações</strong>
-                    <span className={styles.itemSubtitle}>
-                      Dados de acesso, senha e sessão neste navegador
+              <div className={styles.bottomStack}>
+                <div className={styles.prefsStrip}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isSimplified}
+                    aria-label="Modo Simplificado"
+                    className={styles.stripActionBtn}
+                    onClick={handleToggleSimplified}
+                  >
+                    <span className={styles.stripIconSparkle} aria-hidden="true">
+                      <Sparkles size={18} />
                     </span>
-                  </span>
-                </NavLink>
+                    <span className={styles.stripLabel}>Modo Simplificado</span>
+                    <span
+                      className={`${styles.switchTrack} ${
+                        isSimplified ? styles.switchTrackOn : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <span className={styles.switchThumb} />
+                    </span>
+                  </button>
 
-                <button type="button" className={styles.logoutItem} onClick={handleLogout}>
-                  <span className={styles.logoutIcon} aria-hidden="true">
-                    <LogOut size={18} />
-                  </span>
-                  <span className={styles.itemText}>
-                    <strong className={styles.itemTitle}>Sair</strong>
-                    <span className={styles.itemSubtitle}>Encerrar sessão atual neste navegador</span>
-                  </span>
+                  <NavLink
+                    to="/configuracoes"
+                    className={({ isActive }) =>
+                      `${styles.stripActionBtn} ${isActive ? styles.stripActionActive : ''}`
+                    }
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    <span className={styles.stripIconMuted} aria-hidden="true">
+                      <Settings size={18} />
+                    </span>
+                    <span className={styles.stripLabel}>Configurações</span>
+                    <ChevronRight size={17} className={styles.rowChevron} aria-hidden="true" />
+                  </NavLink>
+                </div>
+
+                <button type="button" className={styles.logoutRow} onClick={handleLogout}>
+                  <LogOut size={17} aria-hidden="true" />
+                  <span className={styles.logoutLabel}>Sair</span>
+                  <ChevronRight size={16} className={styles.logoutChevron} aria-hidden="true" />
                 </button>
               </div>
             </section>
-
-            <footer className={styles.sheetFooter} aria-label="Links institucionais">
-              <div className={styles.sheetFooterLinks}>
-                <Link to="/sobre" className={styles.sheetFooterLink} onClick={() => setMoreOpen(false)}>
-                  Sobre
-                </Link>
-                <span aria-hidden="true">·</span>
-                <Link to="/termos" className={styles.sheetFooterLink} onClick={() => setMoreOpen(false)}>
-                  Termos
-                </Link>
-                <span aria-hidden="true">·</span>
-                <Link
-                  to="/privacidade"
-                  className={styles.sheetFooterLink}
-                  onClick={() => setMoreOpen(false)}
-                >
-                  Privacidade
-                </Link>
-              </div>
-              <span className={styles.sheetVersion}>Nutryon · v1.19.0</span>
-            </footer>
           </div>
         </div>
       )}

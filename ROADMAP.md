@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.20.0` — Estilização de `/alimentos`, Redesign de `Mais opções` e `AccountMenu`
+- **Catálogo `/alimentos` em estética midnight unificada:** cards de controle, listagem, detalhe nutricional (`2×2` com pontos coloridos) e `Meus alimentos` atualizados sem alterar abas ou dados, com travas contra overflow em `360px` e escala padronizada no porte amplo do Modo Simplificado (`>= 48px`) em ambos os modos.
+- **Redesign de `Mais opções` (`BottomNav`) e `AccountMenu`:** sheet `Mais opções` enxuto com conta compacta no topo, grade `2×2` dinâmica (`Refeições` no Padrão / `Exercícios` no Simplificado + `Alimentos`, `Evolução`, `Perfil e Metas`) no porte amplo em ambos os modos e faixa inferior de `Modo Simplificado` (switch), `Configurações` e `Sair`; dropdown flutuante `AccountMenu` minimalista (`16px`) com cabeçalho limpo, `Perfil e Metas`, switch mobile de `Modo Simplificado`, `Configurações` e `Sair` em coral, sem rodapé institucional nem status redundante de sessão.
+
 ### `v1.19.0` — Hábitos Diários, Gasto por Passos e Refinamentos Mobile
 - **Gasto calórico estimado por passos:** cálculo puro `0,0005 kcal × peso × passos` (`0,04 kcal/passo` fallback transparente) integrado de forma estritamente informativa ao campo **Gastas** (Dashboard) e **Gasto estimado** (Refeições), controlado por switch persistido (`includeStepsInSummary`) preservado no `BackupService` sem alterar o IndexedDB `v5`.
 - **Hábitos Diários (`/habitos`) e Modais Rápidos Unificados:** redesign dos cards de Água, Passos, Sono (steppers de horas e minutos + atalhos `6h–9h` em ambos os modos) e Peso Corporal nos modos Padrão e Simplificado (`SimplifiedHabitsView`), calendário semanal de 7 dias com dots laranja/esmeralda ampliados, grade alinhada + histórico recente exclusivo no desktop, atalho destacado para métricas `7/30/90d` e novos modais rápidos midnight unificados (`QuickHabitModals`) com entrada de Horas e Minutos no sono.

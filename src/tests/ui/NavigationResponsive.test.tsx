@@ -164,9 +164,12 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     const panel = screen.getByRole('region', { name: /Informações e ações da conta/i });
     expect(within(panel).getByText('Camila Andrade')).toBeInTheDocument();
     expect(within(panel).getByText('camila@nutryon.app')).toBeInTheDocument();
-    expect(within(panel).getByText(/Sessão persistente ativa/i)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Sessão local ativa/i)).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/Dispositivo atual/i)).not.toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
+    expect(within(panel).queryByRole('switch', { name: /Modo Simplificado/i })).not.toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: /^Sobre$/i })).toBeInTheDocument();
+    expect(within(panel).queryByRole('link', { name: /^Sobre$/i })).not.toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -228,14 +231,19 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Nutryon' })).not.toBeInTheDocument();
 
-    // Avatar na pílula unificada do Dashboard abre menu da conta com Perfil e Metas (badge Configurar), Configurações e Sair
+    // Avatar na pílula unificada do Dashboard abre menu flutuante com sessão local, Perfil e Metas, switch Modo Simplificado, Configurações e Sair
     const mobileAccountTrigger = screen.getByRole('button', { name: /Menu da conta/i });
     fireEvent.click(mobileAccountTrigger);
     const mobileAccountPanel = screen.getByRole('region', {
       name: /Informações e ações da conta/i,
     });
+    expect(within(mobileAccountPanel).queryByText(/Sessão local ativa/i)).not.toBeInTheDocument();
     expect(within(mobileAccountPanel).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
     expect(await within(mobileAccountPanel).findByText('Configurar')).toBeInTheDocument();
+    const simplifiedSwitch = within(mobileAccountPanel).getByRole('switch', {
+      name: /Modo Simplificado/i,
+    });
+    expect(simplifiedSwitch).toHaveAttribute('aria-checked', 'false');
     expect(within(mobileAccountPanel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
     expect(within(mobileAccountPanel).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -260,9 +268,9 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(sheet).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: /^Sobre$/i })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: /^Termos$/i })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: /^Privacidade$/i })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('link', { name: /^Sobre$/i })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('link', { name: /^Termos$/i })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('link', { name: /^Privacidade$/i })).not.toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
     // Navegar para Perfil e Metas fecha o sheet automaticamente e exibe cabeçalho limpo 1-linha com cápsula unificada Streak + Perfil

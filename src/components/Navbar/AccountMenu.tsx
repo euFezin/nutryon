@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Settings, Sparkles, Target } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  ChevronDown,
+  ChevronRight,
+  LogOut,
+  Settings,
+  Sparkles,
+  Target,
+} from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Badge } from '@/components/ui';
 import type { PublicUser } from '@/domain/types';
@@ -10,7 +17,7 @@ export interface AccountMenuProps {
   user: PublicUser;
   persistAcrossRestarts: boolean;
   onLogout: () => Promise<void> | void;
-  /** Exibe atalho direto para Perfil e Metas (/calculadora) dentro do menu (usado no cabeçalho mobile). */
+  /** Mantido para compatibilidade com chamadores; Perfil e Metas agora integra a lista hierárquica. */
   showProfileGoalsLink?: boolean;
   /** Destaca visualmente quando o usuário ainda não concluiu a ativação da meta nutricional. */
   hasPendingSetup?: boolean;
@@ -29,7 +36,6 @@ function getUserInitials(name: string): string {
 
 export function AccountMenu({
   user,
-  persistAcrossRestarts,
   onLogout,
   showProfileGoalsLink = false,
   hasPendingSetup = false,
@@ -84,6 +90,11 @@ export function AccountMenu({
     await onLogout();
   }
 
+  function handleToggleSimplifiedMode() {
+    const nextMode = isSimplifiedActive ? 'standard' : 'simplified';
+    void updateUiPreferences({ interfaceMode: nextMode });
+  }
+
   return (
     <div
       className={`${styles.wrapper} ${compact || embedded ? styles.wrapperCompact : ''}`}
@@ -126,7 +137,7 @@ export function AccountMenu({
           role="region"
           aria-label="Informações e ações da conta"
         >
-          <div className={styles.accountSummary}>
+          <div className={styles.headerSection}>
             <div className={styles.summaryTop}>
               <span className={styles.avatarLg} aria-hidden="true">
                 {initials}
@@ -136,86 +147,84 @@ export function AccountMenu({
                 <span className={styles.email}>{user.email}</span>
               </div>
             </div>
-            <div className={styles.sessionMeta}>
-              <Badge variant="neutral">
-                {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
-              </Badge>
-              <span className={styles.localHint}>
-                Dados salvos apenas neste navegador e dispositivo.
-              </span>
-            </div>
           </div>
 
+          <div className={styles.divider} aria-hidden="true" />
+
           <div className={styles.actions}>
-            {showProfileGoalsLink && (
-              <NavLink
-                to="/calculadora"
-                className={({ isActive }) =>
-                  `${styles.actionLink} ${isActive ? styles.actionLinkActive : ''}`
-                }
-                onClick={() => setOpen(false)}
-              >
-                <Target size={16} aria-hidden="true" />
-                <span className={styles.actionText}>Perfil e Metas</span>
-                {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
-              </NavLink>
-            )}
+            <NavLink
+              to="/calculadora"
+              className={({ isActive }) =>
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
+              }
+              onClick={() => setOpen(false)}
+            >
+              <span className={`${styles.optionIcon} ${styles.iconTarget}`} aria-hidden="true">
+                <Target size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <span className={styles.optionTitleRow}>
+                  <strong className={styles.optionTitle}>Perfil e Metas</strong>
+                  {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
+                </span>
+                <span className={styles.optionDesc}>Dados físicos, objetivo e meta diária</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
+            </NavLink>
 
             {isMobileViewport && (
               <button
                 type="button"
-                className={styles.actionLink}
-                onClick={() => {
-                  const nextMode = isSimplifiedActive ? 'standard' : 'simplified';
-                  void updateUiPreferences({ interfaceMode: nextMode });
-                  setOpen(false);
-                }}
+                role="switch"
+                aria-checked={isSimplifiedActive}
+                className={styles.optionRow}
+                onClick={handleToggleSimplifiedMode}
               >
-                <Sparkles size={16} aria-hidden="true" />
-                <span className={styles.actionText}>
-                  {isSimplifiedActive ? 'Voltar ao Modo Padrão' : 'Modo Simples'}
+                <span className={`${styles.optionIcon} ${styles.iconSparkles}`} aria-hidden="true">
+                  <Sparkles size={18} />
                 </span>
-                {isSimplifiedActive && <Badge variant="brand">Ativo</Badge>}
+                <span className={styles.optionText}>
+                  <strong className={styles.optionTitle}>Modo Simplificado</strong>
+                  <span className={styles.optionDesc}>Visual limpo e essencial</span>
+                </span>
+                <span
+                  className={`${styles.switchTrack} ${
+                    isSimplifiedActive ? styles.switchTrackOn : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span className={styles.switchThumb} />
+                </span>
               </button>
             )}
 
             <NavLink
               to="/configuracoes"
               className={({ isActive }) =>
-                `${styles.actionLink} ${isActive ? styles.actionLinkActive : ''}`
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
               }
               onClick={() => setOpen(false)}
             >
-              <Settings size={16} aria-hidden="true" />
-              <span className={styles.actionText}>Configurações</span>
+              <span className={`${styles.optionIcon} ${styles.iconSettings}`} aria-hidden="true">
+                <Settings size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <strong className={styles.optionTitle}>Configurações</strong>
+                <span className={styles.optionDesc}>Preferências e conta</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
             </NavLink>
-
-            <button type="button" className={styles.logoutAction} onClick={handleLogoutClick}>
-              <LogOut size={16} aria-hidden="true" />
-              <span className={styles.actionText}>Sair</span>
-            </button>
           </div>
 
-          <div className={styles.institutionalFooter} aria-label="Links institucionais">
-            <div className={styles.institutionalLinks}>
-              <Link to="/sobre" className={styles.institutionalLink} onClick={() => setOpen(false)}>
-                Sobre
-              </Link>
-              <span aria-hidden="true">·</span>
-              <Link to="/termos" className={styles.institutionalLink} onClick={() => setOpen(false)}>
-                Termos
-              </Link>
-              <span aria-hidden="true">·</span>
-              <Link
-                to="/privacidade"
-                className={styles.institutionalLink}
-                onClick={() => setOpen(false)}
-              >
-                Privacidade
-              </Link>
-            </div>
-            <span className={styles.versionTag}>Nutryon · v1.19.0</span>
-          </div>
+          <div className={styles.divider} aria-hidden="true" />
+
+          <button type="button" className={styles.logoutRow} onClick={handleLogoutClick}>
+            <span className={styles.logoutIcon} aria-hidden="true">
+              <LogOut size={18} />
+            </span>
+            <span className={styles.logoutText}>Sair</span>
+            <ChevronRight size={16} className={styles.logoutChevron} aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

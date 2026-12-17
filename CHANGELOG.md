@@ -4,6 +4,22 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.20.0] - 2026-12-17 — Estilização de `/alimentos`, Redesign de `Mais opções` e `AccountMenu`
+
+### Adicionado
+- **Estilização Midnight e padronização de escala em `/alimentos` (`FoodDatabasePage`, `CustomFoodsSection`):**
+  - Preservadas integralmente as 4 abas (`TACO`, `TBCA/USP`, `Suplementos`, `Meus alimentos`), busca, filtro de grupo alimentar, paginação e dados nutricionais originais.
+  - Aplicada a estética midnight nos cards de filtros, listagem, detalhe nutricional (com cartões `2×2` de macros com pontos coloridos) e `Meus alimentos`, com travas contra overflow em `360px` e escala padronizada no porte do Modo Simplificado (`17px` / alvos `>= 48px`) em ambos os modos.
+- **Redesign do sheet `Mais opções` (`BottomNav`):**
+  - Faixa compacta de conta no topo (avatar, nome, e-mail e pílula de sessão), botão fechar circular e grade `2×2` dinâmica no porte amplo do Modo Simplificado para ambos os modos (**`Refeições` · `Alimentos` · `Evolução` · `Perfil e Metas`** no Padrão; **`Exercícios` · `Alimentos` · `Evolução` · `Perfil e Metas`** no Simplificado).
+  - Faixa inferior unificada com switch funcional de **`Modo Simplificado`**, **`Configurações`** e **`Sair`** em destaque coral suave, removendo o rodapé institucional do sheet.
+- **Redesign do Menu Flutuante do Usuário (`AccountMenu`):**
+  - Dropdown flutuante compacto (`border-radius: 16px`, fundo midnight translúcido com desfoque e sombra suave) ancorado sob `🔥 Streak | Perfil`.
+  - Cabeçalho limpo (avatar em anel esmeralda, nome e e-mail, sem caixa/rótulos redundantes de sessão), lista hierárquica com ícones e subtítulos (**`Perfil e Metas`**, **`Modo Simplificado`** com switch integrado exclusivo em mobile, **`Configurações`**) e divisor + **`Sair`** em coral, removendo links institucionais e versão do dropdown.
+
+### Testes
+- Atualizadas e validadas as suítes `NavigationResponsive.test.tsx`, `SimplifiedModeFlow.test.tsx`, `FoodDatabasePage.test.tsx` e `CustomFoodsFlow.test.tsx`.
+
 ## [1.19.0] - 2026-12-17 — Hábitos Diários, Gasto por Passos e Refinamentos Mobile
 
 ### Adicionado

@@ -519,29 +519,39 @@ export function FoodDatabasePage() {
         {calculatedPortion && (
           <>
             <div className={styles.macroHighlights}>
-              <div className={styles.macroBox}>
+              <div className={`${styles.macroBox} ${styles.energyAccent}`}>
                 <span className={styles.macroBoxLabel}>
+                  <span className={`${styles.macroDot} ${styles.macroDotEnergy}`} aria-hidden="true" />
                   Energia ({calculatedPortion.grams} {unit})
                   {calculatedPortion.energyStatus === 'atwater_calculated' ? ' · Atwater' : ''}
                 </span>
-                <strong className={styles.macroBoxValue}>
+                <strong className={`${styles.macroBoxValue} ${styles.macroBoxValueEnergy}`}>
                   {formatNutrientValue(calculatedPortion.nutrients.kcal, 'kcal')}
                 </strong>
               </div>
               <div className={`${styles.macroBox} ${styles.proteinAccent}`}>
-                <span className={styles.macroBoxLabel}>Proteínas</span>
+                <span className={styles.macroBoxLabel}>
+                  <span className={`${styles.macroDot} ${styles.macroDotProtein}`} aria-hidden="true" />
+                  Proteínas
+                </span>
                 <strong className={styles.macroBoxValue}>
                   {formatNutrientValue(calculatedPortion.nutrients.proteinG, 'g')}
                 </strong>
               </div>
               <div className={`${styles.macroBox} ${styles.carbsAccent}`}>
-                <span className={styles.macroBoxLabel}>Carboidratos</span>
+                <span className={styles.macroBoxLabel}>
+                  <span className={`${styles.macroDot} ${styles.macroDotCarbs}`} aria-hidden="true" />
+                  Carboidratos
+                </span>
                 <strong className={styles.macroBoxValue}>
                   {formatNutrientValue(calculatedPortion.nutrients.carbsG, 'g')}
                 </strong>
               </div>
               <div className={`${styles.macroBox} ${styles.fatAccent}`}>
-                <span className={styles.macroBoxLabel}>Lipídios (Gorduras)</span>
+                <span className={styles.macroBoxLabel}>
+                  <span className={`${styles.macroDot} ${styles.macroDotFat}`} aria-hidden="true" />
+                  Lipídios (Gorduras)
+                </span>
                 <strong className={styles.macroBoxValue}>
                   {formatNutrientValue(calculatedPortion.nutrients.fatG, 'g')}
                 </strong>
@@ -700,7 +710,7 @@ export function FoodDatabasePage() {
           />
         ) : (
           <>
-            <Card>
+            <Card className={styles.controlsCard}>
               <div
                 className={`${styles.controls} ${
                   activeTab === 'supplement' ? styles.controlsSingle : ''

@@ -183,11 +183,15 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     expect(screen.queryByText(/P: .* · C: .* · G:/i)).not.toBeInTheDocument();
 
-    // Folha Mais contém Exercícios e o atalho rápido para voltar ao Modo Padrão
+    // Folha Mais contém grade 2x2 com Exercícios e o switch Modo Simplificado ativo para voltar ao Modo Padrão
     fireEvent.click(within(bottomNav).getByRole('button', { name: /^Mais$/i }));
     const moreDialog = await screen.findByRole('dialog', { name: /Mais opções/i });
     expect(within(moreDialog).getByRole('link', { name: /Exercícios/i })).toBeInTheDocument();
-    fireEvent.click(within(moreDialog).getByRole('button', { name: /Voltar ao Modo Padrão/i }));
+    const moreSimplifiedSwitch = within(moreDialog).getByRole('switch', {
+      name: /Modo Simplificado/i,
+    });
+    expect(moreSimplifiedSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(moreSimplifiedSwitch);
 
     await waitFor(() => {
       expect(document.documentElement.dataset.uiMode).toBeUndefined();
