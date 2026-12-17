@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
-import { AccountMenu } from '@/components/Navbar/AccountMenu';
+import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
 import styles from './InternalPageHeader.module.css';
@@ -12,6 +12,7 @@ export interface InternalPageHeaderProps {
   justifySubtitle?: boolean;
   capitalizeSubtitle?: boolean;
   rightSlot?: ReactNode;
+  streakRefreshKey?: string | number | null;
 }
 
 export function InternalPageHeader({
@@ -20,6 +21,7 @@ export function InternalPageHeader({
   justifySubtitle = false,
   capitalizeSubtitle = false,
   rightSlot,
+  streakRefreshKey,
 }: InternalPageHeaderProps) {
   const { user, persistAcrossRestarts, logout } = useAuth();
   const navigate = useNavigate();
@@ -39,16 +41,15 @@ export function InternalPageHeader({
           <div className={styles.titleLine}>
             <h1 className={styles.title}>{title}</h1>
             {isMobile && user && (
-              <div className={styles.mobileAccountPill}>
-                <AccountMenu
-                  user={user}
-                  persistAcrossRestarts={persistAcrossRestarts}
-                  onLogout={handleLogout}
-                  showProfileGoalsLink
-                  hasPendingSetup={hasPendingSetup}
-                  embedded
-                />
-              </div>
+              <UnifiedStatusPill
+                user={user}
+                persistAcrossRestarts={persistAcrossRestarts}
+                onLogout={handleLogout}
+                showProfileGoalsLink
+                hasPendingSetup={hasPendingSetup}
+                streakRefreshKey={streakRefreshKey}
+                compact
+              />
             )}
           </div>
 

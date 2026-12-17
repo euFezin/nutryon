@@ -249,3 +249,97 @@ export function suggestHouseholdMeasures(food: HouseholdMeasureInput): Household
     ['portion-lg', '1 porção grande', 220],
   ]);
 }
+
+const SUMMARY_MULTIPLIERS = [1, 2, 3, 0.5, 1.5, 4, 2.5, 5, 6, 8, 10] as const;
+
+const PLURAL_HEAD_MAP: ReadonlyArray<[RegExp, string]> = [
+  [/^colher\b/i, 'colheres'],
+  [/^xícara\b/i, 'xícaras'],
+  [/^copo\b/i, 'copos'],
+  [/^caneca\b/i, 'canecas'],
+  [/^concha\b/i, 'conchas'],
+  [/^fatia\b/i, 'fatias'],
+  [/^unidade\b/i, 'unidades'],
+  [/^filé\b/i, 'filés'],
+  [/^bife\b/i, 'bifes'],
+  [/^escumadeira\b/i, 'escumadeiras'],
+  [/^pegador\b/i, 'pegadores'],
+  [/^pão\b/i, 'pães'],
+  [/^prato\b/i, 'pratos'],
+  [/^garrafinha\b/i, 'garrafinhas'],
+  [/^tigela\b/i, 'tigelas'],
+  [/^porção\b/i, 'porções'],
+];
+
+function formatMultiplierLabel(label: string, multiplier: number): string {
+  const clean = label.replace(/^1\s+/, '').trim();
+  if (multiplier === 1) {
+    return label;
+  }
+  if (multiplier === 0.5) {
+    return `1/2 ${clean}`;
+  }
+
+  let pluralized = clean;
+  for (const [pattern, replacement] of PLURAL_HEAD_MAP) {
+    if (pattern.test(pluralized)) {
+      pluralized = pluralized.replace(pattern, replacement);
+      break;
+    }
+  }
+  const formattedMult = Number.isInteger(multiplier)
+    ? String(multiplier)
+    : multiplier.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `${formattedMult} ${pluralized}`;
+}
+
+/**
+ * Converte uma quantidade em g/ml já registrada em uma legenda amigável de medida caseira
+ * (ex.: "1 escumadeira média cheia (110 g)" ou "2 colheres de sopa cheia (50 g)").
+ * Para suplementos (`source === 'supplement'`), retorna apenas "{grams} {unit}".
+ */
+export function formatHouseholdMeasureSummary(
+  food: HouseholdMeasureInput,
+  grams: number,
+): string {
+  const unit = resolveFoodUnit(food);
+  const roundedGrams = Math.round(grams * 10) / 10;
+  const gramsLabel = `${roundedGrams.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${unit}`;
+
+  if (food.source === 'supplement' || !Number.isFinite(grams) || grams <= 0) {
+    return gramsLabel;
+  }
+
+  const options = suggestHouseholdMeasures(food);
+  if (options.length === 0) {
+    return gramsLabel;
+  }
+
+  let best: { label: string; errorRatio: number; penalty: number } | null = null;
+
+  for (const option of options) {
+    for (const mult of SUMMARY_MULTIPLIERS) {
+      const target = option.amount * mult;
+      const errorRatio = Math.abs(target - grams) / grams;
+      if (errorRatio > 0.14) continue;
+      // Prefere correspondência exata, depois multiplicador 1x, depois inteiros pequenos
+      const penalty =
+        errorRatio * 100 +
+        (mult === 1 ? 0 : Number.isInteger(mult) ? 2 + mult * 0.2 : 5 + mult * 0.3);
+
+      if (!best || penalty < best.penalty) {
+        best = {
+          label: formatMultiplierLabel(option.label, mult),
+          errorRatio,
+          penalty,
+        };
+      }
+    }
+  }
+
+  if (!best) {
+    return gramsLabel;
+  }
+
+  return `${best.label} (${gramsLabel})`;
+}

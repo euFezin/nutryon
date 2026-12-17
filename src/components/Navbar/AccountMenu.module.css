@@ -40,8 +40,9 @@
 }
 
 .triggerEmbedded {
-  min-height: 2rem;
-  padding: 0.1rem;
+  min-height: 42px !important;
+  height: 42px;
+  padding: 2px;
   border-color: transparent;
   background: transparent;
 }
@@ -50,6 +51,15 @@
 .triggerEmbedded.triggerActive {
   border-color: transparent;
   background: transparent;
+}
+
+.triggerEmbedded .avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 13.5px;
+  font-weight: 800;
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.14);
 }
 
 .avatar {

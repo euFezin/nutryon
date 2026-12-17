@@ -224,7 +224,7 @@ export function SavedMealsSection({
   return (
     <div className={styles.section}>
       <div ref={formCardRef}>
-      <Card>
+      <Card className={styles.surfaceCard}>
         <div className={styles.formHeader}>
           <div>
             <h2 className={styles.sectionTitle}>
@@ -414,7 +414,7 @@ export function SavedMealsSection({
       </Card>
       </div>
 
-      <Card>
+      <Card className={styles.surfaceCard}>
         <div className={styles.listHeader}>
           <div>
             <h2 className={styles.sectionTitle}>Meus modelos salvos ({savedMeals.length})</h2>

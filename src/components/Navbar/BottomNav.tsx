@@ -335,7 +335,7 @@ export function BottomNav() {
                   Privacidade
                 </Link>
               </div>
-              <span className={styles.sheetVersion}>Nutryon · v1.17.0</span>
+              <span className={styles.sheetVersion}>Nutryon · v1.18.0</span>
             </footer>
           </div>
         </div>

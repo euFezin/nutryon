@@ -45,7 +45,7 @@
 
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   flex-shrink: 0;
@@ -70,21 +70,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-base);
+  width: 40px;
+  height: 40px;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.78);
   color: var(--color-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
   transition:
     border-color var(--transition-fast),
+    background-color var(--transition-fast),
     color var(--transition-fast);
 }
 
 .closeButton:hover {
   border-color: var(--color-brand-primary);
+  background: rgba(51, 65, 85, 0.85);
   color: var(--color-text-primary);
 }
 
@@ -136,14 +142,19 @@
     max-height: 100dvh;
     border-radius: 0;
     border: none;
-    padding: max(var(--space-3), env(safe-area-inset-top, 0px))
-      max(var(--space-4), env(safe-area-inset-right, 0px))
-      max(var(--space-3), env(safe-area-inset-bottom, 0px))
-      max(var(--space-4), env(safe-area-inset-left, 0px));
-    gap: var(--space-2);
+    padding: max(1.45rem, calc(env(safe-area-inset-top, 0px) + 1rem))
+      max(1.1rem, env(safe-area-inset-right, 0px))
+      max(0.85rem, env(safe-area-inset-bottom, 0px))
+      max(1.1rem, env(safe-area-inset-left, 0px));
+    gap: 0.85rem;
+  }
+
+  .dialogFullscreen .header {
+    padding-top: 0.2rem;
   }
 
   .dialogFullscreen .title {
-    font-size: 1.05rem;
+    font-size: 1.16rem;
+    font-weight: 800;
   }
 }

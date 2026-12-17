@@ -1,7 +1,7 @@
 .wrap {
   position: relative;
-  width: 184px;
-  height: 150px;
+  width: 202px;
+  height: 166px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -17,13 +17,13 @@
 .track {
   fill: none;
   stroke: rgba(148, 163, 184, 0.16);
-  stroke-width: 9.5;
+  stroke-width: 10;
   stroke-linecap: round;
 }
 
 .progress {
   fill: none;
-  stroke-width: 9.5;
+  stroke-width: 10;
   stroke-linecap: round;
   transition: stroke-dashoffset 260ms ease;
 }
@@ -35,14 +35,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px 26px 0;
+  padding: 18px 26px 0;
   text-align: center;
   pointer-events: none;
 }
 
 .value {
   font-family: var(--font-display);
-  font-size: 1.82rem;
+  font-size: 2.08rem;
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -54,47 +54,47 @@
 }
 
 .label {
-  margin-top: 5px;
-  font-size: 0.76rem;
+  margin-top: 6px;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--color-text-muted);
 }
 
 @media (min-width: 1024px) {
   .wrap {
-    width: 224px;
-    height: 184px;
+    width: 236px;
+    height: 194px;
   }
 
   .centerText {
-    padding: 20px 32px 0;
+    padding: 22px 32px 0;
   }
 
   .value {
-    font-size: 2.38rem;
+    font-size: 2.52rem;
   }
 
   .label {
-    margin-top: 7px;
-    font-size: 0.88rem;
+    margin-top: 8px;
+    font-size: 0.92rem;
   }
 }
 
 @media (max-width: 400px) {
   .wrap {
-    width: 160px;
-    height: 132px;
+    width: 176px;
+    height: 146px;
   }
 
   .centerText {
-    padding: 14px 22px 0;
+    padding: 16px 22px 0;
   }
 
   .value {
-    font-size: 1.58rem;
+    font-size: 1.82rem;
   }
 
   .label {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
   }
 }

@@ -27,30 +27,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 2.5rem;
+  min-height: 2.75rem;
 }
 
 .title {
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.2rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   min-width: 0;
-}
-
-.mobileAccountPill {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.24rem;
-  border-radius: var(--radius-pill);
-  background: rgba(30, 41, 59, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.28);
-  flex-shrink: 0;
 }
 
 .subtitle {
@@ -88,7 +74,9 @@
   }
 
   .title {
-    font-size: clamp(1.42rem, 4.6vw, 1.8rem);
+    font-size: 31px;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
   }
 
   .subtitle {

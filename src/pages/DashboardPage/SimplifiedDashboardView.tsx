@@ -1,5 +1,5 @@
-import { useId, useState, type FormEvent } from 'react';
-import { ChevronDown, Moon, Scale, Utensils } from 'lucide-react';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
@@ -8,9 +8,10 @@ import {
   FootprintsPairIcon,
   WaterGlassIcon,
 } from '@/components/icons/NutryonIcons';
-import { AccountMenu } from '@/components/Navbar/AccountMenu';
+import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { Button, Input, Modal } from '@/components/ui';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
+import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyNutritionBalance } from '@/domain/tracker/mealAggregator';
 import type {
   DailyHabitRecord,
@@ -23,7 +24,7 @@ import type {
 import styles from './SimplifiedDashboardView.module.css';
 
 export interface SimplifiedDashboardViewProps {
-  firstName: string;
+  firstName?: string;
   user: PublicUser | null;
   persistAcrossRestarts: boolean;
   hasPendingSetup: boolean;
@@ -31,6 +32,7 @@ export interface SimplifiedDashboardViewProps {
   onLogout: () => Promise<void> | void;
   selectedDate: ISODateString;
   today: ISODateString;
+  onSelectDate: (nextDate: ISODateString) => void;
   loading: boolean;
   balance: DailyNutritionBalance;
   focusMacro: SimplifiedFocusMacro;
@@ -71,8 +73,24 @@ const ARC_RADIUS = 96;
 const START_DEG = 145;
 const SWEEP_DEG = 250;
 
-function formatStreakDays(days: number): string {
-  return `${days} ${days === 1 ? 'dia' : 'dias'}`;
+function formatDayHeading(selectedDate: ISODateString, today: ISODateString): string {
+  if (selectedDate === today) return 'Hoje';
+  if (selectedDate === shiftISODate(today, -1)) return 'Ontem';
+  const [year, month, day] = selectedDate.split('-').map(Number);
+  const formatted = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  }).format(new Date(year, month - 1, day));
+  return formatted.replace(/\.$/, '');
+}
+
+function formatFullPtBrDate(isoDate: ISODateString): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+  }).format(new Date(year, month - 1, day));
 }
 
 function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
@@ -99,7 +117,6 @@ function formatWeightDelta(entries: readonly WeightEntry[]): string | null {
 }
 
 export function SimplifiedDashboardView({
-  firstName,
   user,
   persistAcrossRestarts,
   hasPendingSetup,
@@ -107,6 +124,7 @@ export function SimplifiedDashboardView({
   onLogout,
   selectedDate,
   today,
+  onSelectDate,
   loading,
   balance,
   focusMacro,
@@ -126,6 +144,11 @@ export function SimplifiedDashboardView({
 }: SimplifiedDashboardViewProps) {
   const gradId = useId();
   const glowId = useId();
+  const dateInputRef = useRef<HTMLInputElement>(null);
+
+  const dayHeadingLabel = formatDayHeading(selectedDate, today);
+  const fullSelectedDateLabel = formatFullPtBrDate(selectedDate);
+  const isToday = selectedDate === today;
 
   const [macroPickerOpen, setMacroPickerOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveQuickModal>(null);
@@ -322,46 +345,85 @@ export function SimplifiedDashboardView({
   return (
     <div className={styles.wrapper}>
       <header className={styles.header}>
-        <div className={styles.brandBlock}>
-          <div className={styles.brandRow}>
-            <h1 className={styles.brandTitle}>Nutryon</h1>
-            <span className={styles.brandOrangeDot} aria-hidden="true" />
-          </div>
-          <p className={styles.greeting}>Olá, {firstName}!</p>
-        </div>
+        <div className={styles.dateCluster}>
+          <button
+            type="button"
+            className={styles.dateNavBtn}
+            aria-label="Dia anterior"
+            onClick={() => onSelectDate(shiftISODate(selectedDate, -1))}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
 
-        <div className={styles.unifiedPill}>
-          {streakSummary && (
-            <div
-              className={styles.streakSegment}
-              aria-label={`Sequência atual: ${formatStreakDays(
-                streakSummary.currentStreak,
-              )}. Recorde histórico: ${formatStreakDays(streakSummary.bestStreak)}.`}
-              title={`Sequência atual: ${formatStreakDays(
-                streakSummary.currentStreak,
-              )} · Recorde: ${formatStreakDays(streakSummary.bestStreak)}`}
+          <div className={styles.dateTitleWrap}>
+            <h1 className={styles.dayHeading} title={fullSelectedDateLabel}>
+              {dayHeadingLabel}
+            </h1>
+            <button
+              type="button"
+              className={styles.calendarTrigger}
+              aria-label={`Selecionar data (${fullSelectedDateLabel})`}
+              title={fullSelectedDateLabel}
+              onClick={() => {
+                const input = dateInputRef.current;
+                if (!input) return;
+                if (typeof input.showPicker === 'function') {
+                  input.showPicker();
+                } else {
+                  input.focus();
+                  input.click();
+                }
+              }}
             >
-              <span className={styles.streakFire} aria-hidden="true">
-                🔥
-              </span>
-              <strong className={styles.streakCountCompact}>{streakSummary.currentStreak}</strong>
-            </div>
-          )}
+              <Calendar size={16} aria-hidden="true" />
+            </button>
+            <input
+              ref={dateInputRef}
+              type="date"
+              className={styles.hiddenDateInput}
+              aria-label="Escolher data do painel"
+              max={today}
+              value={selectedDate}
+              onChange={(e) => {
+                if (isValidISODate(e.target.value) && e.target.value <= today) {
+                  onSelectDate(e.target.value);
+                }
+              }}
+            />
+          </div>
 
-          {user && (
-            <>
-              {streakSummary && <span className={styles.pillDivider} aria-hidden="true" />}
-              <AccountMenu
-                user={user}
-                persistAcrossRestarts={persistAcrossRestarts}
-                onLogout={onLogout}
-                showProfileGoalsLink
-                hasPendingSetup={hasPendingSetup}
-                embedded
-              />
-            </>
+          <button
+            type="button"
+            className={styles.dateNavBtn}
+            aria-label="Próximo dia"
+            disabled={isToday}
+            onClick={() => {
+              const next = shiftISODate(selectedDate, 1);
+              onSelectDate(next > today ? today : next);
+            }}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+
+          {!isToday && (
+            <button
+              type="button"
+              className={styles.todayResetBtn}
+              onClick={() => onSelectDate(today)}
+            >
+              Hoje
+            </button>
           )}
         </div>
+
+        <UnifiedStatusPill
+          user={user}
+          persistAcrossRestarts={persistAcrossRestarts}
+          onLogout={onLogout}
+          hasPendingSetup={hasPendingSetup}
+          streakSummary={streakSummary}
+          compact
+        />
       </header>
 
       <section className={styles.heroCard} aria-label="Resumo calórico simplificado">
@@ -530,7 +592,7 @@ export function SimplifiedDashboardView({
               className={styles.waterCupBtn}
               onClick={() => void onQuickAddWater(250)}
             >
-              + Copo (+250 ml)
+              + Copo (250 ml)
             </button>
           </div>
 

@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  BookmarkPlus,
-  BookMarked,
+  Apple,
+  Calendar,
   ChevronDown,
-  Copy,
+  ChevronLeft,
+  ChevronRight,
+  Coffee,
+  Moon,
   Pencil,
   Plus,
   SlidersHorizontal,
   Trash2,
+  Utensils,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
@@ -21,22 +25,27 @@ import {
 } from '@/application/NutritionQualityService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import {
   Badge,
   Button,
   buttonClassName,
   Card,
   ConfirmInline,
-  DateNavigator,
   Input,
   ProgressBar,
   useToast,
 } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
-import { formatPtBrDisplayDate, isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import {
+  formatPtBrDisplayDate,
+  isValidISODate,
+  shiftISODate,
+  toLocalISODate,
+} from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
@@ -45,6 +54,7 @@ import {
   calculateDailyTotals,
   calculateMealTotals,
 } from '@/domain/tracker/mealAggregator';
+import { estimateMealCalorieTargets } from '@/domain/tracker/mealTargetDistribution';
 import { DEFAULT_NUTRITION_QUALITY_GOALS } from '@/domain/tracker/nutritionQualityValidators';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -57,10 +67,13 @@ import type {
   ResolvedNutritionQualityGoals,
   SavedMeal,
 } from '@/domain/types';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useSetupStatus } from '@/hooks/useSetupStatus';
 import { AddFoodModal } from './AddFoodModal';
 import { CopyMealModal } from './CopyMealModal';
 import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
 import { SavedMealsSection } from './SavedMealsSection';
+import { SimplifiedTrackerView } from './SimplifiedTrackerView';
 import styles from './CalorieTrackerPage.module.css';
 
 type TrackerTab = 'day' | 'templates';
@@ -71,10 +84,41 @@ function formatTargetNumber(value: number): string {
   return integerFormatter.format(value);
 }
 
+function formatDayHeading(selectedDate: ISODateString, today: ISODateString): string {
+  if (selectedDate === today) return 'Hoje';
+  if (selectedDate === shiftISODate(today, -1)) return 'Ontem';
+  const [year, month, day] = selectedDate.split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  })
+    .format(new Date(year, month - 1, day))
+    .replace(/\.$/, '');
+}
+
+function renderMealIcon(slot: MealSection['slot']) {
+  if (slot === 'breakfast') return <Coffee size={16} aria-hidden="true" />;
+  if (slot === 'dinner') return <Moon size={16} aria-hidden="true" />;
+  if (slot === 'snack') return <Apple size={16} aria-hidden="true" />;
+  return <Utensils size={16} aria-hidden="true" />;
+}
+
+function getMealIconClass(slot: MealSection['slot']): string {
+  if (slot === 'breakfast') return styles.mealIconWarm;
+  if (slot === 'lunch') return styles.mealIconGreen;
+  if (slot === 'dinner') return styles.mealIconIndigo;
+  return styles.mealIconCyan;
+}
+
 export function CalorieTrackerPage() {
-  const { user } = useAuth();
+  const { user, persistAcrossRestarts, logout } = useAuth();
+  const { isSimplifiedActive, simplifiedFocusMacro, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const { loading: setupLoading, hasActivePlan: setupHasActivePlan } = useSetupStatus();
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
   const trackerService = useMemo(
     () =>
@@ -346,6 +390,42 @@ export function CalorieTrackerPage() {
     return created;
   }
 
+  async function handleEditItemGramsDirect(mealId: string, itemId: string, grams: number) {
+    if (!user) return;
+    setError(null);
+    try {
+      const currentItem = dailyLog?.meals
+        .find((m) => m.id === mealId)
+        ?.items.find((entry) => entry.id === itemId);
+      const itemUnit = currentItem
+        ? resolveFoodUnit({
+            name: currentItem.foodName,
+            source: currentItem.foodSource,
+            unit: currentItem.unit,
+          })
+        : 'g';
+      const updated = await trackerService.updateFoodItemGrams(
+        user.id,
+        selectedDate,
+        mealId,
+        itemId,
+        grams,
+      );
+      setDailyLog(updated);
+      showToast({
+        message: `Quantidade atualizada para ${grams} ${itemUnit}.`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setError(err instanceof CalorieTrackerError ? err.message : 'Erro ao atualizar quantidade.');
+    }
+  }
+
+  async function handleLogout() {
+    navigate('/', { replace: true });
+    await logout();
+  }
+
   async function handleSaveEditedGrams(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user || !editingItem) return;
@@ -515,23 +595,128 @@ export function CalorieTrackerPage() {
     }
   }
 
+  const isToday = selectedDate === today;
+  const dayHeadingLabel = formatDayHeading(selectedDate, today);
+  const fullDateLabel = formatPtBrDisplayDate(selectedDate);
+  const hasPendingSetup = Boolean(user) && !setupLoading && !setupHasActivePlan;
+  const targetsByMealId = useMemo(
+    () => estimateMealCalorieTargets(activePlan?.targetCalories ?? null, dailyLog?.meals ?? []),
+    [activePlan?.targetCalories, dailyLog?.meals],
+  );
+
   return (
+    <>
+      {isSimplifiedActive ? (
+        <SimplifiedTrackerView
+          selectedDate={selectedDate}
+          today={today}
+          onSelectDate={setSelectedDate}
+          dailyLog={dailyLog}
+          loading={loading}
+          profile={profile}
+          hasActivePlan={activePlan !== null}
+          balance={balance}
+          focusMacro={simplifiedFocusMacro}
+          onChangeFocusMacro={(macro) => updateUiPreferences({ simplifiedFocusMacro: macro })}
+          onAddFoodToMeal={(meal) => setAddingToMeal(meal)}
+          onEditItemGrams={handleEditItemGramsDirect}
+          onRemoveItem={handleRemoveItem}
+          error={error}
+          notice={notice}
+        />
+      ) : (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader
-          title="Refeições"
-          subtitle={formatPtBrDisplayDate(selectedDate)}
-          capitalizeSubtitle
-          rightSlot={
-            <DateNavigator
-              value={selectedDate}
-              today={today}
-              onChange={setSelectedDate}
-              navAriaLabel="Selecionar data das refeições"
-              inputAriaLabel="Data selecionada"
+        <header className={styles.compactHeader}>
+          <div className={styles.compactHeaderLeft}>
+            <h1 className={styles.pageTitle}>Refeições</h1>
+
+            <nav className={styles.inlineDateNav} aria-label="Selecionar data das refeições">
+              <button
+                type="button"
+                className={styles.dateNavBtn}
+                aria-label="Dia anterior"
+                onClick={() => setSelectedDate((prev) => shiftISODate(prev, -1))}
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+
+              <div className={styles.dateTriggerWrap}>
+                <span className={styles.dayHeading} title={fullDateLabel}>
+                  {dayHeadingLabel}
+                </span>
+                <button
+                  type="button"
+                  className={styles.calendarTrigger}
+                  aria-label={`Selecionar data (${fullDateLabel})`}
+                  title={fullDateLabel}
+                  onClick={() => {
+                    const input = dateInputRef.current;
+                    if (!input) return;
+                    if (typeof input.showPicker === 'function') {
+                      input.showPicker();
+                    } else {
+                      input.focus();
+                      input.click();
+                    }
+                  }}
+                >
+                  <Calendar size={16} aria-hidden="true" />
+                </button>
+                <input
+                  ref={dateInputRef}
+                  type="date"
+                  className={styles.hiddenDateInput}
+                  aria-label="Data selecionada"
+                  max={today}
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (isValidISODate(e.target.value) && e.target.value <= today) {
+                      setSelectedDate(e.target.value);
+                    }
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                className={styles.dateNavBtn}
+                aria-label="Próximo dia"
+                disabled={isToday}
+                onClick={() =>
+                  setSelectedDate((prev) => {
+                    const next = shiftISODate(prev, 1);
+                    return next > today ? today : next;
+                  })
+                }
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+
+              {!isToday && (
+                <button
+                  type="button"
+                  className={styles.todayChip}
+                  onClick={() => setSelectedDate(today)}
+                >
+                  Hoje
+                </button>
+              )}
+            </nav>
+          </div>
+
+          {isMobile && user && (
+            <UnifiedStatusPill
+              user={user}
+              persistAcrossRestarts={persistAcrossRestarts}
+              onLogout={handleLogout}
+              showProfileGoalsLink
+              hasPendingSetup={hasPendingSetup}
+              streakRefreshKey={dailyLog?.updatedAt}
+              compact
             />
-          }
-        />
+          )}
+        </header>
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -585,44 +770,34 @@ export function CalorieTrackerPage() {
         ) : (
           <>
 
-        <Card>
+        <Card className={styles.summaryCard}>
           {!loading && !activePlan && (
             <div className={styles.noPlanBanner}>
               <span>
                 {profile
-                  ? 'Seu perfil já está salvo, mas você ainda não ativou um plano nutricional. Escolha uma recomendação para acompanhar quanto falta para suas metas.'
-                  : 'Você ainda não ativou uma meta nutricional. Configure seu perfil em Perfil e Metas para acompanhar quanto falta para suas metas diárias.'}
+                  ? 'Seu perfil já está salvo, mas você ainda não ativou um plano nutricional.'
+                  : 'Ative uma meta nutricional em Perfil e Metas para acompanhar seu saldo diário.'}
               </span>
               <Link
                 to={profile ? '/calculadora#recomendacoes' : '/calculadora'}
                 className={buttonClassName({ size: 'sm', variant: 'secondary' })}
               >
-                {profile ? 'Escolher e ativar plano' : 'Configurar Perfil e Metas'}
+                {profile ? 'Ativar plano' : 'Configurar meta'}
               </Link>
             </div>
           )}
 
-          <div className={styles.summaryGrid}>
-            <div className={styles.summaryStat}>
-              <span className={styles.statLabel}>Consumido no dia</span>
-              <strong className={styles.statValue}>
-                {formatNutrientValue(balance.consumed.kcal, 'kcal')}
+          <div className={styles.compactSummaryTop}>
+            <div className={styles.compactStat}>
+              <strong className={styles.compactStatValue}>
+                {formatNutrientValue(balance.consumed.kcal, '')}
               </strong>
+              <span className={styles.compactStatLabel}>Consumidas</span>
             </div>
 
-            <div className={styles.summaryStat}>
-              <span className={styles.statLabel}>Meta diária</span>
-              <strong className={styles.statValue}>
-                {balance.target ? `${formatTargetNumber(balance.target.targetCalories)} kcal` : 'Não definida'}
-              </strong>
-            </div>
-
-            <div className={styles.summaryStat}>
-              <span className={styles.statLabel}>
-                {balance.exceededCalories ? 'Excedente calórico' : 'Restante para a meta'}
-              </span>
+            <div className={`${styles.compactStat} ${styles.compactStatCenter}`}>
               <strong
-                className={`${styles.statValue} ${
+                className={`${styles.compactStatValue} ${
                   balance.remaining
                     ? balance.exceededCalories
                       ? styles.statExceeded
@@ -631,40 +806,39 @@ export function CalorieTrackerPage() {
                 }`}
               >
                 {balance.remaining
-                  ? formatNutrientValue(Math.abs(balance.remaining.kcal), 'kcal')
+                  ? formatNutrientValue(Math.abs(balance.remaining.kcal), '')
                   : '—'}
               </strong>
+              <span className={styles.compactStatLabel}>
+                {balance.exceededCalories ? 'Excedentes' : 'Restantes'}
+              </span>
+            </div>
+
+            <div className={`${styles.compactStat} ${styles.compactStatRight}`}>
+              <strong className={styles.compactStatValue}>
+                {balance.target ? formatTargetNumber(balance.target.targetCalories) : '—'}
+              </strong>
+              <span className={styles.compactStatLabel}>Meta</span>
             </div>
           </div>
 
-          <div className={styles.macroBars}>
-            <div className={styles.macroBarItem}>
-              <div className={styles.macroBarHeader}>
-                <span className={styles.macroBarName}>Calorias</span>
-                <span className={styles.macroBarValue}>
-                  {formatNutrientValue(balance.consumed.kcal, '')}
-                  {balance.target
-                    ? ` / ${formatTargetNumber(balance.target.targetCalories)} kcal`
-                    : ' kcal'}
-                </span>
-              </div>
-              <ProgressBar
-                value={balance.consumed.kcal}
-                max={balance.target?.targetCalories ?? 100}
-                inactive={!balance.target}
-                tone={balance.exceededCalories ? 'danger' : 'brand'}
-                label="Progresso de calorias do dia"
-              />
-            </div>
+          <div className={styles.overallCalorieBar}>
+            <ProgressBar
+              value={balance.consumed.kcal}
+              max={balance.target?.targetCalories ?? 100}
+              inactive={!balance.target}
+              tone={balance.exceededCalories ? 'danger' : 'brand'}
+              label="Progresso de calorias do dia"
+            />
+          </div>
 
+          <div className={styles.macroBarsThreeCol}>
             <div className={styles.macroBarItem}>
-              <div className={styles.macroBarHeader}>
-                <span className={styles.macroBarName}>Proteínas</span>
-                <span className={styles.macroBarValue}>
-                  {formatNutrientValue(balance.consumed.proteinG, 'g')}
-                  {balance.target ? ` / ${formatTargetNumber(balance.target.proteinG)}g` : ''}
-                </span>
-              </div>
+              <span className={styles.macroBarName}>Proteínas</span>
+              <span className={styles.macroBarValue}>
+                <strong>{formatNutrientValue(balance.consumed.proteinG, '')}</strong>
+                {balance.target ? ` / ${formatTargetNumber(balance.target.proteinG)} g` : ' g'}
+              </span>
               <ProgressBar
                 value={balance.consumed.proteinG}
                 max={balance.target?.proteinG ?? 100}
@@ -675,13 +849,11 @@ export function CalorieTrackerPage() {
             </div>
 
             <div className={styles.macroBarItem}>
-              <div className={styles.macroBarHeader}>
-                <span className={styles.macroBarName}>Carboidratos</span>
-                <span className={styles.macroBarValue}>
-                  {formatNutrientValue(balance.consumed.carbsG, 'g')}
-                  {balance.target ? ` / ${formatTargetNumber(balance.target.carbsG)}g` : ''}
-                </span>
-              </div>
+              <span className={styles.macroBarName}>Carboidratos</span>
+              <span className={styles.macroBarValue}>
+                <strong>{formatNutrientValue(balance.consumed.carbsG, '')}</strong>
+                {balance.target ? ` / ${formatTargetNumber(balance.target.carbsG)} g` : ' g'}
+              </span>
               <ProgressBar
                 value={balance.consumed.carbsG}
                 max={balance.target?.carbsG ?? 100}
@@ -692,13 +864,11 @@ export function CalorieTrackerPage() {
             </div>
 
             <div className={styles.macroBarItem}>
-              <div className={styles.macroBarHeader}>
-                <span className={styles.macroBarName}>Gorduras</span>
-                <span className={styles.macroBarValue}>
-                  {formatNutrientValue(balance.consumed.fatG, 'g')}
-                  {balance.target ? ` / ${formatTargetNumber(balance.target.fatG)}g` : ''}
-                </span>
-              </div>
+              <span className={styles.macroBarName}>Gorduras</span>
+              <span className={styles.macroBarValue}>
+                <strong>{formatNutrientValue(balance.consumed.fatG, '')}</strong>
+                {balance.target ? ` / ${formatTargetNumber(balance.target.fatG)} g` : ' g'}
+              </span>
               <ProgressBar
                 value={balance.consumed.fatG}
                 max={balance.target?.fatG ?? 100}
@@ -904,81 +1074,48 @@ export function CalorieTrackerPage() {
         </Card>
 
         {loading || !dailyLog ? (
-          <Card>
+          <Card className={styles.customMealCard}>
             <p className={styles.emptyMeal}>Carregando refeições do dia...</p>
           </Card>
         ) : (
           <div className={styles.mealsStack}>
             {dailyLog.meals.map((meal) => {
               const totals = calculateMealTotals(meal);
+              const suggestedTarget = targetsByMealId.get(meal.id) ?? null;
+              const hasItems = meal.items.length > 0;
               return (
-                <Card key={meal.id}>
+                <Card key={meal.id} className={styles.mealCard}>
                   <div className={styles.mealHeader}>
-                    <div className={styles.mealTitleGroup}>
-                      <h2 className={styles.mealTitle}>{meal.name}</h2>
-                      <span className={styles.mealTotals}>
-                        {formatNutrientValue(totals.kcal, 'kcal')} · P:{' '}
-                        {formatNutrientValue(totals.proteinG, 'g')} · C:{' '}
-                        {formatNutrientValue(totals.carbsG, 'g')} · G:{' '}
-                        {formatNutrientValue(totals.fatG, 'g')}
+                    <div className={styles.mealHeaderLeft}>
+                      <span className={`${styles.mealIcon} ${getMealIconClass(meal.slot)}`}>
+                        {renderMealIcon(meal.slot)}
                       </span>
+                      <div className={styles.mealTitleGroup}>
+                        <h2 className={styles.mealTitle}>{meal.name}</h2>
+                        {hasItems && (
+                          <span className={styles.mealMacrosLine}>
+                            <span className={styles.dotProtein} aria-hidden="true" /> P:{' '}
+                            {formatNutrientValue(totals.proteinG, 'g')} ·{' '}
+                            <span className={styles.dotCarbs} aria-hidden="true" /> C:{' '}
+                            {formatNutrientValue(totals.carbsG, 'g')} ·{' '}
+                            <span className={styles.dotFat} aria-hidden="true" /> G:{' '}
+                            {formatNutrientValue(totals.fatG, 'g')}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <div className={styles.mealActions}>
-                      <Button size="sm" onClick={() => setAddingToMeal(meal)}>
-                        <Plus size={15} aria-hidden="true" />
-                        Adicionar alimento
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        aria-label={`Copiar anterior para ${meal.name}`}
-                        onClick={() => setCopyingToMeal(meal)}
-                      >
-                        <Copy size={15} aria-hidden="true" />
-                        Copiar anterior
-                      </Button>
-                      {savedMeals.length > 0 && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-label={`Usar modelo em ${meal.name}`}
-                          onClick={() => setApplyingTemplateToMeal(meal)}
-                        >
-                          <BookMarked size={15} aria-hidden="true" />
-                          Usar modelo
-                        </Button>
-                      )}
-                      {meal.items.length > 0 && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Salvar ${meal.name} como modelo`}
-                          onClick={() => setSavingTemplateFromMeal(meal)}
-                        >
-                          <BookmarkPlus size={15} aria-hidden="true" />
-                          Salvar modelo
-                        </Button>
-                      )}
-                      {meal.slot === 'custom' && (
-                        <ConfirmInline
-                          triggerLabel={`Remover refeição ${meal.name}`}
-                          triggerContent={<Trash2 size={15} aria-hidden="true" />}
-                          triggerVariant="danger"
-                          promptText="Remover refeição?"
-                          onConfirm={() => handleRemoveCustomMeal(meal.id)}
-                        />
-                      )}
-                    </div>
+                    <strong className={styles.mealKcalTotal}>
+                      {!hasItems && suggestedTarget !== null
+                        ? `0 / ${formatTargetNumber(suggestedTarget)} kcal`
+                        : formatNutrientValue(totals.kcal, 'kcal')}
+                    </strong>
                   </div>
 
-                  {meal.items.length === 0 ? (
-                    <p className={styles.emptyMeal}>
-                      Nenhum alimento registrado nesta refeição. Use &quot;Adicionar alimento&quot;
-                      para começar.
-                    </p>
+                  {!hasItems ? (
+                    <p className={styles.emptyMeal}>Nenhum item adicionado</p>
                   ) : (
-                    <div className={styles.itemList}>
+                    <ul className={styles.itemList}>
                       {meal.items.map((item) => {
                         const isEditing =
                           editingItem?.mealId === meal.id && editingItem?.itemId === item.id;
@@ -1003,38 +1140,167 @@ export function CalorieTrackerPage() {
                           : null;
 
                         return (
-                          <div key={item.id} className={styles.itemRow}>
-                            <div className={styles.itemInfo}>
-                              <span
-                                className={styles.itemName}
-                                title={
-                                  display.originalName !== display.primaryName
-                                    ? display.originalName
-                                    : undefined
-                                }
-                              >
-                                {display.primaryName} ({item.grams} {itemUnit})
-                              </span>
-                              {display.secondaryDetails && (
-                                <span className={styles.itemDetails}>
-                                  {display.secondaryDetails}
+                          <li key={item.id} className={styles.itemRow}>
+                            <div className={styles.itemMainRow}>
+                              <div className={styles.itemInfo}>
+                                <span className={styles.itemBullet} aria-hidden="true">
+                                  •
                                 </span>
-                              )}
-                              <span className={styles.itemMacros}>
-                                {formatNutrientValue(item.kcal, 'kcal')} · P:{' '}
-                                {formatNutrientValue(item.proteinG, 'g')} · C:{' '}
-                                {formatNutrientValue(item.carbsG, 'g')} · G:{' '}
-                                {formatNutrientValue(item.fatG, 'g')}
-                              </span>
+                                <span
+                                  className={styles.itemName}
+                                  title={
+                                    display.originalName !== display.primaryName
+                                      ? display.originalName
+                                      : undefined
+                                  }
+                                >
+                                  {display.primaryName} ({item.grams} {itemUnit})
+                                </span>
+                              </div>
+
+                              <div className={styles.itemRight}>
+                                <span className={styles.itemKcal}>
+                                  {formatNutrientValue(item.kcal, 'kcal')}
+                                </span>
+                                {!isEditing && (
+                                  <div className={styles.itemControls}>
+                                    <button
+                                      type="button"
+                                      className={styles.itemIconBtn}
+                                      aria-label={`Editar gramas de ${display.primaryName}`}
+                                      title="Editar porção"
+                                      onClick={() =>
+                                        setEditingItem({
+                                          mealId: meal.id,
+                                          itemId: item.id,
+                                          grams: String(item.grams),
+                                        })
+                                      }
+                                    >
+                                      <Pencil size={13} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={styles.itemIconBtnDanger}
+                                      aria-label={`Remover ${display.primaryName}`}
+                                      title="Remover alimento"
+                                      onClick={() => handleRemoveItem(meal.id, item.id)}
+                                    >
+                                      <Trash2 size={13} aria-hidden="true" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
 
-                            <div className={styles.itemControls}>
-                              {isEditing ? (
-                                <div className={styles.inlineEditWrap}>
-                                  <form
-                                    className={styles.inlineEditForm}
-                                    onSubmit={handleSaveEditedGrams}
+                            {isEditing && (
+                              <div className={styles.inlineEditWrap}>
+                                {inlineMeasures.length > 0 && (
+                                  <div
+                                    className={styles.inlineMeasuresRow}
+                                    role="group"
+                                    aria-label="Medidas caseiras rápidas"
                                   >
+                                    {inlineMeasures.map((measure) => {
+                                      const isActive = editingItem.measureId === measure.id;
+                                      return (
+                                        <button
+                                          key={measure.id}
+                                          type="button"
+                                          className={`${styles.inlineMeasureChip} ${
+                                            isActive ? styles.inlineMeasureChipActive : ''
+                                          }`}
+                                          onClick={() =>
+                                            setEditingItem({
+                                              ...editingItem,
+                                              grams: String(measure.amount),
+                                              measureId: measure.id,
+                                              multiplier: 1,
+                                            })
+                                          }
+                                        >
+                                          <span className={styles.inlineMeasureLabel}>
+                                            {measure.label}
+                                          </span>
+                                          <span className={styles.inlineMeasureAmt}>
+                                            {measure.amount} {measure.unit}
+                                          </span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {activeInlineMeasure && (
+                                  <div className={styles.inlineStepperRow}>
+                                    <span className={styles.inlineStepperLabel}>Quantidade</span>
+                                    <div className={styles.inlineMultipliers}>
+                                      <button
+                                        type="button"
+                                        className={styles.inlineMultBtn}
+                                        aria-label="Diminuir porções"
+                                        disabled={(editingItem.multiplier ?? 1) <= 0.5}
+                                        onClick={() => {
+                                          const current = editingItem.multiplier ?? 1;
+                                          const next = Math.max(
+                                            0.5,
+                                            Math.round(
+                                              (current <= 1 ? current - 0.5 : current - 1) * 10,
+                                            ) / 10,
+                                          );
+                                          setEditingItem({
+                                            ...editingItem,
+                                            grams: String(
+                                              Math.max(
+                                                1,
+                                                Math.round(activeInlineMeasure.amount * next),
+                                              ),
+                                            ),
+                                            multiplier: next,
+                                          });
+                                        }}
+                                      >
+                                        −
+                                      </button>
+                                      <span className={styles.inlineMultBtnActive}>
+                                        {editingItem.multiplier ?? 1}×
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className={styles.inlineMultBtn}
+                                        aria-label="Aumentar porções"
+                                        disabled={(editingItem.multiplier ?? 1) >= 20}
+                                        onClick={() => {
+                                          const current = editingItem.multiplier ?? 1;
+                                          const next = Math.min(
+                                            20,
+                                            Math.round(
+                                              (current < 1 ? current + 0.5 : current + 1) * 10,
+                                            ) / 10,
+                                          );
+                                          setEditingItem({
+                                            ...editingItem,
+                                            grams: String(
+                                              Math.max(
+                                                1,
+                                                Math.round(activeInlineMeasure.amount * next),
+                                              ),
+                                            ),
+                                            multiplier: next,
+                                          });
+                                        }}
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+
+                                <form
+                                  className={styles.inlineEditForm}
+                                  onSubmit={handleSaveEditedGrams}
+                                >
+                                  <div className={styles.inlineInputBox}>
                                     <input
                                       type="number"
                                       min={1}
@@ -1052,151 +1318,88 @@ export function CalorieTrackerPage() {
                                         })
                                       }
                                     />
-                                    <Button type="submit" size="sm">
-                                      Salvar
-                                    </Button>
+                                    <span className={styles.inlineInputUnit}>{itemUnit}</span>
+                                  </div>
+                                  <div className={styles.inlineEditActions}>
                                     <Button
+                                      type="button"
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => setEditingItem(null)}
                                     >
                                       Cancelar
                                     </Button>
-                                  </form>
-
-                                  {inlineMeasures.length > 0 && (
-                                    <div
-                                      className={styles.inlineMeasuresRow}
-                                      role="group"
-                                      aria-label="Medidas caseiras rápidas"
-                                    >
-                                      {inlineMeasures.map((measure) => {
-                                        const isActive = editingItem.measureId === measure.id;
-                                        return (
-                                          <button
-                                            key={measure.id}
-                                            type="button"
-                                            className={`${styles.inlineMeasureChip} ${
-                                              isActive ? styles.inlineMeasureChipActive : ''
-                                            }`}
-                                            onClick={() =>
-                                              setEditingItem({
-                                                ...editingItem,
-                                                grams: String(measure.amount),
-                                                measureId: measure.id,
-                                                multiplier: 1,
-                                              })
-                                            }
-                                          >
-                                            {measure.label} ({measure.amount} {measure.unit})
-                                          </button>
-                                        );
-                                      })}
-
-                                      {activeInlineMeasure && (
-                                        <div className={styles.inlineMultipliers}>
-                                          <button
-                                            type="button"
-                                            className={styles.inlineMultBtn}
-                                            aria-label="Diminuir porções"
-                                            disabled={(editingItem.multiplier ?? 1) <= 0.5}
-                                            onClick={() => {
-                                              const current = editingItem.multiplier ?? 1;
-                                              const next = Math.max(
-                                                0.5,
-                                                Math.round(
-                                                  (current <= 1 ? current - 0.5 : current - 1) * 10,
-                                                ) / 10,
-                                              );
-                                              setEditingItem({
-                                                ...editingItem,
-                                                grams: String(
-                                                  Math.max(
-                                                    1,
-                                                    Math.round(activeInlineMeasure.amount * next),
-                                                  ),
-                                                ),
-                                                multiplier: next,
-                                              });
-                                            }}
-                                          >
-                                            −
-                                          </button>
-                                          <span className={styles.inlineMultBtnActive}>
-                                            {editingItem.multiplier ?? 1}×
-                                          </span>
-                                          <button
-                                            type="button"
-                                            className={styles.inlineMultBtn}
-                                            aria-label="Aumentar porções"
-                                            disabled={(editingItem.multiplier ?? 1) >= 20}
-                                            onClick={() => {
-                                              const current = editingItem.multiplier ?? 1;
-                                              const next = Math.min(
-                                                20,
-                                                Math.round(
-                                                  (current < 1 ? current + 0.5 : current + 1) * 10,
-                                                ) / 10,
-                                              );
-                                              setEditingItem({
-                                                ...editingItem,
-                                                grams: String(
-                                                  Math.max(
-                                                    1,
-                                                    Math.round(activeInlineMeasure.amount * next),
-                                                  ),
-                                                ),
-                                                multiplier: next,
-                                              });
-                                            }}
-                                          >
-                                            +
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              ) : (
-                                <>
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    aria-label={`Editar gramas de ${display.primaryName}`}
-                                    onClick={() =>
-                                      setEditingItem({
-                                        mealId: meal.id,
-                                        itemId: item.id,
-                                        grams: String(item.grams),
-                                      })
-                                    }
-                                  >
-                                    <Pencil size={14} aria-hidden="true" />
-                                    Editar
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label={`Remover ${display.primaryName}`}
-                                    onClick={() => handleRemoveItem(meal.id, item.id)}
-                                  >
-                                    <Trash2 size={14} aria-hidden="true" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </div>
+                                    <Button type="submit" size="sm">
+                                      Salvar
+                                    </Button>
+                                  </div>
+                                </form>
+                              </div>
+                            )}
+                          </li>
                         );
                       })}
-                    </div>
+                    </ul>
                   )}
+
+                  <div className={styles.mealFooterBar}>
+                    <div className={styles.mealFooterSecondary}>
+                      <button
+                        type="button"
+                        className={styles.mealPillAction}
+                        aria-label={`Copiar anterior para ${meal.name}`}
+                        onClick={() => setCopyingToMeal(meal)}
+                      >
+                        Copiar anterior
+                      </button>
+                      {savedMeals.length > 0 && (
+                        <button
+                          type="button"
+                          className={styles.mealPillActionOutline}
+                          aria-label={`Usar modelo em ${meal.name}`}
+                          onClick={() => setApplyingTemplateToMeal(meal)}
+                        >
+                          Usar modelo
+                        </button>
+                      )}
+                      {hasItems && (
+                        <button
+                          type="button"
+                          className={styles.mealPillActionOutline}
+                          aria-label={`Salvar ${meal.name} como modelo`}
+                          onClick={() => setSavingTemplateFromMeal(meal)}
+                        >
+                          Salvar modelo
+                        </button>
+                      )}
+                      {meal.slot === 'custom' && (
+                        <ConfirmInline
+                          triggerLabel={`Remover refeição ${meal.name}`}
+                          triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                          triggerVariant="danger"
+                          promptText="Remover refeição?"
+                          onConfirm={() => handleRemoveCustomMeal(meal.id)}
+                        />
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={styles.mealAddCircleBtn}
+                      aria-label={`Adicionar alimento em ${meal.name}`}
+                      title={`Adicionar alimento em ${meal.name}`}
+                      onClick={() => setAddingToMeal(meal)}
+                    >
+                      <Plus size={18} aria-hidden="true" />
+                    </button>
+                  </div>
                 </Card>
               );
             })}
           </div>
         )}
 
-        <Card>
+        <Card className={styles.customMealCard}>
           <form className={styles.customMealForm} onSubmit={handleAddCustomMeal} noValidate>
             <div className={styles.customMealInputWrap}>
               <Input
@@ -1215,6 +1418,8 @@ export function CalorieTrackerPage() {
           </>
         )}
       </div>
+    </div>
+      )}
 
       {addingToMeal && user && dailyLog && (
         <AddFoodModal
@@ -1264,6 +1469,6 @@ export function CalorieTrackerPage() {
           onClose={() => setApplyingTemplateToMeal(null)}
         />
       )}
-    </div>
+    </>
   );
 }

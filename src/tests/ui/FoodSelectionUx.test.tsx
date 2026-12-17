@@ -637,8 +637,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       within(dialog).queryByRole('group', { name: /Medidas caseiras calibradas/i }),
     ).not.toBeInTheDocument();
 
-    // Ativa Porção Caseira: oculta input manual de g/ml e atalhos fixos, exibindo exclusivamente medidas + multiplicador + legenda Estimativa
-    fireEvent.click(within(dialog).getByRole('button', { name: /Porção Caseira/i }));
+    // Ativa Porção Caseira: exibe selo Ativado, oculta input manual de g/ml e atalhos fixos, exibindo exclusivamente medidas + multiplicador + legenda Estimativa
+    const householdBtn = within(dialog).getByRole('button', { name: /Porção Caseira/i });
+    fireEvent.click(householdBtn);
+    expect(householdBtn).toHaveTextContent(/Ativado/i);
     expect(within(dialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: '100 g' })).not.toBeInTheDocument();
 

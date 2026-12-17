@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isRawFoodItem, suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
+import {
+  formatHouseholdMeasureSummary,
+  isRawFoodItem,
+  suggestHouseholdMeasures,
+} from '@/domain/food/householdMeasures';
 
 describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
   it('retorna lista vazia para suplementos (preservando os atalhos de scoop)', () => {
@@ -108,5 +112,23 @@ describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
     expect(isRawFoodItem({ name: 'Peito de frango', preparation: 'Crua' })).toBe(true);
     expect(isRawFoodItem({ name: 'Arroz, tipo 1, cozido' })).toBe(false);
     expect(isRawFoodItem({ name: 'Peito de frango grelhado' })).toBe(false);
+  });
+
+  it('formata medidas caseiras aproximadas para exibição limpa e preserva fallback para suplementos', () => {
+    expect(formatHouseholdMeasureSummary({ name: 'Arroz, tipo 1, cozido' }, 110)).toBe(
+      '1 escumadeira média cheia (110 g)',
+    );
+    expect(formatHouseholdMeasureSummary({ name: 'Arroz, tipo 1, cozido' }, 50)).toBe(
+      '2 colheres de sopa cheia (50 g)',
+    );
+    expect(
+      formatHouseholdMeasureSummary({ name: 'Suco de laranja integral', category: 'Bebidas' }, 190),
+    ).toBe('1 copo americano (190 ml)');
+    expect(
+      formatHouseholdMeasureSummary(
+        { name: 'Whey Protein Concentrado (WPC)', source: 'supplement' },
+        30,
+      ),
+    ).toBe('30 g');
   });
 });

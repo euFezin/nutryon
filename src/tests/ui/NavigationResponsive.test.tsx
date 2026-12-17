@@ -265,7 +265,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(sheet).getByRole('link', { name: /^Privacidade$/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
-    // Navegar para Perfil e Metas fecha o sheet automaticamente, exibe cabeçalho limpo 1-linha sem Navbar antiga/Footer/Streak
+    // Navegar para Perfil e Metas fecha o sheet automaticamente e exibe cabeçalho limpo 1-linha com cápsula unificada Streak + Perfil
     fireEvent.click(within(sheet).getByRole('link', { name: /Perfil e Metas/i }));
     expect(
       await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
@@ -273,7 +273,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(screen.queryByRole('dialog', { name: /Mais opções/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Nutryon' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Sequência atual:/i)).not.toBeInTheDocument();
+    expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
   });
 

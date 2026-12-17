@@ -11,6 +11,8 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  CheckCircle2,
   ChevronDown,
   HelpCircle,
   Plus,
@@ -114,6 +116,7 @@ interface FoodResultRowProps {
   selected: boolean;
   isFavorite: boolean;
   recentGrams?: number;
+  simplified?: boolean;
   onSelect: (food: CatalogFood) => void;
   onToggleFavorite?: (food: CatalogFood) => void;
 }
@@ -123,6 +126,7 @@ const FoodResultRow = memo(function FoodResultRow({
   selected,
   isFavorite,
   recentGrams,
+  simplified = false,
   onSelect,
   onToggleFavorite,
 }: FoodResultRowProps) {
@@ -134,6 +138,52 @@ const FoodResultRow = memo(function FoodResultRow({
 
   const prepText = display.preparationLabel ?? food.preparation ?? null;
   const isRawPrep = display.preparationState === 'raw';
+
+  if (simplified) {
+    const simpleKcal =
+      typeof energy.kcalPer100g === 'number'
+        ? `${Math.round(energy.kcalPer100g).toLocaleString('pt-BR')} kcal`
+        : energy.kcalPer100g === 'Tr'
+          ? 'Tr'
+          : '—';
+    const shortSubtitle = prepText ?? display.secondaryDetails ?? food.category;
+
+    return (
+      <div
+        className={`${styles.resultItemSimplified} ${
+          selected ? styles.resultItemSimplifiedSelected : ''
+        }`}
+      >
+        <button
+          type="button"
+          role="option"
+          aria-selected={selected}
+          className={styles.resultSimpleBtn}
+          onClick={() => onSelect(food)}
+        >
+          <div className={styles.resultSimpleLeft}>
+            <span className={styles.resultSimpleName}>{display.primaryName}</span>
+            <span className={styles.resultSimpleSub}>{shortSubtitle}</span>
+          </div>
+
+          <div className={styles.resultSimpleRight}>
+            <div className={styles.resultSimpleEnergy}>
+              <strong className={styles.resultSimpleKcal}>{simpleKcal}</strong>
+              <span className={styles.resultSimpleUnit}>/ 100{foodUnit}</span>
+            </div>
+            <span
+              className={`${styles.resultSimpleIndicator} ${
+                selected ? styles.resultSimpleIndicatorActive : ''
+              }`}
+              aria-hidden="true"
+            >
+              {selected ? <Check size={15} /> : <Plus size={16} />}
+            </span>
+          </div>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}>
@@ -198,22 +248,34 @@ const FoodResultRow = memo(function FoodResultRow({
         </div>
       </button>
 
-      {onToggleFavorite && (
+      <div className={styles.resultSideActions}>
+        {onToggleFavorite && (
+          <button
+            type="button"
+            className={`${styles.favoriteBtn} ${isFavorite ? styles.favoriteBtnActive : ''}`}
+            aria-pressed={isFavorite}
+            aria-label={
+              isFavorite
+                ? `Remover ${display.primaryName} dos favoritos`
+                : `Adicionar ${display.primaryName} aos favoritos`
+            }
+            title={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+            onClick={() => onToggleFavorite(food)}
+          >
+            <Star size={15} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+          </button>
+        )}
+
         <button
           type="button"
-          className={`${styles.favoriteBtn} ${isFavorite ? styles.favoriteBtnActive : ''}`}
-          aria-pressed={isFavorite}
-          aria-label={
-            isFavorite
-              ? `Remover ${display.primaryName} dos favoritos`
-              : `Adicionar ${display.primaryName} aos favoritos`
-          }
-          title={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
-          onClick={() => onToggleFavorite(food)}
+          className={styles.quickSelectCircleBtn}
+          aria-label={`Selecionar ${display.primaryName}`}
+          title="Selecionar alimento"
+          onClick={() => onSelect(food)}
         >
-          <Star size={15} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+          <Plus size={15} aria-hidden="true" />
         </button>
-      )}
+      </div>
     </div>
   );
 });
@@ -227,6 +289,7 @@ interface FoodResultsListProps {
   recentGramsByKey: ReadonlyMap<string, number>;
   totalRecentCount: number;
   searching: boolean;
+  simplified?: boolean;
   sourceFilter: CollectionFilterValue;
   hasActiveFilters: boolean;
   query: string;
@@ -251,6 +314,7 @@ const FoodResultsList = memo(function FoodResultsList({
   recentGramsByKey,
   totalRecentCount,
   searching,
+  simplified = false,
   sourceFilter,
   hasActiveFilters,
   query,
@@ -280,7 +344,7 @@ const FoodResultsList = memo(function FoodResultsList({
 
   return (
     <div
-      className={styles.results}
+      className={`${styles.results} ${simplified ? styles.resultsSimplified : ''}`}
       role="listbox"
       aria-label="Resultados de alimentos"
       onKeyDown={onKeyDown}
@@ -355,6 +419,7 @@ const FoodResultsList = memo(function FoodResultsList({
                 selected={selectedFoodId === food.id}
                 isFavorite={favoriteKeys.has(key)}
                 recentGrams={sourceFilter === 'recent' ? recentGramsByKey.get(key) : undefined}
+                simplified={simplified}
                 onSelect={onSelectFood}
                 onToggleFavorite={onToggleFavorite}
               />
@@ -391,8 +456,13 @@ export function AddFoodModal({
   isMobileLayoutRef.current = isMobileLayout;
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
-  const { householdMeasuresEnabled, updateUiPreferences } = useUiPreferences();
-  const [householdEnabled, setHouseholdEnabled] = useState<boolean>(householdMeasuresEnabled);
+  const { isSimplifiedActive, householdMeasuresEnabled, updateUiPreferences } = useUiPreferences();
+  const useSimplifiedModal = isSimplifiedActive;
+  const useSimplifiedModalRef = useRef(useSimplifiedModal);
+  useSimplifiedModalRef.current = useSimplifiedModal;
+  const [householdEnabled, setHouseholdEnabled] = useState<boolean>(
+    useSimplifiedModal ? true : householdMeasuresEnabled,
+  );
   const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [selectedMeasureId, setSelectedMeasureId] = useState<string | null>(null);
   const [measureMultiplier, setMeasureMultiplier] = useState<number>(1);
@@ -400,11 +470,10 @@ export function AddFoodModal({
   const [showVisualGuide, setShowVisualGuide] = useState(false);
 
   useEffect(() => {
-    setHouseholdEnabled(householdMeasuresEnabled);
-  }, [householdMeasuresEnabled]);
+    setHouseholdEnabled(useSimplifiedModal ? true : householdMeasuresEnabled);
+  }, [householdMeasuresEnabled, useSimplifiedModal]);
 
   const [mobileStep, setMobileStep] = useState<MobileStep>('browse');
-  const [mobileMealBarOpen, setMobileMealBarOpen] = useState(false);
   const [hasVisitedConfirmStep, setHasVisitedConfirmStep] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -882,10 +951,11 @@ export function AddFoodModal({
       setSelectedFood(catalogFood);
       setSelectedMeasureId(null);
       setMeasureMultiplier(1);
+      setMultiplierInput('1');
       setGramsInput(created.servingGrams !== null ? String(created.servingGrams) : '100');
       gramsTouchedRef.current = false;
       setError(null);
-      if (isMobileLayoutRef.current) {
+      if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
         setHasVisitedConfirmStep(true);
         setMobileStep('confirm');
       }
@@ -898,6 +968,7 @@ export function AddFoodModal({
     setSelectedFood(food);
     setSelectedMeasureId(null);
     setMeasureMultiplier(1);
+    setMultiplierInput('1');
     setError(null);
     if (sourceFilterRef.current === 'recent') {
       const lastGrams = recentGramsByKeyRef.current.get(
@@ -914,7 +985,7 @@ export function AddFoodModal({
     } else if (!gramsTouchedRef.current) {
       setGramsInput(food.servingGrams !== null ? String(food.servingGrams) : '100');
     }
-    if (isMobileLayoutRef.current) {
+    if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
       setHasVisitedConfirmStep(true);
       setMobileStep('confirm');
     }
@@ -1170,8 +1241,8 @@ export function AddFoodModal({
     }
     return null;
   }, [debouncedQuery, category]);
-  const showBrowseArea = !isMobileLayout || mobileStep === 'browse';
-  const showConfirmArea = !isMobileLayout || mobileStep === 'confirm';
+  const showBrowseArea = useSimplifiedModal || !isMobileLayout || mobileStep === 'browse';
+  const showConfirmArea = !useSimplifiedModal && (!isMobileLayout || mobileStep === 'confirm');
 
   const mealTargetSection =
     meals && onCreateMeal ? (
@@ -1255,21 +1326,25 @@ export function AddFoodModal({
 
   return (
     <Modal
-      title={`Adicionar alimento em ${activeMealName}`}
+      title={useSimplifiedModal ? `Adicionar no ${activeMealName}` : `Adicionar alimento em ${activeMealName}`}
       titleId="add-food-modal-title"
       closeLabel="Fechar seleção de alimentos"
       size="wide"
       mobileMode="fullscreen"
       closeOnEscape={false}
-      className={styles.modalDialog}
+      className={`${styles.modalDialog} ${useSimplifiedModal ? styles.modalDialogSimplified : ''}`}
       onClose={onClose}
     >
       <div
         className={`${styles.modalInner} ${
-          isMobileLayout && mobileStep === 'browse' ? styles.modalInnerMobileBrowse : ''
+          useSimplifiedModal
+            ? styles.modalInnerSimplified
+            : isMobileLayout && mobileStep === 'browse'
+              ? styles.modalInnerMobileBrowse
+              : ''
         }`}
       >
-        {isMobileLayout && mobileStep === 'confirm' && (
+        {!useSimplifiedModal && isMobileLayout && mobileStep === 'confirm' && (
           <div className={styles.mobileStepBar}>
             <Button
               type="button"
@@ -1300,128 +1375,216 @@ export function AddFoodModal({
 
         {!isMobileLayout && mealTargetSection}
 
-        {showBrowseArea && (
-          <div className={styles.topControls}>
-            <div className={styles.actionCardsRow} role="toolbar" aria-label="Ações rápidas de alimentos">
-              <button
-                type="button"
-                className={`${styles.actionCard} ${!showQuickCreate ? styles.actionCardActive : ''}`}
-                aria-pressed={!showQuickCreate}
-                onClick={handleFocusSearch}
-              >
-                <span className={styles.actionCardIcon}>
-                  <Search size={18} aria-hidden="true" />
-                </span>
-                <span className={styles.actionCardLabel}>Buscar</span>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.actionCard} ${
-                  householdEnabled ? styles.actionCardHouseholdActive : ''
-                }`}
-                aria-pressed={householdEnabled}
-                onClick={handleToggleHouseholdMode}
-              >
-                <span className={styles.actionCardIcon}>
-                  <Scale size={18} aria-hidden="true" />
-                </span>
-                <span className={styles.actionCardLabel}>Porção Caseira</span>
-              </button>
-
-              {canCreateCustom ? (
-                <button
-                  type="button"
-                  className={`${styles.actionCard} ${
-                    showQuickCreate ? styles.actionCardCreateActive : ''
-                  }`}
-                  aria-pressed={showQuickCreate}
-                  onClick={() => setShowQuickCreate((prev) => !prev)}
-                >
-                  <span className={styles.actionCardIcon}>
-                    <PlusCircle size={18} aria-hidden="true" />
-                  </span>
-                  <span className={styles.actionCardLabel}>Criar Alimento</span>
-                </button>
-              ) : (
-                <Link
-                  to="/alimentos?tab=custom"
-                  className={styles.actionCard}
-                  onClick={onClose}
-                >
-                  <span className={styles.actionCardIcon}>
-                    <PlusCircle size={18} aria-hidden="true" />
-                  </span>
-                  <span className={styles.actionCardLabel}>Criar Alimento</span>
-                </Link>
-              )}
-            </div>
-
-            {!showQuickCreate && (
-              <>
-                <div ref={searchWrapRef} className={styles.searchWrap}>
-                  <Input
-                    label="Pesquisar alimento"
+        {showBrowseArea &&
+          (useSimplifiedModal ? (
+            <div className={styles.simplifiedTopControls}>
+              {!showQuickCreate && (
+                <div ref={searchWrapRef} className={styles.searchFieldBox}>
+                  <Search size={17} aria-hidden="true" className={styles.searchFieldIcon} />
+                  <input
+                    aria-label="Pesquisar alimento"
                     type="search"
-                    placeholder="Ex.: pão francês, arroz cozido, leite, frango, whey..."
+                    className={styles.searchFieldInput}
+                    placeholder="Qual alimento você comeu?"
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    autoFocus={!isMobileLayout}
                   />
                 </div>
+              )}
 
-                <div className={styles.dropdownFiltersRow}>
-                  <Select
-                    label="Categoria"
-                    value={category}
-                    onChange={(e) => {
-                      setCategory(e.target.value);
-                      setVisibleCount(PAGE_SIZE);
+              <div
+                className={styles.simplifiedPillsRow}
+                role="toolbar"
+                aria-label="Filtros rápidos de alimentos"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!showQuickCreate && sourceFilter === 'all'}
+                  className={`${styles.simplifiedFilterPill} ${
+                    !showQuickCreate && sourceFilter === 'all'
+                      ? styles.simplifiedFilterPillActive
+                      : ''
+                  }`}
+                  onClick={() => {
+                    setShowQuickCreate(false);
+                    handleChangeSource('all');
+                  }}
+                >
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!showQuickCreate && sourceFilter === 'recent'}
+                  className={`${styles.simplifiedFilterPill} ${
+                    !showQuickCreate && sourceFilter === 'recent'
+                      ? styles.simplifiedFilterPillActive
+                      : ''
+                  }`}
+                  onClick={() => {
+                    setShowQuickCreate(false);
+                    handleChangeSource('recent');
+                  }}
+                >
+                  Recentes
+                </button>
+                {favoriteService && (
+                  <button
+                    type="button"
+                    aria-pressed={!showQuickCreate && sourceFilter === 'favorites'}
+                    className={`${styles.simplifiedFilterPill} ${
+                      !showQuickCreate && sourceFilter === 'favorites'
+                        ? styles.simplifiedFilterPillActive
+                        : ''
+                    }`}
+                    onClick={() => {
+                      setShowQuickCreate(false);
+                      handleChangeSource('favorites');
                     }}
-                    options={categoryOptions}
-                  />
-                  <Select
-                    label="Lista"
-                    value={sourceFilter}
-                    onChange={(e) => handleChangeSource(e.target.value as CollectionFilterValue)}
-                    options={collectionOptions}
-                  />
-                </div>
-
-                {isMobileLayout && meals && onCreateMeal && (
-                  <div className={styles.mobileMealRow}>
-                    <button
-                      type="button"
-                      className={styles.mobileMealToggle}
-                      aria-expanded={mobileMealBarOpen}
-                      aria-controls="mobile-meal-target-panel"
-                      onClick={() => setMobileMealBarOpen((open) => !open)}
-                    >
-                      <span className={styles.mobileMealSummary}>
-                        Refeição: <strong>{activeMealName}</strong>
-                      </span>
-                      <ChevronDown
-                        size={15}
-                        aria-hidden="true"
-                        className={`${styles.mobileFilterChevron} ${
-                          mobileMealBarOpen ? styles.mobileFilterChevronOpen : ''
-                        }`}
-                      />
-                    </button>
-                    {mobileMealBarOpen && (
-                      <div id="mobile-meal-target-panel" className={styles.mobileFiltersPanel}>
-                        {mealTargetSection}
-                      </div>
-                    )}
-                  </div>
+                  >
+                    Favoritos
+                  </button>
                 )}
-              </>
-            )}
-          </div>
-        )}
+                {canCreateCustom ? (
+                  <button
+                    type="button"
+                    aria-pressed={showQuickCreate}
+                    className={`${styles.simplifiedFilterPill} ${
+                      showQuickCreate ? styles.simplifiedFilterPillCreateActive : ''
+                    }`}
+                    onClick={() => setShowQuickCreate((prev) => !prev)}
+                  >
+                    + Criar Alimento
+                  </button>
+                ) : (
+                  <Link
+                    to="/alimentos?tab=custom"
+                    className={styles.simplifiedFilterPill}
+                    onClick={onClose}
+                  >
+                    + Criar Alimento
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={styles.topControls}>
+              <div className={styles.actionCardsRow} role="toolbar" aria-label="Ações rápidas de alimentos">
+                <button
+                  type="button"
+                  className={`${styles.actionCard} ${!showQuickCreate ? styles.actionCardActive : ''}`}
+                  aria-pressed={!showQuickCreate}
+                  onClick={handleFocusSearch}
+                >
+                  <span className={styles.actionCardIcon}>
+                    <Search size={18} aria-hidden="true" />
+                  </span>
+                  <span className={styles.actionCardLabel}>Buscar</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`${styles.actionCard} ${
+                    householdEnabled ? styles.actionCardHouseholdActive : ''
+                  }`}
+                  aria-pressed={householdEnabled}
+                  onClick={handleToggleHouseholdMode}
+                >
+                  <span className={styles.actionCardIcon}>
+                    <Scale size={18} aria-hidden="true" />
+                  </span>
+                  <span className={styles.actionCardLabel}>Porção Caseira</span>
+                  {householdEnabled && <span className={styles.actionCardStatusPill}>Ativado</span>}
+                </button>
+
+                {canCreateCustom ? (
+                  <button
+                    type="button"
+                    className={`${styles.actionCard} ${
+                      showQuickCreate ? styles.actionCardCreateActive : ''
+                    }`}
+                    aria-pressed={showQuickCreate}
+                    onClick={() => setShowQuickCreate((prev) => !prev)}
+                  >
+                    <span className={styles.actionCardIcon}>
+                      <PlusCircle size={18} aria-hidden="true" />
+                    </span>
+                    <span className={styles.actionCardLabel}>Criar Alimento</span>
+                  </button>
+                ) : (
+                  <Link
+                    to="/alimentos?tab=custom"
+                    className={styles.actionCard}
+                    onClick={onClose}
+                  >
+                    <span className={styles.actionCardIcon}>
+                      <PlusCircle size={18} aria-hidden="true" />
+                    </span>
+                    <span className={styles.actionCardLabel}>Criar Alimento</span>
+                  </Link>
+                )}
+              </div>
+
+              {!showQuickCreate && (
+                <>
+                  <div ref={searchWrapRef} className={styles.searchFieldBox}>
+                    <Search size={17} aria-hidden="true" className={styles.searchFieldIcon} />
+                    <input
+                      aria-label="Pesquisar alimento"
+                      type="search"
+                      className={styles.searchFieldInput}
+                      placeholder="Pesquisar alimento..."
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      autoFocus={!isMobileLayout}
+                    />
+                  </div>
+
+                  <div className={styles.dropdownFiltersRow}>
+                    <div className={styles.styledSelectWrap}>
+                      <select
+                        aria-label="Categoria"
+                        className={styles.styledSelect}
+                        value={category}
+                        onChange={(e) => {
+                          setCategory(e.target.value);
+                          setVisibleCount(PAGE_SIZE);
+                        }}
+                      >
+                        {categoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={15} aria-hidden="true" className={styles.styledSelectChevron} />
+                    </div>
+
+                    <div className={styles.styledSelectWrap}>
+                      <select
+                        aria-label="Lista"
+                        className={styles.styledSelect}
+                        value={sourceFilter}
+                        onChange={(e) => handleChangeSource(e.target.value as CollectionFilterValue)}
+                      >
+                        {collectionOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={15} aria-hidden="true" className={styles.styledSelectChevron} />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
 
         {showQuickCreate && showBrowseArea ? (
           <QuickCreateFoodForm
@@ -1430,24 +1593,29 @@ export function AddFoodModal({
             onCancel={() => setShowQuickCreate(false)}
           />
         ) : (
-        <div className={`${styles.body} ${isMobileLayout ? styles.bodySinglePane : ''}`}>
+        <div
+          className={`${styles.body} ${
+            useSimplifiedModal
+              ? styles.bodySimplified
+              : isMobileLayout
+                ? styles.bodySinglePane
+                : ''
+          }`}
+        >
           {showBrowseArea && (
-            <div className={styles.resultsPane}>
-              <div className={styles.resultsMeta} aria-live="polite">
-                <span>
-                  {searching
-                    ? 'Buscando alimentos...'
-                    : `Exibindo ${visibleItems.length} de ${activeTotalMatches} ${
-                        activeTotalMatches === 1 ? 'resultado' : 'resultados'
-                      }`}
-                </span>
-                {hasActiveFilters && (
+            <div
+              className={`${styles.resultsPane} ${
+                useSimplifiedModal ? styles.resultsPaneSimplified : ''
+              }`}
+            >
+              {!useSimplifiedModal && hasActiveFilters && (
+                <div className={styles.resultsMeta}>
                   <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
                     <RotateCcw size={13} aria-hidden="true" />
                     Limpar filtros
                   </Button>
-                )}
-              </div>
+                </div>
+              )}
 
               {favoriteError && (
                 <div className={styles.alertError} role="alert">
@@ -1464,6 +1632,7 @@ export function AddFoodModal({
                 recentGramsByKey={recentGramsByKey}
                 totalRecentCount={recentItems.length}
                 searching={searching}
+                simplified={useSimplifiedModal}
                 sourceFilter={sourceFilter}
                 hasActiveFilters={hasActiveFilters}
                 query={debouncedQuery}
@@ -1479,7 +1648,11 @@ export function AddFoodModal({
                 onKeyDown={handleResultsKeyDown}
               />
 
-              {isMobileLayout && hasVisitedConfirmStep && selectedFood && selectedDisplay && (
+              {!useSimplifiedModal &&
+                isMobileLayout &&
+                hasVisitedConfirmStep &&
+                selectedFood &&
+                selectedDisplay && (
                 <div className={styles.mobileSelectedBar}>
                   <div className={styles.mobileSelectedInfo}>
                     <span className={styles.mobileSelectedHint}>Selecionado</span>
@@ -2003,6 +2176,242 @@ export function AddFoodModal({
             </div>
           )}
         </div>
+        )}
+
+        {useSimplifiedModal && !showQuickCreate && selectedFood && selectedDisplay && (
+          <form
+            className={styles.simplifiedDrawer}
+            onSubmit={handleSubmit}
+            aria-label="Selecionar porção e confirmar"
+            noValidate
+          >
+            {error && (
+              <div className={styles.alertError} role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className={styles.simplifiedDrawerHeader}>
+              <strong className={styles.simplifiedDrawerTitle}>
+                Porção para {selectedDisplay.primaryName}
+              </strong>
+              {isExclusiveHousehold && (
+                <button
+                  type="button"
+                  className={styles.visualGuideTrigger}
+                  aria-expanded={showVisualGuide}
+                  aria-controls="simplified-visual-guide"
+                  onClick={() => setShowVisualGuide((open) => !open)}
+                >
+                  Guia de porções
+                </button>
+              )}
+            </div>
+
+            {showVisualGuide && isExclusiveHousehold && (
+              <div id="simplified-visual-guide" className={styles.visualGuideCard} role="note">
+                <div className={styles.visualGuideItem}>
+                  <strong>Palma da mão:</strong> ~120 g (bife/filé médio)
+                </div>
+                <div className={styles.visualGuideItem}>
+                  <strong>Punho fechado:</strong> ~1 xícara ou escumadeira
+                </div>
+                <div className={styles.visualGuideItem}>
+                  <strong>Polegar:</strong> ~1 colher de sopa
+                </div>
+              </div>
+            )}
+
+            {preview && !preview.isLoggable ? (
+              <div className={styles.alertWarning} role="alert">
+                <span>
+                  Este item não possui dados nutricionais completos na fonte. Escolha outro
+                  equivalente.
+                </span>
+              </div>
+            ) : isExclusiveHousehold ? (
+              <>
+                <div
+                  className={styles.simplifiedMeasureGrid}
+                  role="group"
+                  aria-label="Medidas caseiras calibradas"
+                >
+                  {householdMeasures.map((measure) => {
+                    const isSelectedMeasure = activeHouseholdMeasure?.id === measure.id;
+                    return (
+                      <button
+                        key={measure.id}
+                        type="button"
+                        aria-pressed={isSelectedMeasure}
+                        className={`${styles.simplifiedMeasurePill} ${
+                          isSelectedMeasure ? styles.simplifiedMeasurePillActive : ''
+                        }`}
+                        onClick={() => {
+                          setSelectedMeasureId(measure.id);
+                          setMeasureMultiplier(1);
+                          setMultiplierInput('1');
+                          setGramsInput(String(measure.amount));
+                          gramsTouchedRef.current = true;
+                        }}
+                      >
+                        {isSelectedMeasure && (
+                          <span className={styles.simplifiedMeasureCheck} aria-hidden="true">
+                            <Check size={11} />
+                          </span>
+                        )}
+                        <span className={styles.simplifiedMeasureLabel}>{measure.label}</span>
+                        <span className={styles.simplifiedMeasureAmt}>
+                          ({measure.amount} {measure.unit})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeHouseholdMeasure && (
+                  <div
+                    className={styles.simplifiedQtyRow}
+                    role="group"
+                    aria-label="Multiplicador da medida caseira"
+                  >
+                    <span className={styles.simplifiedQtyLabel}>Quantidade</span>
+                    <div className={styles.simplifiedQtyControls}>
+                      <div className={styles.multiplierQuickGroup}>
+                        {MEASURE_MULTIPLIERS.map((mult) => (
+                          <button
+                            key={mult}
+                            type="button"
+                            aria-pressed={measureMultiplier === mult}
+                            className={`${styles.multiplierBtn} ${
+                              measureMultiplier === mult ? styles.multiplierBtnActive : ''
+                            }`}
+                            onClick={() => applyMeasureMultiplier(mult)}
+                          >
+                            {mult}×
+                          </button>
+                        ))}
+                      </div>
+                      <div className={styles.multiplierStepper}>
+                        <button
+                          type="button"
+                          className={styles.stepperBtn}
+                          aria-label="Diminuir porções"
+                          disabled={measureMultiplier <= MIN_MEASURE_MULTIPLIER}
+                          onClick={() =>
+                            applyMeasureMultiplier(
+                              measureMultiplier <= 1
+                                ? measureMultiplier - 0.5
+                                : measureMultiplier - 1,
+                            )
+                          }
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min={MIN_MEASURE_MULTIPLIER}
+                          max={MAX_MEASURE_MULTIPLIER}
+                          step="0.5"
+                          aria-label="Quantidade de porções"
+                          className={styles.multiplierInput}
+                          value={multiplierInput}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setMultiplierInput(raw);
+                            const parsed = Number(raw.replace(',', '.'));
+                            if (
+                              Number.isFinite(parsed) &&
+                              parsed >= MIN_MEASURE_MULTIPLIER &&
+                              parsed <= MAX_MEASURE_MULTIPLIER
+                            ) {
+                              setMeasureMultiplier(parsed);
+                              setGramsInput(
+                                String(
+                                  Math.max(1, Math.round(activeHouseholdMeasure.amount * parsed)),
+                                ),
+                              );
+                              gramsTouchedRef.current = true;
+                            }
+                          }}
+                          onBlur={() => {
+                            const parsed = Number(multiplierInput.replace(',', '.'));
+                            if (!Number.isFinite(parsed) || parsed < MIN_MEASURE_MULTIPLIER) {
+                              applyMeasureMultiplier(1);
+                            } else {
+                              applyMeasureMultiplier(parsed);
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className={styles.stepperBtn}
+                          aria-label="Aumentar porções"
+                          disabled={measureMultiplier >= MAX_MEASURE_MULTIPLIER}
+                          onClick={() =>
+                            applyMeasureMultiplier(
+                              measureMultiplier < 1
+                                ? measureMultiplier + 0.5
+                                : measureMultiplier + 1,
+                            )
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className={styles.simplifiedManualRow}>
+                <Input
+                  label="Quantidade consumida"
+                  type="number"
+                  min={1}
+                  max={5000}
+                  step="1"
+                  unit={selectedUnit}
+                  value={gramsInput}
+                  onChange={(e) => {
+                    setGramsInput(e.target.value);
+                    gramsTouchedRef.current = true;
+                  }}
+                  required
+                />
+                {selectedFood.servingGrams !== null && (
+                  <button
+                    type="button"
+                    className={`${styles.quickBtn} ${
+                      validGrams === selectedFood.servingGrams ? styles.quickBtnActive : ''
+                    }`}
+                    onClick={() => {
+                      setGramsInput(String(selectedFood.servingGrams));
+                      gramsTouchedRef.current = true;
+                    }}
+                  >
+                    {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams}{' '}
+                    {selectedUnit})
+                  </button>
+                )}
+              </div>
+            )}
+
+            <p className={styles.simplifiedEstimateLine} aria-live="polite">
+              Estimativa: ~{formatNutrientValue(validGrams, selectedUnit)}
+              {preview && typeof preview.nutrients.kcal === 'number'
+                ? ` · ${Math.round(preview.nutrients.kcal).toLocaleString('pt-BR')} kcal`
+                : ''}
+            </p>
+
+            <button
+              type="submit"
+              className={styles.simplifiedConfirmBtn}
+              disabled={saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
+            >
+              <CheckCircle2 size={19} aria-hidden="true" />
+              <span>{saving ? 'Adicionando...' : 'Confirmar e adicionar'}</span>
+            </button>
+          </form>
         )}
       </div>
     </Modal>

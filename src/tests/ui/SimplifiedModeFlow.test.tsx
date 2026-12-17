@@ -101,17 +101,25 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     // Navega para Painel
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Painel$/i }));
 
-    // Verifica elementos do protótipo do Modo Simplificado + cápsula Streak e Perfil no canto superior direito
-    expect(await screen.findByText(/Olá, Fernando!/i)).toBeInTheDocument();
+    // Verifica cabeçalho com seletor de dia (< Hoje >) + cápsula Streak e Perfil intacta
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Olá, Fernando!/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Modo Simples/i)).not.toBeInTheDocument();
     expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+
+    // Testa navegação de data na Dashboard Simplificada (Dia anterior -> Ontem -> Hoje)
+    fireEvent.click(screen.getByRole('button', { name: /Dia anterior/i }));
+    expect(await screen.findByRole('heading', { name: /^Ontem$/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Hoje$/i }));
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+
     expect(await screen.findByText(/kcal restantes/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Registrar Refeição/i })).toBeInTheDocument();
 
-    // Hábitos de Hoje: 4 cards no grid (Água, Passos, Sono, Exercícios) + Peso corporal abaixo
+    // Hábitos de Hoje: 4 cards no grid (Água com botão '+ Copo (250 ml)', Passos, Sono, Exercícios) + Peso corporal abaixo
     expect(screen.getByRole('heading', { name: /Hábitos de Hoje/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /\+ Copo \(\+250 ml\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\+ Copo \(250 ml\)/i })).toBeInTheDocument();
     expect(screen.getByText(/^Passos:/i)).toBeInTheDocument();
     expect(screen.getByText(/^Sono:/i)).toBeInTheDocument();
     expect(screen.getByText(/^Exercícios:/i)).toBeInTheDocument();
@@ -124,17 +132,38 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     });
 
-    // Botão laranja Registrar Refeição abre AddFoodModal já com Porção Caseira ativa por padrão
+    // Botão laranja Registrar Refeição abre AddFoodModal simplificado com pílulas diretas e gaveta inferior ancorada
     fireEvent.click(screen.getByRole('button', { name: /Registrar Refeição/i }));
     const addDialog = await screen.findByRole('dialog');
-    expect(within(addDialog).getByRole('button', { name: /Porção Caseira/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(within(addDialog).getByPlaceholderText(/Qual alimento você comeu\?/i)).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /^Todos$/i })).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /^Recentes$/i })).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /^Favoritos$/i })).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /\+ Criar Alimento/i })).toBeInTheDocument();
+    expect(within(addDialog).queryByLabelText(/^Categoria$/i)).not.toBeInTheDocument();
+
+    fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz branco' },
+    });
+    const riceSimpleOption = (
+      await within(addDialog).findAllByRole('option', { name: /Arroz/i }, { timeout: 3000 })
+    )[0];
+    fireEvent.click(riceSimpleOption);
+
+    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas e CTA laranja "Confirmar e adicionar"
+    expect(within(addDialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
+    expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Confirmar e adicionar/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro e itens sem linha P/C/G
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Refeições$/i }));
+    expect(await screen.findByText(/Resumo do Dia/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Refeições de Hoje/i })).toBeInTheDocument();
+    expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/P: .* · C: .* · G:/i)).not.toBeInTheDocument();
 
     // Folha Mais contém Exercícios e o atalho rápido para voltar ao Modo Padrão
     fireEvent.click(within(bottomNav).getByRole('button', { name: /^Mais$/i }));

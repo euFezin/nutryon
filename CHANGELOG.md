@@ -4,6 +4,26 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.18.0] - 2026-12-17 — Refeições, Adição de Alimentos e Unificação Visual
+
+### Adicionado
+- **Unificação global do cabeçalho e cápsula `🔥 Streak | Perfil` (`UnifiedStatusPill`, `useCurrentStreak`, `InternalPageHeader`, `AccountMenu`, `DashboardPage`, `SimplifiedDashboardView`, `CalorieTrackerPage`):**
+  - Cápsula unificada `🔥 N | FL` padronizada em todas as telas mobile com perfil e dimensões equivalentes entre os modos Padrão e Simplificado (títulos em `31px`, cápsula `54px`, avatar `34px`), além de seletor rápido de data `< Hoje 📅 >` unificado na Dashboard Simplificada e em **Refeições**.
+  - Aumento proporcional de escala na Dashboard Padrão (menor margem lateral no mobile, arco calórico, valores, barras de macros e cartões de hábitos ampliados) e aplicação da nova estética de cartões escuros profundos em toda a Dashboard Padrão, em **Refeições**, no card de refeição personalizada e em **Refeições salvas**.
+- **Redesign de Refeições nos modos Padrão e Simplificado (`CalorieTrackerPage`, `SimplifiedTrackerView`, `SavedMealsSection`):**
+  - **Tema Padrão:** resumo consolidado (`Consumidas`, `Restantes`/`Excedentes`, `Meta`, barra geral, 3 colunas de macros e acordeão `Exibir mais detalhes`) e cards de refeições limpos sem caixas internas nos itens (`• Alimento (porção)` à esquerda, `kcal` + ações à direita, `0 / meta sugerida kcal` em refeições vazias com plano ativo, ações em pílula e botão circular `+`).
+  - **Modo Simplificado (`<= 768px`):** nova tela dedicada `SimplifiedTrackerView` com resumo `1-macro` alternável, cards amplos exibindo apenas o total em `g`/`ml` ao lado do alimento, sem linha de P/C/G por item, e botão amplo `+ Adicionar alimento` com destaque laranja em refeições vazias.
+  - **Edição rápida simétrica nos dois modos:** painel contido com grade equilibrada em 2 colunas para medidas caseiras, multiplicador alinhado e barra inferior `[ valor g/ml ]` + `Cancelar` + `Salvar`.
+- **Refinamento do `AddFoodModal` nos dois modos (`AddFoodModal`, `Modal.module.css`):**
+  - Paleta escura midnight unificada, botão fechar (`X`) circular perfeito (`40px × 40px`) em todos os modos e título com maior respiro superior.
+  - **Tema Padrão:** busca com lupa integrada, seletores estilizados em tema escuro (`Categoria` e `Lista`), remoção do seletor mobile de refeição destino e do contador `Exibindo X de Y resultados`, e estrela de favorito limpa sem caixa ao redor.
+  - **Modo Simplificado:** pílulas diretas (*Todos · Recentes · Favoritos · + Criar Alimento*), cards compactos em 1 toque e gaveta inferior ancorada ocupando 100% da largura da tela (`Porção para ...`, medidas caseiras calibradas, multiplicador livre e CTA laranja `Confirmar e adicionar`).
+- **Correções pontuais na Dashboard Simplificada (`SimplifiedDashboardView`):**
+  - Seletor `< Hoje >` no topo mantendo a tipografia principal, correção de overflow em `"Carboidratos"` no seletor de macro (`0.8fr 1.4fr 0.8fr`) e ajuste do botão `+ Copo (250 ml)` no card de Água para telas Android estreitas.
+
+### Testes
+- Atualizadas e validadas as suítes `NavigationResponsive.test.tsx`, `SimplifiedModeFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `CalorieTrackerFlow.test.tsx`, `DashboardRedesignFlow.test.tsx`, `SavedMealsFlow.test.tsx`, `NutritionalQualityFlow.test.tsx`, `StreakFlow.test.tsx`, `CustomFoodsFlow.test.tsx` e `householdMeasures.test.ts`.
+
 ## [1.17.0] - 2026-12-16 — Medidas Caseiras Calibradas, Modo Simplificado Mobile e Refinamentos de UI
 
 ### Adicionado

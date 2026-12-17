@@ -1,0 +1,64 @@
+.unifiedPill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 5px 8px 5px 15px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 41, 59, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.3);
+  flex-shrink: 0;
+}
+
+.unifiedPillExpanded {
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
+.streakSegment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16.5px;
+  line-height: 1;
+  padding: 4px 2px 4px 0;
+}
+
+.streakFire {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.streakCountCompact,
+.streakCurrent {
+  color: var(--color-text-primary);
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.streakCurrent {
+  font-size: 14.5px;
+}
+
+.streakSep {
+  color: var(--color-text-subtle);
+}
+
+.streakRecord {
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.pillDivider {
+  width: 1px;
+  height: 22px;
+  background: rgba(148, 163, 184, 0.26);
+  flex-shrink: 0;
+}

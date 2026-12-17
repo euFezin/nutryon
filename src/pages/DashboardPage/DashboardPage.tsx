@@ -14,7 +14,7 @@ import { WeightTrackingService, type WeightOverview } from '@/application/Weight
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
-import { AccountMenu } from '@/components/Navbar/AccountMenu';
+import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { useToast } from '@/components/ui';
 import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
@@ -71,10 +71,6 @@ function formatFullPtBrDate(isoDate: ISODateString): string {
     day: '2-digit',
     month: 'long',
   }).format(new Date(year, month - 1, day));
-}
-
-function formatStreakDays(days: number): string {
-  return `${days} ${days === 1 ? 'dia' : 'dias'}`;
 }
 
 export function DashboardPage() {
@@ -562,6 +558,7 @@ export function DashboardPage() {
           onLogout={handleLogout}
           selectedDate={selectedDate}
           today={today}
+          onSelectDate={setSelectedDate}
           loading={loading}
           balance={balance}
           focusMacro={simplifiedFocusMacro}
@@ -655,52 +652,15 @@ export function DashboardPage() {
             )}
           </div>
 
-          <div className={styles.unifiedPill}>
-            {streakSummary && (
-              <div
-                className={styles.streakSegment}
-                aria-label={`Sequência atual: ${formatStreakDays(
-                  streakSummary.currentStreak,
-                )}. Recorde histórico: ${formatStreakDays(streakSummary.bestStreak)}.`}
-                title={`Sequência atual: ${formatStreakDays(
-                  streakSummary.currentStreak,
-                )} · Recorde: ${formatStreakDays(streakSummary.bestStreak)}`}
-              >
-                <span className={styles.streakFire} aria-hidden="true">
-                  🔥
-                </span>
-                {isMobile ? (
-                  <strong className={styles.streakCountCompact}>{streakSummary.currentStreak}</strong>
-                ) : (
-                  <>
-                    <strong className={styles.streakCurrent}>
-                      {formatStreakDays(streakSummary.currentStreak)}
-                    </strong>
-                    <span className={styles.streakSep} aria-hidden="true">
-                      ·
-                    </span>
-                    <span className={styles.streakRecord}>
-                      Recorde: {formatStreakDays(streakSummary.bestStreak)}
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-
-            {isMobile && user && (
-              <>
-                {streakSummary && <span className={styles.pillDivider} aria-hidden="true" />}
-                <AccountMenu
-                  user={user}
-                  persistAcrossRestarts={persistAcrossRestarts}
-                  onLogout={handleLogout}
-                  showProfileGoalsLink
-                  hasPendingSetup={!loadingAccountData && !hasActivePlan}
-                  embedded
-                />
-              </>
-            )}
-          </div>
+          <UnifiedStatusPill
+            user={user}
+            persistAcrossRestarts={persistAcrossRestarts}
+            onLogout={handleLogout}
+            hasPendingSetup={!loadingAccountData && !hasActivePlan}
+            streakSummary={streakSummary}
+            compact={isMobile}
+            showAccountMenu={isMobile}
+          />
         </header>
 
         {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
