@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
@@ -339,6 +339,34 @@ export function CustomFoodsSection({
     nameInput?.focus({ preventScroll: true });
   }
 
+  function handleDuplicate(food: CustomFood) {
+    const resolvedUnit = resolveFoodUnit(food);
+    setEditingId(null);
+    setMode('per100g');
+    setUnit(resolvedUnit);
+    setName(`${food.name} (cópia)`);
+    setBrandOrNotes(food.brandOrNotes ?? '');
+    setCategory(food.category);
+    setServingLabel(food.servingLabel ?? '');
+    setServingGrams(food.servingGrams !== null ? String(food.servingGrams) : '');
+    setKcal(String(food.per100g.kcal));
+    setProteinG(String(food.per100g.proteinG));
+    setCarbsG(String(food.per100g.carbsG));
+    setFatG(String(food.per100g.fatG));
+    setFiberG(food.per100g.fiberG !== null ? String(food.per100g.fiberG) : '');
+    setSodiumMg(food.per100g.sodiumMg !== null ? String(food.per100g.sodiumMg) : '');
+    setSugarG(
+      food.per100g.sugarG !== undefined && food.per100g.sugarG !== null
+        ? String(food.per100g.sugarG)
+        : '',
+    );
+    setError(null);
+    setStatusMessage(`Duplicando "${food.name}". Ajuste os dados e clique em Salvar alimento.`);
+    scrollToElement(formCardRef.current, 'start');
+    const nameInput = formCardRef.current?.querySelector<HTMLInputElement>('input');
+    nameInput?.focus({ preventScroll: true });
+  }
+
   async function handleDelete(food: CustomFood) {
     if (!user) return;
     setError(null);
@@ -639,6 +667,15 @@ export function CustomFoodsSection({
                     >
                       <Pencil size={14} aria-hidden="true" />
                       Editar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={`Duplicar ${food.name}`}
+                      onClick={() => handleDuplicate(food)}
+                    >
+                      <Copy size={14} aria-hidden="true" />
+                      Duplicar
                     </Button>
                     <ConfirmInline
                       triggerLabel={`Excluir ${food.name}`}

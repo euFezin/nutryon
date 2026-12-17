@@ -24,10 +24,12 @@ export interface SimplifiedHabitsViewProps {
   includeStepsInSummary: boolean;
   canUndoWater: boolean;
   canUndoSteps: boolean;
+  canUndoSleep: boolean;
   onAddWater: (deltaMl: number) => Promise<void>;
   onUndoWater: () => Promise<void>;
   onAddSteps: (deltaSteps: number) => Promise<void>;
   onUndoSteps: () => Promise<void>;
+  onUndoSleep: () => Promise<void>;
   onToggleIncludeSteps: (next: boolean) => Promise<void>;
   onSetSleepHours: (hours: number | null) => Promise<void>;
   latestWeightKg: number | null;
@@ -90,10 +92,12 @@ export function SimplifiedHabitsView({
   includeStepsInSummary,
   canUndoWater,
   canUndoSteps,
+  canUndoSleep,
   onAddWater,
   onUndoWater,
   onAddSteps,
   onUndoSteps,
+  onUndoSleep,
   onToggleIncludeSteps,
   onSetSleepHours,
   latestWeightKg,
@@ -475,6 +479,18 @@ export function SimplifiedHabitsView({
                 </button>
               );
             })}
+          </div>
+          <div className={styles.cardFooterRight}>
+            <button
+              type="button"
+              className={styles.undoBtn}
+              disabled={!canUndoSleep}
+              aria-label="Desfazer última alteração de sono"
+              onClick={() => void onUndoSleep()}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Desfazer</span>
+            </button>
           </div>
         </section>
 

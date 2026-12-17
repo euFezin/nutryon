@@ -63,6 +63,17 @@ describe('FoodDatabasePage (Tabela TACO)', () => {
     expect(screen.getByRole('heading', { name: 'Arroz integral cozido' })).toBeInTheDocument();
     expect(screen.getByText(/Registro original na fonte: Arroz, integral, cozido/i)).toBeInTheDocument();
 
+    // Favoritar alimento diretamente no detalhe de /alimentos
+    const favBtn = screen.getByRole('button', {
+      name: /Adicionar Arroz integral cozido aos favoritos/i,
+    });
+    fireEvent.click(favBtn);
+    expect(
+      await screen.findByRole('button', {
+        name: /Remover Arroz integral cozido dos favoritos/i,
+      }),
+    ).toBeInTheDocument();
+
     // Porção padrão de 100 g -> altera para 200 g pelo botão rápido
     fireEvent.click(screen.getByRole('button', { name: '200 g' }));
 

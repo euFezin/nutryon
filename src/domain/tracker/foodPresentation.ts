@@ -779,6 +779,16 @@ function detectPreparedComposite(segments: string[]): boolean {
  * Infere de forma conservadora o estado de preparo do alimento a partir do nome
  * original e do campo opcional `preparation`.
  */
+export const ALLOWED_PREPARATION_LABELS = new Set<string>([
+  'Cozido',
+  'Cru',
+  'Grelhado',
+  'Assado',
+  'Frito',
+  'Pó',
+  'Fermentado',
+]);
+
 function detectPreparationInfo(
   rawName: string,
   explicitPreparation?: string | null,
@@ -799,20 +809,17 @@ function detectPreparationInfo(
   if (/\bfrit[oa]s?\b/.test(combined)) {
     return { state: 'prepared', label: 'Frito' };
   }
-  if (/\brefogad[oa]s?\b/.test(combined)) {
-    return { state: 'prepared', label: 'Refogado' };
+  if (/\bfermentad[oa]s?\b/.test(combined)) {
+    return { state: 'prepared', label: 'Fermentado' };
   }
-  if (/\bensopad[oa]s?\b/.test(combined)) {
-    return { state: 'prepared', label: 'Ensopado' };
+  if (/\b(?:em\s+po|po)\b/.test(combined)) {
+    return { state: 'neutral', label: 'Pó' };
   }
-  if (/\bmexid[oa]s?\b/.test(combined)) {
-    return { state: 'prepared', label: 'Mexido' };
+  if (/\b(?:refogad[oa]s?|ensopad[oa]s?|mexid[oa]s?|ao\s+vapor|na\s+brasa|empanad[oa]s?|milanesa|poch[eê]|grelha)\b/.test(combined)) {
+    return { state: 'prepared', label: null };
   }
   if (!normalizedName.startsWith('torrada') && /\btorrad[oa]s?\b/.test(combined)) {
-    return { state: 'prepared', label: 'Torrado' };
-  }
-  if (/\b(?:ao\s+vapor|na\s+brasa|empanad[oa]s?|milanesa|poch[eê]|grelha)\b/.test(combined)) {
-    return { state: 'prepared', label: 'Preparado' };
+    return { state: 'prepared', label: null };
   }
   if (/\bcru[ao]?s?\b|\bin\s+natura\b/.test(combined)) {
     return { state: 'raw', label: 'Cru' };

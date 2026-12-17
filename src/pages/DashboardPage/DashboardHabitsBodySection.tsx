@@ -161,7 +161,7 @@ export function DashboardHabitsBodySection({
     setSaving(true);
     try {
       await onAddSteps(delta);
-      setActiveModal(null);
+      setStepsInput(String(steps + delta));
     } catch (err) {
       setModalError(err instanceof Error ? err.message : 'Erro ao atualizar passos.');
     } finally {

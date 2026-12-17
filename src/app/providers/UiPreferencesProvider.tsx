@@ -66,12 +66,6 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
         ...existingUserPrefs,
         ...patch,
       };
-      if (
-        patch.interfaceMode === 'simplified' &&
-        patch.householdMeasuresEnabled === undefined
-      ) {
-        merged.householdMeasuresEnabled = true;
-      }
       const nextResolved = resolveUserUiPreferences(merged);
       setResolved(nextResolved);
 

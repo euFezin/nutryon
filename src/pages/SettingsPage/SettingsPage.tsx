@@ -74,6 +74,7 @@ export function SettingsPage() {
     toastMode,
     interfaceMode,
     simplifiedFocusMacro,
+    simplifiedHouseholdMeasuresEnabled,
     isMobileViewport,
     updateUiPreferences,
   } = useUiPreferences();
@@ -147,6 +148,17 @@ export function SettingsPage() {
     setUiPrefsNotice(null);
     await updateUiPreferences({ simplifiedFocusMacro: nextMacro });
     setUiPrefsNotice('Macro em destaque atualizado.');
+  }
+
+  async function handleToggleSimplifiedHousehold() {
+    setUiPrefsNotice(null);
+    const next = !simplifiedHouseholdMeasuresEnabled;
+    await updateUiPreferences({ simplifiedHouseholdMeasuresEnabled: next });
+    setUiPrefsNotice(
+      next
+        ? 'Porções caseiras ativadas no Modo Simplificado.'
+        : 'Entrada direta em gramas/ml ativada no Modo Simplificado.',
+    );
   }
 
   async function handleSelectToastMode(nextMode: ToastPreferenceMode) {
@@ -428,6 +440,32 @@ export function SettingsPage() {
                       );
                     })}
                   </div>
+                </div>
+                <div className={styles.prefSubsection}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={simplifiedHouseholdMeasuresEnabled}
+                    className={styles.toggleRowBtn}
+                    onClick={() => void handleToggleSimplifiedHousehold()}
+                  >
+                    <span className={styles.toggleRowText}>
+                      <strong className={styles.toastModeLabel}>
+                        Usar porções caseiras no Modo Simplificado
+                      </strong>
+                      <span className={styles.toastModeHint}>
+                        Quando desligado, o modal simplificado exibe entrada direta em gramas ou ml.
+                      </span>
+                    </span>
+                    <span
+                      className={`${styles.switchTrack} ${
+                        simplifiedHouseholdMeasuresEnabled ? styles.switchTrackOn : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <span className={styles.switchThumb} />
+                    </span>
+                  </button>
                 </div>
               </>
             )}

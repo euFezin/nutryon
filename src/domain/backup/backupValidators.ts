@@ -979,6 +979,7 @@ function validatePreferences(
     const rawMode = raw.uiPreferences.interfaceMode;
     const rawMacro = raw.uiPreferences.simplifiedFocusMacro;
     const rawHousehold = raw.uiPreferences.householdMeasuresEnabled;
+    const rawSimplifiedHousehold = raw.uiPreferences.simplifiedHouseholdMeasuresEnabled;
     const rawIncludeSteps = raw.uiPreferences.includeStepsInSummary;
 
     if (
@@ -989,6 +990,7 @@ function validatePreferences(
       (rawMode !== undefined && rawMode !== 'standard' && rawMode !== 'simplified') ||
       (rawMacro !== undefined && rawMacro !== 'protein' && rawMacro !== 'carbs' && rawMacro !== 'fat') ||
       (rawHousehold !== undefined && typeof rawHousehold !== 'boolean') ||
+      (rawSimplifiedHousehold !== undefined && typeof rawSimplifiedHousehold !== 'boolean') ||
       (rawIncludeSteps !== undefined && typeof rawIncludeSteps !== 'boolean')
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
@@ -999,6 +1001,9 @@ function validatePreferences(
       ...(rawMode !== undefined ? { interfaceMode: rawMode } : {}),
       ...(rawMacro !== undefined ? { simplifiedFocusMacro: rawMacro } : {}),
       ...(rawHousehold !== undefined ? { householdMeasuresEnabled: rawHousehold } : {}),
+      ...(rawSimplifiedHousehold !== undefined
+        ? { simplifiedHouseholdMeasuresEnabled: rawSimplifiedHousehold }
+        : {}),
       ...(rawIncludeSteps !== undefined ? { includeStepsInSummary: rawIncludeSteps } : {}),
     };
   }

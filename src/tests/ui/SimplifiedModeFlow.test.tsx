@@ -148,7 +148,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       target: { value: 'arroz branco' },
     });
     const riceSimpleOption = (
-      await within(addDialog).findAllByRole('option', { name: /Arroz/i }, { timeout: 3000 })
+      await within(addDialog).findAllByRole('option', { name: /Arroz cozido/i }, { timeout: 3000 })
     )[0];
     // Tocar seleciona e abre gaveta; tocar novamente fecha; tocar outra vez reabre
     fireEvent.click(riceSimpleOption);
@@ -157,9 +157,14 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
     fireEvent.click(riceSimpleOption);
 
-    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas e CTA laranja "Confirmar e adicionar"
+    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas, botão de favoritar e CTA laranja "Confirmar e adicionar"
     expect(within(addDialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
     expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
+    const favBtn = within(addDialog).getByRole('button', { name: /Adicionar .* aos favoritos/i });
+    fireEvent.click(favBtn);
+    expect(
+      await within(addDialog).findByRole('button', { name: /Remover .* dos favoritos/i }),
+    ).toBeInTheDocument();
     fireEvent.click(within(addDialog).getByRole('button', { name: /Confirmar e adicionar/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -249,6 +254,56 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     fireEvent.click(within(accountPanel).getByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Preferências de interface/i })).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: /Modo da interface/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('switch', { name: /Usar porções caseiras no Modo Simplificado/i }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: /Modo dos avisos rápidos/i })).toBeInTheDocument();
+  });
+
+  it('permite desligar "Usar porções caseiras no Modo Simplificado" e usar entrada direta em gramas/ml no AddFoodModal', async () => {
+    mockMobileViewport();
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/configuracoes']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const simplifiedBtn = await screen.findByRole('radio', { name: /Modo Simplificado/i });
+    fireEvent.click(simplifiedBtn);
+    await waitFor(() => {
+      expect(document.documentElement.dataset.uiMode).toBe('simplified');
+    });
+
+    const householdSwitch = await screen.findByRole('switch', {
+      name: /Usar porções caseiras no Modo Simplificado/i,
+    });
+    expect(householdSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(householdSwitch);
+    await waitFor(() => {
+      expect(householdSwitch).toHaveAttribute('aria-checked', 'false');
+    });
+
+    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Painel$/i }));
+    expect(await screen.findByText(/kcal restantes/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Registrar Refeição/i }));
+
+    const addDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz branco' },
+    });
+    const riceOption = (
+      await within(addDialog).findAllByRole('option', { name: /Arroz cozido/i }, { timeout: 3000 })
+    )[0];
+    fireEvent.click(riceOption);
+
+    // Com porções caseiras desligadas, a gaveta exibe entrada direta em gramas (e sem guia de porções)
+    expect(within(addDialog).getByLabelText(/Quantidade/i)).toBeInTheDocument();
+    expect(within(addDialog).queryByRole('button', { name: /Guia de porções/i })).not.toBeInTheDocument();
   });
 });

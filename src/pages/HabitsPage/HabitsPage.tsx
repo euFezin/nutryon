@@ -31,6 +31,18 @@ import {
   formatSleepDuration,
 } from '@/domain/habits/habitMetricsCalculator';
 import {
+  clearSleepUndo,
+  clearStepsUndo,
+  clearWaterUndo,
+  popSleepUndo,
+  popStepsUndo,
+  popWaterUndo,
+  pushSleepUndo,
+  pushStepsUndo,
+  pushWaterUndo,
+  readHabitUndoState,
+} from '@/domain/habits/habitUndoHistory';
+import {
   buildLast7DaysConsistency,
   estimateStepsCalories,
   formatStepsBurnLabel,
@@ -56,6 +68,8 @@ const decimalFormatter = new Intl.NumberFormat('pt-BR', {
 });
 
 function formatCompactDateLabel(selectedDate: ISODateString, today: ISODateString): string {
+  if (selectedDate === today) return 'Hoje';
+  if (selectedDate === shiftISODate(today, -1)) return 'Ontem';
   const [year, month, day] = selectedDate.split('-').map(Number);
   const shortDate = new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
@@ -63,10 +77,7 @@ function formatCompactDateLabel(selectedDate: ISODateString, today: ISODateStrin
   })
     .format(new Date(year, month - 1, day))
     .replace(/\.$/, '');
-  const capitalized = shortDate.replace(/\b([a-z])/, (m) => m.toUpperCase());
-  if (selectedDate === today) return `Hoje · ${capitalized}`;
-  if (selectedDate === shiftISODate(today, -1)) return `Ontem · ${capitalized}`;
-  return capitalized;
+  return shortDate.replace(/\b([a-z])/, (m) => m.toUpperCase());
 }
 
 function formatShortDayMonth(isoDate: ISODateString): string {
@@ -163,8 +174,10 @@ export function HabitsPage() {
   const [stepsGoal, setStepsGoal] = useState<number>(DEFAULT_HABIT_GOALS.steps);
 
   // Pilhas de desfazer incremental por data selecionada (reverte apenas o último incremento)
+  // Pilhas unificadas via sessionStorage (por conta + data) para desfazer incrementos entre Dashboard e /habitos
   const [waterUndoStack, setWaterUndoStack] = useState<number[]>([]);
   const [stepsUndoStack, setStepsUndoStack] = useState<number[]>([]);
+  const [sleepUndoStack, setSleepUndoStack] = useState<Array<number | null>>([]);
 
   // Campos avançados (accordions recolhidos por padrão no Modo Padrão)
   const [waterInput, setWaterInput] = useState('0');
@@ -253,8 +266,10 @@ export function HabitsPage() {
 
     setError(null);
     setStatusMessage(null);
-    setWaterUndoStack([]);
-    setStepsUndoStack([]);
+    const persistedUndo = readHabitUndoState(user.id, selectedDate);
+    setWaterUndoStack(persistedUndo.water);
+    setStepsUndoStack(persistedUndo.steps);
+    setSleepUndoStack(persistedUndo.sleep);
     void load();
     return () => {
       mounted = false;
@@ -276,7 +291,7 @@ export function HabitsPage() {
     try {
       const updated = await habitService.addWaterMl(user.id, selectedDate, deltaMl);
       syncInputs(updated);
-      setWaterUndoStack((prev) => [...prev, deltaMl]);
+      setWaterUndoStack(pushWaterUndo(user.id, selectedDate, deltaMl).water);
       await refreshHistory();
       showToast({
         message: `+${deltaMl} ml registrados (${integerFormatter.format(updated.waterMl)} ml).`,
@@ -295,7 +310,7 @@ export function HabitsPage() {
     try {
       const updated = await habitService.addWaterMl(user.id, selectedDate, -lastDelta);
       syncInputs(updated);
-      setWaterUndoStack((prev) => prev.slice(0, -1));
+      setWaterUndoStack(popWaterUndo(user.id, selectedDate).state.water);
       await refreshHistory();
       showToast({
         message: `Último incremento (-${lastDelta} ml) desfeito.`,
@@ -315,7 +330,7 @@ export function HabitsPage() {
     const targetDate = selectedDate;
     const updated = await habitService.setWaterMl(user.id, targetDate, 0);
     syncInputs(updated);
-    setWaterUndoStack([]);
+    setWaterUndoStack(clearWaterUndo(user.id, targetDate).water);
     await refreshHistory();
     showToast({
       message: 'Água do dia zerada.',
@@ -344,7 +359,7 @@ export function HabitsPage() {
       const value = Number(waterInput);
       const updated = await habitService.setWaterMl(user.id, selectedDate, value);
       syncInputs(updated);
-      setWaterUndoStack([]);
+      setWaterUndoStack(clearWaterUndo(user.id, selectedDate).water);
       await refreshHistory();
       setStatusMessage('Consumo de água atualizado.');
       showToast({ message: `Água atualizada para ${updated.waterMl} ml.`, tone: 'success' });
@@ -380,7 +395,7 @@ export function HabitsPage() {
     try {
       const updated = await habitService.addSteps(user.id, selectedDate, deltaSteps);
       syncInputs(updated);
-      setStepsUndoStack((prev) => [...prev, deltaSteps]);
+      setStepsUndoStack(pushStepsUndo(user.id, selectedDate, deltaSteps).steps);
       await refreshHistory();
       showToast({
         message: `+${integerFormatter.format(deltaSteps)} passos registrados.`,
@@ -399,7 +414,7 @@ export function HabitsPage() {
     try {
       const updated = await habitService.addSteps(user.id, selectedDate, -lastDelta);
       syncInputs(updated);
-      setStepsUndoStack((prev) => prev.slice(0, -1));
+      setStepsUndoStack(popStepsUndo(user.id, selectedDate).state.steps);
       await refreshHistory();
       showToast({
         message: `Último incremento (-${integerFormatter.format(lastDelta)} passos) desfeito.`,
@@ -419,7 +434,7 @@ export function HabitsPage() {
       const value = Number(stepsInput);
       const updated = await habitService.setSteps(user.id, selectedDate, value);
       syncInputs(updated);
-      setStepsUndoStack([]);
+      setStepsUndoStack(clearStepsUndo(user.id, selectedDate).steps);
       await refreshHistory();
       setStatusMessage('Contagem de passos salva.');
       showToast({
@@ -440,7 +455,7 @@ export function HabitsPage() {
     const targetDate = selectedDate;
     const updated = await habitService.setSteps(user.id, targetDate, 0);
     syncInputs(updated);
-    setStepsUndoStack([]);
+    setStepsUndoStack(clearStepsUndo(user.id, targetDate).steps);
     await refreshHistory();
     showToast({
       message: 'Passos do dia zerados.',
@@ -497,9 +512,11 @@ export function HabitsPage() {
     if (!user) return;
     setError(null);
     setStatusMessage(null);
+    const previousSleep = record?.sleepHours ?? null;
     try {
       const updated = await habitService.setSleepHours(user.id, selectedDate, hours);
       syncInputs(updated);
+      setSleepUndoStack(pushSleepUndo(user.id, selectedDate, previousSleep).sleep);
       await refreshHistory();
       showToast({
         message:
@@ -510,6 +527,29 @@ export function HabitsPage() {
       });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Duração de sono inválida.');
+    }
+  }
+
+  async function handleUndoLastSleep() {
+    if (!user || sleepUndoStack.length === 0) return;
+    const popped = popSleepUndo(user.id, selectedDate);
+    if (!popped.hasValue) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const updated = await habitService.setSleepHours(user.id, selectedDate, popped.value);
+      syncInputs(updated);
+      setSleepUndoStack(popped.state.sleep);
+      await refreshHistory();
+      showToast({
+        message:
+          popped.value !== null
+            ? `Sono restaurado para ${formatSleepDuration(popped.value)}.`
+            : 'Registro de sono desfeito.',
+        tone: 'info',
+      });
+    } catch (err) {
+      setError(err instanceof HabitValidationError ? err.message : 'Erro ao desfazer sono.');
     }
   }
 
@@ -545,6 +585,7 @@ export function HabitsPage() {
     const targetDate = selectedDate;
     const updated = await habitService.setSleepHours(user.id, targetDate, null);
     syncInputs(updated);
+    setSleepUndoStack(clearSleepUndo(user.id, targetDate).sleep);
     await refreshHistory();
     showToast({
       message: 'Registro de sono removido.',
@@ -695,10 +736,12 @@ export function HabitsPage() {
           includeStepsInSummary={includeStepsInSummary}
           canUndoWater={waterUndoStack.length > 0}
           canUndoSteps={stepsUndoStack.length > 0}
+          canUndoSleep={sleepUndoStack.length > 0}
           onAddWater={handleAddWater}
           onUndoWater={handleUndoLastWater}
           onAddSteps={handleAddSteps}
           onUndoSteps={handleUndoLastSteps}
+          onUndoSleep={handleUndoLastSleep}
           onToggleIncludeSteps={handleToggleIncludeSteps}
           onSetSleepHours={handleSetSleepHours}
           latestWeightKg={latestWeightKg}
@@ -1259,6 +1302,20 @@ export function HabitsPage() {
                   );
                 })}
               </div>
+
+              {sleepUndoStack.length > 0 && (
+                <div className={styles.actionRow}>
+                  <button
+                    type="button"
+                    className={styles.undoActionBtn}
+                    aria-label="Desfazer última alteração de sono"
+                    onClick={() => void handleUndoLastSleep()}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    <span>Desfazer</span>
+                  </button>
+                </div>
+              )}
 
               <div className={styles.accordionWrap}>
                 <button

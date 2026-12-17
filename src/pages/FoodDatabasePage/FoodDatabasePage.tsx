@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Plus, RotateCcw } from 'lucide-react';
+import { ChevronRight, Plus, RotateCcw, Star } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
+import { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
@@ -22,6 +23,7 @@ import {
 } from '@/domain/tracker/customFoodValidators';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { buildFoodFavoriteKey } from '@/domain/tracker/foodSearch';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   detectSupplementGuidance,
@@ -71,13 +73,18 @@ function readCustomPrefillFromParams(params: URLSearchParams): CustomPrefillStat
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
-  const { mealLogs, foodCatalog, tbcaCatalog, customFoods } = useRepositories();
+  const { mealLogs, foodCatalog, tbcaCatalog, customFoods, preferences } = useRepositories();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const trackerService = useMemo(
     () => new CalorieTrackerService(mealLogs, foodCatalog, customFoods, tbcaCatalog),
     [mealLogs, foodCatalog, customFoods, tbcaCatalog],
   );
+  const favoriteService = useMemo(
+    () => new FavoriteFoodService(preferences, foodCatalog, customFoods, tbcaCatalog),
+    [preferences, foodCatalog, customFoods, tbcaCatalog],
+  );
+  const [favoriteKeys, setFavoriteKeys] = useState<Set<string>>(() => new Set());
 
   const [activeTab, setActiveTab] = useState<FoodsTab>(() =>
     parseTabParam(searchParams.get('tab')),
@@ -131,14 +138,50 @@ export function FoodDatabasePage() {
     if (!user) return;
     let mounted = true;
     async function loadCustomCount() {
-      const list = await customFoods.listByUser(user!.id);
-      if (mounted) setCustomCount(list.length);
+      const [list, favRefs] = await Promise.all([
+        customFoods.listByUser(user!.id),
+        favoriteService.listFavoriteRefs(user!.id),
+      ]);
+      if (mounted) {
+        setCustomCount(list.length);
+        setFavoriteKeys(
+          new Set(favRefs.map((ref) => buildFoodFavoriteKey(ref.foodSource, ref.foodId))),
+        );
+      }
     }
     void loadCustomCount();
     return () => {
       mounted = false;
     };
-  }, [customFoods, user]);
+  }, [customFoods, favoriteService, user]);
+
+  async function handleToggleFavorite(food: CatalogFood) {
+    if (!user) return;
+    const key = buildFoodFavoriteKey(food.source, food.id);
+    const wasFavorite = favoriteKeys.has(key);
+    setFavoriteKeys((prev) => {
+      const next = new Set(prev);
+      if (wasFavorite) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+    try {
+      await favoriteService.toggleFavorite(user.id, food.id, food.source);
+    } catch {
+      setFavoriteKeys((prev) => {
+        const next = new Set(prev);
+        if (wasFavorite) {
+          next.add(key);
+        } else {
+          next.delete(key);
+        }
+        return next;
+      });
+    }
+  }
 
   useEffect(() => {
     const nextTab = parseTabParam(searchParams.get('tab'));
@@ -358,22 +401,48 @@ export function FoodDatabasePage() {
     const quickPresets = unit === 'ml' ? QUICK_ML_PRESETS : QUICK_GRAM_PRESETS;
     const supplementMeta =
       food.source === 'supplement' ? getGenericSupplementById(food.id) : null;
+    const isFavorite = favoriteKeys.has(buildFoodFavoriteKey(food.source, food.id));
+
+    const favoriteButton = (
+      <button
+        type="button"
+        className={`${styles.favoriteBtn} ${isFavorite ? styles.favoriteBtnActive : ''}`}
+        aria-pressed={isFavorite}
+        aria-label={
+          isFavorite
+            ? `Remover ${display.primaryName} dos favoritos`
+            : `Adicionar ${display.primaryName} aos favoritos`
+        }
+        title={isFavorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+        onClick={(event) => {
+          event.stopPropagation();
+          void handleToggleFavorite(food);
+        }}
+      >
+        <Star size={17} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+      </button>
+    );
 
     return (
       <>
         {showHeader ? (
           <div className={styles.detailHeader}>
-            <div className={styles.foodMeta}>
-              <Badge variant="neutral">{food.category}</Badge>
-              {food.source === 'supplement' ? (
-                <Badge variant="info">Genérico · Estimativa</Badge>
-              ) : food.source === 'tbca' ? (
-                <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
-              ) : (
-                <Badge variant="neutral">TACO #{food.tacoCode}</Badge>
-              )}
-              {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
-              <Badge variant="neutral">Porção base: 100 {unit}</Badge>
+            <div className={styles.detailHeaderTop}>
+              <div className={styles.foodMeta}>
+                <Badge variant="neutral">{food.category}</Badge>
+                {food.source === 'supplement' ? (
+                  <Badge variant="info">Genérico · Estimativa</Badge>
+                ) : food.source === 'tbca' ? (
+                  <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
+                ) : (
+                  <Badge variant="neutral">TACO #{food.tacoCode}</Badge>
+                )}
+                {display.preparationLabel && (
+                  <Badge variant="brand">{display.preparationLabel}</Badge>
+                )}
+                <Badge variant="neutral">Porção base: 100 {unit}</Badge>
+              </div>
+              {favoriteButton}
             </div>
             <h2 className={styles.detailTitle}>{display.primaryName}</h2>
             {display.secondaryDetails && (
@@ -394,9 +463,14 @@ export function FoodDatabasePage() {
         ) : (
           <>
             <div className={styles.modalDetailSubheader}>
-              <div className={styles.foodMeta}>
-                {food.preparation && <Badge variant="brand">{food.preparation}</Badge>}
-                <Badge variant="neutral">Porção base: 100 {unit}</Badge>
+              <div className={styles.detailHeaderTop}>
+                <div className={styles.foodMeta}>
+                  {display.preparationLabel && (
+                    <Badge variant="brand">{display.preparationLabel}</Badge>
+                  )}
+                  <Badge variant="neutral">Porção base: 100 {unit}</Badge>
+                </div>
+                {favoriteButton}
               </div>
               {display.secondaryDetails && (
                 <p className={styles.detailSubline}>{display.secondaryDetails}</p>

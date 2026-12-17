@@ -385,12 +385,14 @@ describe('BackupService & transação atômica multi-store (Etapa 1 — v1.11.0)
         [user.id]: {
           interfaceMode: 'standard',
           includeStepsInSummary: false,
+          simplifiedHouseholdMeasuresEnabled: false,
         },
       },
     });
 
     const exported = await backupService.exportUserBackup(user.id);
     expect(exported.data.preferences.uiPreferences?.includeStepsInSummary).toBe(false);
+    expect(exported.data.preferences.uiPreferences?.simplifiedHouseholdMeasuresEnabled).toBe(false);
 
     // Altera para true e restaura do backup -> deve voltar para false
     const updatedPrefs = await bundle.repositories.preferences.getPreferences();
@@ -398,12 +400,13 @@ describe('BackupService & transação atômica multi-store (Etapa 1 — v1.11.0)
       ...updatedPrefs,
       uiPreferencesByUser: {
         ...(updatedPrefs.uiPreferencesByUser ?? {}),
-        [user.id]: { includeStepsInSummary: true },
+        [user.id]: { includeStepsInSummary: true, simplifiedHouseholdMeasuresEnabled: true },
       },
     });
 
     await backupService.importUserBackup(user.id, exported);
     const restoredPrefs = await bundle.repositories.preferences.getPreferences();
     expect(restoredPrefs.uiPreferencesByUser?.[user.id]?.includeStepsInSummary).toBe(false);
+    expect(restoredPrefs.uiPreferencesByUser?.[user.id]?.simplifiedHouseholdMeasuresEnabled).toBe(false);
   });
 });

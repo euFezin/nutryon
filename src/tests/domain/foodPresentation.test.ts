@@ -228,6 +228,32 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
     expect(custom.isPreparedComposite).toBe(false);
   });
 
+  it('aplica allowlist estrita em preparationLabel e bloqueia tags sem sentido como "francês"', () => {
+    const paoFrances = formatFoodDisplay({
+      source: 'taco',
+      name: 'Pão, trigo, francês',
+      preparation: 'francês',
+    });
+    expect(paoFrances.primaryName).toBe('Pão francês');
+    expect(paoFrances.preparationLabel).toBeNull();
+
+    expect(
+      formatFoodDisplay({ source: 'taco', name: 'Arroz, tipo 1, cozido' }).preparationLabel,
+    ).toBe('Cozido');
+    expect(
+      formatFoodDisplay({ source: 'taco', name: 'Frango, peito, grelhado' }).preparationLabel,
+    ).toBe('Grelhado');
+    expect(
+      formatFoodDisplay({ source: 'taco', name: 'Leite, de vaca, em pó, desnatado' }).preparationLabel,
+    ).toBe('Pó');
+    expect(
+      formatFoodDisplay({ source: 'tbca', name: 'Leite fermentado tradicional' }).preparationLabel,
+    ).toBe('Fermentado');
+    expect(
+      formatFoodDisplay({ source: 'taco', name: 'Couve, manteiga, refogada' }).preparationLabel,
+    ).toBeNull();
+  });
+
   it('audita invariantes conservadores sobre todos os 2.986 alimentos reais (TACO + TBCA)', () => {
     const tacoItems = tacoRaw as TacoFood[];
     const tbcaPayload = tbcaRaw as unknown as {

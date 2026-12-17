@@ -136,7 +136,7 @@ const FoodResultRow = memo(function FoodResultRow({
   const display = formatFoodDisplay(food);
   const foodUnit = resolveFoodUnit(food);
 
-  const prepText = display.preparationLabel ?? food.preparation ?? null;
+  const prepText = display.preparationLabel;
   const isRawPrep = display.preparationState === 'raw';
 
   if (simplified) {
@@ -146,7 +146,7 @@ const FoodResultRow = memo(function FoodResultRow({
         : energy.kcalPer100g === 'Tr'
           ? 'Tr'
           : '—';
-    const shortSubtitle = prepText ?? display.secondaryDetails ?? food.category;
+    const shortSubtitle = prepText ?? food.category;
 
     return (
       <div
@@ -456,12 +456,17 @@ export function AddFoodModal({
   isMobileLayoutRef.current = isMobileLayout;
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
-  const { isSimplifiedActive, householdMeasuresEnabled, updateUiPreferences } = useUiPreferences();
+  const {
+    isSimplifiedActive,
+    householdMeasuresEnabled,
+    simplifiedHouseholdMeasuresEnabled,
+    updateUiPreferences,
+  } = useUiPreferences();
   const useSimplifiedModal = isSimplifiedActive;
   const useSimplifiedModalRef = useRef(useSimplifiedModal);
   useSimplifiedModalRef.current = useSimplifiedModal;
   const [householdEnabled, setHouseholdEnabled] = useState<boolean>(
-    useSimplifiedModal ? true : householdMeasuresEnabled,
+    useSimplifiedModal ? simplifiedHouseholdMeasuresEnabled : householdMeasuresEnabled,
   );
   const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [selectedMeasureId, setSelectedMeasureId] = useState<string | null>(null);
@@ -470,8 +475,10 @@ export function AddFoodModal({
   const [showVisualGuide, setShowVisualGuide] = useState(false);
 
   useEffect(() => {
-    setHouseholdEnabled(useSimplifiedModal ? true : householdMeasuresEnabled);
-  }, [householdMeasuresEnabled, useSimplifiedModal]);
+    setHouseholdEnabled(
+      useSimplifiedModal ? simplifiedHouseholdMeasuresEnabled : householdMeasuresEnabled,
+    );
+  }, [householdMeasuresEnabled, simplifiedHouseholdMeasuresEnabled, useSimplifiedModal]);
 
   const [mobileStep, setMobileStep] = useState<MobileStep>('browse');
   const [hasVisitedConfirmStep, setHasVisitedConfirmStep] = useState(false);
@@ -2268,17 +2275,67 @@ export function AddFoodModal({
                 <strong className={styles.simplifiedDrawerTitle}>
                   Porção para {selectedDisplay.primaryName}
                 </strong>
-                {isExclusiveHousehold && (
-                  <button
-                    type="button"
-                    className={styles.visualGuideTrigger}
-                    aria-expanded={showVisualGuide}
-                    aria-controls="simplified-visual-guide"
-                    onClick={() => setShowVisualGuide((open) => !open)}
-                  >
-                    Guia de porções
-                  </button>
-                )}
+                <div className={styles.simplifiedDrawerHeaderActions}>
+                  {favoriteService && (
+                    <button
+                      type="button"
+                      className={`${styles.simplifiedFavoriteBtn} ${
+                        favoriteKeys.has(
+                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
+                        )
+                          ? styles.favoriteBtnActive
+                          : ''
+                      }`}
+                      aria-pressed={favoriteKeys.has(
+                        buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
+                      )}
+                      aria-label={
+                        favoriteKeys.has(
+                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
+                        )
+                          ? `Remover ${selectedDisplay.primaryName} dos favoritos`
+                          : `Adicionar ${selectedDisplay.primaryName} aos favoritos`
+                      }
+                      title={
+                        favoriteKeys.has(
+                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
+                        )
+                          ? 'Remover dos favoritos'
+                          : 'Salvar nos favoritos'
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void handleToggleFavorite(selectedFood);
+                      }}
+                    >
+                      <Star
+                        size={17}
+                        fill={
+                          favoriteKeys.has(
+                            buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
+                          )
+                            ? 'currentColor'
+                            : 'none'
+                        }
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+                  {isExclusiveHousehold && (
+                    <button
+                      type="button"
+                      className={styles.visualGuideTrigger}
+                      aria-expanded={showVisualGuide}
+                      aria-controls="simplified-visual-guide"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setShowVisualGuide((open) => !open);
+                      }}
+                    >
+                      Guia de porções
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

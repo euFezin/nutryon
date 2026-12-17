@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.20.1` — Fixes de UX, Porções Caseiras, Desfazer Unificado e Duplicar Alimento
+- **Favoritos, Porções e Badges:** estrela de favoritar no `AddFoodModal` simplificado e no detalhe de `/alimentos`; toggle `Usar porções caseiras no Modo Simplificado` (`simplifiedHouseholdMeasuresEnabled`, padrão `true`, preservado no backup sem migração do IndexedDB `v5`); allowlist estrita de preparo (`Cozido`, `Cru`, `Grelhado`, `Assado`, `Frito`, `Pó`, `Fermentado`) e matching específico de pães (*francês*, *queijo*, *forma*) e frios vs queijos em `householdMeasures.ts`.
+- **Fluidez em Hábitos, Passos e `Meus alimentos`:** histórico unificado de `Desfazer` (água, passos e sono) via `sessionStorage` por conta/data entre Dashboard e `/habitos`; atalho de passos na Dashboard mantido aberto para múltiplos incrementos; cabeçalho compacto (`Hoje`) em `/habitos`; e botão **Duplicar** em `Meus alimentos` pré-preenchendo o formulário com `" (cópia)"`.
+
 ### `v1.20.0` — Estilização de `/alimentos`, Redesign de `Mais opções` e `AccountMenu`
 - **Catálogo `/alimentos` em estética midnight unificada:** cards de controle, listagem, detalhe nutricional (`2×2` com pontos coloridos) e `Meus alimentos` atualizados sem alterar abas ou dados, com travas contra overflow em `360px` e escala padronizada no porte amplo do Modo Simplificado (`>= 48px`) em ambos os modos.
 - **Redesign de `Mais opções` (`BottomNav`) e `AccountMenu`:** sheet `Mais opções` enxuto com conta compacta no topo, grade `2×2` dinâmica (`Refeições` no Padrão / `Exercícios` no Simplificado + `Alimentos`, `Evolução`, `Perfil e Metas`) no porte amplo em ambos os modos e faixa inferior de `Modo Simplificado` (switch), `Configurações` e `Sair`; dropdown flutuante `AccountMenu` minimalista (`16px`) com cabeçalho limpo, `Perfil e Metas`, switch mobile de `Modo Simplificado`, `Configurações` e `Sair` em coral, sem rodapé institucional nem status redundante de sessão.

@@ -48,6 +48,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(screen.getByText(/^Hoje$/)).toBeInTheDocument();
 
     // Água: + Copo (250 ml), + Garrafa (500 ml) -> 750 ml -> Desfazer reverte apenas 500 ml -> 250 ml
     fireEvent.click(screen.getByRole('button', { name: /\+ Copo \(250 ml\)/i }));
@@ -130,6 +131,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(screen.getByText(/^Hoje$/)).toBeInTheDocument();
 
     // Abre Ajustes avançados de Água (primeiro botão) e valida origem 35 ml/kg
     const advancedToggles = screen.getAllByRole('button', { name: /Ajustes avançados/i });
@@ -159,5 +161,50 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(await screen.findByText(/Meta diária: 8 h/i)).toBeInTheDocument();
     expect(await screen.findByText(/Meta diária: 10\.000 passos/i)).toBeInTheDocument();
+  });
+
+  it('compartilha histórico de Desfazer via sessionStorage entre Dashboard e /habitos para água, passos e sono', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const habitsRegion = await screen.findByRole('region', { name: /Hábitos e corpo/i });
+
+    // Adiciona água, passos e sono pelos atalhos rápidos da Dashboard
+    fireEvent.click(within(habitsRegion).getByRole('button', { name: '+250 ml' }));
+    expect(await within(habitsRegion).findByText('250 ml')).toBeInTheDocument();
+
+    fireEvent.click(within(habitsRegion).getByRole('button', { name: /Atualizar passos/i }));
+    const stepsDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(stepsDialog).getByRole('button', { name: '+2.500' }));
+    expect(await within(stepsDialog).findByText('2.500 passos')).toBeInTheDocument();
+    fireEvent.click(within(stepsDialog).getByRole('button', { name: /Fechar atualização de passos/i }));
+
+    fireEvent.click(within(habitsRegion).getByRole('button', { name: /Registrar sono/i }));
+    const sleepDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(sleepDialog).getByRole('button', { name: '7h' }));
+    expect(await within(habitsRegion).findByText('7 h')).toBeInTheDocument();
+
+    // Navega para /habitos e desfaz os 3 incrementos feitos na Dashboard
+    fireEvent.click(screen.getAllByRole('link', { name: /^Hábitos$/i })[0]);
+    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect((await screen.findAllByText('250 ml')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/^2\.500 passos$/i)).toBeInTheDocument();
+    expect(screen.getAllByText('7h').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer último incremento de água/i }));
+    expect((await screen.findAllByText('0 ml')).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer último incremento de passos/i }));
+    expect(await screen.findByText(/^0 passos$/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Desfazer última alteração de sono/i }));
+    expect(await screen.findByText(/Sem registro/i)).toBeInTheDocument();
   });
 });

@@ -63,10 +63,16 @@ const SHREDDED_MEAT_REGEX =
 const MEAT_FISH_REGEX =
   /\b(frango|peito|coxa|sobrecoxa|file|bife|posta|alcatra|patinho|mignon|picanha|contrafile|acem|coxao|musculo|maminha|fraldinha|costela|lombo|pernil|bisteca|suino|porco|carne|bovina|bovino|peixe|salmao|tilapia|merluza|bacalhau|atum|sardinha|pescada|camarao|hamburguer|almondega|linguica|salsicha|figado|coracao)\b/;
 const EGG_REGEX = /\b(ovo|ovos|omelete|clara de ovo|gema)\b/;
+const CHEESE_BREAD_REGEX = /\bpao\s+de\s+queijo\b/;
+const FRENCH_BREAD_REGEX = /\b(pao(?:,\s*trigo,)?\s+frances|pao\s+de\s+sal|cacetinho)\b/;
+const SLICED_LOAF_BREAD_REGEX =
+  /\b(pao\s+de\s+forma|pao(?:,\s*trigo,)?\s+integral|pao\s+de\s+centeio|pao\s+de\s+aveia|fatiad[oa]|torrada)\b/;
 const BREAD_REGEX =
-  /\b(pao|paes|bisnaguinha|torrada|baguete|brioche|ciabatta|croissant|wrap|pita|sirio)\b/;
-const CHEESE_COLD_CUTS_REGEX =
-  /\b(queijo|presunto|peito de peru|blanquet|salame|mortadela|copa|lombo canadense|mussarela|mucarela|prato|minas|ricota|cottage|cheddar|parmesao|provolone|gorgonzola|gouda|brie|frios)\b/;
+  /\b(pao|paes|bisnaguinha|baguete|brioche|ciabatta|croissant|wrap|pita|sirio)\b/;
+const COLD_CUTS_REGEX =
+  /\b(presunto|peito de peru|blanquet|salame|mortadela|copa|lombo canadense|apresuntado|frios)\b/;
+const CHEESE_REGEX =
+  /\b(queijo|mussarela|mucarela|prato|minas|ricota|cottage|cheddar|parmesao|provolone|gorgonzola|gouda|brie)\b/;
 const LARGE_SLICED_FRUIT_REGEX = /\b(mamao|melancia|melao|abacaxi|jaca)\b/;
 const COMMON_FRUIT_REGEX =
   /\b(banana|maca|pera|laranja|manga|uva|morango|kiwi|goiaba|pessego|abacate|mexerica|tangerina|bergamota|ameixa|caqui|acerola|caju|figo|maracuja|limao|coco|cereja|framboesa|mirtilo|amora|carambola|jabuticaba|pitaya|rom[aã]|graviola)\b/;
@@ -149,19 +155,51 @@ export function suggestHouseholdMeasures(food: HouseholdMeasureInput): Household
     ]);
   }
 
-  if (BREAD_REGEX.test(name)) {
+  if (CHEESE_BREAD_REGEX.test(name)) {
     return buildOptions('g', [
-      ['slice-loaf', '1 fatia de pão de forma', 25],
-      ['cheese-bread', '1 pão de queijo médio', 40],
-      ['french-roll', '1 pão francês', 50],
+      ['cheese-bread-sm', '1 unidade pequena', 20],
+      ['cheese-bread-md', '1 unidade média', 40],
+      ['cheese-bread-lg', '1 unidade grande', 60],
     ]);
   }
 
-  if (CHEESE_COLD_CUTS_REGEX.test(name)) {
+  if (FRENCH_BREAD_REGEX.test(name) || (/\bpao\b/.test(name) && /\bfrances\b/.test(name))) {
     return buildOptions('g', [
-      ['thin-slice', '1 fatia fina / frios', 15],
-      ['std-slice', '1 fatia padrão / queijo', 20],
-      ['med-slice', '1 fatia média / queijo minas', 30],
+      ['french-roll-half', '1/2 pão francês', 25],
+      ['french-roll', '1 pão francês', 50],
+      ['french-roll-lg', '1 unidade grande', 65],
+    ]);
+  }
+
+  if (SLICED_LOAF_BREAD_REGEX.test(name)) {
+    return buildOptions('g', [
+      ['slice-thin', '1 fatia fina', 20],
+      ['slice-loaf', '1 fatia padrão', 25],
+      ['two-slices', '2 fatias', 50],
+    ]);
+  }
+
+  if (BREAD_REGEX.test(name)) {
+    return buildOptions('g', [
+      ['bread-sm', '1 unidade pequena', 30],
+      ['bread-md', '1 unidade média', 50],
+      ['bread-lg', '1 unidade grande', 70],
+    ]);
+  }
+
+  if (COLD_CUTS_REGEX.test(name)) {
+    return buildOptions('g', [
+      ['coldcut-thin', '1 fatia fina', 15],
+      ['coldcut-md', '1 fatia média', 25],
+      ['coldcut-two', '2 fatias', 40],
+    ]);
+  }
+
+  if (CHEESE_REGEX.test(name)) {
+    return buildOptions('g', [
+      ['cheese-thin', '1 fatia fina', 15],
+      ['cheese-std', '1 fatia padrão', 20],
+      ['cheese-med', '1 fatia média', 30],
     ]);
   }
 

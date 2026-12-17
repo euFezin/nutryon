@@ -83,12 +83,25 @@ describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
     expect(suggestHouseholdMeasures({ name: 'Ovo, de galinha, inteiro, cozido' }).map((o) => o.amount)).toEqual([
       45, 50, 60,
     ]);
-    expect(suggestHouseholdMeasures({ name: 'Pão, trigo, francês' }).map((o) => o.amount)).toEqual([
-      25, 40, 50,
-    ]);
-    expect(suggestHouseholdMeasures({ name: 'Queijo, minas, frescal' }).map((o) => o.amount)).toEqual([
-      15, 20, 30,
-    ]);
+    const frenchBread = suggestHouseholdMeasures({ name: 'Pão, trigo, francês' });
+    expect(frenchBread.map((o) => o.amount)).toEqual([25, 50, 65]);
+    expect(frenchBread.some((o) => /forma|queijo/i.test(o.label))).toBe(false);
+
+    const cheeseBread = suggestHouseholdMeasures({ name: 'Pão de queijo assado' });
+    expect(cheeseBread.map((o) => o.amount)).toEqual([20, 40, 60]);
+    expect(cheeseBread.some((o) => /francês|forma/i.test(o.label))).toBe(false);
+
+    const loafBread = suggestHouseholdMeasures({ name: 'Pão de forma integral' });
+    expect(loafBread.map((o) => o.amount)).toEqual([20, 25, 50]);
+    expect(loafBread.some((o) => /francês|queijo/i.test(o.label))).toBe(false);
+
+    const cheese = suggestHouseholdMeasures({ name: 'Queijo, minas, frescal' });
+    expect(cheese.map((o) => o.amount)).toEqual([15, 20, 30]);
+    expect(cheese.some((o) => /frios/i.test(o.label))).toBe(false);
+
+    const coldCut = suggestHouseholdMeasures({ name: 'Peito de peru defumado' });
+    expect(coldCut.map((o) => o.amount)).toEqual([15, 25, 40]);
+    expect(coldCut.some((o) => /queijo/i.test(o.label))).toBe(false);
     expect(suggestHouseholdMeasures({ name: 'Mamão, Papaia, cru' }).map((o) => o.amount)).toEqual([
       100, 170, 150,
     ]);

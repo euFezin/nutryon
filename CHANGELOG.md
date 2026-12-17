@@ -4,6 +4,22 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.20.1] - 2026-12-17 — Fixes de UX, Porções Caseiras, Desfazer Unificado e Duplicar Alimento
+
+### Adicionado
+- **Botão de Favoritar no Modo Simplificado e em `/alimentos` (`AddFoodModal`, `FoodDatabasePage`):** botão circular de estrela com `stopPropagation` e atualização otimista imediata no cabeçalho da gaveta simplificada e no detalhe de `/alimentos` (desktop e modal mobile).
+- **Preferência `Usar porções caseiras no Modo Simplificado` (`uiPreferences.ts`, `UiPreferencesProvider`, `backupValidators.ts`, `SettingsPage`, `AddFoodModal`):** novo flag `simplifiedHouseholdMeasuresEnabled` (padrão `true`, preservado no backup JSON sem migração do IndexedDB `v5`), com switch em *Preferências de interface* (mobile) alternando entre medidas caseiras e entrada direta em `g`/`ml`.
+- **Histórico unificado de `Desfazer` entre Dashboard e `/habitos` (`habitUndoHistory.ts`, `DashboardPage`, `HabitsPage`, `SimplifiedHabitsView`):** pilhas de incrementos de água, passos e sono compartilhadas via `sessionStorage` por `userId` e data (`YYYY-MM-DD`), permitindo desfazer em `/habitos` adições feitas pelos atalhos rápidos da Dashboard (e vice-versa).
+- **Duplicar alimento customizado (`CustomFoodsSection`):** botão **Duplicar** nos itens de `Meus alimentos` abrindo o formulário pré-preenchido com os mesmos valores nutricionais e sufixo `" (cópia)"` no nome.
+
+### Corrigido
+- **Atalho de Passos na Dashboard (`DashboardHabitsBodySection`, `SimplifiedDashboardView`):** cliques em `+1.000` e `+2.500` não fecham mais o modal automaticamente, permitindo múltiplas adições seguidas até o fechamento manual.
+- **Cabeçalho de `/habitos` (`HabitsPage`):** exibindo apenas **`Hoje`** / **`Ontem`** (igual ao Modo Simplificado), evitando quebrar o mini calendário de pontinhos (`S T Q Q S S D`) para a linha inferior.
+- **Allowlist estrita de badges de preparo e matching específico de porções caseiras (`foodPresentation.ts`, `AddFoodModal`, `householdMeasures.ts`):** `preparationLabel` restrito a `Cozido`, `Cru`, `Grelhado`, `Assado`, `Frito`, `Pó` e `Fermentado` (eliminando tags como `"francês"` em `"Pão francês"`), e separação específica de subtipos de pães (*Pão francês*, *Pão de queijo*, *Pão de forma*) e **Frios/Embutidos** vs **Queijos**.
+
+### Testes
+- Atualizadas e validadas as suítes `householdMeasures.test.ts`, `foodPresentation.test.ts`, `BackupService.test.ts`, `FoodDatabasePage.test.tsx`, `HabitsFlow.test.tsx`, `CustomFoodsFlow.test.tsx`, `DashboardRedesignFlow.test.tsx`, `FoodSelectionUx.test.tsx` e `SimplifiedModeFlow.test.tsx`.
+
 ## [1.20.0] - 2026-12-17 — Estilização de `/alimentos`, Redesign de `Mais opções` e `AccountMenu`
 
 ### Adicionado

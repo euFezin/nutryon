@@ -74,6 +74,17 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     expect(await screen.findByText('Whey Concentrado Baunilha')).toBeInTheDocument();
     expect(screen.getByText(/400 kcal/i)).toBeInTheDocument();
 
+    // Duplicar alimento customizado: preenche formulário com sufixo " (cópia)" e cria segundo item
+    fireEvent.click(
+      screen.getByRole('button', { name: /Duplicar Whey Concentrado Baunilha/i }),
+    );
+    expect(screen.getByLabelText(/Nome do alimento/i)).toHaveValue(
+      'Whey Concentrado Baunilha (cópia)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alimento/i }));
+    expect(await screen.findByText('Whey Concentrado Baunilha (cópia)')).toBeInTheDocument();
+    expect(screen.getByText('Whey Concentrado Baunilha')).toBeInTheDocument();
+
     // Vai a Refeições e adiciona o alimento personalizado usando a porção cadastrada (30 g)
     fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
     const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
@@ -84,9 +95,11 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
       target: { value: 'custom' },
     });
 
-    const option = await within(dialog).findByRole('option', {
-      name: /Whey Concentrado Baunilha/i,
-    });
+    const option = (
+      await within(dialog).findAllByRole('option', {
+        name: /Whey Concentrado Baunilha/i,
+      })
+    )[0];
     fireEvent.click(option);
     fireEvent.click(within(dialog).getByRole('button', { name: /1 scoop \(30 g\)/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));

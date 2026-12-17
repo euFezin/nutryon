@@ -17,7 +17,18 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { useToast } from '@/components/ui';
-import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
+import {
+  DEFAULT_HABIT_GOALS,
+  formatSleepDuration,
+} from '@/domain/habits/habitMetricsCalculator';
+import {
+  clearStepsUndo,
+  popSleepUndo,
+  popWaterUndo,
+  pushSleepUndo,
+  pushStepsUndo,
+  pushWaterUndo,
+} from '@/domain/habits/habitUndoHistory';
 import { estimateStepsCalories } from '@/domain/habits/stepCalories';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
@@ -323,6 +334,7 @@ export function DashboardPage() {
     const targetDate = selectedDate;
     const previousWater = dayHabits?.waterMl ?? 0;
     const updated = await habitService.addWaterMl(user.id, targetDate, deltaMl);
+    pushWaterUndo(user.id, targetDate, deltaMl);
     setDayHabits(updated);
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
@@ -333,6 +345,7 @@ export function DashboardPage() {
       action: {
         label: 'Desfazer',
         onClick: async () => {
+          popWaterUndo(user.id, targetDate);
           const restored = await habitService.setWaterMl(user.id, targetDate, previousWater);
           setDayHabits(restored);
           if (targetDate === today) {
@@ -350,7 +363,9 @@ export function DashboardPage() {
   async function handleSaveSleep(hours: number | null) {
     if (!user) return;
     const targetDate = selectedDate;
+    const previousSleep = dayHabits?.sleepHours ?? null;
     const updated = await habitService.setSleepHours(user.id, targetDate, hours);
+    pushSleepUndo(user.id, targetDate, previousSleep);
     setDayHabits(updated);
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
@@ -358,11 +373,27 @@ export function DashboardPage() {
     showToast({
       message:
         updated.sleepHours !== null
-          ? `Sono registrado: ${updated.sleepHours.toLocaleString('pt-BR', {
-              maximumFractionDigits: 1,
-            })} h.`
+          ? `Sono registrado: ${formatSleepDuration(updated.sleepHours)}.`
           : 'Registro de sono limpo.',
       tone: 'success',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          popSleepUndo(user.id, targetDate);
+          const restored = await habitService.setSleepHours(user.id, targetDate, previousSleep);
+          setDayHabits(restored);
+          if (targetDate === today) {
+            setTodayHabitsForStreak(restored);
+          }
+          showToast({
+            message:
+              previousSleep !== null
+                ? `Sono restaurado para ${formatSleepDuration(previousSleep)}.`
+                : 'Registro de sono removido.',
+            tone: 'info',
+          });
+        },
+      },
     });
   }
 
@@ -370,6 +401,7 @@ export function DashboardPage() {
     if (!user) return;
     const targetDate = selectedDate;
     const updated = await habitService.setSteps(user.id, targetDate, steps);
+    clearStepsUndo(user.id, targetDate);
     setDayHabits(updated);
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
@@ -384,6 +416,7 @@ export function DashboardPage() {
     if (!user) return;
     const targetDate = selectedDate;
     const updated = await habitService.addSteps(user.id, targetDate, delta);
+    pushStepsUndo(user.id, targetDate, delta);
     setDayHabits(updated);
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
