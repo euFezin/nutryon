@@ -341,6 +341,8 @@
   color: #86efac;
   font-size: 0.76rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
@@ -881,13 +883,14 @@
 }
 
 .selectedPanel {
-  padding: var(--space-5) var(--space-6);
-  border-radius: 1.05rem;
-  background: #0d1523;
+  padding: 1.4rem 1.5rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
   border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.28);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 1.15rem;
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -896,11 +899,11 @@
 .selectedScrollBody {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 1.15rem;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 2px var(--space-2) 4px 2px;
+  padding: 2px var(--space-2) 6px 2px;
 }
 
 .selectedScrollBody > * {
@@ -910,9 +913,9 @@
 .selectedHeader {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border-subtle);
+  gap: 0.55rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .selectedTopRow {
@@ -932,21 +935,16 @@
 }
 
 .selectedTitle {
-  font-size: 1.2rem;
+  font-size: 1.32rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   margin-top: 2px;
+  color: #f8fafc;
 }
 
 .selectedDetails {
   font-size: 0.88rem;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
-.selectedSourceNote {
-  font-size: 0.78rem;
-  color: var(--color-text-subtle);
+  color: #94a3b8;
   line-height: 1.4;
 }
 
@@ -1024,23 +1022,23 @@
 .portionRow {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.9rem;
 }
 
 .quickGrams {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
 }
 
 .quickBtn {
-  min-height: 2.15rem;
-  padding: 0.35rem 0.78rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-surface-1);
-  color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #0c1422;
+  color: #cbd5e1;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -1051,58 +1049,98 @@
 
 .quickBtn:hover,
 .quickBtnActive {
-  border-color: var(--color-brand-primary);
-  color: var(--color-brand-primary);
-  background: var(--color-brand-soft);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
 }
 
 .previewGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
 .previewBox {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px var(--space-3);
-  background: var(--color-surface-1);
-  border-radius: var(--radius-md);
-  padding: 0.72rem 0.95rem;
-  border: 1px solid var(--color-border-subtle);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #0c1422;
+  border-radius: 0.95rem;
+  padding: 0.92rem 1.05rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  transition: border-color var(--transition-fast);
+}
+
+.energyAccent {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, rgba(12, 20, 34, 0.98) 100%);
+  border-color: rgba(52, 211, 153, 0.28);
 }
 
 .proteinAccent {
-  border-left: 3px solid var(--color-macro-protein);
+  border-color: rgba(34, 197, 94, 0.24);
 }
 
 .carbsAccent {
-  border-left: 3px solid var(--color-macro-carbs);
+  border-color: rgba(6, 182, 212, 0.24);
 }
 
 .fatAccent {
-  border-left: 3px solid var(--color-macro-fat);
+  border-color: rgba(245, 158, 11, 0.24);
 }
 
 .previewLabel {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.previewDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.previewDotEnergy {
+  background: #34d399;
+}
+
+.previewDotProtein {
+  background: var(--color-macro-protein);
+}
+
+.previewDotCarbs {
+  background: var(--color-macro-carbs);
+}
+
+.previewDotFat {
+  background: var(--color-macro-fat);
 }
 
 .previewValue {
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.28rem;
   font-weight: 700;
+  line-height: 1.15;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.previewValueEnergy {
+  color: #6ee7b7;
 }
 
 .detailsAccordion {
   flex-shrink: 0;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-1);
+  border-radius: 0.95rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: #0c1422;
   overflow: hidden;
 }
 
@@ -1403,16 +1441,16 @@
   }
 
   .selectedPanel {
-    padding: var(--space-3);
-    gap: var(--space-2);
+    padding: 1rem 1.05rem;
+    gap: 0.9rem;
   }
 
   .selectedScrollBody {
-    gap: 0.55rem;
+    gap: 0.9rem;
   }
 
   .previewBox {
-    padding: 0.46rem 0.68rem;
+    padding: 0.78rem 0.9rem;
   }
 
   .footer {
@@ -1658,31 +1696,76 @@
   background: #34d399;
 }
 
-/* ====== Gaveta Inferior Ancorada (Modo Simplificado — largura total ponta a ponta) ====== */
+/* ====== Gaveta Inferior Ancorada (Modo Simplificado — largura total, sob demanda e anti-quebra) ====== */
 
 .simplifiedDrawer {
   width: 100%;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex-shrink: 0;
   margin: 0;
-  padding: 1.15rem 1.15rem max(1.35rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
+  padding: 0.45rem 1.15rem max(1.2rem, calc(env(safe-area-inset-bottom, 0px) + 0.85rem));
   border-radius: 1.15rem 1.15rem 0 0;
   background: linear-gradient(180deg, #111b2d 0%, #0a101b 100%);
   border-top: 1px solid rgba(148, 163, 184, 0.24);
   box-shadow: 0 -12px 32px rgba(2, 6, 23, 0.62);
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.7rem;
+  transition:
+    transform 180ms ease,
+    max-height 180ms ease;
+}
+
+.simplifiedDrawerGuideOpen {
+  max-height: 64dvh;
+}
+
+.simplifiedDrawer > * {
+  flex-shrink: 0;
+}
+
+.simplifiedDrawerDragArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  touch-action: pan-y;
+}
+
+.simplifiedDrawerHandleBtn {
+  width: 100%;
+  min-height: 20px !important;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+
+.simplifiedDrawerHandle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.42);
 }
 
 .simplifiedDrawerHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .simplifiedDrawerTitle {
-  font-size: 0.96rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -1691,10 +1774,31 @@
 }
 
 .simplifiedMeasureGrid {
+  width: 100%;
+}
+
+.simplifiedMeasureGridThree {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem;
-  padding-top: 0.2rem;
+  gap: 0.48rem;
+  padding: 0.45rem 0.2rem 0.1rem;
+  overflow: visible;
+}
+
+.simplifiedMeasureGridScroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  width: auto;
+  margin-inline: -1.15rem;
+  padding: 0.48rem 1.15rem 0.15rem;
+  scrollbar-width: none;
+}
+
+.simplifiedMeasureGridScroll::-webkit-scrollbar {
+  display: none;
 }
 
 .simplifiedMeasurePill {
@@ -1704,8 +1808,8 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 3.6rem !important;
-  padding: 0.5rem 0.45rem;
+  min-height: 3.65rem !important;
+  padding: 0.52rem 0.4rem;
   border-radius: 0.85rem;
   border: 1px solid rgba(148, 163, 184, 0.2);
   background: #0d1523;
@@ -1717,6 +1821,19 @@
     background-color var(--transition-fast);
 }
 
+.simplifiedMeasureGridThree .simplifiedMeasurePill {
+  min-width: 0;
+  width: 100%;
+}
+
+.simplifiedMeasureGridScroll .simplifiedMeasurePill {
+  flex: 0 0 auto;
+  min-width: 112px;
+  max-width: 158px;
+  scroll-snap-align: start;
+  padding: 0.52rem 0.62rem;
+}
+
 .simplifiedMeasurePillActive {
   border-color: #34d399;
   background: rgba(16, 185, 129, 0.18);
@@ -1725,8 +1842,8 @@
 
 .simplifiedMeasureCheck {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: -7px;
+  right: -5px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -1739,13 +1856,14 @@
 }
 
 .simplifiedMeasureLabel {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.22;
+  overflow-wrap: break-word;
 }
 
 .simplifiedMeasureAmt {
-  font-size: 0.7rem;
+  font-size: 0.69rem;
   color: var(--color-text-muted);
 }
 
@@ -1757,21 +1875,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  min-width: 0;
 }
 
 .simplifiedQtyLabel {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .simplifiedQtyControls {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
 }
 
 .simplifiedManualRow {
@@ -1819,12 +1943,13 @@
 }
 
 @media (max-width: 380px) {
-  .simplifiedMeasureGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .simplifiedQtyLabel {
+    display: none;
   }
 
-  .simplifiedMeasureGrid > .simplifiedMeasurePill:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  .simplifiedQtyControls {
+    justify-content: space-between;
+    width: 100%;
   }
 }
 

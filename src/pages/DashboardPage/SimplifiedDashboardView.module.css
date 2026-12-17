@@ -122,6 +122,7 @@
 
 .heroCard {
   position: relative;
+  overflow: visible;
   border-radius: 1.35rem;
   padding: var(--space-5) var(--space-5) var(--space-5);
   background:
@@ -138,15 +139,17 @@
   display: flex;
   justify-content: center;
   padding-top: var(--space-2);
+  overflow: visible;
 }
 
 .arcWrap {
   position: relative;
-  width: 256px;
-  height: 238px;
+  width: 272px;
+  height: 252px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
 }
 
 .arcSvg {

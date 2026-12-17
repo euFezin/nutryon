@@ -14,7 +14,6 @@ export interface DateNavigatorProps {
 
 export function DateNavigator({
   value,
-  today,
   onChange,
   navAriaLabel = 'Selecionar data',
   inputAriaLabel = 'Data selecionada',
@@ -50,12 +49,6 @@ export function DateNavigator({
       >
         <ChevronRight size={16} aria-hidden="true" />
       </Button>
-
-      {value !== today && (
-        <Button variant="ghost" size="sm" onClick={() => onChange(today)}>
-          Hoje
-        </Button>
-      )}
     </div>
   );
 }

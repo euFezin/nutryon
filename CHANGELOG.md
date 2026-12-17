@@ -4,6 +4,26 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.19.0] - 2026-12-17 — Hábitos Diários, Gasto por Passos e Refinamentos Mobile
+
+### Adicionado
+- **Gasto calórico estimado por passos (`stepCalories.ts`, `uiPreferences.ts`, `backupValidators.ts`, `DashboardPage`, `DashboardSummaryCard`, `CalorieTrackerPage`):**
+  - Função pura `estimateStepsCalories` (`0,0005 kcal × peso × passos`, com fallback transparente `0,04 kcal/passo` sinalizado com `~`), controlada pela preferência `includeStepsInSummary` (ligada por padrão, persistida e preservada no `BackupService` sem migração do IndexedDB `v5`).
+  - Integração estritamente informativa ao campo **Gastas** da Dashboard e **Gasto estimado** em Refeições, sem alterar a meta calórica alimentar ou os critérios de Streak.
+- **Redesign de Hábitos Diários nos modos Padrão e Simplificado (`HabitsPage`, `SimplifiedHabitsView`, `DailyHabitService`):**
+  - **Modo Padrão e Desktop:** cards de **Água**, **Passos** (com desfazer incremental, gasto estimado e switch *Somar gasto ao resumo diário*), **Sono** (steppers unificados de horas e minutos + atalhos `6h–9h` com precisão de minutos em `DailyHabitService`) e **Peso Corporal** (com modal rápido inline), alinhamento horizontal em grade no desktop, retorno do **Histórico recente por data** exclusivamente no desktop e barra compacta destacada para métricas `7, 30 e 90 dias` em Evolução.
+  - **Modo Simplificado (`<= 768px`):** tela dedicada `SimplifiedHabitsView` com botões amplos (`>= 48px`), sem accordions técnicos, card de **Peso Corporal** conectado ao modal compartilhado e faixa semanal de consistência de 7 dias com dots laranja/esmeralda ampliados em ambos os modos.
+- **Modais rápidos unificados de Sono, Passos e Peso (`QuickHabitModals`, `Modal.module.css`):**
+  - Novo componente compartilhado entre Dashboard Padrão, Dashboard Simplificada e `/habitos`, com estética midnight, alça de bottom sheet no mobile, faixa de contexto por categoria, entrada natural de **Horas (`h`) e Minutos (`min`)** para sono e exibição formatada (`6h 45min`) nos cards da Dashboard.
+- **Correções pontuais de UX e layout (`SimplifiedDashboardView`, `AddFoodModal`, `DateNavigator`):**
+  - Margem ampliada no `viewBox` do arco calórico da Dashboard Simplificada com `overflow: visible`, eliminando recorte no WebKit/iOS.
+  - Remoção global do atalho redundante `"Hoje"` ao navegar para datas anteriores na Dashboard, `/rastreador` e `/habitos`.
+  - No `AddFoodModal` Simplificado: abertura sem pré-seleção inicial, gaveta inferior sob demanda (tocar novamente ou arrastar para baixo recolhe), proteção `flex-shrink: 0` ao abrir **Guia de porções** e grade de 3 colunas sem recorte lateral nas medidas caseiras.
+  - No `AddFoodModal` Padrão: remoção da linha técnica `"Registro na fonte:"`, estética midnight no painel de detalhe e cards `2×2` verticais com pontos coloridos para Calorias e Macronutrientes.
+
+### Testes
+- Adicionada suíte unitária `stepCalories.test.ts` e atualizadas/validadas `HabitsFlow.test.tsx`, `SimplifiedModeFlow.test.tsx`, `DashboardRedesignFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `CalorieTrackerFlow.test.tsx` e `BackupService.test.ts`.
+
 ## [1.18.0] - 2026-12-17 — Refeições, Adição de Alimentos e Unificação Visual
 
 ### Adicionado

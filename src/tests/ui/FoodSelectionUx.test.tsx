@@ -322,8 +322,8 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       { timeout: 3000 },
     );
 
-    // Detalhe preserva referência ao registro original da fonte
-    expect(within(dialog).getByText(/Registro na fonte:/i)).toBeInTheDocument();
+    // Painel de detalhe permanece limpo sem a linha técnica "Registro na fonte:"
+    expect(within(dialog).queryByText(/Registro na fonte:/i)).not.toBeInTheDocument();
 
     // Etapa 2 (1.9.0): "arroz branco" retorna arroz cozido no topo exibindo badge discreto de preparo
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {

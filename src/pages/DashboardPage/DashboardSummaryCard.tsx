@@ -17,6 +17,8 @@ export interface DashboardSummaryCardProps {
   loading: boolean;
   balance: DailyNutritionBalance;
   burnedKcal: number;
+  exerciseBurnedKcal?: number;
+  stepsBurnedKcal?: number;
   sessionsCount: number;
   dailyQuality: DailyQualityTotals;
   qualityGoals: ResolvedNutritionQualityGoals;
@@ -40,6 +42,8 @@ export function DashboardSummaryCard({
   loading,
   balance,
   burnedKcal,
+  exerciseBurnedKcal = burnedKcal,
+  stepsBurnedKcal = 0,
   sessionsCount,
   dailyQuality,
   qualityGoals,
@@ -140,10 +144,14 @@ export function DashboardSummaryCard({
               <Link
                 to="/exercicios"
                 className={styles.sideStatLink}
-                title="Estimativa informativa dos exercícios registrados — não altera sua meta alimentar."
-                aria-label={`Calorias gastas em exercícios (informativo): ${burnedLabel} kcal${
+                title={
+                  stepsBurnedKcal > 0
+                    ? `Estimativa informativa: ~${integerFormatter.format(Math.round(exerciseBurnedKcal))} kcal de exercícios + ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos — não altera sua meta alimentar.`
+                    : 'Estimativa informativa dos exercícios registrados — não altera sua meta alimentar.'
+                }
+                aria-label={`Calorias gastas (informativo): ${burnedLabel} kcal${
                   sessionsCount > 0 ? ` em ${sessionsCount} ${sessionsCount === 1 ? 'sessão' : 'sessões'}` : ''
-                }. Abrir página de Exercícios.`}
+                }${stepsBurnedKcal > 0 ? ` incluindo ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos` : ''}. Abrir página de Exercícios.`}
               >
                 <strong className={styles.sideValue}>{burnedLabel}</strong>
                 <span className={styles.sideLabel}>Gastas</span>

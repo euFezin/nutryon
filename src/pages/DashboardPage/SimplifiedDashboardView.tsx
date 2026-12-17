@@ -9,8 +9,13 @@ import {
   WaterGlassIcon,
 } from '@/components/icons/NutryonIcons';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
-import { Button, Input, Modal } from '@/components/ui';
+import {
+  QuickSleepModal,
+  QuickStepsModal,
+  QuickWeightModal,
+} from '@/components/habits/QuickHabitModals';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
+import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyNutritionBalance } from '@/domain/tracker/mealAggregator';
 import type {
@@ -53,7 +58,6 @@ export interface SimplifiedDashboardViewProps {
 
 type ActiveQuickModal = 'sleep' | 'steps' | 'weight' | null;
 
-const SLEEP_SHORTCUTS = [6, 7, 8] as const;
 const MACRO_OPTIONS: ReadonlyArray<{ key: SimplifiedFocusMacro; label: string }> = [
   { key: 'protein', label: 'Proteína' },
   { key: 'carbs', label: 'Carboidratos' },
@@ -152,7 +156,6 @@ export function SimplifiedDashboardView({
 
   const [macroPickerOpen, setMacroPickerOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveQuickModal>(null);
-  const [sleepInput, setSleepInput] = useState('');
   const [stepsInput, setStepsInput] = useState('');
   const [weightInput, setWeightInput] = useState('');
   const [weightNotes, setWeightNotes] = useState('');
@@ -253,7 +256,6 @@ export function SimplifiedDashboardView({
   const weightDeltaLabel = formatWeightDelta(weightEntries);
 
   function openSleepModal() {
-    setSleepInput(sleepHours !== null ? String(sleepHours) : '');
     setModalError(null);
     setActiveModal('sleep');
   }
@@ -279,21 +281,6 @@ export function SimplifiedDashboardView({
       setActiveModal(null);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : 'Erro ao salvar sono.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSubmitSleep(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setModalError(null);
-    setSaving(true);
-    try {
-      const parsed = sleepInput.trim() === '' ? null : Number(sleepInput.replace(',', '.'));
-      await onSaveSleep(parsed);
-      setActiveModal(null);
-    } catch (err) {
-      setModalError(err instanceof Error ? err.message : 'Informe um valor de sono válido.');
     } finally {
       setSaving(false);
     }
@@ -404,16 +391,6 @@ export function SimplifiedDashboardView({
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
-
-          {!isToday && (
-            <button
-              type="button"
-              className={styles.todayResetBtn}
-              onClick={() => onSelectDate(today)}
-            >
-              Hoje
-            </button>
-          )}
         </div>
 
         <UnifiedStatusPill
@@ -440,7 +417,7 @@ export function SimplifiedDashboardView({
             aria-valuemax={targetCalories ?? 100}
             aria-valuenow={Math.round(consumedKcal)}
           >
-            <svg className={styles.arcSvg} viewBox="0 0 240 226" aria-hidden="true">
+            <svg className={styles.arcSvg} viewBox="-18 -18 276 262" aria-hidden="true">
               <defs>
                 <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#10b981" />
@@ -639,11 +616,7 @@ export function SimplifiedDashboardView({
               <p className={styles.habitValueLine}>
                 <strong>Sono:</strong>
                 <br />
-                <strong>
-                  {sleepHours !== null
-                    ? `${sleepHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
-                    : '—'}
-                </strong>
+                <strong>{formatSleepDuration(sleepHours)}</strong>
               </p>
               <span className={styles.habitMeta}>
                 Meta: {sleepTargetHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h
@@ -707,194 +680,48 @@ export function SimplifiedDashboardView({
       </section>
 
       {activeModal === 'sleep' && (
-        <Modal
-          title="Registrar sono"
-          subtitle="Informe quantas horas você dormiu."
-          size="sm"
-          mobileMode="sheet"
-          closeLabel="Fechar registro de sono"
+        <QuickSleepModal
+          sleepHours={sleepHours}
+          sleepTargetHours={sleepTargetHours}
+          onSaveSleep={handleQuickSleepShortcut}
           onClose={() => setActiveModal(null)}
-        >
-          <form className={styles.modalForm} onSubmit={handleSubmitSleep} noValidate>
-            {modalError && (
-              <div className={styles.modalError} role="alert">
-                {modalError}
-              </div>
-            )}
-
-            <div className={styles.shortcutRow} role="group" aria-label="Atalhos de horas de sono">
-              {SLEEP_SHORTCUTS.map((hours) => (
-                <button
-                  key={hours}
-                  type="button"
-                  disabled={saving}
-                  className={`${styles.shortcutBtn} ${
-                    sleepHours === hours ? styles.shortcutBtnActive : ''
-                  }`}
-                  onClick={() => void handleQuickSleepShortcut(hours)}
-                >
-                  {hours}h
-                </button>
-              ))}
-              {sleepHours !== null && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  className={styles.shortcutBtn}
-                  onClick={() => void handleQuickSleepShortcut(null)}
-                >
-                  Limpar
-                </button>
-              )}
-            </div>
-
-            <Input
-              label="Horas dormidas"
-              type="number"
-              min={0}
-              max={24}
-              step="0.5"
-              unit="h"
-              placeholder="Ex.: 7,5"
-              value={sleepInput}
-              onChange={(e) => setSleepInput(e.target.value)}
-            />
-
-            <div className={styles.modalFooter}>
-              <Link to="/habitos" className={styles.fullPageLink}>
-                Ver histórico
-              </Link>
-              <div className={styles.modalButtons}>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setActiveModal(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" size="sm" disabled={saving}>
-                  {saving ? 'Salvando...' : 'Salvar'}
-                </Button>
-              </div>
-            </div>
-          </form>
-        </Modal>
+          saving={saving}
+          error={modalError}
+        />
       )}
 
       {activeModal === 'steps' && (
-        <Modal
-          title="Atualizar passos"
-          subtitle="Some rapidamente ou defina o total do dia."
-          size="sm"
-          mobileMode="sheet"
-          closeLabel="Fechar registro de passos"
+        <QuickStepsModal
+          steps={steps}
+          stepsTarget={stepsTarget}
+          stepsInput={stepsInput}
+          onStepsInputChange={setStepsInput}
+          onQuickDelta={handleQuickStepsDelta}
+          onSubmit={handleSubmitSteps}
           onClose={() => setActiveModal(null)}
-        >
-          <form className={styles.modalForm} onSubmit={handleSubmitSteps} noValidate>
-            {modalError && (
-              <div className={styles.modalError} role="alert">
-                {modalError}
-              </div>
-            )}
-
-            <div className={styles.shortcutRow} role="group" aria-label="Atalhos de passos">
-              <button
-                type="button"
-                disabled={saving}
-                className={styles.shortcutBtn}
-                onClick={() => void handleQuickStepsDelta(1000)}
-              >
-                +1.000
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                className={styles.shortcutBtn}
-                onClick={() => void handleQuickStepsDelta(2500)}
-              >
-                +2.500
-              </button>
-            </div>
-
-            <Input
-              label="Total de passos"
-              type="number"
-              min={0}
-              max={200000}
-              step="100"
-              value={stepsInput}
-              onChange={(e) => setStepsInput(e.target.value)}
-            />
-
-            <div className={styles.modalFooter}>
-              <Link to="/habitos" className={styles.fullPageLink}>
-                Ver histórico
-              </Link>
-              <div className={styles.modalButtons}>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setActiveModal(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" size="sm" disabled={saving}>
-                  {saving ? 'Salvando...' : 'Salvar'}
-                </Button>
-              </div>
-            </div>
-          </form>
-        </Modal>
+          saving={saving}
+          error={modalError}
+        />
       )}
 
       {activeModal === 'weight' && (
-        <Modal
-          title="Registrar peso"
+        <QuickWeightModal
+          currentWeightKg={currentWeightKg}
+          targetWeightKg={weightOverview?.summary.targetWeightKg ?? null}
+          weightInput={weightInput}
+          weightNotes={weightNotes}
+          onWeightInputChange={setWeightInput}
+          onWeightNotesChange={setWeightNotes}
+          onSubmit={handleSubmitWeight}
+          onClose={() => setActiveModal(null)}
+          saving={saving}
+          error={modalError}
           subtitle={
             selectedDate === today
               ? 'Medição para hoje.'
               : `Medição para ${selectedDate.split('-').reverse().join('/')}.`
           }
-          size="sm"
-          mobileMode="sheet"
-          closeLabel="Fechar registro de peso"
-          onClose={() => setActiveModal(null)}
-        >
-          <form className={styles.modalForm} onSubmit={handleSubmitWeight} noValidate>
-            {modalError && (
-              <div className={styles.modalError} role="alert">
-                {modalError}
-              </div>
-            )}
-
-            <Input
-              label="Peso"
-              type="number"
-              min={25}
-              max={350}
-              step="0.1"
-              unit="kg"
-              placeholder="Ex.: 74,5"
-              value={weightInput}
-              onChange={(e) => setWeightInput(e.target.value)}
-              required
-            />
-
-            <Input
-              label="Observação (opcional)"
-              type="text"
-              placeholder="Ex.: Em jejum"
-              value={weightNotes}
-              onChange={(e) => setWeightNotes(e.target.value)}
-            />
-
-            <div className={styles.modalFooter}>
-              <Link to="/evolucao" className={styles.fullPageLink}>
-                Ver evolução
-              </Link>
-              <div className={styles.modalButtons}>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setActiveModal(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" size="sm" disabled={saving}>
-                  {saving ? 'Salvando...' : 'Salvar'}
-                </Button>
-              </div>
-            </div>
-          </form>
-        </Modal>
+        />
       )}
     </div>
   );

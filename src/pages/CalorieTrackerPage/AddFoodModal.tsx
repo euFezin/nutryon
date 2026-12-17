@@ -514,6 +514,8 @@ export function AddFoodModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const searchSeqRef = useRef(0);
+  const drawerTouchStartYRef = useRef<number | null>(null);
+  const [drawerDragOffsetY, setDrawerDragOffsetY] = useState(0);
 
   useEffect(() => {
     setActiveMealId(selectedMealId);
@@ -695,6 +697,11 @@ export function AddFoodModal({
       }
       setSearching(false);
       setSelectedFood((prev) => {
+        if (useSimplifiedModalRef.current) {
+          return prev && recentView.items.some((f) => f.id === prev.id && f.source === prev.source)
+            ? prev
+            : null;
+        }
         const next =
           prev && recentView.items.some((f) => f.id === prev.id && f.source === prev.source)
             ? prev
@@ -726,6 +733,9 @@ export function AddFoodModal({
       setSelectedFood((prev) => {
         if (prev && favoritesView.items.some((f) => f.id === prev.id && f.source === prev.source)) {
           return prev;
+        }
+        if (useSimplifiedModalRef.current) {
+          return null;
         }
         const next = favoritesView.items[0] ?? null;
         if (next && !gramsTouchedRef.current) {
@@ -791,6 +801,9 @@ export function AddFoodModal({
       setSelectedFood((prev) => {
         if (prev && res.items.some((f) => f.id === prev.id)) {
           return prev;
+        }
+        if (useSimplifiedModalRef.current) {
+          return null;
         }
         const next = res.items[0] ?? null;
         if (next && !gramsTouchedRef.current) {
@@ -965,7 +978,23 @@ export function AddFoodModal({
   );
 
   const handleSelectFood = useCallback((food: CatalogFood) => {
-    setSelectedFood(food);
+    if (useSimplifiedModalRef.current) {
+      let deselected = false;
+      setSelectedFood((prev) => {
+        if (prev && prev.id === food.id && prev.source === food.source) {
+          deselected = true;
+          return null;
+        }
+        return food;
+      });
+      setDrawerDragOffsetY(0);
+      if (deselected) {
+        setError(null);
+        return;
+      }
+    } else {
+      setSelectedFood(food);
+    }
     setSelectedMeasureId(null);
     setMeasureMultiplier(1);
     setMultiplierInput('1');
@@ -1756,15 +1785,6 @@ export function AddFoodModal({
                           {selectedDisplay.secondaryDetails}
                         </p>
                       )}
-                      {(selectedDisplay.originalName !== selectedDisplay.primaryName ||
-                        selectedDisplay.scientificName) && (
-                        <p
-                          className={styles.selectedSourceNote}
-                          title={selectedDisplay.originalName}
-                        >
-                          Registro na fonte: {selectedDisplay.originalName}
-                        </p>
-                      )}
                     </div>
 
                     {preview && !preview.isLoggable && (
@@ -2059,29 +2079,51 @@ export function AddFoodModal({
                     {preview && (
                       <>
                         <div className={styles.previewGrid}>
-                          <div className={styles.previewBox}>
+                          <div className={`${styles.previewBox} ${styles.energyAccent}`}>
                             <span className={styles.previewLabel}>
+                              <span
+                                className={`${styles.previewDot} ${styles.previewDotEnergy}`}
+                                aria-hidden="true"
+                              />
                               Calorias
                               {preview.energyStatus === 'atwater_calculated' ? ' (Atwater)' : ''}
                             </span>
-                            <strong className={styles.previewValue}>
+                            <strong className={`${styles.previewValue} ${styles.previewValueEnergy}`}>
                               {formatNutrientValue(preview.nutrients.kcal, 'kcal')}
                             </strong>
                           </div>
                           <div className={`${styles.previewBox} ${styles.proteinAccent}`}>
-                            <span className={styles.previewLabel}>Proteínas</span>
+                            <span className={styles.previewLabel}>
+                              <span
+                                className={`${styles.previewDot} ${styles.previewDotProtein}`}
+                                aria-hidden="true"
+                              />
+                              Proteínas
+                            </span>
                             <strong className={styles.previewValue}>
                               {formatNutrientValue(preview.nutrients.proteinG, 'g')}
                             </strong>
                           </div>
                           <div className={`${styles.previewBox} ${styles.carbsAccent}`}>
-                            <span className={styles.previewLabel}>Carboidratos</span>
+                            <span className={styles.previewLabel}>
+                              <span
+                                className={`${styles.previewDot} ${styles.previewDotCarbs}`}
+                                aria-hidden="true"
+                              />
+                              Carboidratos
+                            </span>
                             <strong className={styles.previewValue}>
                               {formatNutrientValue(preview.nutrients.carbsG, 'g')}
                             </strong>
                           </div>
                           <div className={`${styles.previewBox} ${styles.fatAccent}`}>
-                            <span className={styles.previewLabel}>Gorduras</span>
+                            <span className={styles.previewLabel}>
+                              <span
+                                className={`${styles.previewDot} ${styles.previewDotFat}`}
+                                aria-hidden="true"
+                              />
+                              Gorduras
+                            </span>
                             <strong className={styles.previewValue}>
                               {formatNutrientValue(preview.nutrients.fatG, 'g')}
                             </strong>
@@ -2180,33 +2222,71 @@ export function AddFoodModal({
 
         {useSimplifiedModal && !showQuickCreate && selectedFood && selectedDisplay && (
           <form
-            className={styles.simplifiedDrawer}
+            className={`${styles.simplifiedDrawer} ${
+              showVisualGuide && isExclusiveHousehold ? styles.simplifiedDrawerGuideOpen : ''
+            }`}
+            style={
+              drawerDragOffsetY > 0
+                ? { transform: `translateY(${drawerDragOffsetY}px)`, transition: 'none' }
+                : undefined
+            }
             onSubmit={handleSubmit}
             aria-label="Selecionar porção e confirmar"
             noValidate
           >
+            <div
+              className={styles.simplifiedDrawerDragArea}
+              onTouchStart={(event) => {
+                drawerTouchStartYRef.current = event.touches[0]?.clientY ?? null;
+                setDrawerDragOffsetY(0);
+              }}
+              onTouchMove={(event) => {
+                if (drawerTouchStartYRef.current === null) return;
+                const deltaY = (event.touches[0]?.clientY ?? 0) - drawerTouchStartYRef.current;
+                if (deltaY > 0) {
+                  setDrawerDragOffsetY(Math.min(140, deltaY));
+                }
+              }}
+              onTouchEnd={() => {
+                if (drawerDragOffsetY >= 55) {
+                  setSelectedFood(null);
+                }
+                drawerTouchStartYRef.current = null;
+                setDrawerDragOffsetY(0);
+              }}
+            >
+              <button
+                type="button"
+                className={styles.simplifiedDrawerHandleBtn}
+                aria-label="Recolher seleção de porção"
+                onClick={() => setSelectedFood(null)}
+              >
+                <span className={styles.simplifiedDrawerHandle} aria-hidden="true" />
+              </button>
+
+              <div className={styles.simplifiedDrawerHeader}>
+                <strong className={styles.simplifiedDrawerTitle}>
+                  Porção para {selectedDisplay.primaryName}
+                </strong>
+                {isExclusiveHousehold && (
+                  <button
+                    type="button"
+                    className={styles.visualGuideTrigger}
+                    aria-expanded={showVisualGuide}
+                    aria-controls="simplified-visual-guide"
+                    onClick={() => setShowVisualGuide((open) => !open)}
+                  >
+                    Guia de porções
+                  </button>
+                )}
+              </div>
+            </div>
+
             {error && (
               <div className={styles.alertError} role="alert">
                 {error}
               </div>
             )}
-
-            <div className={styles.simplifiedDrawerHeader}>
-              <strong className={styles.simplifiedDrawerTitle}>
-                Porção para {selectedDisplay.primaryName}
-              </strong>
-              {isExclusiveHousehold && (
-                <button
-                  type="button"
-                  className={styles.visualGuideTrigger}
-                  aria-expanded={showVisualGuide}
-                  aria-controls="simplified-visual-guide"
-                  onClick={() => setShowVisualGuide((open) => !open)}
-                >
-                  Guia de porções
-                </button>
-              )}
-            </div>
 
             {showVisualGuide && isExclusiveHousehold && (
               <div id="simplified-visual-guide" className={styles.visualGuideCard} role="note">
@@ -2232,7 +2312,11 @@ export function AddFoodModal({
             ) : isExclusiveHousehold ? (
               <>
                 <div
-                  className={styles.simplifiedMeasureGrid}
+                  className={`${styles.simplifiedMeasureGrid} ${
+                    householdMeasures.length > 3
+                      ? styles.simplifiedMeasureGridScroll
+                      : styles.simplifiedMeasureGridThree
+                  }`}
                   role="group"
                   aria-label="Medidas caseiras calibradas"
                 >
@@ -2274,7 +2358,7 @@ export function AddFoodModal({
                     role="group"
                     aria-label="Multiplicador da medida caseira"
                   >
-                    <span className={styles.simplifiedQtyLabel}>Quantidade</span>
+                    <span className={styles.simplifiedQtyLabel}>Qtd.</span>
                     <div className={styles.simplifiedQtyControls}>
                       <div className={styles.multiplierQuickGroup}>
                         {MEASURE_MULTIPLIERS.map((mult) => (

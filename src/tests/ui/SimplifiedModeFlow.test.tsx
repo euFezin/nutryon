@@ -108,10 +108,11 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
 
-    // Testa navegação de data na Dashboard Simplificada (Dia anterior -> Ontem -> Hoje)
+    // Testa navegação de data na Dashboard Simplificada (Dia anterior -> Ontem -> Próximo dia -> Hoje, sem atalho "Hoje" extra)
     fireEvent.click(screen.getByRole('button', { name: /Dia anterior/i }));
     expect(await screen.findByRole('heading', { name: /^Ontem$/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Hoje$/i }));
+    expect(screen.queryByRole('button', { name: /^Hoje$/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Próximo dia/i }));
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     expect(await screen.findByText(/kcal restantes/i)).toBeInTheDocument();
@@ -132,7 +133,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     });
 
-    // Botão laranja Registrar Refeição abre AddFoodModal simplificado com pílulas diretas e gaveta inferior ancorada
+    // Botão laranja Registrar Refeição abre AddFoodModal simplificado SEM pré-seleção (gaveta oculta inicialmente)
     fireEvent.click(screen.getByRole('button', { name: /Registrar Refeição/i }));
     const addDialog = await screen.findByRole('dialog');
     expect(within(addDialog).getByPlaceholderText(/Qual alimento você comeu\?/i)).toBeInTheDocument();
@@ -141,6 +142,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(within(addDialog).getByRole('button', { name: /^Favoritos$/i })).toBeInTheDocument();
     expect(within(addDialog).getByRole('button', { name: /\+ Criar Alimento/i })).toBeInTheDocument();
     expect(within(addDialog).queryByLabelText(/^Categoria$/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
 
     fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz branco' },
@@ -148,6 +150,11 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     const riceSimpleOption = (
       await within(addDialog).findAllByRole('option', { name: /Arroz/i }, { timeout: 3000 })
     )[0];
+    // Tocar seleciona e abre gaveta; tocar novamente fecha; tocar outra vez reabre
+    fireEvent.click(riceSimpleOption);
+    expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
+    fireEvent.click(riceSimpleOption);
+    expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
     fireEvent.click(riceSimpleOption);
 
     // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas e CTA laranja "Confirmar e adicionar"
@@ -157,6 +164,17 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    // Navega para Hábitos (/habitos) no Modo Simplificado: botões amplos, sem accordions e steppers livres de horas e minutos no sono
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Hábitos$/i }));
+    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ajustes avançados/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /\+ 1\.000 passos/i }));
+    expect(await screen.findByText(/~40 kcal gastas/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Registrar 7h30 de sono/i }));
+    expect(await screen.findByText('7h 30min')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Aumentar 5 minutos de sono/i }));
+    expect(await screen.findByText('7h 35min')).toBeInTheDocument();
 
     // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro e itens sem linha P/C/G
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Refeições$/i }));

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  BarChart3,
+  Calendar,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Moon,
+  Plus,
   RotateCcw,
-  SlidersHorizontal,
+  Scale,
 } from 'lucide-react';
-import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   DailyHabitService,
@@ -13,38 +17,97 @@ import {
   type WaterSuggestionInfo,
 } from '@/application/DailyHabitService';
 import { HabitMetricsError, HabitMetricsService } from '@/application/HabitMetricsService';
-import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
+import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
+import { QuickWeightModal } from '@/components/habits/QuickHabitModals';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { Button, Input, useToast } from '@/components/ui';
 import {
-  Badge,
-  Button,
-  buttonClassName,
-  Card,
-  DateNavigator,
-  Input,
-  ProgressBar,
-  useToast,
-} from '@/components/ui';
-import { formatPtBrDisplayDate, toLocalISODate } from '@/domain/tracker/dateUtils';
-import type { DailyHabitRecord, ISODateString } from '@/domain/types';
+  DEFAULT_HABIT_GOALS,
+  formatSleepDuration,
+} from '@/domain/habits/habitMetricsCalculator';
+import {
+  buildLast7DaysConsistency,
+  estimateStepsCalories,
+  formatStepsBurnLabel,
+} from '@/domain/habits/stepCalories';
+import { isValidISODate, shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import type { DailyHabitRecord, ISODateString, PhysicalProfile } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
+import { SimplifiedHabitsView } from './SimplifiedHabitsView';
 import styles from './HabitsPage.module.css';
 
-const SLEEP_QUICK_PRESETS = [6, 7, 8] as const;
+const SLEEP_QUICK_PRESETS = [
+  { hours: 6, label: '6h' },
+  { hours: 7, label: '7h' },
+  { hours: 7.5, label: '7h30' },
+  { hours: 8, label: '8h' },
+  { hours: 9, label: '9h' },
+] as const;
 
-function formatShortBrDate(isoDate: ISODateString): string {
-  const [y, m, d] = isoDate.split('-');
-  return `${d}/${m}/${y}`;
+const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const decimalFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function formatCompactDateLabel(selectedDate: ISODateString, today: ISODateString): string {
+  const [year, month, day] = selectedDate.split('-').map(Number);
+  const shortDate = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  })
+    .format(new Date(year, month - 1, day))
+    .replace(/\.$/, '');
+  const capitalized = shortDate.replace(/\b([a-z])/, (m) => m.toUpperCase());
+  if (selectedDate === today) return `Hoje · ${capitalized}`;
+  if (selectedDate === shiftISODate(today, -1)) return `Ontem · ${capitalized}`;
+  return capitalized;
+}
+
+function formatShortDayMonth(isoDate: ISODateString): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const formatted = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  })
+    .format(new Date(year, month - 1, day))
+    .replace(/\.$/, '');
+  return formatted.replace(/\b([a-z])/, (m) => m.toUpperCase());
+}
+
+function formatFullPtBrDate(isoDate: ISODateString): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+  }).format(new Date(year, month - 1, day));
+}
+
+function splitSleepHours(hours: number | null): { wholeHours: number; minutes: number } {
+  if (hours === null || !Number.isFinite(hours) || hours <= 0) {
+    return { wholeHours: 0, minutes: 0 };
+  }
+  const totalMinutes = Math.round(hours * 60);
+  return {
+    wholeHours: Math.floor(totalMinutes / 60),
+    minutes: totalMinutes % 60,
+  };
 }
 
 export function HabitsPage() {
   const { user } = useAuth();
+  const { isSimplifiedActive, includeStepsInSummary, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
   const habitService = useMemo(
     () =>
@@ -72,11 +135,26 @@ export function HabitsPage() {
       repositories.preferences,
     ],
   );
+  const weightService = useMemo(
+    () =>
+      new WeightTrackingService(
+        repositories.weightEntries,
+        repositories.profilePlans,
+        repositories.preferences,
+      ),
+    [repositories.weightEntries, repositories.profilePlans, repositories.preferences],
+  );
+  const nutritionService = useMemo(
+    () => new ProfileNutritionService(repositories.profilePlans),
+    [repositories.profilePlans],
+  );
 
   const today = toLocalISODate();
   const [selectedDate, setSelectedDate] = useState<ISODateString>(today);
   const [record, setRecord] = useState<DailyHabitRecord | null>(null);
   const [history, setHistory] = useState<DailyHabitRecord[]>([]);
+  const [profile, setProfile] = useState<PhysicalProfile | null>(null);
+  const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
   const [waterSuggestion, setWaterSuggestion] = useState<WaterSuggestionInfo>({
     ml: 2000,
     source: 'default',
@@ -84,21 +162,35 @@ export function HabitsPage() {
   const [sleepGoalHours, setSleepGoalHours] = useState<number>(DEFAULT_HABIT_GOALS.sleepHours);
   const [stepsGoal, setStepsGoal] = useState<number>(DEFAULT_HABIT_GOALS.steps);
 
+  // Pilhas de desfazer incremental por data selecionada (reverte apenas o último incremento)
+  const [waterUndoStack, setWaterUndoStack] = useState<number[]>([]);
+  const [stepsUndoStack, setStepsUndoStack] = useState<number[]>([]);
+
+  // Campos avançados (accordions recolhidos por padrão no Modo Padrão)
   const [waterInput, setWaterInput] = useState('0');
   const [waterSuggestionInput, setWaterSuggestionInput] = useState('2000');
-  const [waterConfigOpen, setWaterConfigOpen] = useState(false);
-  const [sleepInput, setSleepInput] = useState('');
-  const [sleepGoalInput, setSleepGoalInput] = useState(String(DEFAULT_HABIT_GOALS.sleepHours));
-  const [sleepConfigOpen, setSleepConfigOpen] = useState(false);
+  const [waterAdvancedOpen, setWaterAdvancedOpen] = useState(false);
+
   const [stepsInput, setStepsInput] = useState('0');
   const [stepsGoalInput, setStepsGoalInput] = useState(String(DEFAULT_HABIT_GOALS.steps));
-  const [stepsConfigOpen, setStepsConfigOpen] = useState(false);
+  const [stepsAdvancedOpen, setStepsAdvancedOpen] = useState(false);
+
+  const [sleepHoursInput, setSleepHoursInput] = useState('7');
+  const [sleepMinutesInput, setSleepMinutesInput] = useState('0');
+  const [sleepGoalInput, setSleepGoalInput] = useState(String(DEFAULT_HABIT_GOALS.sleepHours));
+  const [sleepAdvancedOpen, setSleepAdvancedOpen] = useState(false);
+
+  // Modal rápido de Peso Corporal
+  const [weightModalOpen, setWeightModalOpen] = useState(false);
+  const [weightInput, setWeightInput] = useState('');
+  const [weightNotes, setWeightNotes] = useState('');
+  const [weightError, setWeightError] = useState<string | null>(null);
+  const [savingWeight, setSavingWeight] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [highlightedCard, setHighlightedCard] = useState<'agua' | 'sono' | 'passos' | null>(null);
 
-  const habitsGridRef = useRef<HTMLDivElement | null>(null);
   const waterCardRef = useRef<HTMLDivElement | null>(null);
   const sleepCardRef = useRef<HTMLDivElement | null>(null);
   const stepsCardRef = useRef<HTMLDivElement | null>(null);
@@ -121,8 +213,10 @@ export function HabitsPage() {
   const syncInputs = useCallback((nextRecord: DailyHabitRecord) => {
     setRecord(nextRecord);
     setWaterInput(String(nextRecord.waterMl));
-    setSleepInput(nextRecord.sleepHours !== null ? String(nextRecord.sleepHours) : '');
     setStepsInput(String(nextRecord.steps));
+    const { wholeHours, minutes } = splitSleepHours(nextRecord.sleepHours);
+    setSleepHoursInput(nextRecord.sleepHours !== null ? String(wholeHours) : '7');
+    setSleepMinutesInput(nextRecord.sleepHours !== null ? String(minutes) : '0');
   }, []);
 
   const refreshHistory = useCallback(async () => {
@@ -136,11 +230,13 @@ export function HabitsPage() {
     let mounted = true;
 
     async function load() {
-      const [dayRecord, suggestion, list, refGoals] = await Promise.all([
+      const [dayRecord, suggestion, list, refGoals, savedWeight, savedProfile] = await Promise.all([
         habitService.getByDate(user!.id, selectedDate),
         habitService.getWaterSuggestion(user!.id),
         habitService.listHistory(user!.id, 30),
         habitMetricsService.getReferenceGoals(user!.id),
+        weightService.getOverview(user!.id),
+        nutritionService.getProfile(user!.id),
       ]);
       if (!mounted) return;
       syncInputs(dayRecord);
@@ -151,15 +247,27 @@ export function HabitsPage() {
       setStepsGoal(refGoals.steps.steps);
       setStepsGoalInput(String(refGoals.steps.steps));
       setHistory(list);
+      setWeightOverview(savedWeight);
+      setProfile(savedProfile);
     }
 
     setError(null);
     setStatusMessage(null);
+    setWaterUndoStack([]);
+    setStepsUndoStack([]);
     void load();
     return () => {
       mounted = false;
     };
-  }, [habitMetricsService, habitService, selectedDate, syncInputs, user]);
+  }, [
+    habitMetricsService,
+    habitService,
+    nutritionService,
+    selectedDate,
+    syncInputs,
+    user,
+    weightService,
+  ]);
 
   async function handleAddWater(deltaMl: number) {
     if (!user) return;
@@ -168,13 +276,33 @@ export function HabitsPage() {
     try {
       const updated = await habitService.addWaterMl(user.id, selectedDate, deltaMl);
       syncInputs(updated);
+      setWaterUndoStack((prev) => [...prev, deltaMl]);
       await refreshHistory();
       showToast({
-        message: `+${deltaMl} ml de água registrados (${updated.waterMl} ml).`,
+        message: `+${deltaMl} ml registrados (${integerFormatter.format(updated.waterMl)} ml).`,
         tone: 'success',
       });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar água.');
+    }
+  }
+
+  async function handleUndoLastWater() {
+    if (!user || waterUndoStack.length === 0) return;
+    const lastDelta = waterUndoStack[waterUndoStack.length - 1];
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const updated = await habitService.addWaterMl(user.id, selectedDate, -lastDelta);
+      syncInputs(updated);
+      setWaterUndoStack((prev) => prev.slice(0, -1));
+      await refreshHistory();
+      showToast({
+        message: `Último incremento (-${lastDelta} ml) desfeito.`,
+        tone: 'info',
+      });
+    } catch (err) {
+      setError(err instanceof HabitValidationError ? err.message : 'Erro ao desfazer água.');
     }
   }
 
@@ -187,6 +315,7 @@ export function HabitsPage() {
     const targetDate = selectedDate;
     const updated = await habitService.setWaterMl(user.id, targetDate, 0);
     syncInputs(updated);
+    setWaterUndoStack([]);
     await refreshHistory();
     showToast({
       message: 'Água do dia zerada.',
@@ -215,6 +344,7 @@ export function HabitsPage() {
       const value = Number(waterInput);
       const updated = await habitService.setWaterMl(user.id, selectedDate, value);
       syncInputs(updated);
+      setWaterUndoStack([]);
       await refreshHistory();
       setStatusMessage('Consumo de água atualizado.');
       showToast({ message: `Água atualizada para ${updated.waterMl} ml.`, tone: 'success' });
@@ -233,37 +363,101 @@ export function HabitsPage() {
       const updated = await habitService.setWaterSuggestion(user.id, value);
       setWaterSuggestion(updated);
       setWaterSuggestionInput(String(updated.ml));
-      setWaterConfigOpen(false);
-      const msg = `Sugestão de hidratação atualizada para ${updated.ml} ml/dia.`;
+      const msg = `Meta diária de água atualizada para ${integerFormatter.format(updated.ml)} ml.`;
       setStatusMessage(msg);
       showToast({ message: msg, tone: 'success' });
     } catch (err) {
       setError(
-        err instanceof HabitValidationError ? err.message : 'Valor de sugestão de água inválido.',
+        err instanceof HabitValidationError ? err.message : 'Valor de meta de água inválido.',
       );
     }
   }
 
-  async function handleSaveSleepGoal(event: FormEvent<HTMLFormElement>) {
+  async function handleAddSteps(deltaSteps: number) {
+    if (!user) return;
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const updated = await habitService.addSteps(user.id, selectedDate, deltaSteps);
+      syncInputs(updated);
+      setStepsUndoStack((prev) => [...prev, deltaSteps]);
+      await refreshHistory();
+      showToast({
+        message: `+${integerFormatter.format(deltaSteps)} passos registrados.`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar passos.');
+    }
+  }
+
+  async function handleUndoLastSteps() {
+    if (!user || stepsUndoStack.length === 0) return;
+    const lastDelta = stepsUndoStack[stepsUndoStack.length - 1];
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const updated = await habitService.addSteps(user.id, selectedDate, -lastDelta);
+      syncInputs(updated);
+      setStepsUndoStack((prev) => prev.slice(0, -1));
+      await refreshHistory();
+      showToast({
+        message: `Último incremento (-${integerFormatter.format(lastDelta)} passos) desfeito.`,
+        tone: 'info',
+      });
+    } catch (err) {
+      setError(err instanceof HabitValidationError ? err.message : 'Erro ao desfazer passos.');
+    }
+  }
+
+  async function handleSaveStepsManual(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
     setError(null);
     setStatusMessage(null);
     try {
-      const value = Number(sleepGoalInput.replace(',', '.'));
-      const updated = await habitMetricsService.saveReferenceGoals(user.id, {
-        sleepTargetHours: value,
-        stepsTarget: stepsGoal,
+      const value = Number(stepsInput);
+      const updated = await habitService.setSteps(user.id, selectedDate, value);
+      syncInputs(updated);
+      setStepsUndoStack([]);
+      await refreshHistory();
+      setStatusMessage('Contagem de passos salva.');
+      showToast({
+        message: `Passos atualizados para ${integerFormatter.format(updated.steps)}.`,
+        tone: 'success',
       });
-      setSleepGoalHours(updated.sleep.hours);
-      setSleepGoalInput(String(updated.sleep.hours));
-      setSleepConfigOpen(false);
-      const msg = `Meta diária de sono atualizada para ${updated.sleep.hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`;
-      setStatusMessage(msg);
-      showToast({ message: msg, tone: 'success' });
     } catch (err) {
-      setError(err instanceof HabitMetricsError ? err.message : 'Valor de meta de sono inválido.');
+      setError(err instanceof HabitValidationError ? err.message : 'Valor de passos inválido.');
     }
+  }
+
+  async function handleResetSteps() {
+    if (!user) return;
+    const previousSteps = record?.steps ?? 0;
+    if (previousSteps === 0) return;
+    setError(null);
+    setStatusMessage(null);
+    const targetDate = selectedDate;
+    const updated = await habitService.setSteps(user.id, targetDate, 0);
+    syncInputs(updated);
+    setStepsUndoStack([]);
+    await refreshHistory();
+    showToast({
+      message: 'Passos do dia zerados.',
+      tone: 'warning',
+      action: {
+        label: 'Desfazer',
+        onClick: async () => {
+          const restored = await habitService.setSteps(user.id, targetDate, previousSteps);
+          syncInputs(restored);
+          await refreshHistory();
+          showToast({
+            message: `Passos restaurados para ${integerFormatter.format(previousSteps)}.`,
+            tone: 'info',
+          });
+        },
+      },
+    });
   }
 
   async function handleSaveStepsGoal(event: FormEvent<HTMLFormElement>) {
@@ -279,8 +473,7 @@ export function HabitsPage() {
       });
       setStepsGoal(updated.steps.steps);
       setStepsGoalInput(String(updated.steps.steps));
-      setStepsConfigOpen(false);
-      const msg = `Meta diária de passos atualizada para ${updated.steps.steps.toLocaleString('pt-BR')} passos.`;
+      const msg = `Meta diária de passos atualizada para ${integerFormatter.format(updated.steps.steps)} passos.`;
       setStatusMessage(msg);
       showToast({ message: msg, tone: 'success' });
     } catch (err) {
@@ -290,7 +483,17 @@ export function HabitsPage() {
     }
   }
 
-  async function handleQuickSleep(hours: number) {
+  async function handleToggleIncludeSteps(next: boolean) {
+    await updateUiPreferences({ includeStepsInSummary: next });
+    showToast({
+      message: next
+        ? 'Gasto por passos somado ao resumo diário.'
+        : 'Gasto por passos removido do resumo diário.',
+      tone: 'info',
+    });
+  }
+
+  async function handleSetSleepHours(hours: number | null) {
     if (!user) return;
     setError(null);
     setStatusMessage(null);
@@ -299,36 +502,38 @@ export function HabitsPage() {
       syncInputs(updated);
       await refreshHistory();
       showToast({
-        message: `Sono registrado: ${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`,
+        message:
+          updated.sleepHours !== null
+            ? `Sono registrado: ${formatSleepDuration(updated.sleepHours)}.`
+            : 'Registro de sono removido.',
         tone: 'success',
       });
     } catch (err) {
-      setError(err instanceof HabitValidationError ? err.message : 'Horas de sono inválidas.');
+      setError(err instanceof HabitValidationError ? err.message : 'Duração de sono inválida.');
     }
   }
 
-  async function handleSaveSleep(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveSleepHoursMinutes(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
     setError(null);
     setStatusMessage(null);
-    try {
-      const trimmed = sleepInput.trim();
-      const parsed = trimmed === '' ? null : Number(trimmed.replace(',', '.'));
-      const updated = await habitService.setSleepHours(user.id, selectedDate, parsed);
-      syncInputs(updated);
-      await refreshHistory();
-      setStatusMessage('Registro de sono salvo.');
-      showToast({
-        message:
-          updated.sleepHours !== null
-            ? `Sono salvo: ${updated.sleepHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`
-            : 'Registro de sono limpo.',
-        tone: 'success',
-      });
-    } catch (err) {
-      setError(err instanceof HabitValidationError ? err.message : 'Horas de sono inválidas.');
+    const parsedHours = Number(sleepHoursInput);
+    const parsedMinutes = Number(sleepMinutesInput);
+    if (
+      !Number.isFinite(parsedHours) ||
+      !Number.isFinite(parsedMinutes) ||
+      parsedHours < 0 ||
+      parsedHours > 24 ||
+      parsedMinutes < 0 ||
+      parsedMinutes > 59 ||
+      (parsedHours === 24 && parsedMinutes > 0)
+    ) {
+      setError('Informe horas entre 0 e 24 e minutos entre 0 e 59.');
+      return;
     }
+    const decimalHours = parsedHours + parsedMinutes / 60;
+    await handleSetSleepHours(decimalHours === 0 ? null : decimalHours);
   }
 
   async function handleClearSleep() {
@@ -351,7 +556,7 @@ export function HabitsPage() {
           syncInputs(restored);
           await refreshHistory();
           showToast({
-            message: `Sono restaurado para ${previousSleep.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`,
+            message: `Sono restaurado para ${formatSleepDuration(previousSleep)}.`,
             tone: 'info',
           });
         },
@@ -359,97 +564,258 @@ export function HabitsPage() {
     });
   }
 
-  async function handleAddSteps(deltaSteps: number) {
-    if (!user) return;
-    setError(null);
-    setStatusMessage(null);
-    try {
-      const updated = await habitService.addSteps(user.id, selectedDate, deltaSteps);
-      syncInputs(updated);
-      await refreshHistory();
-      showToast({
-        message: `+${deltaSteps.toLocaleString('pt-BR')} passos registrados.`,
-        tone: 'success',
-      });
-    } catch (err) {
-      setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar passos.');
-    }
-  }
-
-  async function handleSaveStepsManual(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveSleepGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
     setError(null);
     setStatusMessage(null);
     try {
-      const value = Number(stepsInput);
-      const updated = await habitService.setSteps(user.id, selectedDate, value);
-      syncInputs(updated);
-      await refreshHistory();
-      setStatusMessage('Contagem de passos salva.');
-      showToast({
-        message: `Passos atualizados para ${updated.steps.toLocaleString('pt-BR')}.`,
-        tone: 'success',
+      const value = Number(sleepGoalInput.replace(',', '.'));
+      const updated = await habitMetricsService.saveReferenceGoals(user.id, {
+        sleepTargetHours: value,
+        stepsTarget: stepsGoal,
       });
+      setSleepGoalHours(updated.sleep.hours);
+      setSleepGoalInput(String(updated.sleep.hours));
+      const msg = `Meta diária de sono atualizada para ${updated.sleep.hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h.`;
+      setStatusMessage(msg);
+      showToast({ message: msg, tone: 'success' });
     } catch (err) {
-      setError(err instanceof HabitValidationError ? err.message : 'Valor de passos inválido.');
+      setError(err instanceof HabitMetricsError ? err.message : 'Valor de meta de sono inválido.');
     }
   }
 
-  async function handleResetSteps() {
-    if (!user) return;
-    const previousSteps = record?.steps ?? 0;
-    if (previousSteps === 0) return;
-    setError(null);
-    setStatusMessage(null);
-    const targetDate = selectedDate;
-    const updated = await habitService.setSteps(user.id, targetDate, 0);
-    syncInputs(updated);
-    await refreshHistory();
-    showToast({
-      message: 'Passos do dia zerados.',
-      tone: 'warning',
-      action: {
-        label: 'Desfazer',
-        onClick: async () => {
-          const restored = await habitService.setSteps(user.id, targetDate, previousSteps);
-          syncInputs(restored);
-          await refreshHistory();
-          showToast({
-            message: `Passos restaurados para ${previousSteps.toLocaleString('pt-BR')}.`,
-            tone: 'info',
-          });
-        },
-      },
-    });
+  function handleOpenWeightModal() {
+    const latest = weightOverview?.summary.currentWeightKg ?? profile?.weightKg ?? null;
+    setWeightInput(latest !== null ? String(latest) : '');
+    setWeightNotes('');
+    setWeightError(null);
+    setWeightModalOpen(true);
   }
 
-  const currentWater = record?.waterMl ?? 0;
-  const currentSleep = record?.sleepHours ?? null;
-  const currentSteps = record?.steps ?? 0;
+  async function handleSubmitWeight(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+    setWeightError(null);
+    setSavingWeight(true);
+    try {
+      const parsed = Number(weightInput.replace(',', '.'));
+      await weightService.recordWeight(user.id, {
+        date: selectedDate,
+        weightKg: parsed,
+        notes: weightNotes.trim() ? weightNotes.trim() : null,
+      });
+      const refreshed = await weightService.getOverview(user.id);
+      setWeightOverview(refreshed);
+      setWeightModalOpen(false);
+      showToast({
+        message: `Peso registrado: ${decimalFormatter.format(parsed)} kg.`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setWeightError(err instanceof Error ? err.message : 'Informe um peso válido.');
+    } finally {
+      setSavingWeight(false);
+    }
+  }
 
   // Compatibilidade com links anteriores `/habitos?tab=exercises`
   if (searchParams.get('tab') === 'exercises') {
     return <Navigate to="/exercicios" replace />;
   }
 
+  const currentWater = record?.waterMl ?? 0;
+  const currentSleep = record?.sleepHours ?? null;
+  const currentSteps = record?.steps ?? 0;
+
+  const { wholeHours: sleepWholeHours, minutes: sleepMinutes } = splitSleepHours(currentSleep);
+
+  function handleAdjustSleepHours(deltaHours: number) {
+    const baseHours = currentSleep === null ? 7 : sleepWholeHours;
+    const baseMinutes = currentSleep === null ? 0 : sleepMinutes;
+    const nextHours = Math.max(0, Math.min(24, baseHours + deltaHours));
+    const nextMinutes = nextHours === 24 ? 0 : baseMinutes;
+    const total = nextHours + nextMinutes / 60;
+    void handleSetSleepHours(total <= 0 ? null : total);
+  }
+
+  function handleAdjustSleepMinutes(deltaMinutes: number) {
+    const baseTotal = currentSleep === null ? 7 * 60 : Math.round(currentSleep * 60);
+    const nextTotal = Math.max(0, Math.min(24 * 60, baseTotal + deltaMinutes));
+    void handleSetSleepHours(nextTotal <= 0 ? null : nextTotal / 60);
+  }
+
+  const waterPct = Math.min(100, Math.round((currentWater / Math.max(1, waterSuggestion.ml)) * 100));
+  const stepsPct = Math.min(100, Math.round((currentSteps / Math.max(1, stepsGoal)) * 100));
+  const sleepPct =
+    currentSleep !== null
+      ? Math.min(100, Math.round((currentSleep / Math.max(1, sleepGoalHours)) * 100))
+      : 0;
+  const sleepMet = currentSleep !== null && currentSleep >= sleepGoalHours;
+
+  const latestWeightKg = weightOverview?.summary.currentWeightKg ?? profile?.weightKg ?? null;
+  const latestWeightEntry = weightOverview?.entries[0] ?? null;
+  const targetWeightKg = weightOverview?.goals.targetWeightKg ?? null;
+  const stepsEstimate = estimateStepsCalories(currentSteps, latestWeightKg);
+  const consistencyDays = buildLast7DaysConsistency(history, today, selectedDate);
+
+  const isToday = selectedDate === today;
+  const compactDateLabel = formatCompactDateLabel(selectedDate, today);
+  const fullDateLabel = formatFullPtBrDate(selectedDate);
+
+  const weightModal = weightModalOpen ? (
+    <QuickWeightModal
+      currentWeightKg={latestWeightKg}
+      targetWeightKg={targetWeightKg}
+      weightInput={weightInput}
+      weightNotes={weightNotes}
+      onWeightInputChange={setWeightInput}
+      onWeightNotesChange={setWeightNotes}
+      onSubmit={handleSubmitWeight}
+      onClose={() => setWeightModalOpen(false)}
+      saving={savingWeight}
+      error={weightError}
+      subtitle={`Data: ${compactDateLabel}`}
+    />
+  ) : null;
+
+  if (isSimplifiedActive) {
+    return (
+      <>
+        <SimplifiedHabitsView
+          selectedDate={selectedDate}
+          today={today}
+          onSelectDate={setSelectedDate}
+          record={record}
+          consistencyDays={consistencyDays}
+          waterGoalMl={waterSuggestion.ml}
+          sleepGoalHours={sleepGoalHours}
+          stepsGoal={stepsGoal}
+          stepsBurnedKcal={stepsEstimate.kcal}
+          includeStepsInSummary={includeStepsInSummary}
+          canUndoWater={waterUndoStack.length > 0}
+          canUndoSteps={stepsUndoStack.length > 0}
+          onAddWater={handleAddWater}
+          onUndoWater={handleUndoLastWater}
+          onAddSteps={handleAddSteps}
+          onUndoSteps={handleUndoLastSteps}
+          onToggleIncludeSteps={handleToggleIncludeSteps}
+          onSetSleepHours={handleSetSleepHours}
+          latestWeightKg={latestWeightKg}
+          latestWeightDateLabel={
+            latestWeightEntry ? formatShortDayMonth(latestWeightEntry.date) : null
+          }
+          targetWeightKg={targetWeightKg}
+          onOpenWeightModal={handleOpenWeightModal}
+          error={error}
+        />
+        {weightModal}
+      </>
+    );
+  }
+
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader
-          title="Hábitos Diários"
-          subtitle={formatPtBrDisplayDate(selectedDate)}
-          capitalizeSubtitle
-          rightSlot={
-            <DateNavigator
-              value={selectedDate}
-              today={today}
-              onChange={setSelectedDate}
-              navAriaLabel="Selecionar data dos hábitos"
-              inputAriaLabel="Data dos hábitos"
-            />
-          }
-        />
+        <InternalPageHeader title="Hábitos Diários" streakRefreshKey={record?.updatedAt} />
+
+        <div className={styles.subHeaderRow}>
+          <nav className={styles.dateNav} aria-label="Selecionar data dos hábitos">
+            <button
+              type="button"
+              className={styles.dateNavBtn}
+              aria-label="Dia anterior"
+              onClick={() => setSelectedDate((prev) => shiftISODate(prev, -1))}
+            >
+              <ChevronLeft size={19} aria-hidden="true" />
+            </button>
+
+            <div className={styles.dateTitleWrap}>
+              <span className={styles.dateLabel} title={fullDateLabel}>
+                {compactDateLabel}
+              </span>
+              <button
+                type="button"
+                className={styles.calendarTrigger}
+                aria-label={`Selecionar data (${fullDateLabel})`}
+                title={fullDateLabel}
+                onClick={() => {
+                  const input = dateInputRef.current;
+                  if (!input) return;
+                  if (typeof input.showPicker === 'function') {
+                    input.showPicker();
+                  } else {
+                    input.focus();
+                    input.click();
+                  }
+                }}
+              >
+                <Calendar size={15} aria-hidden="true" />
+              </button>
+              <input
+                ref={dateInputRef}
+                type="date"
+                className={styles.hiddenDateInput}
+                aria-label="Data dos hábitos"
+                max={today}
+                value={selectedDate}
+                onChange={(e) => {
+                  if (isValidISODate(e.target.value) && e.target.value <= today) {
+                    setSelectedDate(e.target.value);
+                  }
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              className={styles.dateNavBtn}
+              aria-label="Próximo dia"
+              disabled={isToday}
+              onClick={() =>
+                setSelectedDate((prev) => {
+                  const next = shiftISODate(prev, 1);
+                  return next > today ? today : next;
+                })
+              }
+            >
+              <ChevronRight size={19} aria-hidden="true" />
+            </button>
+          </nav>
+
+          <div className={styles.consistencyStrip} aria-label="Consistência dos últimos 7 dias">
+            {consistencyDays.map((day) => (
+              <button
+                key={day.date}
+                type="button"
+                className={styles.consistencyCol}
+                aria-label={`${day.weekdayInitial} ${day.date}${
+                  day.isActive ? ', com hábitos registrados' : ', sem registros'
+                }`}
+                aria-current={day.isSelected ? 'date' : undefined}
+                onClick={() => setSelectedDate(day.date)}
+              >
+                <span
+                  className={`${styles.consistencyLetter} ${
+                    day.isSelected ? styles.consistencyLetterSelected : ''
+                  }`}
+                >
+                  {day.weekdayInitial}
+                </span>
+                <span
+                  className={`${styles.consistencyDot} ${
+                    day.isSelected
+                      ? styles.consistencyDotSelected
+                      : day.isActive
+                        ? styles.consistencyDotActive
+                        : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -462,108 +828,121 @@ export function HabitsPage() {
           </div>
         )}
 
-        <div ref={habitsGridRef} className={styles.cardsGrid}>
+        <div className={styles.cardsGrid}>
+          {/* 1. Água */}
           <div id="agua" ref={waterCardRef} className={styles.cardAnchor}>
-          <Card
-            className={`${styles.habitCard} ${
-              highlightedCard === 'agua' ? styles.habitCardHighlighted : ''
-            }`}
-          >
-            <div className={styles.cardTop}>
-              <div className={styles.cardTitleGroup}>
-                <span className={styles.cardIcon} aria-hidden="true">
-                  <WaterGlassIcon size={19} />
-                </span>
-                <h2 className={styles.cardTitle}>Água</h2>
-              </div>
-              <Badge variant="neutral">Ref.: {waterSuggestion.ml} ml</Badge>
-            </div>
-
-            <div>
-              <strong className={styles.bigValue}>{currentWater} ml</strong>
-              <p className={styles.metaText}>
-                {Math.min(100, Math.round((currentWater / waterSuggestion.ml) * 100))}% ·{' '}
-                {waterSuggestion.source === 'weight_estimate' ? (
-                  'Calculada pelo seu peso (35 ml/kg)'
-                ) : waterSuggestion.source === 'custom' ? (
-                  'Baseada na sua referência personalizada'
-                ) : (
-                  <>
-                    Referência inicial padrão (2.000 ml) ·{' '}
-                    <Link to="/calculadora" className={styles.inlineLink}>
-                      informe seu peso em Perfil e Metas
-                    </Link>{' '}
-                    para personalizar
-                  </>
-                )}
-              </p>
-            </div>
-
-            <ProgressBar
-              value={currentWater}
-              max={waterSuggestion.ml}
-              tone="carbs"
-              label="Consumo diário de água"
-            />
-
-            <div className={styles.quickRow}>
-              <Button size="sm" onClick={() => handleAddWater(250)}>
-                +250 ml
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => handleAddWater(500)}>
-                +500 ml
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Zerar água do dia"
-                onClick={handleResetWater}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Zerar
-              </Button>
-            </div>
-
-            <div className={styles.cardBottom}>
-              <form className={styles.inlineForm} onSubmit={handleSaveWaterManual} noValidate>
-                <div className={styles.inlineInputWrap}>
-                  <Input
-                    label="Definir valor exato"
-                    type="number"
-                    min={0}
-                    max={20000}
-                    step={50}
-                    unit="ml"
-                    value={waterInput}
-                    onChange={(e) => setWaterInput(e.target.value)}
-                  />
+            <section
+              className={`${styles.habitCard} ${
+                highlightedCard === 'agua' ? styles.habitCardHighlighted : ''
+              }`}
+              aria-labelledby="habit-water-title"
+            >
+              <div className={styles.cardTop}>
+                <div className={styles.cardTitleGroup}>
+                  <span className={`${styles.cardIcon} ${styles.iconWater}`} aria-hidden="true">
+                    <WaterGlassIcon size={19} />
+                  </span>
+                  <h2 id="habit-water-title" className={styles.cardTitle}>
+                    Água
+                  </h2>
                 </div>
-                <Button type="submit" size="sm" variant="secondary">
-                  Salvar
-                </Button>
-              </form>
+                <span className={styles.metaPill}>
+                  Meta: {integerFormatter.format(waterSuggestion.ml)} ml
+                </span>
+              </div>
 
-              <div className={styles.suggestionBox}>
+              <div className={styles.valueRow}>
+                <strong className={styles.bigValue}>
+                  {integerFormatter.format(currentWater)} ml
+                </strong>
+                <span className={styles.pctCyan}>{waterPct}% da meta</span>
+              </div>
+
+              <div className={styles.track} aria-hidden="true">
+                <div className={styles.fillCyan} style={{ width: `${waterPct}%` }} />
+              </div>
+
+              <div className={styles.actionRow}>
                 <button
                   type="button"
-                  className={styles.configToggle}
-                  aria-expanded={waterConfigOpen}
-                  aria-controls="water-reference-panel"
-                  onClick={() => setWaterConfigOpen((open) => !open)}
+                  className={styles.pillBtnEmerald}
+                  onClick={() => void handleAddWater(250)}
                 >
-                  <span className={styles.configToggleLabel}>
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    Configurar referência diária
-                  </span>
+                  + Copo (250 ml)
+                </button>
+                <button
+                  type="button"
+                  className={styles.pillBtnNeutral}
+                  onClick={() => void handleAddWater(500)}
+                >
+                  + Garrafa (500 ml)
+                </button>
+                <button
+                  type="button"
+                  className={styles.undoActionBtn}
+                  disabled={waterUndoStack.length === 0}
+                  aria-label="Desfazer último incremento de água"
+                  onClick={() => void handleUndoLastWater()}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Desfazer</span>
+                </button>
+              </div>
+
+              <div className={styles.accordionWrap}>
+                <button
+                  type="button"
+                  className={styles.accordionTrigger}
+                  aria-expanded={waterAdvancedOpen}
+                  aria-controls="water-advanced-panel"
+                  onClick={() => setWaterAdvancedOpen((open) => !open)}
+                >
                   <ChevronDown
                     size={15}
                     aria-hidden="true"
-                    className={`${styles.configChevron} ${waterConfigOpen ? styles.configChevronOpen : ''}`}
+                    className={`${styles.accordionChevron} ${
+                      waterAdvancedOpen ? styles.accordionChevronOpen : ''
+                    }`}
                   />
+                  <span>Ajustes avançados</span>
                 </button>
 
-                {waterConfigOpen && (
-                  <div id="water-reference-panel" className={styles.configPanel}>
+                {waterAdvancedOpen && (
+                  <div id="water-advanced-panel" className={styles.accordionPanel}>
+                    <p className={styles.sourceHint}>
+                      {waterSuggestion.source === 'weight_estimate' ? (
+                        'Referência calculada pelo seu peso (35 ml/kg).'
+                      ) : waterSuggestion.source === 'custom' ? (
+                        'Baseada na sua meta personalizada.'
+                      ) : (
+                        <>
+                          Referência inicial padrão (2.000 ml) ·{' '}
+                          <Link to="/calculadora" className={styles.inlineLink}>
+                            informe seu peso em Perfil e Metas
+                          </Link>{' '}
+                          para personalizar.
+                        </>
+                      )}
+                    </p>
+
+                    <form className={styles.inlineForm} onSubmit={handleSaveWaterManual} noValidate>
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Definir valor exato"
+                          type="number"
+                          min={0}
+                          max={20000}
+                          step={50}
+                          unit="ml"
+                          value={waterInput}
+                          onChange={(e) => setWaterInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Salvar
+                      </Button>
+                    </form>
+
                     <form
                       className={styles.inlineForm}
                       onSubmit={handleSaveWaterSuggestion}
@@ -571,7 +950,7 @@ export function HabitsPage() {
                     >
                       <div className={styles.inlineInputWrap}>
                         <Input
-                          label="Referência diária (configurável)"
+                          label="Meta diária de água"
                           type="number"
                           min={500}
                           max={10000}
@@ -585,141 +964,373 @@ export function HabitsPage() {
                         Ajustar
                       </Button>
                     </form>
-                    <p className={styles.suggestionNote}>
-                      Estimativa configurável de referência geral — não constitui prescrição médica ou
-                      nutricional.
-                    </p>
+
+                    {currentWater > 0 && (
+                      <div className={styles.advancedFooter}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label="Zerar água do dia"
+                          onClick={() => void handleResetWater()}
+                        >
+                          <RotateCcw size={14} aria-hidden="true" />
+                          Zerar água do dia
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            </div>
-          </Card>
+            </section>
           </div>
 
-          <div id="sono" ref={sleepCardRef} className={styles.cardAnchor}>
-          <Card
-            className={`${styles.habitCard} ${
-              highlightedCard === 'sono' ? styles.habitCardHighlighted : ''
-            }`}
-          >
-            <div className={styles.cardTop}>
-              <div className={styles.cardTitleGroup}>
-                <span className={styles.cardIcon} aria-hidden="true">
-                  <Moon size={18} />
-                </span>
-                <h2 className={styles.cardTitle}>Sono</h2>
-              </div>
-              <Badge variant="neutral">
-                Meta: {sleepGoalHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h
-              </Badge>
-            </div>
-
-            <div>
-              <strong className={styles.bigValue}>
-                {currentSleep !== null
-                  ? `${currentSleep.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
-                  : '—'}
-              </strong>
-              <p className={styles.metaText}>
-                {currentSleep !== null
-                  ? `${Math.min(100, Math.round((currentSleep / sleepGoalHours) * 100))}% da sua meta diária`
-                  : 'Nenhum registro de sono nesta data'}
-              </p>
-            </div>
-
-            <ProgressBar
-              value={currentSleep ?? 0}
-              max={sleepGoalHours}
-              inactive={currentSleep === null}
-              tone="brand"
-              label="Progresso de sono diário"
-            />
-
-            <div
-              className={styles.sleepPresets}
-              role="group"
-              aria-label="Atalhos rápidos de duração do sono"
+          {/* 2. Passos */}
+          <div id="passos" ref={stepsCardRef} className={styles.cardAnchor}>
+            <section
+              className={`${styles.habitCard} ${
+                highlightedCard === 'passos' ? styles.habitCardHighlighted : ''
+              }`}
+              aria-labelledby="habit-steps-title"
             >
-              <span className={styles.sleepPresetsLabel}>Registro rápido:</span>
-              <div className={styles.quickRow}>
-                {SLEEP_QUICK_PRESETS.map((hours) => {
-                  const isPresetActive = currentSleep === hours;
+              <div className={styles.cardTop}>
+                <div className={styles.cardTitleGroup}>
+                  <span className={`${styles.cardIcon} ${styles.iconSteps}`} aria-hidden="true">
+                    <FootprintsPairIcon size={19} />
+                  </span>
+                  <h2 id="habit-steps-title" className={styles.cardTitle}>
+                    Passos
+                  </h2>
+                </div>
+                <span className={styles.metaPill}>
+                  Meta: {integerFormatter.format(stepsGoal)}
+                </span>
+              </div>
+
+              <div className={styles.stepsValueBlock}>
+                <strong className={styles.bigValue}>
+                  {integerFormatter.format(currentSteps)} passos
+                </strong>
+                <div className={styles.stepsSubRow}>
+                  <span
+                    className={styles.burnText}
+                    title={
+                      stepsEstimate.usedFallback
+                        ? 'Estimativa padrão (0,04 kcal/passo) — cadastre seu peso para personalizar.'
+                        : `Estimativa baseada em ${decimalFormatter.format(stepsEstimate.weightKg ?? 0)} kg (0,0005 kcal/kg/passo).`
+                    }
+                  >
+                    {formatStepsBurnLabel(stepsEstimate.kcal)}
+                  </span>
+                  <span className={styles.pctMuted}>{stepsPct}% da meta</span>
+                </div>
+              </div>
+
+              <div className={styles.track} aria-hidden="true">
+                <div className={styles.fillOrange} style={{ width: `${stepsPct}%` }} />
+              </div>
+
+              <div className={styles.actionRow}>
+                <button
+                  type="button"
+                  className={styles.pillBtnNeutral}
+                  onClick={() => void handleAddSteps(1000)}
+                >
+                  + 1.000 passos
+                </button>
+                <button
+                  type="button"
+                  className={styles.pillBtnNeutral}
+                  onClick={() => void handleAddSteps(2500)}
+                >
+                  + 2.500 passos
+                </button>
+                <button
+                  type="button"
+                  className={styles.undoActionBtn}
+                  disabled={stepsUndoStack.length === 0}
+                  aria-label="Desfazer último incremento de passos"
+                  onClick={() => void handleUndoLastSteps()}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Desfazer</span>
+                </button>
+              </div>
+
+              <div className={styles.toggleRow}>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeStepsInSummary}
+                  aria-labelledby="std-steps-summary-label"
+                  className={`${styles.switchTrack} ${
+                    includeStepsInSummary ? styles.switchTrackOn : ''
+                  }`}
+                  onClick={() => void handleToggleIncludeSteps(!includeStepsInSummary)}
+                >
+                  <span className={styles.switchThumb} aria-hidden="true" />
+                </button>
+                <span id="std-steps-summary-label" className={styles.toggleLabel}>
+                  Somar gasto ao resumo diário
+                </span>
+              </div>
+
+              <div className={styles.accordionWrap}>
+                <button
+                  type="button"
+                  className={styles.accordionTrigger}
+                  aria-expanded={stepsAdvancedOpen}
+                  aria-controls="steps-advanced-panel"
+                  onClick={() => setStepsAdvancedOpen((open) => !open)}
+                >
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className={`${styles.accordionChevron} ${
+                      stepsAdvancedOpen ? styles.accordionChevronOpen : ''
+                    }`}
+                  />
+                  <span>Ajustes avançados</span>
+                </button>
+
+                {stepsAdvancedOpen && (
+                  <div id="steps-advanced-panel" className={styles.accordionPanel}>
+                    <form className={styles.inlineForm} onSubmit={handleSaveStepsManual} noValidate>
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Definir total de passos"
+                          type="number"
+                          min={0}
+                          max={200000}
+                          step={100}
+                          value={stepsInput}
+                          onChange={(e) => setStepsInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Salvar
+                      </Button>
+                    </form>
+
+                    <form className={styles.inlineForm} onSubmit={handleSaveStepsGoal} noValidate>
+                      <div className={styles.inlineInputWrap}>
+                        <Input
+                          label="Meta diária de passos"
+                          type="number"
+                          min={1000}
+                          max={100000}
+                          step={500}
+                          value={stepsGoalInput}
+                          onChange={(e) => setStepsGoalInput(e.target.value)}
+                        />
+                      </div>
+                      <Button type="submit" size="sm" variant="secondary">
+                        Ajustar
+                      </Button>
+                    </form>
+
+                    {currentSteps > 0 && (
+                      <div className={styles.advancedFooter}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-label="Zerar passos do dia"
+                          onClick={() => void handleResetSteps()}
+                        >
+                          <RotateCcw size={14} aria-hidden="true" />
+                          Zerar passos do dia
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* 3. Sono */}
+          <div id="sono" ref={sleepCardRef} className={styles.cardAnchor}>
+            <section
+              className={`${styles.habitCard} ${
+                highlightedCard === 'sono' ? styles.habitCardHighlighted : ''
+              }`}
+              aria-labelledby="habit-sleep-title"
+            >
+              <div className={styles.cardTop}>
+                <div className={styles.cardTitleGroup}>
+                  <span className={`${styles.cardIcon} ${styles.iconSleep}`} aria-hidden="true">
+                    <Moon size={18} />
+                  </span>
+                  <h2 id="habit-sleep-title" className={styles.cardTitle}>
+                    Sono
+                  </h2>
+                </div>
+                <span className={styles.metaPill}>
+                  Meta: {sleepGoalHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}h
+                </span>
+              </div>
+
+              <div className={styles.valueRow}>
+                <strong className={styles.bigValue}>{formatSleepDuration(currentSleep)}</strong>
+                <span className={sleepMet ? styles.statusSuccess : styles.pctMuted}>
+                  {currentSleep === null
+                    ? 'Sem registro nesta data'
+                    : sleepMet
+                      ? 'Meta atingida · Sono bom'
+                      : `${sleepPct}% da meta`}
+                </span>
+              </div>
+
+              <div
+                className={styles.sleepSteppersGrid}
+                role="group"
+                aria-label="Escolher horas e minutos de sono"
+              >
+                <div className={styles.sleepStepper}>
+                  <button
+                    type="button"
+                    className={styles.stepperCircleBtn}
+                    aria-label="Diminuir 1 hora de sono"
+                    disabled={currentSleep !== null && sleepWholeHours <= 0}
+                    onClick={() => handleAdjustSleepHours(-1)}
+                  >
+                    −
+                  </button>
+                  <span className={styles.stepperValue}>
+                    {currentSleep === null ? '0' : sleepWholeHours} h
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.stepperCircleBtn}
+                    aria-label="Aumentar 1 hora de sono"
+                    disabled={sleepWholeHours >= 24}
+                    onClick={() => handleAdjustSleepHours(1)}
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className={styles.sleepStepper}>
+                  <button
+                    type="button"
+                    className={styles.stepperCircleBtn}
+                    aria-label="Diminuir 5 minutos de sono"
+                    disabled={currentSleep !== null && currentSleep <= 0}
+                    onClick={() => handleAdjustSleepMinutes(-5)}
+                  >
+                    −
+                  </button>
+                  <span className={styles.stepperValue}>{sleepMinutes} min</span>
+                  <button
+                    type="button"
+                    className={styles.stepperCircleBtn}
+                    aria-label="Aumentar 5 minutos de sono"
+                    disabled={sleepWholeHours >= 24}
+                    onClick={() => handleAdjustSleepMinutes(5)}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={styles.sleepPresetsRow}
+                role="group"
+                aria-label="Atalhos rápidos de duração do sono"
+              >
+                {SLEEP_QUICK_PRESETS.map((preset) => {
+                  const isActive =
+                    currentSleep !== null && Math.abs(currentSleep - preset.hours) < 0.01;
                   return (
                     <button
-                      key={hours}
+                      key={preset.label}
                       type="button"
-                      aria-label={`Registrar ${hours} horas de sono`}
-                      aria-pressed={isPresetActive}
-                      className={`${styles.presetPill} ${isPresetActive ? styles.presetPillActive : ''}`}
-                      onClick={() => void handleQuickSleep(hours)}
+                      aria-label={`Registrar ${preset.label} de sono`}
+                      aria-pressed={isActive}
+                      className={`${styles.sleepPresetPill} ${
+                        isActive ? styles.sleepPresetPillActive : ''
+                      }`}
+                      onClick={() => void handleSetSleepHours(preset.hours)}
                     >
-                      {hours}h
+                      {isActive && <span className={styles.activeDot} aria-hidden="true" />}
+                      <span>{preset.label}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            <div className={styles.cardBottom}>
-              <form className={styles.inlineForm} onSubmit={handleSaveSleep} noValidate>
-                <div className={styles.inlineInputWrap}>
-                  <Input
-                    label="Horas dormidas"
-                    type="number"
-                    min={0}
-                    max={24}
-                    step="0.5"
-                    unit="h"
-                    placeholder="Ex.: 7.5"
-                    value={sleepInput}
-                    onChange={(e) => setSleepInput(e.target.value)}
-                  />
-                </div>
-                <Button type="submit" size="sm">
-                  Salvar
-                </Button>
-              </form>
-
-              {currentSleep !== null && (
-                <div className={styles.quickRow}>
-                  <Button size="sm" variant="ghost" onClick={handleClearSleep}>
-                    Limpar sono
-                  </Button>
-                </div>
-              )}
-
-              <div className={styles.suggestionBox}>
+              <div className={styles.accordionWrap}>
                 <button
                   type="button"
-                  className={styles.configToggle}
-                  aria-expanded={sleepConfigOpen}
-                  aria-controls="sleep-goal-panel"
-                  onClick={() => setSleepConfigOpen((open) => !open)}
+                  className={styles.accordionTrigger}
+                  aria-expanded={sleepAdvancedOpen}
+                  aria-controls="sleep-advanced-panel"
+                  onClick={() => setSleepAdvancedOpen((open) => !open)}
                 >
-                  <span className={styles.configToggleLabel}>
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    Configurar meta diária
-                  </span>
                   <ChevronDown
                     size={15}
                     aria-hidden="true"
-                    className={`${styles.configChevron} ${sleepConfigOpen ? styles.configChevronOpen : ''}`}
+                    className={`${styles.accordionChevron} ${
+                      sleepAdvancedOpen ? styles.accordionChevronOpen : ''
+                    }`}
                   />
+                  <span>Horas, minutos e meta</span>
                 </button>
 
-                {sleepConfigOpen && (
-                  <div id="sleep-goal-panel" className={styles.configPanel}>
+                {sleepAdvancedOpen && (
+                  <div id="sleep-advanced-panel" className={styles.accordionPanel}>
                     <form
-                      className={styles.inlineForm}
-                      onSubmit={handleSaveSleepGoal}
+                      className={styles.sleepCustomForm}
+                      onSubmit={handleSaveSleepHoursMinutes}
                       noValidate
                     >
+                      <div className={styles.sleepDualInputs}>
+                        <Input
+                          label="Horas"
+                          type="number"
+                          min={0}
+                          max={24}
+                          step={1}
+                          unit="h"
+                          value={sleepHoursInput}
+                          onChange={(e) => setSleepHoursInput(e.target.value)}
+                        />
+                        <Input
+                          label="Minutos"
+                          type="number"
+                          min={0}
+                          max={59}
+                          step={5}
+                          unit="min"
+                          value={sleepMinutesInput}
+                          onChange={(e) => setSleepMinutesInput(e.target.value)}
+                        />
+                      </div>
+                      <div className={styles.sleepCustomActions}>
+                        <Button type="submit" size="sm">
+                          Salvar duração
+                        </Button>
+                        {currentSleep !== null && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => void handleClearSleep()}
+                          >
+                            Limpar sono
+                          </Button>
+                        )}
+                      </div>
+                    </form>
+
+                    <form className={styles.inlineForm} onSubmit={handleSaveSleepGoal} noValidate>
                       <div className={styles.inlineInputWrap}>
                         <Input
                           label="Meta diária de sono"
                           type="number"
                           min={4}
-                          max={12}
+                          max={14}
                           step="0.5"
                           unit="h"
                           value={sleepGoalInput}
@@ -733,178 +1344,128 @@ export function HabitsPage() {
                   </div>
                 )}
               </div>
-            </div>
-          </Card>
+            </section>
           </div>
 
-          <div id="passos" ref={stepsCardRef} className={styles.cardAnchor}>
-          <Card
-            className={`${styles.habitCard} ${
-              highlightedCard === 'passos' ? styles.habitCardHighlighted : ''
-            }`}
-          >
-            <div className={styles.cardTop}>
-              <div className={styles.cardTitleGroup}>
-                <span className={styles.cardIcon} aria-hidden="true">
-                  <FootprintsPairIcon size={19} />
-                </span>
-                <h2 className={styles.cardTitle}>Passos</h2>
-              </div>
-              <Badge variant="neutral">Meta: {stepsGoal.toLocaleString('pt-BR')}</Badge>
-            </div>
-
-            <div>
-              <strong className={styles.bigValue}>
-                {currentSteps.toLocaleString('pt-BR')} passos
-              </strong>
-              <p className={styles.metaText}>
-                {Math.min(100, Math.round((currentSteps / stepsGoal) * 100))}% da sua meta diária
-              </p>
-            </div>
-
-            <ProgressBar
-              value={currentSteps}
-              max={stepsGoal}
-              tone="brand"
-              label="Progresso de passos diários"
-            />
-
-            <div className={styles.quickRow}>
-              <Button size="sm" onClick={() => handleAddSteps(1000)}>
-                +1.000
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => handleAddSteps(2500)}>
-                +2.500
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Zerar passos do dia"
-                onClick={handleResetSteps}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Zerar
-              </Button>
-            </div>
-
-            <div className={styles.cardBottom}>
-              <form className={styles.inlineForm} onSubmit={handleSaveStepsManual} noValidate>
-                <div className={styles.inlineInputWrap}>
-                  <Input
-                    label="Definir total de passos"
-                    type="number"
-                    min={0}
-                    max={200000}
-                    step={100}
-                    value={stepsInput}
-                    onChange={(e) => setStepsInput(e.target.value)}
-                  />
-                </div>
-                <Button type="submit" size="sm" variant="secondary">
-                  Salvar
-                </Button>
-              </form>
-
-              <div className={styles.suggestionBox}>
-                <button
-                  type="button"
-                  className={styles.configToggle}
-                  aria-expanded={stepsConfigOpen}
-                  aria-controls="steps-goal-panel"
-                  onClick={() => setStepsConfigOpen((open) => !open)}
-                >
-                  <span className={styles.configToggleLabel}>
-                    <SlidersHorizontal size={14} aria-hidden="true" />
-                    Configurar meta diária
+          {/* 4. Peso Corporal (compacto) */}
+          <div className={styles.cardAnchor}>
+            <section className={styles.habitCard} aria-labelledby="habit-weight-title">
+              <div className={styles.cardTop}>
+                <div className={styles.cardTitleGroup}>
+                  <span className={`${styles.cardIcon} ${styles.iconWeight}`} aria-hidden="true">
+                    <Scale size={18} />
                   </span>
-                  <ChevronDown
-                    size={15}
-                    aria-hidden="true"
-                    className={`${styles.configChevron} ${stepsConfigOpen ? styles.configChevronOpen : ''}`}
-                  />
-                </button>
-
-                {stepsConfigOpen && (
-                  <div id="steps-goal-panel" className={styles.configPanel}>
-                    <form
-                      className={styles.inlineForm}
-                      onSubmit={handleSaveStepsGoal}
-                      noValidate
-                    >
-                      <div className={styles.inlineInputWrap}>
-                        <Input
-                          label="Meta diária de passos"
-                          type="number"
-                          min={1000}
-                          max={50000}
-                          step={500}
-                          value={stepsGoalInput}
-                          onChange={(e) => setStepsGoalInput(e.target.value)}
-                        />
-                      </div>
-                      <Button type="submit" size="sm" variant="secondary">
-                        Ajustar
-                      </Button>
-                    </form>
-                  </div>
+                  <h2 id="habit-weight-title" className={styles.cardTitle}>
+                    Peso Corporal
+                  </h2>
+                </div>
+                {targetWeightKg !== null && (
+                  <span className={styles.metaPill}>
+                    Meta: {decimalFormatter.format(targetWeightKg)} kg
+                  </span>
                 )}
               </div>
-            </div>
-          </Card>
+
+              <div className={styles.valueRow}>
+                <strong className={styles.bigValue}>
+                  {latestWeightKg !== null ? `${decimalFormatter.format(latestWeightKg)} kg` : '—'}
+                </strong>
+                <span className={styles.pctMuted}>
+                  {latestWeightEntry
+                    ? `Último: ${formatShortDayMonth(latestWeightEntry.date)}`
+                    : latestWeightKg !== null
+                      ? 'Peso do perfil'
+                      : 'Nenhuma medição ainda'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className={styles.weightFullBtn}
+                onClick={handleOpenWeightModal}
+              >
+                <Plus size={16} aria-hidden="true" />
+                <span>Registrar peso</span>
+              </button>
+            </section>
           </div>
         </div>
 
-        <Card>
-          <div className={styles.historyHeader}>
+        {/* Histórico recente por data — exibido apenas no Desktop */}
+        <section
+          className={styles.desktopHistoryCard}
+          aria-labelledby="desktop-habits-history-title"
+        >
+          <div className={styles.desktopHistoryHeader}>
             <div>
-              <h2 className={styles.cardTitle}>Histórico recente por data</h2>
-              <span className={styles.metaText}>Clique em uma data para consultar ou editar</span>
+              <h2 id="desktop-habits-history-title" className={styles.desktopHistoryTitle}>
+                Histórico recente por data
+              </h2>
+              <p className={styles.desktopHistorySub}>
+                Clique em uma data para visualizar ou editar os hábitos registrados naquele dia.
+              </p>
             </div>
-            <Link
-              to="/evolucao?tab=habits"
-              className={buttonClassName({ size: 'sm', variant: 'secondary' })}
-            >
-              Ver métricas (7, 30 e 90 dias)
+            <Link to="/evolucao?tab=habits" className={styles.desktopMetricsPill}>
+              <BarChart3 size={15} aria-hidden="true" />
+              <span>Ver métricas 7d · 30d · 90d</span>
+              <ChevronRight size={15} aria-hidden="true" />
             </Link>
           </div>
 
           {history.length === 0 ? (
-            <p className={styles.emptyHistory}>
-              Ainda não há hábitos registrados. Adicione água, sono ou passos acima para começar.
+            <p className={styles.desktopHistoryEmpty}>
+              Nenhum registro recente ainda. Seus registros diários de água, sono e passos
+              aparecerão aqui.
             </p>
           ) : (
-            <div className={styles.historyList}>
-              {history.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`${styles.historyRow} ${item.date === selectedDate ? styles.historyRowActive : ''}`}
-                  onClick={() => {
-                    setSelectedDate(item.date);
-                    scrollToElement(habitsGridRef.current, 'start');
-                    showToast({
-                      message: `Exibindo hábitos de ${formatShortBrDate(item.date)}.`,
-                      tone: 'info',
-                    });
-                  }}
-                >
-                  <span className={styles.historyDate}>{formatShortBrDate(item.date)}</span>
-                  <div className={styles.historyMetrics}>
-                    <span>Água: {item.waterMl} ml</span>
-                    <span>
-                      Sono:{' '}
-                      {item.sleepHours !== null
-                        ? `${item.sleepHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
-                        : '—'}
+            <div className={styles.desktopHistoryList}>
+              {history.slice(0, 10).map((entry) => {
+                const isSelected = entry.date === selectedDate;
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={`${styles.desktopHistoryRow} ${
+                      isSelected ? styles.desktopHistoryRowActive : ''
+                    }`}
+                    onClick={() => setSelectedDate(entry.date)}
+                  >
+                    <strong className={styles.historyDateCell}>
+                      {formatShortDayMonth(entry.date)}
+                      {entry.date === today ? ' (Hoje)' : ''}
+                    </strong>
+                    <span className={styles.historyMetricCell}>
+                      Água: <strong>{integerFormatter.format(entry.waterMl)} ml</strong>
                     </span>
-                    <span>Passos: {item.steps.toLocaleString('pt-BR')}</span>
-                  </div>
-                </button>
-              ))}
+                    <span className={styles.historyMetricCell}>
+                      Passos: <strong>{integerFormatter.format(entry.steps)}</strong>
+                    </span>
+                    <span className={styles.historyMetricCell}>
+                      Sono: <strong>{formatSleepDuration(entry.sleepHours)}</strong>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </Card>
+        </section>
+
+        <div className={styles.evolutionFooterLink}>
+          <Link to="/evolucao?tab=habits" className={styles.evolutionShortcutBar}>
+            <span className={styles.evolutionShortcutLeft}>
+              <span className={styles.evolutionShortcutIcon} aria-hidden="true">
+                <BarChart3 size={16} />
+              </span>
+              <span className={styles.evolutionShortcutText}>
+                Ver métricas de 7, 30 e 90 dias em Evolução
+              </span>
+            </span>
+            <ChevronRight size={17} className={styles.evolutionShortcutArrow} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
+
+      {weightModal}
     </div>
   );
 }

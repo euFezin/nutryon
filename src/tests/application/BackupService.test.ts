@@ -366,4 +366,44 @@ describe('BackupService & transação atômica multi-store (Etapa 1 — v1.11.0)
     // Preferência original (2800 ml) permanece intacta
     expect((await habitService.getWaterSuggestion(userA.id)).ml).toBe(2800);
   });
+
+  it('preserva a preferência includeStepsInSummary na exportação e restauração do backup', async () => {
+    const user = await authService.register({
+      name: 'Usuario Passos',
+      email: 'passos@backup.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [user.id]: {
+          interfaceMode: 'standard',
+          includeStepsInSummary: false,
+        },
+      },
+    });
+
+    const exported = await backupService.exportUserBackup(user.id);
+    expect(exported.data.preferences.uiPreferences?.includeStepsInSummary).toBe(false);
+
+    // Altera para true e restaura do backup -> deve voltar para false
+    const updatedPrefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...updatedPrefs,
+      uiPreferencesByUser: {
+        ...(updatedPrefs.uiPreferencesByUser ?? {}),
+        [user.id]: { includeStepsInSummary: true },
+      },
+    });
+
+    await backupService.importUserBackup(user.id, exported);
+    const restoredPrefs = await bundle.repositories.preferences.getPreferences();
+    expect(restoredPrefs.uiPreferencesByUser?.[user.id]?.includeStepsInSummary).toBe(false);
+  });
 });

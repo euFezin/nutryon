@@ -201,6 +201,30 @@
   font-weight: 700;
 }
 
+.burnedInfoRow {
+  margin-top: 0.6rem;
+  padding: 0.36rem 0.65rem;
+  border-radius: 0.65rem;
+  background: rgba(249, 115, 22, 0.08);
+  border: 1px solid rgba(249, 115, 22, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.78rem;
+}
+
+.burnedInfoLabel {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.burnedInfoValue {
+  color: #fb923c;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .qualityAccordion {
   margin-top: 0.65rem;
   padding-top: 0.5rem;

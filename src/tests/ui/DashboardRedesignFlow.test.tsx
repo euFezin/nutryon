@@ -92,7 +92,7 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     expect(gauge).toHaveAttribute('aria-valuemax', String(targetCalories));
     expect(
       within(summarySection).getByRole('link', {
-        name: /Calorias gastas em exercícios \(informativo\): 390 kcal/i,
+        name: /Calorias gastas \(informativo\): 390 kcal/i,
       }),
     ).toBeInTheDocument();
     expect(within(summarySection).getByText(/^Gastas$/i)).toBeInTheDocument();
@@ -118,10 +118,11 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     expect(screen.queryByRole('region', { name: /Sua conta local/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
 
-    // Navegação rápida de data (< Ontem e voltar para Hoje)
+    // Navegação rápida de data (< Ontem e voltar pela seta Próximo dia, sem botão Hoje extra)
     fireEvent.click(screen.getByRole('button', { name: /Dia anterior/i }));
     expect(await screen.findByRole('heading', { name: /^Ontem$/i, level: 1 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Hoje$/i }));
+    expect(screen.queryByRole('button', { name: /^Hoje$/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Próximo dia/i }));
     expect(await screen.findByRole('heading', { name: /^Hoje$/i, level: 1 })).toBeInTheDocument();
   });
 
@@ -244,5 +245,48 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     } finally {
       window.matchMedia = originalMatchMedia;
     }
+  });
+
+  it('soma gasto estimado por passos ao campo Gastas quando toggle está ativo e remove ao desativar, sem alterar meta calórica', async () => {
+    const today = toLocalISODate();
+    await bundle.repositories.dailyHabits.save({
+      id: `${userId}:${today}`,
+      userId,
+      date: today,
+      waterMl: 0,
+      sleepHours: null,
+      steps: 4000, // 0,0005 * 65 * 4000 = 130 kcal
+      updatedAt: new Date().toISOString(),
+    });
+
+    const firstRender = renderDashboard();
+    const summarySection = await screen.findByRole('region', { name: /Resumo nutricional/i });
+    expect(
+      await within(summarySection).findByRole('link', {
+        name: /Calorias gastas \(informativo\): 130 kcal/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(summarySection).getByRole('progressbar', { name: /Calorias consumidas/i }),
+    ).toHaveAttribute('aria-valuemax', String(targetCalories));
+    firstRender.unmount();
+
+    // Desliga toggle includeStepsInSummary nas preferências -> Gastas volta para 0 kcal
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: { includeStepsInSummary: false },
+      },
+    });
+
+    renderDashboard();
+    const updatedSummary = await screen.findByRole('region', { name: /Resumo nutricional/i });
+    expect(
+      await within(updatedSummary).findByRole('link', {
+        name: /Calorias gastas \(informativo\): 0 kcal/i,
+      }),
+    ).toBeInTheDocument();
   });
 });

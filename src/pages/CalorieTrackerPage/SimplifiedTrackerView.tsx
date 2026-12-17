@@ -235,16 +235,6 @@ export function SimplifiedTrackerView({
           >
             <ChevronRight size={19} aria-hidden="true" />
           </button>
-
-          {!isToday && (
-            <button
-              type="button"
-              className={styles.todayChip}
-              onClick={() => onSelectDate(today)}
-            >
-              Hoje
-            </button>
-          )}
         </div>
 
         {error && (

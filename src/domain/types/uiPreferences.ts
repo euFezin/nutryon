@@ -9,6 +9,7 @@ export interface UserUiPreferences {
   interfaceMode?: InterfaceMode;
   simplifiedFocusMacro?: SimplifiedFocusMacro;
   householdMeasuresEnabled?: boolean;
+  includeStepsInSummary?: boolean;
 }
 
 export interface ResolvedUserUiPreferences {
@@ -16,6 +17,7 @@ export interface ResolvedUserUiPreferences {
   interfaceMode: InterfaceMode;
   simplifiedFocusMacro: SimplifiedFocusMacro;
   householdMeasuresEnabled: boolean;
+  includeStepsInSummary: boolean;
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -23,6 +25,7 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   interfaceMode: 'standard',
   simplifiedFocusMacro: 'protein',
   householdMeasuresEnabled: false,
+  includeStepsInSummary: true,
 };
 
 export function resolveUserUiPreferences(
@@ -47,5 +50,9 @@ export function resolveUserUiPreferences(
       typeof raw?.householdMeasuresEnabled === 'boolean'
         ? raw.householdMeasuresEnabled
         : interfaceMode === 'simplified',
+    includeStepsInSummary:
+      typeof raw?.includeStepsInSummary === 'boolean'
+        ? raw.includeStepsInSummary
+        : DEFAULT_USER_UI_PREFERENCES.includeStepsInSummary,
   };
 }

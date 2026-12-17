@@ -130,7 +130,8 @@ export class DailyHabitService {
     sleepHours: number | null,
   ): Promise<DailyHabitRecord> {
     this.assertValidDate(date);
-    const normalized = sleepHours === null ? null : Math.round(sleepHours * 10) / 10;
+    const normalized =
+      sleepHours === null ? null : Math.round((Math.round(sleepHours * 60) / 60) * 10000) / 10000;
     const error = validateSleepHours(normalized);
     if (error) throw new HabitValidationError(error);
 

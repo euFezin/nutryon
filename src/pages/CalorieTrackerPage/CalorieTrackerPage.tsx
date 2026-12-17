@@ -18,6 +18,8 @@ import {
   CalorieTrackerError,
   CalorieTrackerService,
 } from '@/application/CalorieTrackerService';
+import { DailyHabitService } from '@/application/DailyHabitService';
+import { ExerciseService, type DailyExerciseSummary } from '@/application/ExerciseService';
 import { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import {
   NutritionQualityError,
@@ -40,6 +42,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
+import { estimateStepsCalories } from '@/domain/habits/stepCalories';
 import {
   formatPtBrDisplayDate,
   isValidISODate,
@@ -58,6 +61,7 @@ import { estimateMealCalorieTargets } from '@/domain/tracker/mealTargetDistribut
 import { DEFAULT_NUTRITION_QUALITY_GOALS } from '@/domain/tracker/nutritionQualityValidators';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
+  DailyHabitRecord,
   DailyMealLog,
   FoodSource,
   ISODateString,
@@ -112,7 +116,8 @@ function getMealIconClass(slot: MealSection['slot']): string {
 
 export function CalorieTrackerPage() {
   const { user, persistAcrossRestarts, logout } = useAuth();
-  const { isSimplifiedActive, simplifiedFocusMacro, updateUiPreferences } = useUiPreferences();
+  const { isSimplifiedActive, simplifiedFocusMacro, includeStepsInSummary, updateUiPreferences } =
+    useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -180,6 +185,34 @@ export function CalorieTrackerPage() {
     [repositories.preferences],
   );
 
+  const habitService = useMemo(
+    () =>
+      new DailyHabitService(
+        repositories.dailyHabits,
+        repositories.profilePlans,
+        repositories.preferences,
+      ),
+    [repositories.dailyHabits, repositories.profilePlans, repositories.preferences],
+  );
+
+  const exerciseService = useMemo(
+    () =>
+      new ExerciseService({
+        exerciseEntries: repositories.exerciseEntries,
+        customExercises: repositories.customExercises,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [
+      repositories.exerciseEntries,
+      repositories.customExercises,
+      repositories.weightEntries,
+      repositories.profilePlans,
+      repositories.preferences,
+    ],
+  );
+
   const [searchParams, setSearchParams] = useSearchParams();
   const today = toLocalISODate();
   const [activeTab, setActiveTab] = useState<TrackerTab>(() =>
@@ -195,6 +228,9 @@ export function CalorieTrackerPage() {
     return paramDate && isValidISODate(paramDate) ? paramDate : today;
   });
   const [dailyLog, setDailyLog] = useState<DailyMealLog | null>(null);
+  const [dayHabits, setDayHabits] = useState<DailyHabitRecord | null>(null);
+  const [dayExercises, setDayExercises] = useState<DailyExerciseSummary | null>(null);
+  const [latestWeightKg, setLatestWeightKg] = useState<number | null>(null);
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
@@ -240,24 +276,42 @@ export function CalorieTrackerPage() {
     setLoading(true);
     setError(null);
     try {
-      const [log, savedProfile, plan, templates, resolvedQualityGoals] = await Promise.all([
-        trackerService.getDailyLog(user.id, selectedDate),
-        nutritionService.getProfile(user.id),
-        nutritionService.getActivePlan(user.id),
-        savedMealService.listByUser(user.id),
-        qualityService.getGoals(user.id),
-      ]);
+      const [log, savedProfile, plan, templates, resolvedQualityGoals, habits, exercises, weightList] =
+        await Promise.all([
+          trackerService.getDailyLog(user.id, selectedDate),
+          nutritionService.getProfile(user.id),
+          nutritionService.getActivePlan(user.id),
+          savedMealService.listByUser(user.id),
+          qualityService.getGoals(user.id),
+          habitService.getByDate(user.id, selectedDate),
+          exerciseService.listByDate(user.id, selectedDate),
+          repositories.weightEntries.listByUser(user.id),
+        ]);
       setDailyLog(log);
       setProfile(savedProfile);
       setActivePlan(plan);
       setSavedMeals(templates);
       setQualityGoals(resolvedQualityGoals);
+      setDayHabits(habits);
+      setDayExercises(exercises);
+      const sortedWeights = [...weightList].sort((a, b) => b.date.localeCompare(a.date));
+      setLatestWeightKg(sortedWeights[0]?.weightKg ?? savedProfile?.weightKg ?? null);
       setFiberTargetInput(String(resolvedQualityGoals.fiberTargetG));
       setSodiumLimitInput(String(resolvedQualityGoals.sodiumLimitMg));
     } finally {
       setLoading(false);
     }
-  }, [user, selectedDate, trackerService, nutritionService, savedMealService, qualityService]);
+  }, [
+    user,
+    selectedDate,
+    trackerService,
+    nutritionService,
+    savedMealService,
+    qualityService,
+    habitService,
+    exerciseService,
+    repositories.weightEntries,
+  ]);
 
   useEffect(() => {
     void loadDay();
@@ -603,6 +657,13 @@ export function CalorieTrackerPage() {
     () => estimateMealCalorieTargets(activePlan?.targetCalories ?? null, dailyLog?.meals ?? []),
     [activePlan?.targetCalories, dailyLog?.meals],
   );
+  const stepsEstimate = useMemo(
+    () => estimateStepsCalories(dayHabits?.steps ?? 0, latestWeightKg),
+    [dayHabits?.steps, latestWeightKg],
+  );
+  const exerciseBurnedKcal = dayExercises?.totalEstimatedKcal ?? 0;
+  const stepsBurnedKcal = includeStepsInSummary ? stepsEstimate.kcal : 0;
+  const totalBurnedKcal = exerciseBurnedKcal + stepsBurnedKcal;
 
   return (
     <>
@@ -692,16 +753,6 @@ export function CalorieTrackerPage() {
               >
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
-
-              {!isToday && (
-                <button
-                  type="button"
-                  className={styles.todayChip}
-                  onClick={() => setSelectedDate(today)}
-                >
-                  Hoje
-                </button>
-              )}
             </nav>
           </div>
 
@@ -879,6 +930,15 @@ export function CalorieTrackerPage() {
             </div>
           </div>
 
+          {totalBurnedKcal > 0 && (
+            <div className={styles.burnedInfoRow} aria-label="Gasto calórico estimado informativo">
+              <span className={styles.burnedInfoLabel}>Gasto estimado</span>
+              <span className={styles.burnedInfoValue}>
+                ~{formatTargetNumber(Math.round(totalBurnedKcal))} kcal
+              </span>
+            </div>
+          )}
+
           <div className={styles.qualityAccordion}>
             <button
               type="button"
@@ -972,6 +1032,24 @@ export function CalorieTrackerPage() {
                         {dailyQuality.itemsWithSugar === 1
                           ? 'alimento com açúcares informados no rótulo'
                           : 'alimentos com açúcares informados no rótulo'}
+                      </span>
+                    </div>
+                  )}
+
+                  {totalBurnedKcal > 0 && (
+                    <div className={styles.qualityItem}>
+                      <div className={styles.macroBarHeader}>
+                        <span className={styles.macroBarName}>Gasto estimado (informativo)</span>
+                        <span className={styles.macroBarValue}>
+                          ~{formatTargetNumber(Math.round(totalBurnedKcal))} kcal
+                        </span>
+                      </div>
+                      <span className={styles.qualityHint}>
+                        {exerciseBurnedKcal > 0 && stepsBurnedKcal > 0
+                          ? `Exercícios (~${formatTargetNumber(Math.round(exerciseBurnedKcal))} kcal) + Passos (~${formatTargetNumber(Math.round(stepsBurnedKcal))} kcal) · não altera sua meta alimentar.`
+                          : stepsBurnedKcal > 0
+                            ? `Passos do dia (~${formatTargetNumber(Math.round(stepsBurnedKcal))} kcal) · não altera sua meta alimentar.`
+                            : `Exercícios do dia (~${formatTargetNumber(Math.round(exerciseBurnedKcal))} kcal) · não altera sua meta alimentar.`}
                       </span>
                     </div>
                   )}

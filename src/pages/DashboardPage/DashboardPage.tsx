@@ -18,6 +18,7 @@ import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { useToast } from '@/components/ui';
 import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
+import { estimateStepsCalories } from '@/domain/habits/stepCalories';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
@@ -75,7 +76,8 @@ function formatFullPtBrDate(isoDate: ISODateString): string {
 
 export function DashboardPage() {
   const { user, persistAcrossRestarts, logout } = useAuth();
-  const { isSimplifiedActive, simplifiedFocusMacro, updateUiPreferences } = useUiPreferences();
+  const { isSimplifiedActive, simplifiedFocusMacro, includeStepsInSummary, updateUiPreferences } =
+    useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -525,6 +527,15 @@ export function DashboardPage() {
     [addingToMealId, dayLog],
   );
 
+  const currentWeightForSteps = weightOverview?.summary.currentWeightKg ?? profile?.weightKg ?? null;
+  const stepsEstimate = useMemo(
+    () => estimateStepsCalories(dayHabits?.steps ?? 0, currentWeightForSteps),
+    [dayHabits?.steps, currentWeightForSteps],
+  );
+  const exerciseBurnedKcal = dayExercises?.totalEstimatedKcal ?? 0;
+  const stepsBurnedKcal = includeStepsInSummary ? stepsEstimate.kcal : 0;
+  const totalBurnedKcal = exerciseBurnedKcal + stepsBurnedKcal;
+
   const hasProfile = profile !== null;
   const hasActivePlan = activePlan !== null;
   const showFirstMealSuggestion =
@@ -640,16 +651,6 @@ export function DashboardPage() {
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>
-
-            {!isToday && (
-              <button
-                type="button"
-                className={styles.todayResetBtn}
-                onClick={() => setSelectedDate(today)}
-              >
-                Hoje
-              </button>
-            )}
           </div>
 
           <UnifiedStatusPill
@@ -670,7 +671,9 @@ export function DashboardPage() {
             <DashboardSummaryCard
               loading={loading}
               balance={balance}
-              burnedKcal={dayExercises?.totalEstimatedKcal ?? 0}
+              burnedKcal={totalBurnedKcal}
+              exerciseBurnedKcal={exerciseBurnedKcal}
+              stepsBurnedKcal={stepsBurnedKcal}
               sessionsCount={dayExercises?.sessionsCount ?? 0}
               dailyQuality={dailyQuality}
               qualityGoals={qualityGoals}
