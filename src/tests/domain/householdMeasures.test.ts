@@ -119,6 +119,80 @@ describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
     ]);
   });
 
+  describe('precedência estrita do substantivo principal sobre ingredientes/sabores', () => {
+    const amounts = (name: string, extra: Partial<Parameters<typeof suggestHouseholdMeasures>[0]> = {}) =>
+      suggestHouseholdMeasures({ name, ...extra }).map((o) => o.amount);
+    const labels = (name: string) =>
+      suggestHouseholdMeasures({ name }).map((o) => o.label).join(' | ');
+
+    it('pães saborizados recebem porções do tipo de pão, nunca colheres pelo ingrediente', () => {
+      for (const name of [
+        'Pão de forma de aveia',
+        'Pão, aveia, forma',
+        'Pão integral com linhaça e chia',
+        'Pão de forma de milho',
+        'Pão de centeio com granola',
+      ]) {
+        expect(amounts(name)).toEqual([20, 25, 50]);
+        expect(labels(name)).not.toMatch(/colher/i);
+      }
+      expect(amounts('Pão francês com queijo')).toEqual([25, 50, 65]);
+      expect(amounts('Pão de queijo com frango')).toEqual([20, 40, 60]);
+      expect(amounts('Pão de batata recheado com frango')).toEqual([30, 50, 70]);
+    });
+
+    it('bolos usam fatias, independentemente do sabor', () => {
+      for (const name of ['Bolo de chocolate', 'Bolo de banana com aveia', 'Bolo, pronto, milho', 'Bolo de cenoura com cobertura de chocolate']) {
+        expect(amounts(name)).toEqual([40, 60, 90]);
+      }
+    });
+
+    it('biscoitos e bolachas usam unidades, sem cair em pós leves ou açúcares', () => {
+      for (const name of ['Biscoito de polvilho', 'Biscoito de aveia e mel', 'Bolacha de chocolate recheada', 'Biscoito, doce, maisena', 'Cookie de aveia com chocolate']) {
+        expect(amounts(name)).toEqual([12, 24, 36]);
+      }
+    });
+
+    it('tortas, quiches e empadas usam fatias de torta, sem cair em carne/queijo', () => {
+      for (const name of ['Torta de frango', 'Quiche de queijo', 'Empada de palmito', 'Torta de banana']) {
+        expect(amounts(name)).toEqual([80, 120, 160]);
+      }
+    });
+
+    it('sopas e caldos usam conchas, mesmo com legumes, frango ou macarrão', () => {
+      for (const name of ['Sopa de legumes', 'Sopa de frango com macarrão', 'Canja de galinha', 'Creme de abóbora com gengibre']) {
+        expect(amounts(name)).toEqual([85, 130, 180]);
+      }
+    });
+
+    it('iogurtes em gramas usam potes; saborizados não caem em fruta/pó', () => {
+      expect(amounts('Iogurte de morango')).toEqual([100, 170, 200]);
+      expect(amounts('Iogurte grego com granola')).toEqual([100, 170, 200]);
+      expect(amounts('Iogurte natural com aveia e banana')).toEqual([100, 170, 200]);
+    });
+
+    it('sucos e vitaminas (ml) continuam em copos', () => {
+      expect(amounts('Suco de laranja com cenoura', { category: 'Bebidas' })).toEqual([190, 240, 300, 500]);
+      expect(amounts('Vitamina de banana com aveia')).toEqual([190, 240, 300, 500]);
+    });
+
+    it('preparações mistas seguem o prato base (macarrão, arroz, feijão)', () => {
+      expect(amounts('Macarrão com frango e queijo')).toEqual([100, 140, 220]);
+      expect(amounts('Arroz com milho e cenoura')).toEqual([25, 45, 110]);
+      expect(amounts('Arroz, integral, com frango')).toEqual([25, 45, 110]);
+      expect(amounts('Feijão com linguiça')).toEqual([85, 130, 180]);
+    });
+
+    it('não regride itens cujo ingrediente É o alimento principal', () => {
+      expect(amounts('Farinha de aveia')).toEqual([6, 10, 20]);
+      expect(amounts('Aveia em flocos')).toEqual([6, 10, 20]);
+      expect(amounts('Queijo minas com orégano')).toEqual([15, 20, 30]);
+      expect(amounts('Frango grelhado com ervas')).toEqual([90, 120, 170]);
+      expect(amounts('Banana com aveia')).toEqual([70, 130, 180]);
+      expect(suggestHouseholdMeasures({ name: 'Barra de proteína de aveia', source: 'supplement' })).toEqual([]);
+    });
+  });
+
   it('identifica corretamente alimentos crus para exibição do aviso discreto', () => {
     expect(isRawFoodItem({ name: 'Arroz, tipo 1, cru' })).toBe(true);
     expect(isRawFoodItem({ name: 'Frango, peito, sem pele, cru' })).toBe(true);

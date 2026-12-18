@@ -39,9 +39,6 @@ export function MuscleBalanceCard({ entries, today }: MuscleBalanceCardProps) {
           </span>
           <div>
             <h2 className={styles.title}>Equilíbrio Muscular · Últimos 7 dias</h2>
-            <p className={styles.subtitle}>
-              Frequência semanal e janela referencial de recuperação (48 h) por grupo muscular.
-            </p>
           </div>
         </div>
 

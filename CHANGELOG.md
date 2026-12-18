@@ -4,6 +4,23 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.21.0] - 2026-12-17 — Redesign Midnight de `/exercicios`, Duplicação de Treinos e Precedência de Medidas Caseiras
+
+### Adicionado
+- **Redesign *midnight* unificado de `/exercicios` (`ExercisesPage`, `ExerciseRhythmCard`, `ExerciseEntryCard`, `MuscleBalanceCard`):**
+  - Escala unificada nos modos Padrão e Simplificado (`17px` base e alvos táteis `>= 48px`), superfícies elevadas com borda translúcida, cabeçalho compacto de data (`< Hoje 🗓️ >`) alinhado ao padrão de `/habitos` e da Dashboard, e travas contra overflow horizontal em `360px–390px`.
+  - **Duplicação de exercícios (`ExerciseService.duplicateExerciseEntry` + `ExerciseEntryCard`):** botão **Duplicar** em cada treino registrado preservando o snapshot completo (funciona mesmo após exclusão de atividade personalizada) com toast `"Treino duplicado"` e ação **Desfazer**.
+  - **Distribuição uniforme de pílulas:** opções de duração (`30–75 min`), grupos musculares e metas semanais (`2x–7x`) organizados em grades alinhadas.
+- **Precedência estrita por substantivo principal em `householdMeasures.ts`:**
+  - Regras ancoradas pelo substantivo principal (`HEAD_NOUN_RULES`) avaliadas antes da cascata de ingredientes, além da divisão do segmento principal para preparações mistas e 4 novos perfis (`cake`, `biscuit`, `pie`, `yogurt`). Garante que itens compostos como `"Pão de forma de aveia"` recebam fatias de pão em vez de medidas por ingredientes secundários (`aveia`).
+
+### Alterado / Removido
+- **Card `"Ritmo dos últimos 7 dias"` (`ExerciseRhythmCard`):** removido o badge `Ref. OMS: ≥ 150 min/sem` e movido o seletor `Meta: Nx/sem` para o rodapé expansível do card.
+- **Limpeza visual em `/exercicios`:** mantido apenas o seletor `<Select>` de categorias no catálogo (sem pílulas redundantes), removidos códigos Compendium (`#código`), textos explicativos redundantes, bloco *"Repetir treino recente"*, além da ocultação mobile (`<= 768px`) de *Resumo do dia* e *Histórico recente por data* e ocultação temporária de *Visão consolidada e modalidades*.
+
+### Testes
+- Atualizadas e validadas as suítes `householdMeasures.test.ts` (`17/17`), `ExerciseService.test.ts` (`6/6`) e `ExerciseFlow.test.tsx` (`2/2`).
+
 ## [1.20.1] - 2026-12-17 — Fixes de UX, Porções Caseiras, Desfazer Unificado e Duplicar Alimento
 
 ### Adicionado

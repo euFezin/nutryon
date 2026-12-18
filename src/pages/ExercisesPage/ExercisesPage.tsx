@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  CalendarDays,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
   Dumbbell,
   History,
   Info,
-  Pencil,
   Plus,
-  RotateCcw,
   Search,
-  SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -26,10 +25,8 @@ import {
   Button,
   Card,
   ConfirmInline,
-  DateNavigator,
   Input,
   Modal,
-  ProgressBar,
   Select,
   useToast,
 } from '@/components/ui';
@@ -37,13 +34,11 @@ import {
   CUSTOM_INTENSITY_REFERENCE_MET,
   DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL,
   EXERCISE_CATEGORIES,
-  EXERCISE_ESTIMATE_DISCLAIMER,
   MUSCLE_GROUPS,
   calculateExerciseKcal,
   formatExercisePace,
   formatExerciseSpeedKmh,
   getExerciseCategoryLabel,
-  getMuscleGroupLabel,
 } from '@/domain/exercises/exerciseCalculator';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
@@ -67,6 +62,8 @@ import type {
 } from '@/domain/types';
 import { ExerciseMetricsCard } from '@/pages/EvolutionPage/ExerciseMetricsCard';
 import { scrollToElement } from '@/utils/scrollToElement';
+import { ExerciseEntryCard } from './ExerciseEntryCard';
+import { ExerciseRhythmCard } from './ExerciseRhythmCard';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
 import styles from './ExercisesPage.module.css';
 
@@ -75,17 +72,6 @@ type CustomMetMode = 'intensity_reference' | 'manual_met' | 'none';
 
 const QUICK_DURATIONS = [30, 45, 60, 75] as const;
 const WEEKLY_GOAL_PRESETS = [2, 3, 4, 5, 6, 7] as const;
-
-const QUICK_CATEGORY_CHIPS: Array<{ value: ExerciseCategory | 'all'; label: string }> = [
-  { value: 'all', label: 'Todos' },
-  { value: 'strength', label: 'Musculação' },
-  { value: 'running', label: 'Corrida' },
-  { value: 'walking', label: 'Caminhada' },
-  { value: 'cycling', label: 'Ciclismo' },
-  { value: 'martial_arts', label: 'Lutas' },
-  { value: 'sports', label: 'Esportes' },
-  { value: 'cardio_dance', label: 'Cardio/HIIT' },
-];
 
 const PERIOD_OPTIONS: Array<{ value: ExerciseMetricsPeriod; label: string }> = [
   { value: '7d', label: '7 dias' },
@@ -127,6 +113,19 @@ function formatShortBrDate(isoDate: ISODateString): string {
 function formatDayMonth(isoDate: ISODateString): string {
   const [, m, d] = isoDate.split('-');
   return `${d}/${m}`;
+}
+
+function formatCompactDateLabel(selectedDate: ISODateString, today: ISODateString): string {
+  if (selectedDate === today) return 'Hoje';
+  if (selectedDate === shiftISODate(today, -1)) return 'Ontem';
+  const [year, month, day] = selectedDate.split('-').map(Number);
+  const shortDate = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+  })
+    .format(new Date(year, month - 1, day))
+    .replace(/\.$/, '');
+  return shortDate.replace(/\b([a-z])/, (m) => m.toUpperCase());
 }
 
 function getCardioPerformanceBadge(
@@ -186,14 +185,12 @@ export function ExercisesPage() {
 
   const [daySummary, setDaySummary] = useState<DailyExerciseSummary | null>(null);
   const [allEntries, setAllEntries] = useState<ExerciseEntry[]>([]);
-  const [recentWorkouts, setRecentWorkouts] = useState<ExerciseEntry[]>([]);
   const [customExercises, setCustomExercises] = useState<CustomExercise[]>([]);
   const [resolvedWeight, setResolvedWeight] = useState<ResolvedExerciseWeight>({
     weightKg: null,
     source: 'missing',
   });
   const [weeklyDaysGoal, setWeeklyDaysGoal] = useState<number>(DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL);
-  const [goalConfigOpen, setGoalConfigOpen] = useState(false);
 
   const [week7Metrics, setWeek7Metrics] = useState<ExerciseMetricsSummary | null>(null);
   const [periodMetrics, setPeriodMetrics] = useState<ExerciseMetricsSummary | null>(null);
@@ -229,6 +226,7 @@ export function ExercisesPage() {
   const [savingLog, setSavingLog] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dateInputRef = useRef<HTMLInputElement | null>(null);
   const logFormRef = useRef<HTMLDivElement | null>(null);
   const loadSeqRef = useRef(0);
 
@@ -240,7 +238,6 @@ export function ExercisesPage() {
       const [
         summaryForDate,
         allUserEntries,
-        recentList,
         customList,
         weightInfo,
         goalInfo,
@@ -249,7 +246,6 @@ export function ExercisesPage() {
       ] = await Promise.all([
         exerciseService.listByDate(user.id, selectedDate),
         exerciseService.listAllByUser(user.id),
-        exerciseService.listRecentDistinctWorkouts(user.id, 5),
         exerciseService.listCustomExercises(user.id),
         exerciseService.resolveWeightForDate(user.id, selectedDate),
         exerciseService.getWeeklyDaysGoal(user.id),
@@ -261,7 +257,6 @@ export function ExercisesPage() {
 
       setDaySummary(summaryForDate);
       setAllEntries(allUserEntries);
-      setRecentWorkouts(recentList);
       setCustomExercises(customList);
       setResolvedWeight(weightInfo);
       setWeeklyDaysGoal(goalInfo.days);
@@ -423,38 +418,11 @@ export function ExercisesPage() {
     );
   }
 
-  function handlePrefillRecent(entry: ExerciseEntry) {
-    if (entry.source === 'compendium_2024' && entry.compendiumCode) {
-      setCatalogTab('compendium');
-      setCategoryFilter('all');
-      setSearchQuery('');
-      setSelectedCompendiumCode(entry.compendiumCode);
-    } else if (
-      entry.source === 'custom' &&
-      entry.customExerciseId &&
-      customExercises.some((c) => c.id === entry.customExerciseId)
-    ) {
-      setCatalogTab('custom');
-      setSelectedCustomId(entry.customExerciseId);
-    }
-
-    setDurationInput(String(entry.durationMinutes));
-    setDistanceInput(entry.distanceKm !== null ? String(entry.distanceKm) : '');
-    setSelectedMuscleGroups(resolveEntryMuscleGroups(entry));
-    setNotesInput(entry.notes);
-    scrollToElement(logFormRef.current, 'center');
-    showToast({
-      message: `Treino "${entry.name}" pré-preenchido para registro rápido.`,
-      tone: 'info',
-    });
-  }
-
   async function handleUpdateWeeklyGoal(days: number) {
     if (!user) return;
     try {
       const saved = await exerciseService.setWeeklyDaysGoal(user.id, days);
       setWeeklyDaysGoal(saved);
-      setGoalConfigOpen(false);
       showToast({
         message: `Meta semanal ajustada para ${saved} ${saved === 1 ? 'dia' : 'dias'} por semana.`,
         tone: 'success',
@@ -653,6 +621,33 @@ export function ExercisesPage() {
     }
   }
 
+  async function handleDuplicateEntry(entry: ExerciseEntry) {
+    if (!user) return;
+    setError(null);
+    try {
+      const duplicated = await exerciseService.duplicateExerciseEntry(user.id, entry.id);
+      await loadData();
+      showToast({
+        message: 'Treino duplicado',
+        tone: 'success',
+        action: {
+          label: 'Desfazer',
+          onClick: async () => {
+            await exerciseService.deleteExerciseEntry(user.id, duplicated.id);
+            await loadData();
+            showToast({ message: `Cópia de "${entry.name}" removida.`, tone: 'info' });
+          },
+        },
+      });
+    } catch (err) {
+      setError(
+        err instanceof ExerciseValidationError
+          ? err.message
+          : 'Não foi possível duplicar o registro.',
+      );
+    }
+  }
+
   async function handleDeleteEntry(entry: ExerciseEntry) {
     if (!user) return;
     setError(null);
@@ -684,24 +679,81 @@ export function ExercisesPage() {
 
   const weekActiveDays = week7Metrics?.activeDays ?? 0;
   const weekMinutes = week7Metrics?.totalDurationMinutes ?? 0;
+  const compactDateLabel = formatCompactDateLabel(selectedDate, today);
+  const fullDateLabel = formatPtBrDisplayDate(selectedDate);
 
   return (
     <div className="container">
       <div className={styles.wrapper}>
         <InternalPageHeader
           title="Exercícios"
-          subtitle={formatPtBrDisplayDate(selectedDate)}
-          capitalizeSubtitle
-          rightSlot={
-            <DateNavigator
-              value={selectedDate}
-              today={today}
-              onChange={setSelectedDate}
-              navAriaLabel="Selecionar data dos exercícios"
-              inputAriaLabel="Data dos exercícios"
-            />
-          }
+          streakRefreshKey={daySummary?.entries.length ?? 0}
         />
+
+        <div className={styles.subHeaderRow}>
+          <nav className={styles.dateNav} aria-label="Selecionar data dos exercícios">
+            <button
+              type="button"
+              className={styles.dateNavBtn}
+              aria-label="Dia anterior"
+              onClick={() => setSelectedDate((prev) => shiftISODate(prev, -1))}
+            >
+              <ChevronLeft size={19} aria-hidden="true" />
+            </button>
+
+            <div className={styles.dateTitleWrap}>
+              <span className={styles.dateLabel} title={fullDateLabel}>
+                {compactDateLabel}
+              </span>
+              <button
+                type="button"
+                className={styles.calendarTrigger}
+                aria-label={`Selecionar data (${fullDateLabel})`}
+                title={fullDateLabel}
+                onClick={() => {
+                  const input = dateInputRef.current;
+                  if (!input) return;
+                  if (typeof input.showPicker === 'function') {
+                    input.showPicker();
+                  } else {
+                    input.focus();
+                    input.click();
+                  }
+                }}
+              >
+                <Calendar size={15} aria-hidden="true" />
+              </button>
+              <input
+                ref={dateInputRef}
+                type="date"
+                className={styles.hiddenDateInput}
+                aria-label="Data dos exercícios"
+                max={today}
+                value={selectedDate}
+                onChange={(e) => {
+                  if (isValidISODate(e.target.value) && e.target.value <= today) {
+                    setSelectedDate(e.target.value);
+                  }
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              className={styles.dateNavBtn}
+              aria-label="Próximo dia"
+              disabled={selectedDate >= today}
+              onClick={() =>
+                setSelectedDate((prev) => {
+                  const next = shiftISODate(prev, 1);
+                  return next <= today ? next : today;
+                })
+              }
+            >
+              <ChevronRight size={19} aria-hidden="true" />
+            </button>
+          </nav>
+        </div>
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -711,108 +763,17 @@ export function ExercisesPage() {
 
         {/* Faixa superior: Ritmo Semanal (meta configurável) + Resumo do Dia */}
         <section className={styles.topGrid} aria-label="Ritmo semanal e resumo diário de exercícios">
-          <Card className={styles.weeklyCard}>
-            <div className={styles.cardHeader}>
-              <div className={styles.titleGroup}>
-                <span className={styles.iconBox} aria-hidden="true">
-                  <CalendarDays size={18} />
-                </span>
-                <div>
-                  <h2 className={styles.sectionTitle}>Ritmo dos últimos 7 dias</h2>
-                  <p className={styles.mutedText}>
-                    {formatExerciseDuration(weekMinutes)} acumulados ·{' '}
-                    {week7Metrics?.sessionsCount ?? 0}{' '}
-                    {(week7Metrics?.sessionsCount ?? 0) === 1 ? 'sessão' : 'sessões'}
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.weeklyBadges}>
-                <Badge variant={weekMinutes >= 150 ? 'brand' : 'neutral'}>
-                  Ref. OMS: ≥ 150 min/sem
-                </Badge>
-                <button
-                  type="button"
-                  className={styles.goalToggleBtn}
-                  aria-expanded={goalConfigOpen}
-                  onClick={() => setGoalConfigOpen((prev) => !prev)}
-                >
-                  <SlidersHorizontal size={13} aria-hidden="true" />
-                  Meta: {weeklyDaysGoal}x/sem
-                </button>
-              </div>
-            </div>
-
-            {goalConfigOpen && (
-              <div className={styles.goalConfigBar} role="group" aria-label="Escolher meta semanal de dias de treino">
-                <span className={styles.goalConfigLabel}>Sua meta de dias ativos/semana:</span>
-                <div className={styles.goalPills}>
-                  {WEEKLY_GOAL_PRESETS.map((days) => (
-                    <button
-                      key={days}
-                      type="button"
-                      className={`${styles.presetPill} ${
-                        weeklyDaysGoal === days ? styles.presetPillActive : ''
-                      }`}
-                      onClick={() => void handleUpdateWeeklyGoal(days)}
-                    >
-                      {days}x
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className={styles.weeklyProgressRow}>
-              <div className={styles.weeklyHeadline}>
-                <strong className={styles.weeklyBigValue}>
-                  {weekActiveDays} / {weeklyDaysGoal} dias
-                </strong>
-                <span className={styles.mutedText}>
-                  {weekActiveDays >= weeklyDaysGoal
-                    ? 'Meta semanal de frequência atingida!'
-                    : `Faltam ${weeklyDaysGoal - weekActiveDays} ${
-                        weeklyDaysGoal - weekActiveDays === 1 ? 'dia' : 'dias'
-                      } para sua meta semanal`}
-                </span>
-              </div>
-              <ProgressBar
-                value={weekActiveDays}
-                max={weeklyDaysGoal}
-                tone="brand"
-                label="Progresso semanal de dias de treino"
-              />
-            </div>
-
-            <div className={styles.weekDaysStrip} role="group" aria-label="Últimos 7 dias">
-              {last7DaysStrip.map((day) => {
-                const isCurrent = day.date === selectedDate;
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    className={`${styles.dayTile} ${day.hasWorkout ? styles.dayTileActive : ''} ${
-                      isCurrent ? styles.dayTileSelected : ''
-                    }`}
-                    title={
-                      day.hasWorkout
-                        ? `${day.dayMonth}: ${formatExerciseDuration(day.totalMin)}${
-                            day.label ? ` · ${day.label}` : ''
-                          }`
-                        : `${day.dayMonth}: sem treino registrado`
-                    }
-                    onClick={() => setSelectedDate(day.date)}
-                  >
-                    <span className={styles.dayWeekday}>{day.weekday}</span>
-                    <span className={styles.dayNum}>{day.dayMonth}</span>
-                    <span className={styles.dayStatus}>
-                      {day.hasWorkout ? `${day.totalMin}m` : '—'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+          <ExerciseRhythmCard
+            weekMinutes={weekMinutes}
+            sessionsCount={week7Metrics?.sessionsCount ?? 0}
+            weekActiveDays={weekActiveDays}
+            weeklyDaysGoal={weeklyDaysGoal}
+            selectedDate={selectedDate}
+            last7DaysStrip={last7DaysStrip}
+            presets={WEEKLY_GOAL_PRESETS}
+            onSelectDate={setSelectedDate}
+            onUpdateWeeklyGoal={handleUpdateWeeklyGoal}
+          />
 
           <Card className={styles.dayCard}>
             <div className={styles.cardHeader}>
@@ -860,37 +821,6 @@ export function ExercisesPage() {
           </Card>
         </section>
 
-        {/* Faixa de atalho 1-clique: Repetir treino recente */}
-        {recentWorkouts.length > 0 && (
-          <Card compact className={styles.recentStripCard}>
-            <div className={styles.recentStripHeader}>
-              <span className={styles.recentStripTitle}>
-                <RotateCcw size={14} aria-hidden="true" />
-                Repetir treino recente (1 clique)
-              </span>
-              <span className={styles.recentStripHint}>
-                Pré-preenche atividade, duração, distância e foco no formulário
-              </span>
-            </div>
-            <div className={styles.recentChipsRow}>
-              {recentWorkouts.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={styles.recentChip}
-                  onClick={() => handlePrefillRecent(item)}
-                >
-                  <strong>{item.name}</strong>
-                  <span>
-                    {item.durationMinutes} min
-                    {item.notes ? ` · ${item.notes}` : ''}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
         {/* Workspace principal: Catálogo (esquerda) + Formulário adaptativo (direita) */}
         <div className={styles.workspaceGrid}>
           <Card className={styles.catalogCard}>
@@ -923,26 +853,11 @@ export function ExercisesPage() {
 
             {catalogTab === 'compendium' ? (
               <>
-                <div className={styles.quickCategoryRow} role="group" aria-label="Atalhos de modalidade">
-                  {QUICK_CATEGORY_CHIPS.map((chip) => (
-                    <button
-                      key={chip.value}
-                      type="button"
-                      className={`${styles.presetPill} ${
-                        categoryFilter === chip.value ? styles.presetPillActive : ''
-                      }`}
-                      onClick={() => setCategoryFilter(chip.value)}
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
-                </div>
-
                 <div className={styles.filtersRow}>
                   <div className={styles.searchWrap}>
                     <Input
                       label="Pesquisar atividade"
-                      placeholder="Ex.: musculação, corrida, natação, 02054..."
+                      placeholder="Ex.: musculação, corrida, natação..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -988,12 +903,11 @@ export function ExercisesPage() {
                           <div className={styles.activityRowMain}>
                             <strong className={styles.activityName}>{item.namePtBr}</strong>
                             <span className={styles.activityMeta}>
-                              {getExerciseCategoryLabel(item.category)} · Código{' '}
-                              {item.compendiumCode}
+                              {getExerciseCategoryLabel(item.category)}
                               {kcal30 !== null ? ` · ~${kcal30} kcal / 30 min` : ''}
                             </span>
                           </div>
-                          <Badge variant={isSelected ? 'brand' : 'neutral'}>
+                          <Badge variant={isSelected ? 'brand' : 'neutral'} className={styles.metBadge}>
                             {item.met.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} MET
                           </Badge>
                         </button>
@@ -1142,7 +1056,7 @@ export function ExercisesPage() {
             )}
           </Card>
 
-          <div ref={logFormRef}>
+          <div ref={logFormRef} className={styles.logColumn}>
             <Card className={styles.logCard}>
               <h2 className={styles.sectionTitle}>Registrar sessão</h2>
 
@@ -1156,9 +1070,7 @@ export function ExercisesPage() {
                     <strong className={styles.selectedName}>{activeSelection.name}</strong>
                     <p className={styles.activityMeta}>
                       {getExerciseCategoryLabel(activeSelection.category)}
-                      {activeSelection.code
-                        ? ` · Código #${activeSelection.code}`
-                        : ' · Personalizado'}
+                      {activeSelection.source === 'custom' ? ' · Personalizado' : ''}
                       {activeSelection.met !== null
                         ? ` · ${activeSelection.met.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} MET`
                         : ' · Sem MET'}
@@ -1306,8 +1218,6 @@ export function ExercisesPage() {
                   <Button type="submit" disabled={savingLog}>
                     {savingLog ? 'Registrando...' : 'Registrar exercício'}
                   </Button>
-
-                  <p className={styles.disclaimerText}>{EXERCISE_ESTIMATE_DISCLAIMER}</p>
                 </form>
               )}
             </Card>
@@ -1315,98 +1225,48 @@ export function ExercisesPage() {
         </div>
 
         {/* Atividades registradas na data selecionada */}
-        <Card>
+        <Card className={styles.entriesCard}>
           <div className={styles.listHeader}>
             <div>
               <h2 className={styles.sectionTitle}>
                 Atividades registradas em {formatShortBrDate(selectedDate)}
               </h2>
-              <p className={styles.mutedText}>
-                Você pode registrar múltiplas sessões no mesmo dia.
-              </p>
             </div>
           </div>
 
           {!daySummary || daySummary.entries.length === 0 ? (
-            <p className={styles.emptyEntries}>
-              Nenhum exercício registrado para esta data. Escolha uma atividade acima para começar.
-            </p>
+            <div className={styles.emptyStateBox}>
+              <span className={styles.emptyStateIcon} aria-hidden="true">
+                <Dumbbell size={20} />
+              </span>
+              <p className={styles.emptyEntries}>
+                Nenhum exercício registrado para esta data.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => scrollToElement(logFormRef.current, 'center')}
+              >
+                <Plus size={15} aria-hidden="true" />
+                Registrar primeiro treino
+              </Button>
+            </div>
           ) : (
             <div className={styles.entriesList}>
-              {daySummary.entries.map((entry) => {
-                const perf = getCardioPerformanceBadge(
-                  entry.category,
-                  entry.durationMinutes,
-                  entry.distanceKm,
-                );
-                return (
-                  <div key={entry.id} className={styles.entryRow}>
-                    <div className={styles.entryInfo}>
-                      <div className={styles.entryTitleRow}>
-                        <strong className={styles.entryName}>{entry.name}</strong>
-                        <Badge variant="neutral">{getExerciseCategoryLabel(entry.category)}</Badge>
-                        {entry.source === 'custom' ? (
-                          <Badge variant="neutral">Personalizado</Badge>
-                        ) : entry.compendiumCode ? (
-                          <Badge variant="neutral">#{entry.compendiumCode}</Badge>
-                        ) : null}
-                      </div>
-                      <div className={styles.entryMetrics}>
-                        <span>{formatExerciseDuration(entry.durationMinutes)}</span>
-                        {entry.distanceKm !== null && (
-                          <span>
-                            {entry.distanceKm.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}{' '}
-                            km
-                          </span>
-                        )}
-                        {perf && <span>{perf}</span>}
-                        <span>
-                          {entry.estimatedKcal !== null
-                            ? `~${entry.estimatedKcal.toLocaleString('pt-BR')} kcal (informativo)`
-                            : 'Sem estimativa calórica'}
-                        </span>
-                        {entry.met !== null && (
-                          <span>
-                            {entry.met.toLocaleString('pt-BR', { minimumFractionDigits: 1 })} MET
-                          </span>
-                        )}
-                      </div>
-                      {(() => {
-                        const resolvedGroups = resolveEntryMuscleGroups(entry);
-                        if (resolvedGroups.length === 0) return null;
-                        return (
-                          <div className={styles.entryMuscleChips} aria-label="Grupos musculares">
-                            {resolvedGroups.map((group) => (
-                              <Badge key={group} variant="brand">
-                                {getMuscleGroupLabel(group)}
-                              </Badge>
-                            ))}
-                          </div>
-                        );
-                      })()}
-                      {entry.notes && <p className={styles.entryNotes}>{entry.notes}</p>}
-                    </div>
-
-                    <div className={styles.entryActions}>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        aria-label={`Editar exercício ${entry.name}`}
-                        onClick={() => openEditModal(entry)}
-                      >
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
-                      <ConfirmInline
-                        triggerLabel={`Excluir exercício ${entry.name}`}
-                        triggerContent={<Trash2 size={14} aria-hidden="true" />}
-                        onConfirm={() => void handleDeleteEntry(entry)}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+              {daySummary.entries.map((entry) => (
+                <ExerciseEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  performanceBadge={getCardioPerformanceBadge(
+                    entry.category,
+                    entry.durationMinutes,
+                    entry.distanceKm,
+                  )}
+                  onEdit={openEditModal}
+                  onDuplicate={(item) => void handleDuplicateEntry(item)}
+                  onDelete={(item) => void handleDeleteEntry(item)}
+                />
+              ))}
             </div>
           )}
         </Card>
@@ -1414,8 +1274,13 @@ export function ExercisesPage() {
         {/* Equilíbrio Muscular e Recuperação (Últimos 7 dias) */}
         <MuscleBalanceCard entries={allEntries} today={today} />
 
-        {/* Consistência e Modalidades (7 / 30 / 90 dias) na própria tela */}
-        <section className={styles.metricsSection} aria-label="Métricas históricas de exercícios">
+        {/* Consistência e Modalidades (7 / 30 / 90 dias) — oculta temporariamente até migração para /evolucao */}
+        <section
+          className={`${styles.metricsSection} ${styles.metricsSectionHidden}`}
+          aria-label="Métricas históricas de exercícios"
+          hidden
+          aria-hidden="true"
+        >
           <div className={styles.metricsControlsBar}>
             <h2 className={styles.sectionTitle}>Visão consolidada e modalidades</h2>
             <div
@@ -1442,9 +1307,9 @@ export function ExercisesPage() {
           <ExerciseMetricsCard summary={periodMetrics} loading={loadingMetrics} />
         </section>
 
-        {/* Histórico recente por data */}
+        {/* Histórico recente por data (oculto no mobile <= 768px) */}
         {recentDatesHistory.length > 0 && (
-          <Card>
+          <Card className={styles.historyCard}>
             <div className={styles.listHeader}>
               <div className={styles.titleGroup}>
                 <span className={styles.iconBox} aria-hidden="true">

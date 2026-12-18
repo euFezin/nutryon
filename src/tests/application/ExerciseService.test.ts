@@ -311,4 +311,53 @@ describe('ExerciseService, isolamento, BackupService e AuthService (Etapa 1 — 
     expect(result.preview.exerciseEntriesCount).toBe(0);
     expect(result.preview.customExercisesCount).toBe(0);
   });
+
+  it('duplica registro preservando snapshot mesmo após excluir atividade personalizada e valida posse', async () => {
+    const userId = 'user-dup-1';
+    const otherUserId = 'user-dup-2';
+
+    await profileService.calculateAndSaveProfile(userId, {
+      sex: 'male',
+      ageYears: 29,
+      weightKg: 80,
+      heightCm: 180,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
+
+    const custom = await exerciseService.createCustomExercise({
+      userId,
+      name: 'Treino Funcional',
+      category: 'cardio_dance',
+      intensity: 'vigorous',
+      defaultMet: 7.5,
+      supportsDistance: false,
+    });
+
+    const original = await exerciseService.logCustomExercise({
+      userId,
+      date: '2026-12-10',
+      customExerciseId: custom.id,
+      durationMinutes: 40,
+      notes: 'Circuito completo',
+    });
+
+    // Exclui atividade personalizada antes de duplicar para confirmar independência do snapshot
+    await exerciseService.deleteCustomExercise(userId, custom.id);
+
+    const duplicated = await exerciseService.duplicateExerciseEntry(userId, original.id);
+    expect(duplicated.id).not.toBe(original.id);
+    expect(duplicated.date).toBe('2026-12-10');
+    expect(duplicated.name).toBe('Treino Funcional');
+    expect(duplicated.durationMinutes).toBe(40);
+    expect(duplicated.estimatedKcal).toBe(original.estimatedKcal);
+    expect(duplicated.notes).toBe('Circuito completo');
+
+    const dayEntries = await exerciseService.listByDate(userId, '2026-12-10');
+    expect(dayEntries.entries).toHaveLength(2);
+
+    await expect(
+      exerciseService.duplicateExerciseEntry(otherUserId, original.id),
+    ).rejects.toThrow(ExerciseValidationError);
+  });
 });

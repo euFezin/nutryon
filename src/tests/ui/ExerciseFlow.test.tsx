@@ -55,16 +55,20 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     // 1. Dashboard exibe o indicador "Gastas" no card Resumo e leva direto para /exercicios
     renderApp('/dashboard');
     const burnedLink = await screen.findByRole('link', {
-      name: /Calorias gastas em exercícios/i,
+      name: /Calorias gastas/i,
     });
     expect(burnedLink).toBeInTheDocument();
     fireEvent.click(burnedLink);
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/Ref\. OMS: ≥ 150 min\/sem/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Ref\. OMS: ≥ 150 min\/sem/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar primeiro treino' })).toBeInTheDocument();
 
-    // 2. Ajusta meta semanal configurável de dias de treino (4x -> 5x)
-    fireEvent.click(screen.getByRole('button', { name: /Meta: 4x\/sem/i }));
+    // 2. Ajusta meta semanal configurável no rodapé expansível do card Ritmo (4x -> 5x)
+    const goalBtn = screen.getByRole('button', { name: /Meta: 4x\/sem/i });
+    expect(goalBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(goalBtn);
+    expect(goalBtn).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: '5x' }));
     expect(await screen.findByText('0 / 5 dias')).toBeInTheDocument();
 
@@ -80,8 +84,8 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     await waitFor(() => {
       expect(screen.getByText('1 / 5 dias')).toBeInTheDocument();
-      expect(screen.getByText('#02054')).toBeInTheDocument();
-      expect(screen.getByText('Repetir treino recente (1 clique)')).toBeInTheDocument();
+      expect(screen.queryByText('#02054')).not.toBeInTheDocument();
+      expect(screen.queryByText('Repetir treino recente (1 clique)')).not.toBeInTheDocument();
       expect(
         screen.getByRole('heading', { name: /Equilíbrio Muscular · Últimos 7 dias/i }),
       ).toBeInTheDocument();
@@ -125,6 +129,19 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     await waitFor(() => {
       expect(screen.getByText(/~600 kcal \(informativo\)/i)).toBeInTheDocument();
+    });
+
+    // 6. Duplica exercício registrado e desfaz pelo toast
+    const duplicateBtn = screen.getByRole('button', { name: /Duplicar exercício Beach Tennis/i });
+    fireEvent.click(duplicateBtn);
+    expect(await screen.findByText('Treino duplicado')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByText(/~600 kcal \(informativo\)/i)).toHaveLength(2);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => {
+      expect(screen.getAllByText(/~600 kcal \(informativo\)/i)).toHaveLength(1);
     });
   });
 

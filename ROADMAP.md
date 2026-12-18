@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.21.0` — Redesign Midnight de `/exercicios`, Duplicação de Treinos e Precedência de Medidas Caseiras
+- **Redesign *midnight* de `/exercicios`:** tela unificada entre os modos Padrão e Simplificado (`17px` / alvos `>= 48px`), cabeçalho de data `< Hoje 🗓️ >`, card **Ritmo dos últimos 7 dias** sem badge OMS e com meta semanal (`2x–7x`) no rodapé expansível, catálogo com filtro via lista suspensa (`<Select>`), duplicação de registros com snapshot completo (`duplicateExerciseEntry`) e `Desfazer`, remoção de códigos/textos excessivos, grades alinhadas de pílulas e proteção contra overflow em `360px–390px`.
+- **Blindagem de precedência em `householdMeasures.ts`:** `HEAD_NOUN_RULES` por substantivo principal antes de ingredientes secundários + perfis `cake`, `biscuit`, `pie` e `yogurt`, mantendo `source === 'supplement'` intacto e `IndexedDB v5` sem migração.
+
 ### `v1.20.1` — Fixes de UX, Porções Caseiras, Desfazer Unificado e Duplicar Alimento
 - **Favoritos, Porções e Badges:** estrela de favoritar no `AddFoodModal` simplificado e no detalhe de `/alimentos`; toggle `Usar porções caseiras no Modo Simplificado` (`simplifiedHouseholdMeasuresEnabled`, padrão `true`, preservado no backup sem migração do IndexedDB `v5`); allowlist estrita de preparo (`Cozido`, `Cru`, `Grelhado`, `Assado`, `Frito`, `Pó`, `Fermentado`) e matching específico de pães (*francês*, *queijo*, *forma*) e frios vs queijos em `householdMeasures.ts`.
 - **Fluidez em Hábitos, Passos e `Meus alimentos`:** histórico unificado de `Desfazer` (água, passos e sono) via `sessionStorage` por conta/data entre Dashboard e `/habitos`; atalho de passos na Dashboard mantido aberto para múltiplos incrementos; cabeçalho compacto (`Hoje`) em `/habitos`; e botão **Duplicar** em `Meus alimentos` pré-preenchendo o formulário com `" (cópia)"`.

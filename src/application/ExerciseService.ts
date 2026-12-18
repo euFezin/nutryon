@@ -429,6 +429,57 @@ export class ExerciseService {
     return this.repos.exerciseEntries.save(updated);
   }
 
+  /**
+   * Duplica um registro de exercício existente (rotinas repetidas), preservando o snapshot
+   * (atividade, categoria, código Compendium, MET, duração, distância, grupos musculares e notas).
+   * Funciona mesmo que a atividade personalizada de origem já tenha sido excluída.
+   * Quando a data de destino difere da original, o peso e o gasto estimado são recalculados
+   * para a nova data; caso contrário, o snapshot de peso/kcal é mantido.
+   */
+  async duplicateExerciseEntry(
+    userId: string,
+    entryId: string,
+    targetDate?: ISODateString,
+  ): Promise<ExerciseEntry> {
+    const existing = await this.repos.exerciseEntries.getById(entryId);
+    if (!existing || existing.userId !== userId) {
+      throw new ExerciseValidationError('Registro de exercício não encontrado para esta conta.');
+    }
+
+    const nextDate = targetDate ?? existing.date;
+    const dateError = validateExerciseDate(nextDate);
+    if (dateError) {
+      throw new ExerciseValidationError(dateError);
+    }
+
+    let weightKgUsed = existing.weightKgUsed;
+    let weightSource = existing.weightSource;
+    let estimatedKcal = existing.estimatedKcal;
+    if (nextDate !== existing.date) {
+      const resolved = await this.resolveWeightForDate(userId, nextDate);
+      weightKgUsed = resolved.weightKg;
+      weightSource = resolved.source;
+      estimatedKcal = calculateExerciseKcal(existing.met, weightKgUsed, existing.durationMinutes);
+    }
+
+    const now = new Date().toISOString();
+    const duplicated: ExerciseEntry = {
+      ...existing,
+      id: `ex-${crypto.randomUUID()}`,
+      date: nextDate,
+      weightKgUsed,
+      weightSource,
+      estimatedKcal,
+      ...(existing.muscleGroups && existing.muscleGroups.length > 0
+        ? { muscleGroups: [...existing.muscleGroups] }
+        : {}),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    return this.repos.exerciseEntries.save(duplicated);
+  }
+
   async deleteExerciseEntry(userId: string, entryId: string): Promise<void> {
     const existing = await this.repos.exerciseEntries.getById(entryId);
     if (!existing || existing.userId !== userId) {
