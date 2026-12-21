@@ -41,8 +41,13 @@ export function useCurrentStreak({
   const [localRefreshTick, setLocalRefreshTick] = useState(0);
 
   const streakService = useMemo(
-    () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
-    [repositories.mealLogs, repositories.dailyHabits],
+    () =>
+      new StreakService(
+        repositories.mealLogs,
+        repositories.dailyHabits,
+        repositories.preferences,
+      ),
+    [repositories.dailyHabits, repositories.mealLogs, repositories.preferences],
   );
 
   const shouldFetch = enabled && overrideSummary === undefined && Boolean(user);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BarChart3, Check, Flame, Lock, Target } from 'lucide-react';
+import { BarChart3, Check, Flame, Lock, Shield, ShoppingBag, Target } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { StreakService } from '@/application/StreakService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
@@ -7,8 +8,10 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { Button, Input, Modal, ProgressBar, useToast } from '@/components/ui';
+import { buttonClassName } from '@/components/ui/buttonStyles';
 import {
   SELECTABLE_STREAK_FLAMES,
+  STORE_STREAK_FLAMES,
   isStreakFlameUnlocked,
   resolveStreakFlame,
 } from '@/domain/streak/streakFlame';
@@ -33,12 +36,20 @@ export function StreaksPage() {
   const {
     selectedStreakFlameTier,
     streakGoalDays,
+    streakShieldCount,
+    reinforcedShieldCount,
+    purchasedShopItems,
     updateUiPreferences,
   } = useUiPreferences();
 
   const streakService = useMemo(
-    () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
-    [repositories.mealLogs, repositories.dailyHabits],
+    () =>
+      new StreakService(
+        repositories.mealLogs,
+        repositories.dailyHabits,
+        repositories.preferences,
+      ),
+    [repositories.dailyHabits, repositories.mealLogs, repositories.preferences],
   );
 
   const [summary, setSummary] = useState<DailyStreakSummary | null>(null);
@@ -63,7 +74,9 @@ export function StreaksPage() {
     void loadSummary();
   }, [loadSummary]);
 
-  const activeFlame = summary ? resolveStreakFlame(summary, selectedStreakFlameTier) : null;
+  const activeFlame = summary
+    ? resolveStreakFlame(summary, selectedStreakFlameTier, purchasedShopItems)
+    : null;
   const currentStreak = summary?.currentStreak ?? 0;
   const bestStreak = summary?.bestStreak ?? 0;
   const totalActiveDays = summary?.totalActiveDays ?? bestStreak;
@@ -72,7 +85,7 @@ export function StreaksPage() {
   const goalProgress = Math.min(100, Math.round((currentStreak / Math.max(1, streakGoalDays)) * 100));
 
   async function handleSelectFlame(tier: SelectableStreakFlameTier) {
-    if (!isStreakFlameUnlocked(tier, effectiveRecord)) return;
+    if (!isStreakFlameUnlocked(tier, effectiveRecord, purchasedShopItems)) return;
     triggerHaptic('light');
     await updateUiPreferences({ selectedStreakFlameTier: tier });
     showToast({ message: 'Cor da chama atualizada.', tone: 'success' });
@@ -208,7 +221,7 @@ export function StreaksPage() {
 
           <div className={styles.flamesGrid}>
             {SELECTABLE_STREAK_FLAMES.map((item) => {
-              const unlocked = isStreakFlameUnlocked(item.tier, effectiveRecord);
+              const unlocked = isStreakFlameUnlocked(item.tier, effectiveRecord, purchasedShopItems);
               const isSelected =
                 activeFlame?.tier === item.tier ||
                 (selectedStreakFlameTier === item.tier && unlocked);
@@ -248,7 +261,66 @@ export function StreaksPage() {
                 </button>
               );
             })}
+            {STORE_STREAK_FLAMES.map((item) => {
+              const unlocked = purchasedShopItems.includes(item.tier);
+              const isSelected =
+                unlocked &&
+                (activeFlame?.tier === item.tier || selectedStreakFlameTier === item.tier);
+
+              return (
+                <button
+                  key={item.tier}
+                  type="button"
+                  disabled={!unlocked}
+                  aria-pressed={isSelected}
+                  className={`${styles.flameTile} ${
+                    isSelected ? styles.flameTileActive : ''
+                  } ${!unlocked ? styles.flameTileLocked : ''}`}
+                  onClick={() => void handleSelectFlame(item.tier)}
+                >
+                  <div className={styles.flameThumbWrap}>
+                    <img
+                      src={item.imagePath}
+                      alt=""
+                      aria-hidden="true"
+                      className={styles.flameThumb}
+                    />
+                    {!unlocked && (
+                      <span className={styles.lockBadge} aria-hidden="true">
+                        <Lock size={12} />
+                      </span>
+                    )}
+                  </div>
+                  <strong className={styles.flameName}>{item.name}</strong>
+                  <span className={styles.flameReq}>
+                    {unlocked
+                      ? isSelected
+                        ? 'Em uso'
+                        : 'Desbloqueada'
+                      : `Lojinha (${item.rarityLabel})`}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+        </section>
+
+        <section className={styles.summaryCard} aria-label="Escudos de Streak">
+          <div className={styles.summaryCopy}>
+            <h2 className={styles.sectionTitle}>
+              <Shield size={16} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: '6px' }} />
+              Escudos de Streak ({streakShieldCount + reinforcedShieldCount})
+            </h2>
+            <p className={styles.sectionSubtitle}>
+              {streakShieldCount > 0 || reinforcedShieldCount > 0
+                ? `Padrão: ${streakShieldCount} · Reforçado: ${reinforcedShieldCount}. Protegem automaticamente dias sem registro.`
+                : 'Adquira Escudos na Lojinha usando suas NutryCoins.'}
+            </p>
+          </div>
+          <Link to="/loja" className={buttonClassName({ variant: 'secondary', size: 'sm' })}>
+            <ShoppingBag size={15} aria-hidden="true" />
+            <span>Abrir Lojinha</span>
+          </Link>
         </section>
 
         <section className={styles.summaryCard} aria-label="Resumo de progresso">

@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.25.0` — Lojinha de Streaks & VIX, Dias Flexíveis, Sugestor de Refeição e Ajustes Desktop/Mobile
+- **Lojinha (`/loja`) & Economia `NutryCoin`:** vitrine *midnight* com carteira de `NutryCoin` (`+10` por refeição concluída no dia e `+5` por meta diária cumprida de sono, água, passos e exercícios), abas `Tudo · Escudos · Chamas · VIX`, `Escudo Padrão` (`150`, protege `1` dia, prioridade em lacunas de `1` dia) e `Escudo Reforçado` (`380`, protege até `3` dias seguidos), chamas (`Flame Cosmic`, `Flame Obsidian`, `Flame Silver`, `Flame EGG`) e skins (`VIX Sombrio`, `VIX Natalino`) equipáveis sem migração do IndexedDB `v5`.
+- **Banco de Calorias Semanal (`weeklyCalorieBank.ts`):** seleção de até `3` dias flexíveis (`weeklyFlexDays`) com bônus calórico e redistribuição semanal automática preservando proteína e piso de segurança.
+- **Sugestor de Refeição Restante (`remainingMealSuggester.ts`):** sugestões determinísticas em `/rastreador` a partir do saldo do dia e do histórico recente/favoritos.
+- **Landing Mobile-First, Desktop & Navegação:** redirecionamento automático de usuário autenticado em `/`, entrada mobile para `/onboarding`, grid `2×2` em **Perfil e Metas**, largura desktop unificada (incluindo `/exercicios`), topbar enxuta, alinhamento em **Evolução**, correção do vão inferior da `BottomNav` no iOS e troca de **Alimentos** por **Lojinha** em **Mais opções** no mobile.
+
 ### `v1.24.0` — Paleta Semântica Simplificada, Pacote Nativo, Central de Streaks e Resumo Diário/Semanal
 - **Central de Streaks (`/streaks`):** hub dedicado ao tocar no foguinho de `UnifiedStatusPill`, com status do dia, recorde, `totalActiveDays`, meta pessoal editável (`3–365` dias), 6 cores de chama desbloqueáveis por recorde (`selectedStreakFlameTier`) e atalho para o Resumo Diário e Semanal.
 - **Pop-up de Ativação em Tela Cheia:** `StreakCelebrationModal` com fundo sólido opaco, chama animada (`@keyframes streakFlameIdle`), mini calendário dos últimos 7 dias (`recent7Days`), saída exclusiva pelo botão **`Continuar`**, disparo único por dia (`lastStreakPopupDate`) e chave **`Pop-up de streak ao ativar`** em Configurações (`streakPopupEnabled`).

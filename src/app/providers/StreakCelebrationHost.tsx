@@ -30,6 +30,7 @@ export function StreakCelebrationHost() {
     lastStreakPopupDate,
     streakPopupEnabled,
     selectedStreakFlameTier,
+    purchasedShopItems,
     streakGoalDays,
     updateUiPreferences,
   } = useUiPreferences();
@@ -104,7 +105,7 @@ export function StreakCelebrationHost() {
   }, [evaluateCandidate, isEligibleRoute, streakService, today, user]);
 
   const activeFlame = celebratedSummary
-    ? resolveStreakFlame(celebratedSummary, selectedStreakFlameTier)
+    ? resolveStreakFlame(celebratedSummary, selectedStreakFlameTier, purchasedShopItems)
     : null;
 
   if (!celebratedSummary || !activeFlame) {

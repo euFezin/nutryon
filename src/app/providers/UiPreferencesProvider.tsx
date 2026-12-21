@@ -61,22 +61,24 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
   }, [isSimplifiedActive]);
 
   const updateUiPreferences = useCallback(
-    async (patch: Partial<UserUiPreferences>) => {
-      if (!user) return;
+    async (patch: Partial<UserUiPreferences>, targetUserId?: string) => {
+      const effectiveUserId = targetUserId ?? user?.id;
+      if (!effectiveUserId) return;
       const current = await preferences.getPreferences();
-      const existingUserPrefs = current.uiPreferencesByUser?.[user.id] ?? {};
+      const existingUserPrefs = current.uiPreferencesByUser?.[effectiveUserId] ?? {};
       const merged: UserUiPreferences = {
         ...existingUserPrefs,
         ...patch,
       };
       const nextResolved = resolveUserUiPreferences(merged);
       setResolved(nextResolved);
+      setLoadedForUserId(effectiveUserId);
 
       await preferences.savePreferences({
         ...current,
         uiPreferencesByUser: {
           ...(current.uiPreferencesByUser ?? {}),
-          [user.id]: merged,
+          [effectiveUserId]: merged,
         },
       });
 

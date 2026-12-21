@@ -50,6 +50,74 @@ export const DEFAULT_VIX_AVATAR_ID = 'vix_original';
 export const DEFAULT_STREAK_GOAL_DAYS = 7;
 export const MIN_STREAK_GOAL_DAYS = 3;
 export const MAX_STREAK_GOAL_DAYS = 365;
+export const MAX_WEEKLY_FLEX_DAYS = 3;
+export const MIN_WEEKLY_FLEX_BONUS_KCAL = 100;
+export const MAX_WEEKLY_FLEX_BONUS_KCAL = 800;
+export const MAX_STREAK_SHIELDS = 10;
+export const MAX_REINFORCED_SHIELDS = 5;
+
+export const VALID_PURCHASABLE_SHOP_ITEM_IDS = [
+  'flame_cosmic',
+  'flame_obsidian',
+  'flame_silver',
+  'flame_egg',
+  'vix_sombrio',
+  'vix_natalino',
+] as const;
+
+export type PurchasableShopItemId = (typeof VALID_PURCHASABLE_SHOP_ITEM_IDS)[number];
+
+export function sanitizePurchasedShopItems(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const validSet = new Set<string>(VALID_PURCHASABLE_SHOP_ITEM_IDS);
+  const deduped = new Set<string>();
+  for (const item of raw) {
+    if (typeof item === 'string' && validSet.has(item)) {
+      deduped.add(item);
+    }
+  }
+  return Array.from(deduped).sort((a, b) => a.localeCompare(b));
+}
+
+export function sanitizeWeeklyFlexDays(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const valid = new Set<number>();
+  for (const item of raw) {
+    if (typeof item === 'number' && Number.isInteger(item) && item >= 0 && item <= 6) {
+      valid.add(item);
+      if (valid.size >= MAX_WEEKLY_FLEX_DAYS) break;
+    }
+  }
+  return Array.from(valid).sort((a, b) => a - b);
+}
+
+export function sanitizeWeeklyFlexBonusKcal(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
+    return 0;
+  }
+  const rounded = Math.round(raw);
+  if (rounded < MIN_WEEKLY_FLEX_BONUS_KCAL) return MIN_WEEKLY_FLEX_BONUS_KCAL;
+  if (rounded > MAX_WEEKLY_FLEX_BONUS_KCAL) return MAX_WEEKLY_FLEX_BONUS_KCAL;
+  return rounded;
+}
+
+export function sanitizeNonNegativeInt(raw: unknown, max = 1_000_000): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) {
+    return 0;
+  }
+  return Math.min(max, Math.round(raw));
+}
+
+export function sanitizeProtectedStreakDates(raw: unknown): ISODateString[] {
+  if (!Array.isArray(raw)) return [];
+  const valid = new Set<ISODateString>();
+  for (const item of raw) {
+    if (typeof item === 'string' && isValidISODate(item)) {
+      valid.add(item);
+    }
+  }
+  return Array.from(valid).sort((a, b) => a.localeCompare(b));
+}
 
 export function sanitizeStreakGoalDays(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
@@ -70,7 +138,11 @@ export function isValidSelectableStreakFlameTier(
     value === 'green' ||
     value === 'purple' ||
     value === 'red' ||
-    value === 'pink'
+    value === 'pink' ||
+    value === 'flame_egg' ||
+    value === 'flame_silver' ||
+    value === 'flame_obsidian' ||
+    value === 'flame_cosmic'
   );
 }
 
@@ -125,6 +197,13 @@ export interface UserUiPreferences {
   streakGoalDays?: number;
   lastStreakPopupDate?: ISODateString | null;
   streakPopupEnabled?: boolean;
+  weeklyFlexDays?: number[];
+  weeklyFlexBonusKcal?: number;
+  shopSpentCoins?: number;
+  streakShieldCount?: number;
+  reinforcedShieldCount?: number;
+  purchasedShopItems?: string[];
+  protectedStreakDates?: ISODateString[];
 }
 
 export interface ResolvedUserUiPreferences {
@@ -143,6 +222,13 @@ export interface ResolvedUserUiPreferences {
   streakGoalDays: number;
   lastStreakPopupDate: ISODateString | null;
   streakPopupEnabled: boolean;
+  weeklyFlexDays: number[];
+  weeklyFlexBonusKcal: number;
+  shopSpentCoins: number;
+  streakShieldCount: number;
+  reinforcedShieldCount: number;
+  purchasedShopItems: string[];
+  protectedStreakDates: ISODateString[];
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -161,6 +247,13 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   streakGoalDays: DEFAULT_STREAK_GOAL_DAYS,
   lastStreakPopupDate: null,
   streakPopupEnabled: true,
+  weeklyFlexDays: [],
+  weeklyFlexBonusKcal: 0,
+  shopSpentCoins: 0,
+  streakShieldCount: 0,
+  reinforcedShieldCount: 0,
+  purchasedShopItems: [],
+  protectedStreakDates: [],
 };
 
 export function resolveUserUiPreferences(
@@ -224,5 +317,15 @@ export function resolveUserUiPreferences(
       typeof raw?.streakPopupEnabled === 'boolean'
         ? raw.streakPopupEnabled
         : DEFAULT_USER_UI_PREFERENCES.streakPopupEnabled,
+    weeklyFlexDays: sanitizeWeeklyFlexDays(raw?.weeklyFlexDays),
+    weeklyFlexBonusKcal: sanitizeWeeklyFlexBonusKcal(raw?.weeklyFlexBonusKcal),
+    shopSpentCoins: sanitizeNonNegativeInt(raw?.shopSpentCoins),
+    streakShieldCount: sanitizeNonNegativeInt(raw?.streakShieldCount, MAX_STREAK_SHIELDS),
+    reinforcedShieldCount: sanitizeNonNegativeInt(
+      raw?.reinforcedShieldCount,
+      MAX_REINFORCED_SHIELDS,
+    ),
+    purchasedShopItems: sanitizePurchasedShopItems(raw?.purchasedShopItems),
+    protectedStreakDates: sanitizeProtectedStreakDates(raw?.protectedStreakDates),
   };
 }

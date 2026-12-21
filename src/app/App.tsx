@@ -33,6 +33,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage/OnboardingPage';
 import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
 import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
+import { ShopPage } from '@/pages/ShopPage/ShopPage';
 import { StreaksPage } from '@/pages/StreaksPage/StreaksPage';
 
 function AppShellRoutes() {
@@ -40,19 +41,23 @@ function AppShellRoutes() {
   const { toastDuration } = useUiPreferences();
   const location = useLocation();
   const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobileLandingViewport = useMediaQuery('(max-width: 1023px)');
   const isAuthenticated = !isLoading && Boolean(user);
   const isOnboardingRoute = location.pathname === '/onboarding';
   const isDashboardRoute = location.pathname === '/dashboard';
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
+  const isGuestMobileLanding =
+    !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
   const hideFooter =
     isOnboardingRoute ||
+    isGuestMobileLanding ||
     (isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute)));
 
   return (
     <ToastProvider toastDuration={toastDuration}>
       <div
         className={`app-shell ${
-          isOnboardingRoute
+          isOnboardingRoute || isGuestMobileLanding
             ? 'app-shell-onboarding'
             : isAuthenticated
               ? 'app-shell-authenticated'
@@ -61,10 +66,11 @@ function AppShellRoutes() {
           !isOnboardingRoute && isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
         }`}
       >
-        {!isOnboardingRoute && <Navbar />}
+        {!isOnboardingRoute && !isGuestMobileLanding && <Navbar />}
         <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/painel" element={<Navigate to="/dashboard" replace />} />
           <Route path="/sobre" element={<AboutPage />} />
           <Route path="/termos" element={<TermsPage />} />
           <Route path="/privacidade" element={<PrivacyPage />} />
@@ -89,11 +95,9 @@ function AppShellRoutes() {
           <Route
             path="/onboarding"
             element={
-              <ProtectedRoute>
-                <OnboardingGateRoute mode="require_pending">
-                  <OnboardingPage />
-                </OnboardingGateRoute>
-              </ProtectedRoute>
+              <OnboardingGateRoute mode="require_pending">
+                <OnboardingPage />
+              </OnboardingGateRoute>
             }
           />
           <Route
@@ -191,6 +195,14 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <StreaksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/loja"
+            element={
+              <ProtectedRoute>
+                <ShopPage />
               </ProtectedRoute>
             }
           />

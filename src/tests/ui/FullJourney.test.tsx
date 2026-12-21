@@ -59,7 +59,8 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // 2. Perfil e Metas + ativação de plano para Usuário A
-    fireEvent.click(screen.getByRole('link', { name: /^Perfil e Metas$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Perfil e Metas/i }));
     expect(
       await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
     ).toBeInTheDocument();

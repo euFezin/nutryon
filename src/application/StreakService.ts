@@ -4,15 +4,20 @@ import {
   evaluateDayStreakCriteria,
   type DailyStreakComputationResult,
 } from '@/domain/streak/streakCalculator';
-import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
-import type {
-  DailyHabitRecord,
-  DailyMealLog,
-  DailyStreakSummary,
-  HistoricalStreakBaseline,
-  ISODateString,
+import { diffISODays, isValidISODate, shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import {
+  resolveUserUiPreferences,
+  type DailyHabitRecord,
+  type DailyMealLog,
+  type DailyStreakSummary,
+  type HistoricalStreakBaseline,
+  type ISODateString,
 } from '@/domain/types';
-import type { DailyHabitRepository, MealLogRepository } from '@/persistence/contracts';
+import type {
+  DailyHabitRepository,
+  MealLogRepository,
+  PreferencesRepository,
+} from '@/persistence/contracts';
 
 export class StreakError extends Error {
   constructor(message: string) {
@@ -31,10 +36,16 @@ export class StreakError extends Error {
 export class StreakService {
   private readonly mealLogs: MealLogRepository;
   private readonly dailyHabits: DailyHabitRepository;
+  private readonly preferences?: PreferencesRepository;
 
-  constructor(mealLogs: MealLogRepository, dailyHabits: DailyHabitRepository) {
+  constructor(
+    mealLogs: MealLogRepository,
+    dailyHabits: DailyHabitRepository,
+    preferences?: PreferencesRepository,
+  ) {
     this.mealLogs = mealLogs;
     this.dailyHabits = dailyHabits;
+    this.preferences = preferences;
   }
 
   private resolveReferenceDate(referenceDate?: ISODateString): ISODateString {
@@ -55,16 +66,93 @@ export class StreakService {
   ): Promise<DailyStreakComputationResult> {
     const today = this.resolveReferenceDate(referenceDate);
 
-    const [mealLogs, habitRecords] = await Promise.all([
+    const [mealLogs, habitRecords, prefs] = await Promise.all([
       this.mealLogs.listByUser(userId),
       this.dailyHabits.listByUser(userId),
+      this.preferences ? this.preferences.getPreferences() : Promise.resolve(null),
     ]);
 
-    return calculateDailyStreakWithBaseline({
+    const userPrefs = prefs ? resolveUserUiPreferences(prefs.uiPreferencesByUser?.[userId]) : null;
+    let protectedDates = userPrefs?.protectedStreakDates ?? [];
+
+    const result = calculateDailyStreakWithBaseline({
       mealLogs,
       habitRecords,
+      protectedDates,
       today,
     });
+
+    const lastCompleted = result.baseline.lastCompletedBeforeToday;
+    const gapDays =
+      lastCompleted !== null ? diffISODays(lastCompleted, today) - 1 : 0;
+
+    if (
+      this.preferences &&
+      prefs &&
+      userPrefs &&
+      result.baseline.streakEndingYesterday === 0 &&
+      lastCompleted !== null &&
+      gapDays >= 1 &&
+      gapDays <= 3
+    ) {
+      const missedDates: ISODateString[] = [];
+      for (let step = 1; step <= gapDays; step += 1) {
+        missedDates.push(shiftISODate(lastCompleted, step));
+      }
+
+      let nextStandard = userPrefs.streakShieldCount;
+      let nextReinforced = userPrefs.reinforcedShieldCount;
+      let consumed = false;
+
+      if (gapDays === 1) {
+        // Prioridade: falha de 1 dia consome Escudo Padrão primeiro; se não houver, usa Reforçado.
+        if (nextStandard > 0) {
+          nextStandard -= 1;
+          consumed = true;
+        } else if (nextReinforced > 0) {
+          nextReinforced -= 1;
+          consumed = true;
+        }
+      } else {
+        // Falha de 2 ou 3 dias seguidos: usa Escudo Reforçado (até 3 dias);
+        // se não tiver Reforçado, usa Escudos Padrão equivalentes caso haja estoque suficiente.
+        if (nextReinforced > 0) {
+          nextReinforced -= 1;
+          consumed = true;
+        } else if (nextStandard >= gapDays) {
+          nextStandard -= gapDays;
+          consumed = true;
+        }
+      }
+
+      if (consumed) {
+        protectedDates = Array.from(new Set([...protectedDates, ...missedDates])).sort((a, b) =>
+          a.localeCompare(b),
+        );
+        const existingRaw = prefs.uiPreferencesByUser?.[userId] ?? {};
+        await this.preferences.savePreferences({
+          ...prefs,
+          uiPreferencesByUser: {
+            ...(prefs.uiPreferencesByUser ?? {}),
+            [userId]: {
+              ...existingRaw,
+              streakShieldCount: nextStandard,
+              reinforcedShieldCount: nextReinforced,
+              protectedStreakDates: protectedDates,
+            },
+          },
+        });
+
+        return calculateDailyStreakWithBaseline({
+          mealLogs,
+          habitRecords,
+          protectedDates,
+          today,
+        });
+      }
+    }
+
+    return result;
   }
 
   async getSummary(userId: string, referenceDate?: ISODateString): Promise<DailyStreakSummary> {

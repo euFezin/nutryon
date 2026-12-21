@@ -1,0 +1,346 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: var(--app-content-max, 1280px);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* Carteira compacta em 1 barra horizontal */
+.walletStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0.72rem 0.95rem;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.12) 0%, rgba(15, 23, 38, 0.96) 55%);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.28);
+}
+
+.walletLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.coinImg {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.coinTextWrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.coinBalance {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: #fde68a;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.coinUnit {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.walletRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.shieldStockPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.3rem 0.62rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.shieldStockPill strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniShieldImg {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Abas horizontais deslizáveis */
+.tabStrip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabStrip::-webkit-scrollbar {
+  display: none;
+}
+
+.tabPill {
+  flex: 0 0 auto;
+  padding: 0.48rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 38, 0.84);
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.tabPill:active {
+  transform: scale(0.97);
+}
+
+.tabPillActive {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #34d399;
+}
+
+.alertError {
+  padding: 0.68rem 0.9rem;
+  border-radius: 12px;
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-danger-text);
+  font-size: 0.84rem;
+}
+
+/* Grid de Vitrine (2 col mobile, 3-4 col desktop) */
+.showcaseGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  align-items: stretch;
+}
+
+.showcaseCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, #0b1220 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  min-width: 0;
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.showcaseCardEquipped {
+  border-color: rgba(52, 211, 153, 0.58);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18);
+}
+
+.visualStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 118px;
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.itemArt {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(2, 6, 23, 0.55));
+}
+
+.itemTag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 16, 29, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.itemTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+}
+
+.itemMeta {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 10px 10px;
+  min-height: 38px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 11px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.actionBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.actionBtnBuy {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(234, 179, 8, 0.16) 100%);
+  border-color: rgba(251, 191, 36, 0.46);
+  color: #fde68a;
+}
+
+.actionBtnBuy:hover {
+  background: rgba(245, 158, 11, 0.3);
+  border-color: rgba(251, 191, 36, 0.72);
+}
+
+.actionBtnMuted {
+  background: rgba(30, 41, 59, 0.42);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: var(--color-text-subtle);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.actionBtnEquip {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+
+.actionBtnEquip:hover {
+  background: rgba(56, 189, 248, 0.26);
+}
+
+.actionBtnEquipped {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #34d399;
+  cursor: default;
+}
+
+.btnCoinImg {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Rodapé discreto Como ganhar */
+.earnFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 38, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.earnHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.earnRules {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (min-width: 768px) {
+  .showcaseGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .visualStage {
+    height: 136px;
+  }
+
+  .itemArt {
+    width: 92px;
+    height: 92px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .showcaseGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

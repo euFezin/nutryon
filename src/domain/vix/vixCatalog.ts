@@ -10,7 +10,7 @@ import type {
   NutritionPlan,
 } from '@/domain/types';
 
-export type VixCategory = 'common' | 'habits' | 'legendary';
+export type VixCategory = 'common' | 'habits' | 'legendary' | 'shop';
 
 export interface VixProgressStats {
   waterGoalDays: number;
@@ -43,7 +43,29 @@ export const VIX_CATEGORY_LABELS: Record<VixCategory, string> = {
   common: 'Comum',
   habits: 'Hábitos',
   legendary: 'Lendários',
+  shop: 'Lojinha',
 };
+
+export const SHOP_VIX_AVATARS: readonly VixAvatarDefinition[] = [
+  {
+    id: 'vix_sombrio',
+    name: 'VIX Sombrio',
+    category: 'shop',
+    imagePath: '/assets/loja/vix-sombrio.png',
+    haloColor: 'rgba(139, 92, 246, 0.42)',
+    requirementText: 'Disponível na Lojinha por 600 NutryCoins',
+    isUnlocked: () => false,
+  },
+  {
+    id: 'vix_natalino',
+    name: 'VIX Natalino',
+    category: 'shop',
+    imagePath: '/assets/loja/vix-natalino.png',
+    haloColor: 'rgba(248, 113, 113, 0.42)',
+    requirementText: 'Sazonal · Disponível na Lojinha por 500 NutryCoins',
+    isUnlocked: () => false,
+  },
+];
 
 export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
   // 1. COMUM (6)
@@ -209,10 +231,23 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
 
 export function getVixAvatarById(avatarId?: string | null): VixAvatarDefinition {
   if (avatarId) {
-    const match = VIX_CATALOG.find((item) => item.id === avatarId);
+    const match =
+      VIX_CATALOG.find((item) => item.id === avatarId) ??
+      SHOP_VIX_AVATARS.find((item) => item.id === avatarId);
     if (match) return match;
   }
   return VIX_CATALOG.find((item) => item.id === DEFAULT_VIX_AVATAR_ID) ?? VIX_CATALOG[0];
+}
+
+export function evaluateShopVixSkins(purchasedShopItems: readonly string[]): VixAvatarWithStatus[] {
+  return SHOP_VIX_AVATARS.map((def) => {
+    const unlocked = purchasedShopItems.includes(def.id);
+    return {
+      ...def,
+      unlocked,
+      progressLabel: unlocked ? 'Adquirido na Lojinha' : null,
+    };
+  });
 }
 
 export interface ComputeVixStatsInput {

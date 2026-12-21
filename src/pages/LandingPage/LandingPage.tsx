@@ -1,9 +1,12 @@
 import { Activity, ArrowRight, BookOpen, Target, TrendingUp, Utensils } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import { Badge, Card } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
+import { VixInteractiveAvatar } from '@/components/Vix/VixInteractiveAvatar';
+import { getVixAvatarById } from '@/domain/vix/vixCatalog';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './LandingPage.module.css';
 
 const HOW_IT_WORKS_STEPS = [
@@ -74,7 +77,57 @@ const METHODOLOGY_PILLS = [
 ] as const;
 
 export function LandingPage() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  const isMobileLanding = useMediaQuery('(max-width: 1023px)');
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (isMobileLanding) {
+    const vixOriginal = getVixAvatarById('vix_original');
+    return (
+      <div className={styles.mobileLanding}>
+        <div className={styles.mobileLandingGlow} aria-hidden="true" />
+        <div className={styles.mobileLandingInner}>
+          <BrandLogo size="lg" />
+
+          <div className={styles.mobileVixStage}>
+            <VixInteractiveAvatar avatar={vixOriginal} size="md" interactive={false} />
+          </div>
+
+          <div className={styles.mobileCopy}>
+            <h1 className={styles.mobileTitle}>
+              Nutrição clara para a sua <span className={styles.highlight}>rotina real</span>
+            </h1>
+            <p className={styles.mobileSubtitle}>
+              Metas diárias, refeições em medidas caseiras, hábitos e evolução em um só app.
+            </p>
+          </div>
+
+          <div className={styles.mobileActions}>
+            <Link
+              to="/onboarding"
+              className={buttonClassName({ size: 'lg', fullWidth: true })}
+            >
+              Criar conta
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <Link
+              to="/login"
+              className={buttonClassName({ variant: 'secondary', size: 'lg', fullWidth: true })}
+            >
+              Entrar
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container">

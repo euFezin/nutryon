@@ -82,6 +82,7 @@ npm run build
 - `/rastreador` — Refeições do dia, modelos salvos, cópia de dias anteriores e adição rápida de alimentos (por gramas/ml ou medidas caseiras).
 - `/habitos` — Acompanhamento diário de água, passos, sono e metas contextuais.
 - `/streaks` — Central de Streaks com estatísticas de sequência, meta editável e cores de chama desbloqueáveis por recorde.
+- `/loja` — Lojinha de `NutryCoin` com escudos de proteção de sequência, chamas exclusivas e skins VIX.
 - `/exercicios` — Registro guiado de treinos por categoria, ritmo semanal, histórico por dia e equilíbrio muscular.
 - `/evolucao` — Evolução de peso corporal com previsão de meta, relatórios nutricionais, métricas consolidadas (`7d / 30d / 90d / Todo o Período`) e modal de **Resumo Diário e Semanal**.
 - `/alimentos` — Consulta às bases **TACO**, **TBCA/USP**, **Suplementos** e gestão de **Meus alimentos** personalizados.
@@ -91,7 +92,7 @@ npm run build
 
 ## Documentação do Projeto
 
-- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.24.0`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
+- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.25.0`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
 - [CHANGELOG.md](./CHANGELOG.md) — Histórico detalhado das alterações entregues em cada versão.
 - [AGENTS.md](./AGENTS.md) — Diretrizes de arquitetura, convenções e restrições para desenvolvimento e agentes.
 - [docs/produto.md](./docs/produto.md) — Visão do produto, público-alvo, módulos, fluxos de uso, decisões e limitações conhecidas.

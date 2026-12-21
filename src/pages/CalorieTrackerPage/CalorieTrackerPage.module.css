@@ -158,6 +158,46 @@
   color: var(--color-danger-text);
 }
 
+.suggestionsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.suggestionsTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0.48rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.suggestionsTriggerBtn:hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.catalogShortcutLink {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.catalogShortcutLink:hover {
+  color: var(--color-brand-primary);
+}
+
 .statRemaining {
   color: var(--color-brand-primary);
 }

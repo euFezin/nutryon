@@ -2,7 +2,7 @@
   position: fixed;
   left: max(0.75rem, env(safe-area-inset-left, 0px));
   right: max(0.75rem, env(safe-area-inset-right, 0px));
-  bottom: calc(0.35rem + env(safe-area-inset-bottom, 0px) * 0.55);
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   max-width: 460px;
   margin: 0 auto;
   z-index: var(--z-navbar);
@@ -326,9 +326,9 @@
   color: #fb923c;
 }
 
-.gridIconFoods {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+.gridIconShop {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
 }
 
 .gridIconEvolution {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AuthService,
   type ChangePasswordInput,
@@ -79,10 +79,18 @@ export function AuthProvider({ children, pbkdf2Iterations }: AuthProviderProps) 
     [authService],
   );
 
-  const logout = useCallback(async () => {
-    await authService.logout();
-    setUser(null);
-  }, [authService]);
+  const logout = useCallback(
+    async (onAfterClear?: () => void) => {
+      await authService.logout();
+      startTransition(() => {
+        if (typeof onAfterClear === 'function') {
+          onAfterClear();
+        }
+        setUser(null);
+      });
+    },
+    [authService],
+  );
 
   const updateAccount = useCallback(
     async (input: Omit<UpdateAccountInput, 'userId'>) => {

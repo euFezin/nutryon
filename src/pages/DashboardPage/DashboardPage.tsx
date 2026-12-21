@@ -36,6 +36,7 @@ import {
   pushWaterUndo,
 } from '@/domain/habits/habitUndoHistory';
 import { estimateStepsCalories } from '@/domain/habits/stepCalories';
+import { resolveDailyNutritionPlan } from '@/domain/metabolic/weeklyCalorieBank';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import {
@@ -93,8 +94,14 @@ function formatFullPtBrDate(isoDate: ISODateString): string {
 
 export function DashboardPage() {
   const { user, persistAcrossRestarts, logout } = useAuth();
-  const { isSimplifiedActive, simplifiedFocusMacro, includeStepsInSummary, updateUiPreferences } =
-    useUiPreferences();
+  const {
+    isSimplifiedActive,
+    simplifiedFocusMacro,
+    includeStepsInSummary,
+    weeklyFlexDays,
+    weeklyFlexBonusKcal,
+    updateUiPreferences,
+  } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const { showHabitUndoToast } = useHabitUndoToast();
@@ -155,8 +162,13 @@ export function DashboardPage() {
     [repositories.weightEntries, repositories.profilePlans, repositories.preferences],
   );
   const streakService = useMemo(
-    () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
-    [repositories.mealLogs, repositories.dailyHabits],
+    () =>
+      new StreakService(
+        repositories.mealLogs,
+        repositories.dailyHabits,
+        repositories.preferences,
+      ),
+    [repositories.dailyHabits, repositories.mealLogs, repositories.preferences],
   );
   const exerciseService = useMemo(
     () =>
@@ -339,8 +351,7 @@ export function DashboardPage() {
   }, [exerciseService, habitService, selectedDate, today, trackerService, user]);
 
   async function handleLogout() {
-    navigate('/', { replace: true });
-    await logout();
+    await logout(() => navigate('/', { replace: true }));
   }
 
   async function handleQuickAddWater(deltaMl: number) {
@@ -520,20 +531,32 @@ export function DashboardPage() {
     [dayLog, qualityGoals.sodiumLimitMg],
   );
 
+  const effectivePlan = useMemo(
+    () =>
+      resolveDailyNutritionPlan(
+        activePlan,
+        profile?.sex,
+        selectedDate,
+        weeklyFlexDays,
+        weeklyFlexBonusKcal,
+      ),
+    [activePlan, profile?.sex, selectedDate, weeklyFlexDays, weeklyFlexBonusKcal],
+  );
+
   const balance = useMemo(
     () =>
       calculateDailyBalance(
         consumedDay,
-        activePlan
+        effectivePlan
           ? {
-              targetCalories: activePlan.targetCalories,
-              proteinG: activePlan.proteinG,
-              carbsG: activePlan.carbsG,
-              fatG: activePlan.fatG,
+              targetCalories: effectivePlan.targetCalories,
+              proteinG: effectivePlan.proteinG,
+              carbsG: effectivePlan.carbsG,
+              fatG: effectivePlan.fatG,
             }
           : null,
       ),
-    [consumedDay, activePlan],
+    [consumedDay, effectivePlan],
   );
 
   const streakSummary = useMemo(() => {

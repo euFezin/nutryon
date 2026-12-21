@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Check,
   ChevronRight,
-  Database,
   LogOut,
   Settings,
+  ShoppingBag,
   Sparkles,
   Target,
   TrendingUp,
@@ -62,6 +62,7 @@ const ALL_AUTHENTICATED_ROUTES = [
   '/perfil/editar',
   '/meu-vix',
   '/streaks',
+  '/loja',
   '/sobre',
   '/termos',
   '/privacidade',
@@ -147,8 +148,7 @@ export function BottomNav() {
 
   async function handleLogout() {
     setMoreOpen(false);
-    navigate('/', { replace: true });
-    await logout();
+    await logout(() => navigate('/', { replace: true }));
   }
 
   function handleToggleSimplified() {
@@ -251,17 +251,17 @@ export function BottomNav() {
                 )}
 
                 <NavLink
-                  to="/alimentos"
+                  to="/loja"
                   className={({ isActive }) =>
                     `${styles.gridCard} ${isActive ? styles.gridCardActive : ''}`
                   }
                   onClick={() => setMoreOpen(false)}
                 >
-                  <span className={`${styles.gridIcon} ${styles.gridIconFoods}`} aria-hidden="true">
-                    <Database size={20} />
+                  <span className={`${styles.gridIcon} ${styles.gridIconShop}`} aria-hidden="true">
+                    <ShoppingBag size={20} />
                   </span>
-                  <strong className={styles.gridTitle}>Alimentos</strong>
-                  <span className={styles.gridSub}>Catálogo e itens</span>
+                  <strong className={styles.gridTitle}>Lojinha</strong>
+                  <span className={styles.gridSub}>Escudos e bônus</span>
                 </NavLink>
 
                 <NavLink

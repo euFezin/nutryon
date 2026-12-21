@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Utensils,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
+  type RecentCatalogFoodItem,
   type YesterdayMealEquivalent,
 } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
@@ -46,6 +48,7 @@ import {
 } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
 import { estimateStepsCalories } from '@/domain/habits/stepCalories';
+import { resolveDailyNutritionPlan } from '@/domain/metabolic/weeklyCalorieBank';
 import {
   formatPtBrDisplayDate,
   isValidISODate,
@@ -80,6 +83,10 @@ import { AddFoodModal } from './AddFoodModal';
 import { CopyMealModal } from './CopyMealModal';
 import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
 import { SavedMealsSection } from './SavedMealsSection';
+import {
+  RemainingMealSuggestionsModal,
+  type RemainingMealSuggestion,
+} from './RemainingMealSuggestionsModal';
 import { SimplifiedTrackerView } from './SimplifiedTrackerView';
 import styles from './CalorieTrackerPage.module.css';
 
@@ -119,8 +126,14 @@ function getMealIconClass(slot: MealSection['slot']): string {
 
 export function CalorieTrackerPage() {
   const { user, persistAcrossRestarts, logout } = useAuth();
-  const { isSimplifiedActive, simplifiedFocusMacro, includeStepsInSummary, updateUiPreferences } =
-    useUiPreferences();
+  const {
+    isSimplifiedActive,
+    simplifiedFocusMacro,
+    includeStepsInSummary,
+    weeklyFlexDays,
+    weeklyFlexBonusKcal,
+    updateUiPreferences,
+  } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -240,6 +253,12 @@ export function CalorieTrackerPage() {
   const [yesterdayEquivalents, setYesterdayEquivalents] = useState<
     Record<string, YesterdayMealEquivalent>
   >({});
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [suggestionRecentFoods, setSuggestionRecentFoods] = useState<RecentCatalogFoodItem[]>([]);
+  const [suggestionFavoriteFoods, setSuggestionFavoriteFoods] = useState<
+    import('@/domain/types').CatalogFood[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -414,21 +433,77 @@ export function CalorieTrackerPage() {
     }
   }
 
+  const effectivePlan = useMemo(
+    () =>
+      resolveDailyNutritionPlan(
+        activePlan,
+        profile?.sex,
+        selectedDate,
+        weeklyFlexDays,
+        weeklyFlexBonusKcal,
+      ),
+    [activePlan, profile?.sex, selectedDate, weeklyFlexDays, weeklyFlexBonusKcal],
+  );
+
   const balance = useMemo(
     () =>
       calculateDailyBalance(
         dailyTotals,
-        activePlan
+        effectivePlan
           ? {
-              targetCalories: activePlan.targetCalories,
-              proteinG: activePlan.proteinG,
-              carbsG: activePlan.carbsG,
-              fatG: activePlan.fatG,
+              targetCalories: effectivePlan.targetCalories,
+              proteinG: effectivePlan.proteinG,
+              carbsG: effectivePlan.carbsG,
+              fatG: effectivePlan.fatG,
             }
           : null,
       ),
-    [dailyTotals, activePlan],
+    [dailyTotals, effectivePlan],
   );
+
+  async function handleOpenSuggestions() {
+    if (!user) return;
+    setSuggestionsOpen(true);
+    setLoadingSuggestions(true);
+    try {
+      const [recent, favorites] = await Promise.all([
+        trackerService.listRecentCatalogFoods(user.id, 35),
+        favoriteService.listFavoriteCatalogFoods(user.id),
+      ]);
+      setSuggestionRecentFoods(recent);
+      setSuggestionFavoriteFoods(favorites);
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  }
+
+  async function handleApplySuggestion(
+    targetMealId: string,
+    suggestion: RemainingMealSuggestion,
+  ) {
+    if (!user) return;
+    let latestLog = dailyLog;
+    for (const item of suggestion.items) {
+      latestLog = await trackerService.addFoodToMeal(
+        user.id,
+        selectedDate,
+        targetMealId,
+        item.food.id,
+        item.grams,
+        item.food.source,
+      );
+    }
+    if (latestLog) {
+      setDailyLog(latestLog);
+    }
+    if (selectedDate === today) {
+      notifyStreakRefresh();
+    }
+    showToast({
+      message: `${suggestion.title} adicionado às refeições.`,
+      tone: 'success',
+    });
+  }
 
   async function handleAddFood(
     foodId: string,
@@ -499,8 +574,7 @@ export function CalorieTrackerPage() {
   }
 
   async function handleLogout() {
-    navigate('/', { replace: true });
-    await logout();
+    await logout(() => navigate('/', { replace: true }));
   }
 
   async function handleSaveEditedGrams(event: FormEvent<HTMLFormElement>) {
@@ -715,8 +789,8 @@ export function CalorieTrackerPage() {
   const fullDateLabel = formatPtBrDisplayDate(selectedDate);
   const hasPendingSetup = Boolean(user) && !setupLoading && !setupHasActivePlan;
   const targetsByMealId = useMemo(
-    () => estimateMealCalorieTargets(activePlan?.targetCalories ?? null, dailyLog?.meals ?? []),
-    [activePlan?.targetCalories, dailyLog?.meals],
+    () => estimateMealCalorieTargets(effectivePlan?.targetCalories ?? null, dailyLog?.meals ?? []),
+    [effectivePlan?.targetCalories, dailyLog?.meals],
   );
   const stepsEstimate = useMemo(
     () => estimateStepsCalories(dayHabits?.steps ?? 0, latestWeightKg),
@@ -736,7 +810,7 @@ export function CalorieTrackerPage() {
           dailyLog={dailyLog}
           loading={loading}
           profile={profile}
-          hasActivePlan={activePlan !== null}
+          hasActivePlan={effectivePlan !== null}
           balance={balance}
           focusMacro={simplifiedFocusMacro}
           onChangeFocusMacro={(macro) => updateUiPreferences({ simplifiedFocusMacro: macro })}
@@ -745,6 +819,7 @@ export function CalorieTrackerPage() {
           onRemoveItem={handleRemoveItem}
           yesterdayEquivalents={yesterdayEquivalents}
           onRepeatYesterday={handleRepeatYesterdayMeal}
+          onOpenSuggestions={() => void handleOpenSuggestions()}
           error={error}
           notice={notice}
         />
@@ -885,7 +960,7 @@ export function CalorieTrackerPage() {
           <>
 
         <Card className={styles.summaryCard}>
-          {!loading && !activePlan && (
+          {!loading && !effectivePlan && (
             <div className={styles.noPlanBanner}>
               <span>
                 {profile
@@ -999,6 +1074,22 @@ export function CalorieTrackerPage() {
               <span className={styles.burnedInfoValue}>
                 ~{formatTargetNumber(Math.round(totalBurnedKcal))} kcal
               </span>
+            </div>
+          )}
+
+          {effectivePlan && (
+            <div className={styles.suggestionsBar}>
+              <button
+                type="button"
+                className={styles.suggestionsTriggerBtn}
+                onClick={() => void handleOpenSuggestions()}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                <span>O que posso comer agora?</span>
+              </button>
+              <Link to="/alimentos" className={styles.catalogShortcutLink}>
+                Catálogo de alimentos
+              </Link>
             </div>
           )}
 
@@ -1637,6 +1728,19 @@ export function CalorieTrackerPage() {
           }
           onOpenManageTab={() => setActiveTab('templates')}
           onClose={() => setApplyingTemplateToMeal(null)}
+        />
+      )}
+      {dailyLog && (
+        <RemainingMealSuggestionsModal
+          open={suggestionsOpen}
+          onClose={() => setSuggestionsOpen(false)}
+          meals={dailyLog.meals}
+          balance={balance}
+          recentFoods={suggestionRecentFoods}
+          favoriteFoods={suggestionFavoriteFoods}
+          today={today}
+          loading={loadingSuggestions}
+          onApplySuggestion={handleApplySuggestion}
         />
       )}
     </>

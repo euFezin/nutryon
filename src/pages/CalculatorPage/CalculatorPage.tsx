@@ -30,8 +30,19 @@ import {
   GOAL_LABELS,
   type NutritionScenario,
 } from '@/domain/metabolic/recommendations';
+import {
+  calculateWeeklyCalorieSchedule,
+  WEEKDAY_LABELS,
+  WEEKLY_FLEX_BONUS_PRESETS,
+} from '@/domain/metabolic/weeklyCalorieBank';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
-import type { ActivityLevel, BiologicalSex, GoalType, NutritionPlan } from '@/domain/types';
+import {
+  MAX_WEEKLY_FLEX_DAYS,
+  type ActivityLevel,
+  type BiologicalSex,
+  type GoalType,
+  type NutritionPlan,
+} from '@/domain/types';
 import { notifySetupUpdated } from '@/hooks/useSetupStatus';
 import { CustomMacrosSection } from './CustomMacrosSection';
 import styles from './CalculatorPage.module.css';
@@ -49,7 +60,12 @@ function scrollIntoViewSafely(element: HTMLElement | null) {
 
 export function CalculatorPage() {
   const { user } = useAuth();
-  const { birthDate: savedBirthDate, updateUiPreferences } = useUiPreferences();
+  const {
+    birthDate: savedBirthDate,
+    weeklyFlexDays,
+    weeklyFlexBonusKcal,
+    updateUiPreferences,
+  } = useUiPreferences();
   const repositories = useRepositories();
   const location = useLocation();
 
@@ -78,6 +94,27 @@ export function CalculatorPage() {
   const [goal, setGoal] = useState<GoalType>('maintenance');
   const [targetWeightKg, setTargetWeightKg] = useState('');
   const [weeklyTrainingDays, setWeeklyTrainingDays] = useState(DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL);
+  const [flexDays, setFlexDays] = useState<number[]>(weeklyFlexDays);
+  const [flexBonusKcal, setFlexBonusKcal] = useState<number>(
+    weeklyFlexBonusKcal > 0 ? weeklyFlexBonusKcal : 300,
+  );
+  const [savingFlexOnly, setSavingFlexOnly] = useState(false);
+
+  const weeklyFlexKey = weeklyFlexDays.join(',');
+  const [prevSavedFlex, setPrevSavedFlex] = useState({
+    weeklyFlexKey,
+    weeklyFlexBonusKcal,
+  });
+  if (
+    prevSavedFlex.weeklyFlexKey !== weeklyFlexKey ||
+    prevSavedFlex.weeklyFlexBonusKcal !== weeklyFlexBonusKcal
+  ) {
+    setPrevSavedFlex({ weeklyFlexKey, weeklyFlexBonusKcal });
+    setFlexDays(weeklyFlexDays);
+    if (weeklyFlexBonusKcal > 0) {
+      setFlexBonusKcal(weeklyFlexBonusKcal);
+    }
+  }
 
   const [metrics, setMetrics] = useState<MetabolicMetrics | null>(null);
   const [scenarios, setScenarios] = useState<NutritionScenario[]>([]);
@@ -206,6 +243,8 @@ export function CalculatorPage() {
 
       await updateUiPreferences({
         birthDate: birthDate && isValidISODate(birthDate) ? birthDate : null,
+        weeklyFlexDays: flexDays,
+        weeklyFlexBonusKcal: flexDays.length > 0 ? flexBonusKcal : 0,
       });
 
       setMetrics(result.metrics);
@@ -299,6 +338,47 @@ export function CalculatorPage() {
     setActiveTab('recommended');
   }
 
+  function handleToggleFlexDay(dayIndex: number) {
+    setFlexDays((prev) => {
+      if (prev.includes(dayIndex)) {
+        return prev.filter((d) => d !== dayIndex);
+      }
+      if (prev.length >= MAX_WEEKLY_FLEX_DAYS) {
+        return prev;
+      }
+      return [...prev, dayIndex].sort((a, b) => a - b);
+    });
+  }
+
+  async function handleSaveFlexBankOnly() {
+    if (!user || savingFlexOnly) return;
+    setSavingFlexOnly(true);
+    try {
+      await updateUiPreferences({
+        weeklyFlexDays: flexDays,
+        weeklyFlexBonusKcal: flexDays.length > 0 ? flexBonusKcal : 0,
+      });
+      setStatusMessage(
+        flexDays.length > 0
+          ? `Banco semanal salvo (${flexDays.length} ${flexDays.length === 1 ? 'dia flexível' : 'dias flexíveis'}).`
+          : 'Banco semanal desativado (meta uniforme nos 7 dias).',
+      );
+    } finally {
+      setSavingFlexOnly(false);
+    }
+  }
+
+  const flexPreviewSchedule = useMemo(() => {
+    const referencePlan = activePlan ?? scenarios[0];
+    if (!referencePlan) return null;
+    return calculateWeeklyCalorieSchedule(
+      referencePlan,
+      sex,
+      flexDays,
+      flexDays.length > 0 ? flexBonusKcal : 0,
+    );
+  }, [activePlan, flexBonusKcal, flexDays, scenarios, sex]);
+
   const displaySummary = useMemo(() => {
     if (activePlan) {
       return {
@@ -373,29 +453,140 @@ export function CalculatorPage() {
         )}
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
-          <BodyAndGoalFields
-            birthDate={birthDate}
-            onBirthDateChange={setBirthDate}
-            ageYears={ageYears}
-            onAgeYearsChange={setAgeYears}
-            sex={sex}
-            onSexChange={setSex}
-            weightKg={weightKg}
-            onWeightKgChange={setWeightKg}
-            heightCm={heightCm}
-            onHeightCmChange={setHeightCm}
-            goal={goal}
-            onGoalChange={setGoal}
-            targetWeightKg={targetWeightKg}
-            onTargetWeightKgChange={setTargetWeightKg}
-          />
+          <div className={styles.formGrid2x2}>
+            <BodyAndGoalFields
+              flat
+              birthDate={birthDate}
+              onBirthDateChange={setBirthDate}
+              ageYears={ageYears}
+              onAgeYearsChange={setAgeYears}
+              sex={sex}
+              onSexChange={setSex}
+              weightKg={weightKg}
+              onWeightKgChange={setWeightKg}
+              heightCm={heightCm}
+              onHeightCmChange={setHeightCm}
+              goal={goal}
+              onGoalChange={setGoal}
+              targetWeightKg={targetWeightKg}
+              onTargetWeightKgChange={setTargetWeightKg}
+            />
 
-          <RoutineAndGoalsSection
-            activityLevel={activityLevel}
-            onActivityLevelChange={setActivityLevel}
-            weeklyTrainingDays={weeklyTrainingDays}
-            onWeeklyTrainingDaysChange={setWeeklyTrainingDays}
-          />
+            <RoutineAndGoalsSection
+              activityLevel={activityLevel}
+              onActivityLevelChange={setActivityLevel}
+              weeklyTrainingDays={weeklyTrainingDays}
+              onWeeklyTrainingDaysChange={setWeeklyTrainingDays}
+            />
+
+            <section className={styles.flexCard} aria-labelledby="flex-days-heading">
+              <div className={styles.flexHeader}>
+                <div>
+                  <h2 id="flex-days-heading" className={styles.flexTitle}>
+                    Dias Flexíveis
+                  </h2>
+                  <p className={styles.flexSubtitle}>
+                    Escolha até {MAX_WEEKLY_FLEX_DAYS} dias para comer mais; os outros dias se ajustam
+                    mantendo a média semanal.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.flexFieldGroup}>
+                <div className={styles.flexFieldLabelRow}>
+                  <span className={styles.flexFieldLabel}>Dias da semana</span>
+                  <span className={styles.flexCounter}>
+                    {flexDays.length}/{MAX_WEEKLY_FLEX_DAYS} selecionados
+                  </span>
+                </div>
+                <div className={styles.flexDaysRow} role="group" aria-label="Selecionar dias flexíveis">
+                  {WEEKDAY_LABELS.map((day) => {
+                    const selected = flexDays.includes(day.dayIndex);
+                    const disabled = !selected && flexDays.length >= MAX_WEEKLY_FLEX_DAYS;
+                    return (
+                      <button
+                        key={day.dayIndex}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={day.label}
+                        disabled={disabled}
+                        className={`${styles.flexDayChip} ${
+                          selected ? styles.flexDayChipActive : ''
+                        }`}
+                        onClick={() => handleToggleFlexDay(day.dayIndex)}
+                      >
+                        {day.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {flexDays.length > 0 ? (
+                <>
+                  <div className={styles.flexFieldGroup}>
+                    <span className={styles.flexFieldLabel}>Bônus por dia flexível</span>
+                    <div className={styles.flexBonusRow} role="group" aria-label="Bônus calórico">
+                      {WEEKLY_FLEX_BONUS_PRESETS.map((preset) => {
+                        const active = flexBonusKcal === preset;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            aria-pressed={active}
+                            className={`${styles.flexBonusPill} ${
+                              active ? styles.flexBonusPillActive : ''
+                            }`}
+                            onClick={() => setFlexBonusKcal(preset)}
+                          >
+                            +{preset} kcal
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {flexPreviewSchedule && (
+                    <div className={styles.flexPreviewBox}>
+                      <div className={styles.flexPreviewLine}>
+                        <span>Dias flexíveis ({flexDays.length}d)</span>
+                        <strong>{flexPreviewSchedule.flexDailyCalories} kcal/dia</strong>
+                      </div>
+                      <div className={styles.flexPreviewLine}>
+                        <span>Demais dias ({7 - flexDays.length}d)</span>
+                        <strong>{flexPreviewSchedule.normalDailyCalories} kcal/dia</strong>
+                      </div>
+                      {flexPreviewSchedule.clampedBySafetyFloor && (
+                        <p className={styles.flexSafetyHint}>
+                          Ajustado automaticamente para respeitar o piso seguro de{' '}
+                          {flexPreviewSchedule.safetyFloorKcal} kcal/dia.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {activePlan && (
+                    <div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={savingFlexOnly}
+                        onClick={() => void handleSaveFlexBankOnly()}
+                      >
+                        {savingFlexOnly ? 'Salvando...' : 'Aplicar dias flexíveis'}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className={styles.flexEmptyHint}>
+                  Nenhum dia flexível selecionado: sua meta diária permanece uniforme nos 7 dias da
+                  semana.
+                </p>
+              )}
+            </section>
+          </div>
 
           <div className={styles.formActions}>
             <Button type="submit" disabled={submitting}>

@@ -168,4 +168,49 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Olá! Eu sou o VIX/i })).not.toBeInTheDocument();
   });
+
+  it('permite que visitante inicie direto em /onboarding criando conta no Passo 1', async () => {
+    renderApp(bundle, ['/onboarding']);
+
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Como você prefere ser chamado/i), {
+      target: { value: 'Júlia Mendes' },
+    });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), {
+      target: { value: 'julia@nutryon.app' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Senha$/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirmar senha/i), {
+      target: { value: 'SenhaSegura123' },
+    });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Conte um pouco sobre você/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Idade/i), { target: { value: '27' } });
+    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '62' } });
+    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '165' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    expect(await screen.findByRole('heading', { name: /Qual é o seu objetivo/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ir para o Painel/i }));
+
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+
+    await waitFor(async () => {
+      const created = await bundle.repositories.users.findByEmail('julia@nutryon.app');
+      expect(created?.name).toBe('Júlia Mendes');
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      expect(prefs.uiPreferencesByUser?.[created!.id]?.onboardingCompleted).toBe(true);
+    });
+  });
 });

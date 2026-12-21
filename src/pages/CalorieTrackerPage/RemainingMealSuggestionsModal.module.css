@@ -1,0 +1,170 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.remainingBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  font-size: 0.85rem;
+  color: var(--color-text-primary);
+}
+
+.remainingMacros {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.mealPickerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mealPickerLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.mealPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mealPill {
+  padding: 0.38rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mealPillActive {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--color-brand-primary);
+}
+
+.emptyNotice {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+}
+
+.emptyBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 1rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: var(--color-brand-primary);
+}
+
+.emptyBox strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.emptyBox p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.suggestionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suggestionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0.95rem 1rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, #0b1220 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.suggestionTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.suggestionTitle {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.suggestionReason {
+  font-size: 0.76rem;
+  color: var(--color-brand-primary);
+}
+
+.suggestionKcal {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #34d399;
+  white-space: nowrap;
+}
+
+.itemsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.itemPortion {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.suggestionFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.suggestionMacros {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}

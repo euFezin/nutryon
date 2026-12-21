@@ -4,6 +4,30 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.25.0] - 2026-12-21 — Lojinha de Streaks & VIX, Dias Flexíveis, Sugestor de Refeição e Refinamentos Desktop/Mobile
+
+### Adicionado
+- **Lojinha (`/loja`, `ShopPage`, `ShopService`, `streakShop.ts`):**
+  - Economia `NutryCoin` (`+10` por categoria/refeição concluída no dia com `>= 1` item e `+5` por meta diária cumprida de sono, água, passos e exercícios via `calculateEarnedNutryCoins`), com moeda dedicada (`public/assets/loja/nutry-coin.png`).
+  - Vitrine *midnight* em grid responsivo (`2` colunas mobile / `3–4` colunas desktop) com carteira compacta no topo, abas **`Tudo` · `Escudos` · `Chamas` · `VIX`** e rodapé *"Como ganhar"*.
+  - **Escudos de Streak e prioridade de consumo (`StreakService`):** `Escudo Padrão` (`150` NutryCoins, máx. `10`, protege `1` dia) e `Escudo Reforçado` (`380` NutryCoins, máx. `5`, protege até `3` dias seguidos), consumindo `Escudo Padrão` primeiro em lacunas de `1` dia e priorizando `Escudo Reforçado` em lacunas de `2–3` dias.
+  - **Chamas e Skins VIX adquiríveis:** `Flame Cosmic` (`950`), `Flame Obsidian` (`700`), `Flame Silver` (`450`), `Flame EGG` (`250`), `VIX Sombrio` (`600`) e `VIX Natalino` (`500`), equipáveis diretamente na loja e sincronizados com `/streaks`, `/meu-vix`, `UnifiedStatusPill` e `StreakCelebrationHost`.
+  - Persistência integral em `UserUiPreferences` (`streakShieldCount`, `reinforcedShieldCount`, `purchasedShopItems`, `shopSpentCoins`) e `backupValidators.ts` sem migração do IndexedDB `v5`.
+- **Banco de Calorias Semanal com Dias Flexíveis (`weeklyCalorieBank.ts`):**
+  - Seleção de até `3` dias flexíveis na semana (`weeklyFlexDays`) com bônus calórico configurável (`weeklyFlexBonusKcal`), redistribuindo a diferença nos dias normais mantendo a meta semanal exata, proteína preservada e respeito ao piso calórico de segurança (`CALORIE_SAFETY_FLOOR`).
+- **Sugestor de Refeição Restante (`remainingMealSuggester.ts`, `RemainingMealSuggestionsModal`):**
+  - Sugestões determinísticas baseadas no saldo calórico/macros restante do dia e nos alimentos recentes/favoritos do usuário dentro de `/rastreador`.
+
+### Alterado / Corrigido
+- **Navegação, Landing e iOS:**
+  - Redirecionamento automático de usuários autenticados em `/` para o painel, e entrada mobile-first (`< 1024px`) enxuta para visitantes levando direto para `/onboarding` (mantendo a landing desktop intacta).
+  - Ajuste do `bottom` da `BottomNav` no iOS (`safe-area-inset-bottom`) eliminando o vão inferior excessivo, e substituição do card **Alimentos** por **Lojinha** na grade 2×2 do painel **Mais opções** no mobile.
+- **Desktop (`>= 1024px`):**
+  - Grid `2×2` em **Perfil e Metas**, largura máxima padronizada entre abas (corrigindo `/exercicios`), topbar desktop mais enxuta e nivelamento horizontal dos cards em **Evolução**.
+
+### Testes
+- Novos `streakShop.test.ts`, `weeklyCalorieBank.test.ts`, `remainingMealSuggester.test.ts`, `ShopShieldFlow.test.tsx`, `WeeklyFlexDayFlow.test.tsx`, `RemainingMealSuggestionsFlow.test.tsx` e `LandingRedirectFlow.test.tsx`, além de atualizações em `streakCalculator.test.ts`, `uiPreferences.test.ts`, `backupValidators.test.ts`, `NavigationResponsive.test.tsx` e `OnboardingWizardFlow.test.tsx`, validados com `tsc --noEmit`, `eslint .`, `vitest run` e `vite build`.
+
 ## [1.24.0] - 2026-12-21 — Paleta Semântica Simplificada, Pacote Nativo, Central de Streaks e Resumo Diário/Semanal
 
 ### Adicionado

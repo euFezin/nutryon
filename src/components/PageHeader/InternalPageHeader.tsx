@@ -30,8 +30,7 @@ export function InternalPageHeader({
   const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 
   async function handleLogout() {
-    navigate('/', { replace: true });
-    await logout();
+    await logout(() => navigate('/', { replace: true }));
   }
 
   return (

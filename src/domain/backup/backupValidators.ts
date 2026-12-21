@@ -24,13 +24,20 @@ import {
   validateSodiumLimitMg,
 } from '@/domain/tracker/nutritionQualityValidators';
 import {
+  MAX_REINFORCED_SHIELDS,
+  MAX_STREAK_SHIELDS,
   NUTRYON_BACKUP_APP_ID,
   NUTRYON_BACKUP_MAX_BYTES,
   NUTRYON_BACKUP_SCHEMA_VERSION,
   isValidSelectableStreakFlameTier,
   isValidToastDuration,
   sanitizeBottomNavItems,
+  sanitizeNonNegativeInt,
+  sanitizeProtectedStreakDates,
+  sanitizePurchasedShopItems,
   sanitizeStreakGoalDays,
+  sanitizeWeeklyFlexBonusKcal,
+  sanitizeWeeklyFlexDays,
   type ActivityLevel,
   type BackupPreviewSummary,
   type BackupValidationResult,
@@ -995,6 +1002,13 @@ function validatePreferences(
     const rawStreakGoalDays = raw.uiPreferences.streakGoalDays;
     const rawLastStreakPopupDate = raw.uiPreferences.lastStreakPopupDate;
     const rawStreakPopupEnabled = raw.uiPreferences.streakPopupEnabled;
+    const rawWeeklyFlexDays = raw.uiPreferences.weeklyFlexDays;
+    const rawWeeklyFlexBonusKcal = raw.uiPreferences.weeklyFlexBonusKcal;
+    const rawShopSpentCoins = raw.uiPreferences.shopSpentCoins;
+    const rawStreakShieldCount = raw.uiPreferences.streakShieldCount;
+    const rawReinforcedShieldCount = raw.uiPreferences.reinforcedShieldCount;
+    const rawPurchasedShopItems = raw.uiPreferences.purchasedShopItems;
+    const rawProtectedStreakDates = raw.uiPreferences.protectedStreakDates;
 
     if (
       (rawToast !== undefined &&
@@ -1018,7 +1032,14 @@ function validatePreferences(
       (rawLastStreakPopupDate !== undefined &&
         rawLastStreakPopupDate !== null &&
         typeof rawLastStreakPopupDate !== 'string') ||
-      (rawStreakPopupEnabled !== undefined && typeof rawStreakPopupEnabled !== 'boolean')
+      (rawStreakPopupEnabled !== undefined && typeof rawStreakPopupEnabled !== 'boolean') ||
+      (rawWeeklyFlexDays !== undefined && !Array.isArray(rawWeeklyFlexDays)) ||
+      (rawWeeklyFlexBonusKcal !== undefined && typeof rawWeeklyFlexBonusKcal !== 'number') ||
+      (rawShopSpentCoins !== undefined && typeof rawShopSpentCoins !== 'number') ||
+      (rawStreakShieldCount !== undefined && typeof rawStreakShieldCount !== 'number') ||
+      (rawReinforcedShieldCount !== undefined && typeof rawReinforcedShieldCount !== 'number') ||
+      (rawPurchasedShopItems !== undefined && !Array.isArray(rawPurchasedShopItems)) ||
+      (rawProtectedStreakDates !== undefined && !Array.isArray(rawProtectedStreakDates))
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1096,6 +1117,32 @@ function validatePreferences(
         : {}),
       ...(rawStreakPopupEnabled !== undefined
         ? { streakPopupEnabled: rawStreakPopupEnabled }
+        : {}),
+      ...(rawWeeklyFlexDays !== undefined
+        ? { weeklyFlexDays: sanitizeWeeklyFlexDays(rawWeeklyFlexDays) }
+        : {}),
+      ...(rawWeeklyFlexBonusKcal !== undefined
+        ? { weeklyFlexBonusKcal: sanitizeWeeklyFlexBonusKcal(rawWeeklyFlexBonusKcal) }
+        : {}),
+      ...(rawShopSpentCoins !== undefined
+        ? { shopSpentCoins: sanitizeNonNegativeInt(rawShopSpentCoins) }
+        : {}),
+      ...(rawStreakShieldCount !== undefined
+        ? { streakShieldCount: sanitizeNonNegativeInt(rawStreakShieldCount, MAX_STREAK_SHIELDS) }
+        : {}),
+      ...(rawReinforcedShieldCount !== undefined
+        ? {
+            reinforcedShieldCount: sanitizeNonNegativeInt(
+              rawReinforcedShieldCount,
+              MAX_REINFORCED_SHIELDS,
+            ),
+          }
+        : {}),
+      ...(rawPurchasedShopItems !== undefined
+        ? { purchasedShopItems: sanitizePurchasedShopItems(rawPurchasedShopItems) }
+        : {}),
+      ...(rawProtectedStreakDates !== undefined
+        ? { protectedStreakDates: sanitizeProtectedStreakDates(rawProtectedStreakDates) }
         : {}),
     };
   }

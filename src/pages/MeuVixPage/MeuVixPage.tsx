@@ -14,6 +14,7 @@ import { Badge, useToast } from '@/components/ui';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   VIX_CATEGORY_LABELS,
+  evaluateShopVixSkins,
   evaluateVixCatalog,
   getVixAvatarById,
   type VixAvatarWithStatus,
@@ -21,11 +22,11 @@ import {
 } from '@/domain/vix/vixCatalog';
 import styles from './MeuVixPage.module.css';
 
-const CATEGORY_ORDER: readonly VixCategory[] = ['common', 'habits', 'legendary'];
+const CATEGORY_ORDER: readonly VixCategory[] = ['common', 'habits', 'legendary', 'shop'];
 
 export function MeuVixPage() {
   const { user } = useAuth();
-  const { selectedVixAvatarId, updateUiPreferences } = useUiPreferences();
+  const { selectedVixAvatarId, purchasedShopItems, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
 
@@ -102,14 +103,14 @@ export function MeuVixPage() {
         },
         activePlan,
       });
-      setItems(evaluated.items);
+      setItems([...evaluated.items, ...evaluateShopVixSkins(purchasedShopItems)]);
     }
 
     void loadVixData();
     return () => {
       mounted = false;
     };
-  }, [repositories, user]);
+  }, [purchasedShopItems, repositories, user]);
 
   async function handleSelectAvatar(item: VixAvatarWithStatus) {
     if (!item.unlocked) {

@@ -38,7 +38,7 @@ export function UnifiedStatusPill({
   compact = true,
   showAccountMenu = true,
 }: UnifiedStatusPillProps) {
-  const { selectedStreakFlameTier } = useUiPreferences();
+  const { selectedStreakFlameTier, purchasedShopItems } = useUiPreferences();
   const streakSummary = useCurrentStreak({
     enabled: Boolean(user),
     overrideSummary: externalStreakSummary,
@@ -50,7 +50,7 @@ export function UnifiedStatusPill({
   }
 
   const flame = streakSummary
-    ? resolveStreakFlame(streakSummary, selectedStreakFlameTier)
+    ? resolveStreakFlame(streakSummary, selectedStreakFlameTier, purchasedShopItems)
     : null;
 
   return (

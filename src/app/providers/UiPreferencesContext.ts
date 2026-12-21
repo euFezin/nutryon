@@ -12,7 +12,10 @@ export interface UiPreferencesContextValue extends ResolvedUserUiPreferences {
   isSimplifiedActive: boolean;
   /** Identifica para qual userId as preferências atuais já foram carregadas do repositório. */
   loadedForUserId: string | null;
-  updateUiPreferences: (patch: Partial<UserUiPreferences>) => Promise<void>;
+  updateUiPreferences: (
+    patch: Partial<UserUiPreferences>,
+    targetUserId?: string,
+  ) => Promise<void>;
 }
 
 const defaultContextValue: UiPreferencesContextValue = {

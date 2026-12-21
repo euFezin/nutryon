@@ -564,5 +564,26 @@
 
   .formsGrid > * {
     height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .formAnchor > .midnightCard {
+    flex: 1;
+    height: 100%;
+  }
+
+  .entryForm {
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    align-content: space-between;
+  }
+
+  .entryActionCol {
+    padding-top: 8px;
+  }
+
+  .goalsInlineForm {
+    margin-top: auto;
   }
 }

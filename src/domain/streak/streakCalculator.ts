@@ -33,6 +33,7 @@ export interface CalculateDailyStreakInput {
   mealLogs: readonly DailyMealLog[];
   habitRecords: readonly DailyHabitRecord[];
   extraSecondaryActivities?: readonly DailySecondaryActivity[];
+  protectedDates?: readonly ISODateString[];
   today: ISODateString;
 }
 
@@ -43,6 +44,7 @@ export interface DailyStreakComputationResult {
 
 interface MutableDayAccumulator {
   meal: boolean;
+  protectedDay: boolean;
   secondary: Set<SecondaryActivityCategory>;
 }
 
@@ -114,7 +116,7 @@ function getOrCreateDay(
 ): MutableDayAccumulator {
   let entry = map.get(date);
   if (!entry) {
-    entry = { meal: false, secondary: new Set<SecondaryActivityCategory>() };
+    entry = { meal: false, protectedDay: false, secondary: new Set<SecondaryActivityCategory>() };
     map.set(date, entry);
   }
   return entry;
@@ -147,6 +149,13 @@ function collectValidActivityByDate(
       if (!isValidISODate(activity.date) || activity.date > today) continue;
       if (!VALID_SECONDARY_CATEGORY_SET.has(activity.category)) continue;
       getOrCreateDay(byDate, activity.date).secondary.add(activity.category);
+    }
+  }
+
+  if (input.protectedDates) {
+    for (const protectedDate of input.protectedDates) {
+      if (!isValidISODate(protectedDate) || protectedDate >= today) continue;
+      getOrCreateDay(byDate, protectedDate).protectedDay = true;
     }
   }
 
@@ -278,7 +287,7 @@ export function calculateDailyStreakWithBaseline(
 
   for (const [date, acc] of byDate.entries()) {
     if (date >= input.today) continue;
-    if (acc.meal || acc.secondary.size >= MIN_SECONDARY_CATEGORIES_FOR_STREAK) {
+    if (acc.meal || acc.protectedDay || acc.secondary.size >= MIN_SECONDARY_CATEGORIES_FOR_STREAK) {
       pastValidDates.push(date);
     }
   }

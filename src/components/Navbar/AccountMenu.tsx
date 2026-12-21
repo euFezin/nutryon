@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Database,
   LogOut,
   Settings,
+  ShoppingBag,
   Sparkles,
   Target,
   UserCircle2,
@@ -238,6 +240,40 @@ export function AccountMenu({
                   {hasPendingSetup && <Badge variant="warning">Configurar</Badge>}
                 </span>
                 <span className={styles.optionDesc}>Dados físicos, objetivo e meta diária</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
+            </NavLink>
+
+            <NavLink
+              to="/alimentos"
+              className={({ isActive }) =>
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
+              }
+              onClick={() => setOpen(false)}
+            >
+              <span className={`${styles.optionIcon} ${styles.iconTarget}`} aria-hidden="true">
+                <Database size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <strong className={styles.optionTitle}>Alimentos</strong>
+                <span className={styles.optionDesc}>Catálogo TACO, TBCA e meus itens</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
+            </NavLink>
+
+            <NavLink
+              to="/loja"
+              className={({ isActive }) =>
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
+              }
+              onClick={() => setOpen(false)}
+            >
+              <span className={`${styles.optionIcon} ${styles.iconSparkles}`} aria-hidden="true">
+                <ShoppingBag size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <strong className={styles.optionTitle}>Lojinha</strong>
+                <span className={styles.optionDesc}>Escudos de streak e recompensas</span>
               </span>
               <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
             </NavLink>

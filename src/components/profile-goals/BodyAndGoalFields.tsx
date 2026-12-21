@@ -25,6 +25,7 @@ export interface BodyAndGoalFieldsProps {
   onGoalChange: (value: GoalType) => void;
   targetWeightKg: string;
   onTargetWeightKgChange: (value: string) => void;
+  flat?: boolean;
 }
 
 export function BodyAndGoalFields({
@@ -42,6 +43,7 @@ export function BodyAndGoalFields({
   onGoalChange,
   targetWeightKg,
   onTargetWeightKgChange,
+  flat = false,
 }: BodyAndGoalFieldsProps) {
   const today = toLocalISODate();
 
@@ -53,8 +55,8 @@ export function BodyAndGoalFields({
     }
   }
 
-  return (
-    <div className={styles.stack}>
+  const sections = (
+    <>
       <section className={styles.blockCard} aria-labelledby="body-data-heading">
         <div className={styles.blockHeader}>
           <h2 id="body-data-heading" className={styles.blockTitle}>
@@ -182,6 +184,12 @@ export function BodyAndGoalFields({
           onChange={(e) => onTargetWeightKgChange(e.target.value)}
         />
       </section>
-    </div>
+    </>
   );
+
+  if (flat) {
+    return sections;
+  }
+
+  return <div className={styles.stack}>{sections}</div>;
 }

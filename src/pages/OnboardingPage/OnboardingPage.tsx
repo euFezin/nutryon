@@ -15,7 +15,8 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { AuthError } from '@/application/AuthService';
 import { notifyOnboardingStatusUpdated } from '@/application/OnboardingStatusService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -34,7 +35,12 @@ import {
 import { generateNutritionScenarios } from '@/domain/metabolic/recommendations';
 import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ActivityLevel, BiologicalSex, GoalType, InterfaceMode } from '@/domain/types';
-import { validateName } from '@/domain/validation/authValidators';
+import {
+  MIN_PASSWORD_LENGTH,
+  normalizeEmail,
+  validateName,
+  validateRegistrationInput,
+} from '@/domain/validation/authValidators';
 import { getVixAvatarById, VIX_CATALOG } from '@/domain/vix/vixCatalog';
 import { notifySetupUpdated } from '@/hooks/useSetupStatus';
 import styles from './OnboardingPage.module.css';
@@ -113,7 +119,7 @@ const STEP_HEADINGS: ReadonlyArray<{ title: string; subtitle?: string }> = [
 ];
 
 export function OnboardingPage() {
-  const { user, updateAccount } = useAuth();
+  const { user, register, rememberSessionDefault, updateAccount } = useAuth();
   const { selectedVixAvatarId, birthDate: savedBirthDate, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const navigate = useNavigate();
@@ -127,6 +133,10 @@ export function OnboardingPage() {
 
   const [step, setStep] = useState(1);
   const [displayName, setDisplayName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [birthDate, setBirthDate] = useState(savedBirthDate ?? '');
   const [ageYears, setAgeYears] = useState('');
   const [sex, setSex] = useState<BiologicalSex>('male');
@@ -229,14 +239,33 @@ export function OnboardingPage() {
     return `Definimos um equilíbrio diário alinhado à sua rotina ${routineLabel} e às suas medidas atuais para sustentar energia e manter seu peso${targetPhrase}.`;
   }
 
-  function handleNext() {
+  async function handleNext() {
     setError(null);
 
     if (step === 1) {
-      const nameError = validateName(displayName);
-      if (nameError) {
-        setError(nameError);
-        return;
+      if (!user) {
+        const regError = validateRegistrationInput({
+          name: displayName,
+          email,
+          password,
+          confirmPassword,
+          acceptTerms,
+        });
+        if (regError) {
+          setError(regError);
+          return;
+        }
+        const existing = await repositories.users.findByEmail(normalizeEmail(email));
+        if (existing) {
+          setError('Este e-mail já está cadastrado neste navegador.');
+          return;
+        }
+      } else {
+        const nameError = validateName(displayName);
+        if (nameError) {
+          setError(nameError);
+          return;
+        }
       }
       setStep(2);
       return;
@@ -286,31 +315,53 @@ export function OnboardingPage() {
     }
   }
 
+  async function ensureOnboardingUser() {
+    if (user) {
+      const trimmedName = displayName.trim();
+      if (trimmedName && trimmedName !== user.name) {
+        return updateAccount({ name: trimmedName, email: user.email });
+      }
+      return user;
+    }
+
+    return register({
+      name: displayName,
+      email,
+      password,
+      confirmPassword,
+      acceptTerms,
+      persistAcrossRestarts: rememberSessionDefault,
+    });
+  }
+
   async function handleSkip() {
-    if (!user) return;
+    setError(null);
     setSaving(true);
     try {
-      await updateUiPreferences({ onboardingCompleted: true });
+      const targetUser = await ensureOnboardingUser();
+      await updateUiPreferences({ onboardingCompleted: true }, targetUser.id);
       notifyOnboardingStatusUpdated();
       navigate('/dashboard', { replace: true });
+    } catch (err) {
+      if (err instanceof AuthError) {
+        setError(err.message);
+      } else {
+        setError('Não foi possível concluir seu acesso agora. Tente novamente.');
+      }
     } finally {
       setSaving(false);
     }
   }
 
   async function handleFinish() {
-    if (!user) return;
     setError(null);
     setSaving(true);
 
     try {
-      const trimmedName = displayName.trim();
-      if (trimmedName && trimmedName !== user.name) {
-        await updateAccount({ name: trimmedName, email: user.email });
-      }
+      const targetUser = await ensureOnboardingUser();
 
       if (previewResult) {
-        const result = await profileService.calculateAndSaveProfile(user.id, {
+        const result = await profileService.calculateAndSaveProfile(targetUser.id, {
           sex,
           ageYears: parsedAge,
           weightKg: parsedWeight,
@@ -319,24 +370,31 @@ export function OnboardingPage() {
           goal,
           targetWeightKg: parsedTargetWeight,
         });
-        await profileService.activateScenario(user.id, result.metrics, result.scenarios[0]);
+        await profileService.activateScenario(targetUser.id, result.metrics, result.scenarios[0]);
       }
 
-      await updateUiPreferences({
-        selectedVixAvatarId: chosenAvatarId,
-        birthDate: birthDate && isValidISODate(birthDate) ? birthDate : undefined,
-        interfaceMode: experienceMode,
-        ...(experienceMode === 'simplified'
-          ? { simplifiedHouseholdMeasuresEnabled: true }
-          : {}),
-        onboardingCompleted: true,
-      });
+      await updateUiPreferences(
+        {
+          selectedVixAvatarId: chosenAvatarId,
+          ...(birthDate && isValidISODate(birthDate) ? { birthDate } : {}),
+          interfaceMode: experienceMode,
+          ...(experienceMode === 'simplified'
+            ? { simplifiedHouseholdMeasuresEnabled: true }
+            : {}),
+          onboardingCompleted: true,
+        },
+        targetUser.id,
+      );
 
       notifySetupUpdated();
       notifyOnboardingStatusUpdated();
       navigate('/dashboard', { replace: true });
-    } catch {
-      setError('Não foi possível salvar sua configuração inicial. Tente novamente.');
+    } catch (err) {
+      if (err instanceof AuthError) {
+        setError(err.message);
+      } else {
+        setError('Não foi possível salvar sua configuração inicial. Tente novamente.');
+      }
     } finally {
       setSaving(false);
     }
@@ -353,14 +411,20 @@ export function OnboardingPage() {
             <span className={styles.stepLabel}>
               Passo {step} de {TOTAL_STEPS}
             </span>
-            <button
-              type="button"
-              className={styles.skipBtn}
-              disabled={saving}
-              onClick={() => void handleSkip()}
-            >
-              Pular por enquanto
-            </button>
+            {!user && step === 1 ? (
+              <Link to="/login" className={styles.skipBtn}>
+                Já tenho conta
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={styles.skipBtn}
+                disabled={saving}
+                onClick={() => void handleSkip()}
+              >
+                Pular por enquanto
+              </button>
+            )}
           </div>
 
           <div
@@ -396,14 +460,72 @@ export function OnboardingPage() {
 
           <div className={styles.stageBody}>
             {step === 1 && (
-              <Input
-                label="Como você prefere ser chamado?"
-                type="text"
-                placeholder="Seu nome"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-              />
+              <div className={styles.stepOneFields}>
+                <Input
+                  label="Como você prefere ser chamado?"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Seu nome"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  required
+                />
+
+                {!user && (
+                  <>
+                    <Input
+                      label="E-mail"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="voce@exemplo.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+
+                    <div className={styles.fieldsGrid}>
+                      <Input
+                        label="Senha"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder={`Mín. ${MIN_PASSWORD_LENGTH} caracteres`}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                      <Input
+                        label="Confirmar senha"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Repita a senha"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <label className={styles.termsRow}>
+                      <input
+                        type="checkbox"
+                        className={styles.termsCheckbox}
+                        checked={acceptTerms}
+                        onChange={(e) => setAcceptTerms(e.target.checked)}
+                      />
+                      <span className={styles.termsLabel}>
+                        Li e aceito os{' '}
+                        <Link to="/termos" className={styles.termsLink}>
+                          Termos de Uso
+                        </Link>{' '}
+                        e a{' '}
+                        <Link to="/privacidade" className={styles.termsLink}>
+                          Política de Privacidade
+                        </Link>
+                        .
+                      </span>
+                    </label>
+                  </>
+                )}
+              </div>
             )}
 
             {step === 2 && (
@@ -800,7 +922,7 @@ export function OnboardingPage() {
           )}
 
           {step < TOTAL_STEPS ? (
-            <Button type="button" className={styles.footerPrimary} onClick={handleNext}>
+            <Button type="button" className={styles.footerPrimary} onClick={() => void handleNext()}>
               Continuar
               <ArrowRight size={16} aria-hidden="true" />
             </Button>

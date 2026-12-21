@@ -18,12 +18,10 @@ import styles from './Navbar.module.css';
 
 const PRIMARY_AUTH_LINKS = [
   { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
-  { to: '/calculadora', label: 'Perfil e Metas', icon: null },
   { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
   { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
   { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
   { to: '/evolucao', label: 'Evolução', icon: null },
-  { to: '/alimentos', label: 'Alimentos', icon: null },
 ] as const;
 
 function getInitials(name: string): string {
@@ -89,8 +87,7 @@ export function Navbar() {
 
   async function handleLogout() {
     setMenuOpen(false);
-    navigate('/', { replace: true });
-    await logout();
+    await logout(() => navigate('/', { replace: true }));
   }
 
   const showTabletDrawer = Boolean(user) && isCompactNav && !isMobile;
@@ -126,24 +123,17 @@ export function Navbar() {
                   className={styles.nav}
                 >
                   {PRIMARY_AUTH_LINKS.map((item) => {
-                    const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
                     const Icon = item.icon;
                     return (
                       <NavLink
                         key={item.to}
                         to={item.to}
-                        title={
-                          showPendingDot
-                            ? 'Configure seu perfil e ative sua meta nutricional'
-                            : undefined
-                        }
                         className={({ isActive }) =>
                           `${styles.navLink} ${isActive ? styles.active : ''}`
                         }
                       >
                         {Icon && <Icon size={15} aria-hidden="true" />}
                         {item.label}
-                        {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
                       </NavLink>
                     );
                   })}
@@ -153,6 +143,7 @@ export function Navbar() {
                   user={user}
                   persistAcrossRestarts={persistAcrossRestarts}
                   onLogout={handleLogout}
+                  hasPendingSetup={hasPendingSetup}
                 />
               </div>
             )}
@@ -205,7 +196,6 @@ export function Navbar() {
 
                 <div className={styles.drawerLinksGrid}>
                   {PRIMARY_AUTH_LINKS.map((item) => {
-                    const showPendingDot = item.to === '/calculadora' && hasPendingSetup;
                     const Icon = item.icon;
                     return (
                       <NavLink
@@ -218,7 +208,6 @@ export function Navbar() {
                       >
                         {Icon && <Icon size={16} aria-hidden="true" />}
                         {item.label}
-                        {showPendingDot && <span className={styles.pendingDot} aria-hidden="true" />}
                       </NavLink>
                     );
                   })}

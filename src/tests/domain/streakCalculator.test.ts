@@ -400,4 +400,17 @@ describe('streakCalculator (Etapa 1 — v1.10.0)', () => {
     expect(recomposedAfterUndo).toEqual(initialSummary);
     expect(recomposedAfterUndo.currentStreak).toBe(2);
   });
+
+  it('preserva a sequência quando uma data passada perdida está protegida por escudo', () => {
+    const protectedResult = calculateDailyStreak({
+      mealLogs: [makeMealLog('2026-12-09', 'lunch'), makeMealLog('2026-12-10', 'dinner')],
+      habitRecords: [],
+      protectedDates: ['2026-12-11'],
+      today: '2026-12-12',
+    });
+
+    expect(protectedResult.currentStreak).toBe(3);
+    expect(protectedResult.bestStreak).toBe(3);
+    expect(protectedResult.lastCompletedDate).toBe('2026-12-11');
+  });
 });

@@ -178,7 +178,9 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
     const valid = makeValidBackup();
     const result = parseAndValidateBackup(JSON.stringify(valid));
     expect(result.error).toBeNull();
-    expect(result.payload).toEqual(valid);
+    expect(result.payload).toMatchObject(valid);
+    expect(result.payload?.data.exerciseEntries).toEqual([]);
+    expect(result.payload?.data.customExercises).toEqual([]);
 
     const sameUserPreview = buildBackupPreview(result.payload!, 'user-origin-1');
     expect(sameUserPreview).toEqual({
@@ -193,6 +195,8 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       weightEntriesCount: 1,
       customFoodsCount: 1,
       savedMealsCount: 1,
+      exerciseEntriesCount: 0,
+      customExercisesCount: 0,
       favoritesCount: 2,
     });
 
@@ -260,6 +264,13 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       birthDate: '1996-05-12',
       city: 'São Paulo',
       bottomNavItems: ['dashboard', 'tracker', 'profile'],
+      weeklyFlexDays: [5, 6, 0, 2],
+      weeklyFlexBonusKcal: 400,
+      shopSpentCoins: 40,
+      streakShieldCount: 2,
+      reinforcedShieldCount: 3,
+      purchasedShopItems: ['vix_natalino', 'flame_silver', 'invalido'],
+      protectedStreakDates: ['2026-12-18'],
     };
 
     const parsed = parseAndValidateBackup(JSON.stringify(withUiPrefs));
@@ -270,6 +281,13 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       birthDate: '1996-05-12',
       city: 'São Paulo',
       bottomNavItems: ['dashboard', 'tracker', 'profile'],
+      weeklyFlexDays: [0, 5, 6],
+      weeklyFlexBonusKcal: 400,
+      shopSpentCoins: 40,
+      streakShieldCount: 2,
+      reinforcedShieldCount: 3,
+      purchasedShopItems: ['flame_silver', 'vix_natalino'],
+      protectedStreakDates: ['2026-12-18'],
     });
 
     const invalidDuration = makeValidBackup();

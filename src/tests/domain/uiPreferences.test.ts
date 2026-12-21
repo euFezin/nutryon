@@ -55,4 +55,24 @@ describe('uiPreferences (v1.22.0)', () => {
       resolveUserUiPreferences({ lastStreakPopupDate: '2026-99-99' }).lastStreakPopupDate,
     ).toBeNull();
   });
+
+  it('sanitiza weeklyFlexDays (máx 3 dias únicos), weeklyFlexBonusKcal e carteira/escudos da lojinha', () => {
+    const resolved = resolveUserUiPreferences({
+      weeklyFlexDays: [6, 0, 5, 5, 1, 9, -1],
+      weeklyFlexBonusKcal: 350.4,
+      shopSpentCoins: 80.2,
+      streakShieldCount: 99,
+      reinforcedShieldCount: 9,
+      purchasedShopItems: ['flame_cosmic', 'vix_sombrio', 'flame_cosmic', 'invalido'],
+      protectedStreakDates: ['2026-12-20', '2026-12-19', '2026-12-20', 'invalido'],
+    });
+
+    expect(resolved.weeklyFlexDays).toEqual([0, 5, 6]);
+    expect(resolved.weeklyFlexBonusKcal).toBe(350);
+    expect(resolved.shopSpentCoins).toBe(80);
+    expect(resolved.streakShieldCount).toBe(10);
+    expect(resolved.reinforcedShieldCount).toBe(5);
+    expect(resolved.purchasedShopItems).toEqual(['flame_cosmic', 'vix_sombrio']);
+    expect(resolved.protectedStreakDates).toEqual(['2026-12-19', '2026-12-20']);
+  });
 });

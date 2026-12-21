@@ -179,6 +179,8 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(panel).getByRole('link', { name: /Meu Perfil/i })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Meu VIX/i })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Lojinha/i })).toBeInTheDocument();
     expect(within(panel).queryByRole('switch', { name: /Modo Simplificado/i })).not.toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
     expect(within(panel).queryByRole('link', { name: /^Sobre$/i })).not.toBeInTheDocument();
@@ -278,7 +280,8 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(sheet).getByRole('link', { name: /Refeições/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Evolução/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: /Alimentos/i })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('link', { name: /^Alimentos$/i })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: /Lojinha/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
     expect(within(sheet).queryByRole('link', { name: /^Sobre$/i })).not.toBeInTheDocument();
     expect(within(sheet).queryByRole('link', { name: /^Termos$/i })).not.toBeInTheDocument();
@@ -332,11 +335,11 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(bottomNav).getByRole('button', { name: /^Mais$/i })).toBeInTheDocument();
   });
 
-  it('Mobile (390px) visitante: não monta BottomNav e abre menu de visitante sob demanda', async () => {
+  it('Mobile (390px) visitante: exibe landing mobile-first enxuta em / e abre menu de visitante em /sobre', async () => {
     createViewportController(390);
     await bundle.repositories.session.clearSession();
 
-    render(
+    const firstRender = render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
           <MemoryRouter initialEntries={['/']}>
@@ -346,8 +349,26 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Nutrição clara para a sua rotina real/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Criar conta$/i })).toHaveAttribute(
+      'href',
+      '/onboarding',
+    );
+    expect(screen.getByRole('link', { name: /^Entrar$/i })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+    firstRender.unmount();
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/sobre']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: /Abrir menu/i }));
     const nav = screen.getByRole('navigation', { name: /Navegação principal/i });

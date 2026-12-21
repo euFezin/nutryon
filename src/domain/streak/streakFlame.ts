@@ -71,6 +71,45 @@ export const SELECTABLE_STREAK_FLAMES: readonly SelectableStreakFlameDescriptor[
   },
 ] as const;
 
+export interface StoreStreakFlameDescriptor {
+  tier: 'flame_cosmic' | 'flame_obsidian' | 'flame_silver' | 'flame_egg';
+  name: string;
+  rarityLabel: string;
+  accentColor: string;
+  imagePath: string;
+}
+
+export const STORE_STREAK_FLAMES: readonly StoreStreakFlameDescriptor[] = [
+  {
+    tier: 'flame_cosmic',
+    name: 'Flame Cosmic',
+    rarityLabel: 'Lendária',
+    accentColor: '#c084fc',
+    imagePath: '/assets/loja/flame-cosmic.png',
+  },
+  {
+    tier: 'flame_obsidian',
+    name: 'Flame Obsidian',
+    rarityLabel: 'Épica',
+    accentColor: '#818cf8',
+    imagePath: '/assets/loja/flame-obsidian.png',
+  },
+  {
+    tier: 'flame_silver',
+    name: 'Flame Silver',
+    rarityLabel: 'Rara',
+    accentColor: '#cbd5e1',
+    imagePath: '/assets/loja/flame-silver.png',
+  },
+  {
+    tier: 'flame_egg',
+    name: 'Flame EGG',
+    rarityLabel: 'Comum',
+    accentColor: '#fbbf24',
+    imagePath: '/assets/loja/flame-egg.png',
+  },
+] as const;
+
 const STREAK_FLAMES: Record<StreakFlameTier, StreakFlameDescriptor> = {
   extinguished: {
     tier: 'extinguished',
@@ -107,6 +146,26 @@ const STREAK_FLAMES: Record<StreakFlameTier, StreakFlameDescriptor> = {
     imagePath: '/assets/streaks/Fogo_Rosa.png',
     label: 'Chama rosa (100+ dias)',
   },
+  flame_cosmic: {
+    tier: 'flame_cosmic',
+    imagePath: '/assets/loja/flame-cosmic.png',
+    label: 'Flame Cosmic (Lendária)',
+  },
+  flame_obsidian: {
+    tier: 'flame_obsidian',
+    imagePath: '/assets/loja/flame-obsidian.png',
+    label: 'Flame Obsidian (Épica)',
+  },
+  flame_silver: {
+    tier: 'flame_silver',
+    imagePath: '/assets/loja/flame-silver.png',
+    label: 'Flame Silver (Rara)',
+  },
+  flame_egg: {
+    tier: 'flame_egg',
+    imagePath: '/assets/loja/flame-egg.png',
+    label: 'Flame EGG (Comum)',
+  },
 };
 
 export function isSelectableStreakFlameTier(value: unknown): value is SelectableStreakFlameTier {
@@ -116,14 +175,23 @@ export function isSelectableStreakFlameTier(value: unknown): value is Selectable
     value === 'green' ||
     value === 'purple' ||
     value === 'red' ||
-    value === 'pink'
+    value === 'pink' ||
+    value === 'flame_egg' ||
+    value === 'flame_silver' ||
+    value === 'flame_obsidian' ||
+    value === 'flame_cosmic'
   );
 }
 
 export function isStreakFlameUnlocked(
   tier: SelectableStreakFlameTier,
   bestStreak: number,
+  purchasedShopItems: readonly string[] = [],
 ): boolean {
+  const storeMatch = STORE_STREAK_FLAMES.find((entry) => entry.tier === tier);
+  if (storeMatch) {
+    return purchasedShopItems.includes(storeMatch.tier);
+  }
   const item = SELECTABLE_STREAK_FLAMES.find((entry) => entry.tier === tier);
   if (!item) return false;
   return bestStreak >= item.requiredDays;
@@ -131,12 +199,13 @@ export function isStreakFlameUnlocked(
 
 /**
  * Seleciona a chama correspondente ao estado/faixa da sequência diária
- * conforme `REGRAS_VIX_E_STREAK.txt`, respeitando escolha manual desbloqueada
+ * conforme `REGRAS_VIX_E_STREAK.txt` e catálogo da Lojinha, respeitando escolha manual desbloqueada
  * quando o streak está aceso.
  */
 export function resolveStreakFlame(
   summary: DailyStreakSummary,
   preferredTier?: SelectableStreakFlameTier | null,
+  purchasedShopItems: readonly string[] = [],
 ): StreakFlameDescriptor {
   const yesterday = shiftISODate(summary.evaluatedDate, -1);
   const missedYesterday =
@@ -151,7 +220,7 @@ export function resolveStreakFlame(
   if (
     preferredTier &&
     isSelectableStreakFlameTier(preferredTier) &&
-    isStreakFlameUnlocked(preferredTier, effectiveRecord)
+    isStreakFlameUnlocked(preferredTier, effectiveRecord, purchasedShopItems)
   ) {
     return STREAK_FLAMES[preferredTier];
   }

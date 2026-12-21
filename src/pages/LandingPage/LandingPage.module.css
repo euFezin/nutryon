@@ -1,3 +1,77 @@
+.mobileLanding {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.5rem, env(safe-area-inset-top, 0px)) 1.35rem
+    max(1.75rem, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background: linear-gradient(180deg, #070c17 0%, #0b1220 55%, #070b14 100%);
+}
+
+.mobileLandingGlow {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 95vw);
+  height: 300px;
+  background: radial-gradient(closest-side, rgba(16, 185, 129, 0.2) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.mobileLandingInner {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+
+.mobileVixStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.mobileCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.mobileTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6.8vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+}
+
+.mobileSubtitle {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: var(--color-text-muted);
+}
+
+.mobileActions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
 .hero {
   position: relative;
   padding: var(--space-12) 0 var(--space-10);
@@ -230,7 +304,81 @@
   .methodologyGrid {
     grid-template-columns: 1fr;
   }
-  .hero {
+  .mobileLanding {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.5rem, env(safe-area-inset-top, 0px)) 1.35rem
+    max(1.75rem, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background: linear-gradient(180deg, #070c17 0%, #0b1220 55%, #070b14 100%);
+}
+
+.mobileLandingGlow {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 95vw);
+  height: 300px;
+  background: radial-gradient(closest-side, rgba(16, 185, 129, 0.2) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.mobileLandingInner {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+
+.mobileVixStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.mobileCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.mobileTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6.8vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+}
+
+.mobileSubtitle {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: var(--color-text-muted);
+}
+
+.mobileActions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.hero {
     padding: var(--space-8) 0 var(--space-6);
   }
 

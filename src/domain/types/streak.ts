@@ -35,7 +35,11 @@ export type SelectableStreakFlameTier =
   | 'green'
   | 'purple'
   | 'red'
-  | 'pink';
+  | 'pink'
+  | 'flame_egg'
+  | 'flame_silver'
+  | 'flame_obsidian'
+  | 'flame_cosmic';
 
 /**
  * Base histórica imutável para todas as datas estritamente anteriores a `evaluatedDate`.

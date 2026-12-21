@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
   Utensils,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ export interface SimplifiedTrackerViewProps {
   onRemoveItem: (mealId: string, itemId: string) => Promise<void>;
   yesterdayEquivalents?: Record<string, YesterdayMealEquivalent>;
   onRepeatYesterday?: (meal: MealSection) => Promise<void>;
+  onOpenSuggestions?: () => void;
   error: string | null;
   notice: string | null;
 }
@@ -110,6 +112,7 @@ export function SimplifiedTrackerView({
   onRemoveItem,
   yesterdayEquivalents,
   onRepeatYesterday,
+  onOpenSuggestions,
   error,
   notice,
 }: SimplifiedTrackerViewProps) {
@@ -355,6 +358,17 @@ export function SimplifiedTrackerView({
                 Configurar meta
               </Link>
             </div>
+          )}
+
+          {!loading && hasActivePlan && onOpenSuggestions && (
+            <button
+              type="button"
+              className={styles.suggestionsBtn}
+              onClick={onOpenSuggestions}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              <span>O que posso comer agora?</span>
+            </button>
           )}
         </section>
 
