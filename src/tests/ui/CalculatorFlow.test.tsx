@@ -51,20 +51,18 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '30' } });
     fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '80' } });
     fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '180' } });
-    fireEvent.change(screen.getByLabelText(/Objetivo principal/i), {
-      target: { value: 'cutting' },
-    });
+    fireEvent.click(screen.getByRole('radio', { name: /Emagrecer/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
-
-    expect(await screen.findByText('1780 kcal')).toBeInTheDocument();
-    expect(screen.getByText('2759 kcal')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Emagrecimento gradual/i })).toBeInTheDocument();
-
-    const activateButtons = screen.getAllByRole('button', { name: /Ativar este plano/i });
-    fireEvent.click(activateButtons[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/Emagrecimento gradual/i);
+    expect(screen.getByRole('heading', { name: /Emagrecimento gradual/i })).toBeInTheDocument();
+
+    // Detalhes técnicos permanecem recolhidos por padrão e acessíveis sob demanda
+    expect(screen.queryByText('1780 kcal')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes do cálculo/i }));
+    expect(await screen.findByText('1780 kcal')).toBeInTheDocument();
+    expect(screen.getByText('2759 kcal')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
 

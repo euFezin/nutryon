@@ -53,6 +53,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pular por enquanto/i }));
+
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // 2. Perfil e Metas + ativação de plano para Usuário A
@@ -64,13 +67,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '28' } });
     fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '70' } });
     fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '170' } });
-    fireEvent.change(screen.getByLabelText(/Objetivo principal/i), {
-      target: { value: 'bulking' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /Ganhar massa/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 
-    const activateButtons = await screen.findAllByRole('button', { name: /Ativar este plano/i });
-    fireEvent.click(activateButtons[0]);
     expect(await screen.findByRole('status')).toHaveTextContent(/Ganho muscular controlado/i);
 
     // 3. Refeições com alimento oficial TACO
@@ -92,8 +91,8 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     // 4. Hábitos diários (água e passos)
     fireEvent.click(screen.getByRole('link', { name: /^Hábitos$/i }));
     expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '+500 ml' }));
-    fireEvent.click(screen.getByRole('button', { name: '+2.500' }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ Garrafa \(500 ml\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ 2\.500 passos/i }));
     expect(await screen.findByText('500 ml')).toBeInTheDocument();
     expect(await screen.findByText(/2\.500 passos/i)).toBeInTheDocument();
 
@@ -117,6 +116,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     });
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
+
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pular por enquanto/i }));
 
     // Usuário B não enxerga plano, calorias nem hábitos do Usuário A
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();

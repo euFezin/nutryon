@@ -1,4 +1,5 @@
-import type { ActivityLevel, BiologicalSex } from '@/domain/types';
+import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import type { ActivityLevel, BiologicalSex, ISODateString } from '@/domain/types';
 
 export const ACTIVITY_FACTORS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
@@ -125,6 +126,25 @@ export function calculateTdee(bmrKcal: number, activityLevel: ActivityLevel): nu
  */
 export function calculateSuggestedWaterMl(weightKg: number): number {
   return Math.round((weightKg * 35) / 50) * 50;
+}
+
+export function calculateAgeFromBirthDate(
+  birthDate: ISODateString | string | null | undefined,
+  referenceDate: ISODateString = toLocalISODate(),
+): number | null {
+  if (!birthDate || !isValidISODate(birthDate) || !isValidISODate(referenceDate)) {
+    return null;
+  }
+  const [by, bm, bd] = birthDate.split('-').map(Number);
+  const [ry, rm, rd] = referenceDate.split('-').map(Number);
+  let age = ry - by;
+  if (rm < bm || (rm === bm && rd < bd)) {
+    age -= 1;
+  }
+  if (age < METABOLIC_BOUNDS.minAgeYears || age > METABOLIC_BOUNDS.maxAgeYears) {
+    return null;
+  }
+  return age;
 }
 
 export function calculateMetabolicMetrics(input: MetabolicInput): MetabolicMetrics {

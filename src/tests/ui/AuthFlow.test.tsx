@@ -58,6 +58,10 @@ describe('Fluxos de autenticação na UI', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
+    // Conta nova entra no Onboarding e pode pular direto para o Painel
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pular por enquanto/i }));
+
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     // Simula recarregamento completo da aplicação com o mesmo banco local
@@ -91,6 +95,10 @@ describe('Fluxos de autenticação na UI', () => {
     });
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
+
+    // Conta nova entra no Onboarding e pode pular direto para o Painel
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pular por enquanto/i }));
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
@@ -126,6 +134,10 @@ describe('Fluxos de autenticação na UI', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
+    // Conta nova entra no Onboarding e pode pular direto para o Painel
+    expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pular por enquanto/i }));
+
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
@@ -139,7 +151,7 @@ describe('Fluxos de autenticação na UI', () => {
     await waitFor(async () => {
       const prefs = await bundle.repositories.preferences.getPreferences();
       const values = Object.values(prefs.uiPreferencesByUser ?? {});
-      expect(values).toEqual([{ toastDuration: 'off' }]);
+      expect(values).toEqual([{ onboardingCompleted: true, toastDuration: 'off' }]);
     });
 
     // 2. Abre Informações/Backup da conta -> Zona de risco começa recolhida

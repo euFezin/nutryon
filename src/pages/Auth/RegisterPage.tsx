@@ -38,7 +38,7 @@ export function RegisterPage() {
         acceptTerms,
         persistAcrossRestarts,
       });
-      navigate('/dashboard', { replace: true });
+      navigate('/onboarding', { replace: true });
     } catch (err) {
       if (err instanceof AuthError) {
         setError(err.message);

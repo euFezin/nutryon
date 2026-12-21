@@ -93,6 +93,7 @@ export interface UserUiPreferences {
   birthDate?: ISODateString | null;
   city?: string | null;
   bottomNavItems?: BottomNavRouteId[] | null;
+  onboardingCompleted?: boolean;
 }
 
 export interface ResolvedUserUiPreferences {
@@ -106,6 +107,7 @@ export interface ResolvedUserUiPreferences {
   birthDate: ISODateString | null;
   city: string | null;
   bottomNavItems: BottomNavRouteId[] | null;
+  onboardingCompleted: boolean;
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -119,6 +121,7 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   birthDate: null,
   city: null,
   bottomNavItems: null,
+  onboardingCompleted: false,
 };
 
 export function resolveUserUiPreferences(
@@ -163,5 +166,9 @@ export function resolveUserUiPreferences(
     birthDate: cleanBirthDate,
     city: cleanCity,
     bottomNavItems: sanitizeBottomNavItems(raw?.bottomNavItems),
+    onboardingCompleted:
+      typeof raw?.onboardingCompleted === 'boolean'
+        ? raw.onboardingCompleted
+        : DEFAULT_USER_UI_PREFERENCES.onboardingCompleted,
   };
 }

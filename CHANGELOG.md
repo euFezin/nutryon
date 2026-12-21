@@ -4,6 +4,25 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.23.0] - 2026-12-21 — Onboarding Multi-step, Redesign de Perfil e Metas e Nova Tela de Exercícios
+
+### Adicionado
+- **Onboarding Multi-step (`/onboarding`, `OnboardingPage`, `OnboardingStatusService`, `OnboardingGateRoute`):**
+  - Fluxo guiado em **7 passos sem rolagem** (`Boas-vindas e Nome` → `Seus dados` com cálculo etário via `calculateAgeFromBirthDate` → `Seu objetivo` com stepper de foco **`−`/`+`** para peso desejado → `Sua rotina` com 5 cards diretos sem container aninhado → `Seu VIX inicial` na categoria `Comum` → `Sua sugestão diária` em grade 2×2 expandida com explicação **`Por que essa escolha?`** → escolha visual entre **Modo Padrão** e **Modo Simplificado** com miniaturas fiéis).
+  - Persistência de `onboardingCompleted?: boolean` em `UserUiPreferences` e validação em `backupValidators.ts` sem migração do IndexedDB `v5`, com atalho **`Pular por enquanto`** e redirecionamento automático exclusivo para contas novas — contas existentes com `onboardingCompleted` ou qualquer dado prévio seguem direto para `/dashboard`.
+- **Componentes compartilhados e Redesign de Perfil e Metas (`/calculadora` + `src/components/profile-goals/`):**
+  - Extraídos `BodyAndGoalFields`, `RoutineAndGoalsSection`, `GoalsSummaryCard` e `MetabolicDetailsAccordion` compartilhados entre Onboarding e `/calculadora`.
+  - Interface limpa sem jargões técnicos expostos (`TMB`, `TDEE`, multiplicadores numéricos), resumo diário no topo, botão único **`Atualizar metas`** sincronizando perfil físico, `birthDate`, meta semanal de treinos e plano recomendado, mantendo `Personalizar metas` e detalhes técnicos recolhidos em **`Ver detalhes do cálculo`**.
+- **Redesign Completo de `/exercicios` (`ExercisesPage`, `LogExerciseModal`, `ExerciseRhythmCard`, `ExerciseEntryCard`):**
+  - Eliminação completa de termos técnicos (`MET`, `#código`, `Compendium`) em ambos os modos, e alteração do rótulo visível `Vigorosa` → **`Intensa`** (mantendo `'vigorous'` internamente no IndexedDB `v5`).
+  - Seletor compacto de data (`< Hoje 📅 >`), card semanal tocável (exibindo minutos por dia no Modo Padrão e dots no Simplificado + modal rápido de meta semanal), CTA **`+ Registrar treino`** + chips de atalho (`Musculação · Corrida · Luta · Caminhada · Ciclismo · Outros`), modal guiado em tela cheia no mobile / 2 colunas no desktop com criação simplificada sem MET, `Mais opções (opcional)` (incluindo calorias manuais e `restoreExerciseEntry` para `Desfazer`), e seções recolhíveis **`Ver equilíbrio muscular (7 dias)`** e **`Ver histórico de treinos`**.
+
+### Alterado / Removido
+- `RegisterPage` passa a direcionar novos cadastros para `/onboarding`; `.app-shell-onboarding` remove o padding herdado de `.app-main`/`BottomNav` garantindo continuidade do glow radial e área útil total no mobile.
+
+### Testes
+- Novo `OnboardingWizardFlow.test.tsx` e suítes UI atualizadas (`OnboardingFlow.test.tsx`, `CalculatorFlow.test.tsx`, `CustomMacrosFlow.test.tsx`, `ExerciseFlow.test.tsx`, `AuthFlow.test.tsx`, `FullJourney.test.tsx`, `HabitsFlow.test.tsx`, `NavigationResponsive.test.tsx`, `StreakFlow.test.tsx`), além de `tsc --noEmit`, `eslint .` e `vite build`.
+
 ## [1.22.0] - 2026-12-21 — Sistema VIX, Chamas do Streak, Redesign de Perfil & Evolução, Toast Configurável e `Repetir ontem`
 
 ### Adicionado

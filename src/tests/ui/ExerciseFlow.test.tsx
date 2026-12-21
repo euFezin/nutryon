@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
@@ -33,6 +33,14 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       persistAcrossRestarts: true,
     });
     userId = registered.id;
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: { onboardingCompleted: true },
+      },
+    });
   });
 
   afterEach(async () => {
@@ -62,86 +70,100 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(/Ref\. OMS: ≥ 150 min\/sem/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Registrar primeiro treino' })).toBeInTheDocument();
+    expect(screen.queryByText(/\bMET\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Compendium/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Registrar treino/i })).toBeInTheDocument();
 
-    // 2. Ajusta meta semanal configurável no rodapé expansível do card Ritmo (4x -> 5x)
-    const goalBtn = screen.getByRole('button', { name: /Meta: 4x\/sem/i });
-    expect(goalBtn).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(goalBtn);
-    expect(goalBtn).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByRole('button', { name: '5x' }));
-    expect(await screen.findByText('0 / 5 dias')).toBeInTheDocument();
-
-    // 3. Sem peso cadastrado: exibe aviso transparente e registra musculação com multi-select de grupos musculares
-    expect(screen.getByText(/Sem peso corporal cadastrado/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Quadríceps' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Posterior' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Glúteos' }));
-    fireEvent.change(screen.getByLabelText('Duração (obrigatória)'), {
-      target: { value: '60' },
+    // 2. Toca no card semanal do topo para ajustar meta semanal (4x -> 5x)
+    const rhythmCardBtn = screen.getByRole('button', {
+      name: /Resumo semanal: 0 de 4 treinos na semana/i,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar exercício' }));
+    fireEvent.click(rhythmCardBtn);
+    const goalModal = await screen.findByRole('dialog');
+    fireEvent.click(within(goalModal).getByRole('button', { name: '5x/sem' }));
+    expect(await screen.findByText(/0 de 5 treinos na semana/i)).toBeInTheDocument();
+
+    // 3. Usa atalho rápido Musculação -> abre modal guiado, expande Mais opções e registra grupos musculares
+    fireEvent.click(screen.getByRole('button', { name: 'Musculação' }));
+    const logDialog = await screen.findByRole('dialog');
+    expect(within(logDialog).queryByText(/\bMET\b/)).not.toBeInTheDocument();
+    expect(within(logDialog).getByRole('radio', { name: 'Intensa' })).toBeInTheDocument();
+    expect(within(logDialog).queryByRole('radio', { name: 'Vigorosa' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(logDialog).getByRole('button', { name: '60 min' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Quadríceps' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Posterior' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Glúteos' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Salvar treino' }));
 
     await waitFor(() => {
-      expect(screen.getByText('1 / 5 dias')).toBeInTheDocument();
+      expect(screen.getByText(/1 de 5 treinos na semana/i)).toBeInTheDocument();
       expect(screen.queryByText('#02054')).not.toBeInTheDocument();
-      expect(screen.queryByText('Repetir treino recente (1 clique)')).not.toBeInTheDocument();
-      expect(
-        screen.getByRole('heading', { name: /Equilíbrio Muscular · Últimos 7 dias/i }),
-      ).toBeInTheDocument();
-      expect(screen.getByText('3/10 grupos estimulados')).toBeInTheDocument();
     });
 
-    // 4. Corrida com distância exibe pace calculado automaticamente (30 min / 5 km = 6:00 min/km)
-    fireEvent.change(screen.getByLabelText('Pesquisar atividade'), {
-      target: { value: '12050' },
+    // Equilíbrio Muscular fica recolhido em acordeão discreto abaixo do histórico
+    const muscleToggle = screen.getByRole('button', {
+      name: /Ver equilíbrio muscular \(7 dias\)/i,
     });
-    fireEvent.click(await screen.findByRole('option', { name: /Corrida em ritmo constante/i }));
-    fireEvent.change(screen.getByLabelText('Duração (obrigatória)'), {
-      target: { value: '30' },
-    });
-    fireEvent.change(screen.getByLabelText('Distância (opcional)'), {
+    expect(muscleToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(muscleToggle);
+    expect(muscleToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('3/10 grupos estimulados')).toBeInTheDocument();
+
+    // 4. Atalho Corrida -> cria/registra com distância (30 min / 5 km) e sem MET exposto
+    fireEvent.click(screen.getByRole('button', { name: 'Corrida' }));
+    const runDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(runDialog).getByRole('button', { name: '30 min' }));
+    fireEvent.click(within(runDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
+    fireEvent.change(within(runDialog).getByLabelText(/Distância percorrida/i), {
       target: { value: '5' },
     });
-    expect(screen.getByText('6:00 min/km')).toBeInTheDocument();
+    fireEvent.click(within(runDialog).getByRole('button', { name: 'Salvar treino' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
-    // 5. Cria atividade personalizada e registra com peso manual pontual (80 kg -> 600 kcal)
-    fireEvent.click(screen.getByRole('tab', { name: /Meus exercícios/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Nova atividade/i }));
+    // Histórico fica recolhido no menu suspenso "Ver histórico de treinos"
+    const historyToggle = screen.getByRole('button', { name: /Ver histórico de treinos/i });
+    expect(historyToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(historyToggle);
+    expect(historyToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('6:00 min/km')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Nome da atividade'), {
+    // 5. Cria treino personalizado sem informar MET e registra com kcal manual opcional (600 kcal)
+    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
+    const customDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(customDialog).getByRole('button', { name: /Criar novo/i }));
+    fireEvent.change(within(customDialog).getByLabelText('Nome do treino'), {
       target: { value: 'Beach Tennis' },
     });
-    fireEvent.change(screen.getByLabelText('Intensidade referencial'), {
-      target: { value: 'vigorous' }, // referência 7.5 MET
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar atividade personalizada' }));
+    fireEvent.click(within(customDialog).getByRole('button', { name: 'Intensa' }));
+    fireEvent.click(within(customDialog).getByRole('button', { name: 'Usar este treino' }));
 
-    expect(await screen.findByRole('option', { name: /Beach Tennis/i })).toBeInTheDocument();
+    expect(await within(customDialog).findByRole('option', { name: /Beach Tennis/i })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Duração (obrigatória)'), {
-      target: { value: '60' },
+    fireEvent.click(within(customDialog).getByRole('button', { name: '60 min' }));
+    fireEvent.click(within(customDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
+    fireEvent.change(within(customDialog).getByLabelText(/Calorias manuais \(opcional\)/i), {
+      target: { value: '600' },
     });
-    fireEvent.change(screen.getByLabelText(/Peso pontual para esta estimativa/i), {
-      target: { value: '80' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar exercício' }));
+    fireEvent.click(within(customDialog).getByRole('button', { name: 'Salvar treino' }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/~600 kcal \(informativo\)/i)).toBeInTheDocument();
+    // 6. Repete/duplica treino registrado e desfaz pelo toast
+    const duplicateBtn = await screen.findByRole('button', {
+      name: /Repetir treino Beach Tennis/i,
     });
-
-    // 6. Duplica exercício registrado e desfaz pelo toast
-    const duplicateBtn = screen.getByRole('button', { name: /Duplicar exercício Beach Tennis/i });
+    expect(screen.getAllByText(/~600 kcal/i).length).toBeGreaterThanOrEqual(1);
     fireEvent.click(duplicateBtn);
-    expect(await screen.findByText('Treino duplicado')).toBeInTheDocument();
+    expect(await screen.findByText('Treino repetido')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getAllByText(/~600 kcal \(informativo\)/i)).toHaveLength(2);
+      expect(screen.getAllByRole('button', { name: /Repetir treino Beach Tennis/i })).toHaveLength(2);
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() => {
-      expect(screen.getAllByText(/~600 kcal \(informativo\)/i)).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /Repetir treino Beach Tennis/i })).toHaveLength(1);
     });
   });
 
@@ -204,6 +226,9 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     redirectView.unmount();
 
     renderApp('/evolucao?tab=habits');
+
+    // Expande histórico completo em Evolução -> Hábitos para exibir Exercícios (7 / 30 / 90 dias)
+    fireEvent.click(await screen.findByRole('button', { name: /Ver histórico completo/i }));
 
     // 7 dias: apenas a sessão de Musculação (60 min, ~480 kcal)
     expect(await screen.findByRole('heading', { name: 'Exercícios (7 dias)' })).toBeInTheDocument();

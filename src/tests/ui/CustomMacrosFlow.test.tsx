@@ -44,11 +44,11 @@ describe('Fluxo Personalização de Macronutrientes (/calculadora -> /dashboard)
       </PersistenceProvider>,
     );
 
-    // 1. Preenche dados físicos reais e calcula perfil inicial (sem valores fictícios pré-preenchidos)
+    // 1. Preenche dados físicos reais e atualiza metas iniciais
     fireEvent.change(await screen.findByLabelText(/^Idade$/i), { target: { value: '25' } });
     fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '75' } });
     fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '175' } });
-    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
     const customTab = await screen.findByRole('tab', { name: /Personalizar metas/i });
     fireEvent.click(customTab);
 
@@ -72,12 +72,16 @@ describe('Fluxo Personalização de Macronutrientes (/calculadora -> /dashboard)
     expect(activateBtn).not.toBeDisabled();
     fireEvent.click(activateBtn);
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/Meta Treino Intenso/i);
+    expect(
+      await screen.findByText(/Meta personalizada "Meta Treino Intenso" ativada/i),
+    ).toBeInTheDocument();
 
     // 4. Confirma no Painel (/dashboard)
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
-    expect(await screen.findByText(/Meta Treino Intenso/i)).toBeInTheDocument();
-    expect(screen.getByText('Personalizado')).toBeInTheDocument();
-    expect(screen.getByText('2140')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(await screen.findByText('2.140')).toBeInTheDocument();
+    expect(screen.getByText('0 / 180 g')).toBeInTheDocument();
+    expect(screen.getByText('0 / 220 g')).toBeInTheDocument();
+    expect(screen.getByText('0 / 60 g')).toBeInTheDocument();
   });
 });

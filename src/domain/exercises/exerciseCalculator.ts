@@ -200,6 +200,30 @@ export function getExerciseCategoryLabel(category: ExerciseCategory): string {
   return EXERCISE_CATEGORIES.find((item) => item.key === category)?.label ?? category;
 }
 
+export const EXERCISE_INTENSITY_LABELS: Readonly<Record<ExerciseIntensity, string>> = {
+  light: 'Leve',
+  moderate: 'Moderada',
+  vigorous: 'Intensa',
+};
+
+export function getExerciseIntensityLabel(intensity: ExerciseIntensity): string {
+  return EXERCISE_INTENSITY_LABELS[intensity] ?? intensity;
+}
+
+export function resolveAdjustedExerciseMet(
+  baseMet: number | null,
+  baseIntensity: ExerciseIntensity,
+  selectedIntensity: ExerciseIntensity,
+): number | null {
+  if (baseMet === null) return null;
+  if (baseIntensity === selectedIntensity) return baseMet;
+  const baseRef = CUSTOM_INTENSITY_REFERENCE_MET[baseIntensity];
+  const targetRef = CUSTOM_INTENSITY_REFERENCE_MET[selectedIntensity];
+  const scaled = (baseMet * targetRef) / baseRef;
+  const clamped = Math.min(EXERCISE_BOUNDS.maxMet, Math.max(EXERCISE_BOUNDS.minMet, scaled));
+  return Math.round(clamped * 10) / 10;
+}
+
 export function normalizeExerciseSearchText(input: string): string {
   return input
     .normalize('NFD')

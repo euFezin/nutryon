@@ -83,7 +83,7 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     // Em Refeições, o mesmo comportamento de barra inativa e aviso no topo se aplica após carregar o dia
     fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
     expect(
-      await screen.findByText(/Você ainda não ativou uma meta nutricional/i),
+      await screen.findByText(/Ative uma meta nutricional em Perfil e Metas para acompanhar seu saldo diário/i),
     ).toBeInTheDocument();
     expect(await screen.findByText(/Arroz integral cozido \(150 g\)/i)).toBeInTheDocument();
     const trackerCalorieBar = screen.getByRole('progressbar', {
@@ -104,30 +104,23 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     expect(weightInput.value).toBe('');
     expect(heightInput.value).toBe('');
 
-    // Tentar calcular sem preencher exibe orientação clara
-    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
+    // Tentar atualizar sem preencher exibe orientação clara
+    fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Preencha sua idade, peso atual e altura/i,
     );
 
-    // Preenche dados reais, escolhe Emagrecimento (2 cenários) e calcula
+    // Preenche dados reais, escolhe Emagrecer e atualiza metas
     fireEvent.change(ageInput, { target: { value: '29' } });
     fireEvent.change(weightInput, { target: { value: '68' } });
     fireEvent.change(heightInput, { target: { value: '165' } });
-    fireEvent.change(screen.getByLabelText(/Objetivo principal/i), {
-      target: { value: 'cutting' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Calcular metas nutricionais/i }));
-
-    expect(await screen.findByText(/Mais equilibrado/i)).toBeInTheDocument();
-
-    const activateButtons = screen.getAllByRole('button', { name: /Ativar este plano/i });
-    fireEvent.click(activateButtons[0]);
+    fireEvent.click(screen.getByRole('radio', { name: /Emagrecer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 
     const statusBanner = await screen.findByRole('status');
     expect(statusBanner).toHaveTextContent(/Emagrecimento gradual/i);
     expect(
-      within(statusBanner).getByRole('link', { name: /Registrar primeira refeição/i }),
+      within(statusBanner).getByRole('link', { name: /Ir para Refeições/i }),
     ).toBeInTheDocument();
     expect(
       within(statusBanner).getByRole('link', { name: /Ir para o Painel/i }),

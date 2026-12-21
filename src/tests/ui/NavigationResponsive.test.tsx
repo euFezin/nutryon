@@ -93,6 +93,14 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       persistAcrossRestarts: true,
     });
     userId = registered.id;
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: { onboardingCompleted: true },
+      },
+    });
   });
 
   afterEach(async () => {
@@ -297,6 +305,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       uiPreferencesByUser: {
         ...(prefs.uiPreferencesByUser ?? {}),
         [userId]: {
+          onboardingCompleted: true,
           bottomNavItems: ['dashboard', 'tracker', 'evolution', 'profile'],
         },
       },

@@ -32,6 +32,14 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
       persistAcrossRestarts: true,
     });
     userId = registered.id;
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: { onboardingCompleted: true },
+      },
+    });
   });
 
   afterEach(async () => {

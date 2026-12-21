@@ -988,6 +988,7 @@ function validatePreferences(
     const rawBirthDate = raw.uiPreferences.birthDate;
     const rawCity = raw.uiPreferences.city;
     const rawBottomNavItems = raw.uiPreferences.bottomNavItems;
+    const rawOnboardingCompleted = raw.uiPreferences.onboardingCompleted;
 
     if (
       (rawToast !== undefined &&
@@ -1002,7 +1003,8 @@ function validatePreferences(
       (rawAvatarId !== undefined && typeof rawAvatarId !== 'string') ||
       (rawBirthDate !== undefined && rawBirthDate !== null && typeof rawBirthDate !== 'string') ||
       (rawCity !== undefined && rawCity !== null && typeof rawCity !== 'string') ||
-      (rawBottomNavItems !== undefined && rawBottomNavItems !== null && !Array.isArray(rawBottomNavItems))
+      (rawBottomNavItems !== undefined && rawBottomNavItems !== null && !Array.isArray(rawBottomNavItems)) ||
+      (rawOnboardingCompleted !== undefined && typeof rawOnboardingCompleted !== 'boolean')
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1049,6 +1051,9 @@ function validatePreferences(
       ...(sanitizedBirthDate !== undefined ? { birthDate: sanitizedBirthDate } : {}),
       ...(sanitizedCity !== undefined ? { city: sanitizedCity } : {}),
       ...(sanitizedBottomNav !== undefined ? { bottomNavItems: sanitizedBottomNav } : {}),
+      ...(rawOnboardingCompleted !== undefined
+        ? { onboardingCompleted: rawOnboardingCompleted }
+        : {}),
     };
   }
 

@@ -7,6 +7,7 @@ import {
   getCompendiumCatalog,
   getCompendiumExerciseByCode,
   normalizeMuscleGroups,
+  resolveAdjustedExerciseMet,
   resolveExerciseWeight,
   searchCompendiumExercises,
   validateExerciseDate,
@@ -66,6 +67,8 @@ export interface LogCompendiumExerciseInput {
   compendiumCode: string;
   durationMinutes: number;
   distanceKm?: number | null;
+  intensityOverride?: ExerciseIntensity;
+  manualKcalOverride?: number | null;
   manualWeightKg?: number | null;
   muscleGroups?: MuscleGroup[];
   notes?: string;
@@ -79,6 +82,7 @@ export interface LogCustomExerciseInput {
   distanceKm?: number | null;
   intensityOverride?: ExerciseIntensity;
   metOverride?: number | null;
+  manualKcalOverride?: number | null;
   manualWeightKg?: number | null;
   muscleGroups?: MuscleGroup[];
   notes?: string;
@@ -91,6 +95,7 @@ export interface UpdateExerciseEntryInput {
   durationMinutes: number;
   distanceKm?: number | null;
   intensity?: ExerciseIntensity;
+  manualKcalOverride?: number | null;
   manualWeightKg?: number | null;
   muscleGroups?: MuscleGroup[];
   notes?: string;
@@ -246,16 +251,32 @@ export class ExerciseService {
       );
     }
 
+    const effectiveIntensity = input.intensityOverride ?? item.intensity;
+    if (!EXERCISE_INTENSITY_SET.has(effectiveIntensity)) {
+      throw new ExerciseValidationError('Intensidade inválida para o exercício.');
+    }
+    const effectiveMet =
+      resolveAdjustedExerciseMet(item.met, item.intensity, effectiveIntensity) ?? item.met;
+
+    if (
+      input.manualKcalOverride !== undefined &&
+      input.manualKcalOverride !== null &&
+      (!Number.isFinite(input.manualKcalOverride) ||
+        input.manualKcalOverride < 1 ||
+        input.manualKcalOverride > 10_000)
+    ) {
+      throw new ExerciseValidationError('Informe um gasto calórico manual entre 1 e 10.000 kcal.');
+    }
+
     const resolvedWeight = await this.resolveWeightForDate(
       input.userId,
       input.date,
       input.manualWeightKg,
     );
-    const estimatedKcal = calculateExerciseKcal(
-      item.met,
-      resolvedWeight.weightKg,
-      input.durationMinutes,
-    );
+    const estimatedKcal =
+      input.manualKcalOverride !== undefined && input.manualKcalOverride !== null
+        ? Math.round(input.manualKcalOverride)
+        : calculateExerciseKcal(effectiveMet, resolvedWeight.weightKg, input.durationMinutes);
 
     const muscleError = validateMuscleGroups(input.muscleGroups);
     if (muscleError) {
@@ -273,8 +294,8 @@ export class ExerciseService {
       customExerciseId: null,
       name: item.namePtBr,
       category: item.category,
-      intensity: item.intensity,
-      met: item.met,
+      intensity: effectiveIntensity,
+      met: effectiveMet,
       durationMinutes: input.durationMinutes,
       distanceKm: item.supportsDistance ? (input.distanceKm ?? null) : null,
       weightKgUsed: resolvedWeight.weightKg,
@@ -308,10 +329,24 @@ export class ExerciseService {
       throw new ExerciseValidationError('Intensidade inválida para o exercício.');
     }
 
-    const met = input.metOverride !== undefined ? input.metOverride : custom.defaultMet;
+    const baseMet = input.metOverride !== undefined ? input.metOverride : custom.defaultMet;
+    const met =
+      input.metOverride !== undefined
+        ? baseMet
+        : resolveAdjustedExerciseMet(baseMet, custom.intensity, intensity);
     const metError = validateExerciseMet(met);
     if (metError) {
       throw new ExerciseValidationError(metError);
+    }
+
+    if (
+      input.manualKcalOverride !== undefined &&
+      input.manualKcalOverride !== null &&
+      (!Number.isFinite(input.manualKcalOverride) ||
+        input.manualKcalOverride < 1 ||
+        input.manualKcalOverride > 10_000)
+    ) {
+      throw new ExerciseValidationError('Informe um gasto calórico manual entre 1 e 10.000 kcal.');
     }
 
     const resolvedWeight = await this.resolveWeightForDate(
@@ -319,11 +354,10 @@ export class ExerciseService {
       input.date,
       input.manualWeightKg,
     );
-    const estimatedKcal = calculateExerciseKcal(
-      met,
-      resolvedWeight.weightKg,
-      input.durationMinutes,
-    );
+    const estimatedKcal =
+      input.manualKcalOverride !== undefined && input.manualKcalOverride !== null
+        ? Math.round(input.manualKcalOverride)
+        : calculateExerciseKcal(met, resolvedWeight.weightKg, input.durationMinutes);
 
     const muscleError = validateMuscleGroups(input.muscleGroups);
     if (muscleError) {
@@ -397,11 +431,22 @@ export class ExerciseService {
       nextWeightSource = resolved.source;
     }
 
-    const estimatedKcal = calculateExerciseKcal(
-      existing.met,
-      nextWeightKg,
-      input.durationMinutes,
-    );
+    if (
+      input.manualKcalOverride !== undefined &&
+      input.manualKcalOverride !== null &&
+      (!Number.isFinite(input.manualKcalOverride) ||
+        input.manualKcalOverride < 1 ||
+        input.manualKcalOverride > 10_000)
+    ) {
+      throw new ExerciseValidationError('Informe um gasto calórico manual entre 1 e 10.000 kcal.');
+    }
+
+    const nextMet = resolveAdjustedExerciseMet(existing.met, existing.intensity, nextIntensity);
+
+    const estimatedKcal =
+      input.manualKcalOverride !== undefined && input.manualKcalOverride !== null
+        ? Math.round(input.manualKcalOverride)
+        : calculateExerciseKcal(nextMet, nextWeightKg, input.durationMinutes);
 
     const muscleError = validateMuscleGroups(input.muscleGroups);
     if (muscleError) {
@@ -416,6 +461,7 @@ export class ExerciseService {
       ...existing,
       date: nextDate,
       intensity: nextIntensity,
+      met: nextMet,
       durationMinutes: input.durationMinutes,
       distanceKm: nextDistance,
       weightKgUsed: nextWeightKg,
@@ -486,6 +532,16 @@ export class ExerciseService {
       throw new ExerciseValidationError('Registro de exercício não encontrado para esta conta.');
     }
     await this.repos.exerciseEntries.deleteById(entryId);
+  }
+
+  async restoreExerciseEntry(userId: string, entry: ExerciseEntry): Promise<ExerciseEntry> {
+    if (entry.userId !== userId) {
+      throw new ExerciseValidationError('Registro de exercício não pertence a esta conta.');
+    }
+    return this.repos.exerciseEntries.save({
+      ...entry,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async listByDate(userId: string, date: ISODateString): Promise<DailyExerciseSummary> {

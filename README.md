@@ -14,8 +14,9 @@ Projetado em identidade visual escura *midnight* com verde esmeralda, o Nutryon 
   - Arco calórico central (**Restantes**, **Consumidas** e **Gastas** informativo), macronutrientes (**Proteínas · Carboidratos · Gorduras**) e gaveta expansível de qualidade nutricional (**Fibras**, **Sódio** e **Açúcares** quando disponíveis).
   - Seção de refeições com lançamento rápido (`+`), gráfico de evolução de peso no desktop e atalhos rápidos para **Água**, **Passos**, **Sono**, **Peso** e **Exercícios**.
   - **Modo Simplificado exclusivo para mobile (`<= 768px`):** tipografia ampliada, macro principal alternável e navegação otimizada (`BottomNav` flutuante + cápsula `🔥 Streak | Perfil`).
-- **Calculadora Metabólica & Metas Personalizadas (`/calculadora`):**
-  - Cálculo transparente de TMB (Mifflin-St Jeor), TDEE e sugestões de hidratação, com distribuição determinística para *Cutting*, *Manutenção* e *Bulking* e ajuste fino coerente de macronutrientes (regra Atwater).
+- **Onboarding Guiado & Perfil/Metas (`/onboarding`, `/calculadora`):**
+  - Onboarding em 7 passos sem rolagem para contas novas (dados físicos, objetivo com stepper de peso desejado, rotina, VIX inicial, sugestão diária comentada e escolha entre Modo Padrão e Simplificado), sem interromper contas existentes.
+  - Cálculo transparente de gasto energético, metas de calorias/macronutrientes (Atwater) e hidratação com linguagem simples na tela principal, detalhes técnicos recolhidos sob demanda e personalização livre de macros.
 - **Catálogo Nutricional e Medidas Caseiras (`/alimentos`):**
   - Integra a **Tabela TACO (4ª edição — NEPA/UNICAMP, 597 alimentos)**, seleção curada da **TBCA/USP (v7.2 — FCF/USP/FoRC, 2.389 alimentos)**, **suplementos esportivos genéricos** (sinalizados como referência) e **Meus alimentos** personalizados (com unidade configurável em `g` ou `ml`, favoritos e ação **Duplicar**).
   - Sugestões calibradas de **medidas caseiras** (base Pinheiro / TBCA / IBGE-POF) com precedência estrita pelo substantivo principal (ex.: pães, bolos, biscoitos, tortas e iogurtes antes de sabores/ingredientes secundários) e preservação dos atalhos de *scoop* para suplementos.
@@ -24,7 +25,7 @@ Projetado em identidade visual escura *midnight* com verde esmeralda, o Nutryon 
 - **Hábitos Diários & Streak (`/habitos`):**
   - Controle de **Água**, **Passos** (com estimativa calórica informativa integrável opcionalmente ao resumo diário via `includeStepsInSummary`), **Sono** (horas e minutos + metas diárias configuráveis), calendário de consistência de 7 dias, histórico unificado de **Desfazer** entre Dashboard e `/habitos`, e sistema de **Sequência Diária (Streak)**.
 - **Exercícios e Equilíbrio Muscular (`/exercicios`):**
-  - Catálogo curado de **75 atividades** baseado no *2024 Adult Compendium of Physical Activities* + atividades personalizadas por usuário, cálculo informativo $\text{kcal} = \text{MET} \times \text{peso (kg)} \times (\text{min} / 60)$ (sem alterar a meta alimentar), multi-seleção de **10 grupos musculares** com painel de recuperação (**Equilíbrio Muscular · Últimos 7 dias**), card **Ritmo dos últimos 7 dias** com meta semanal configurável (`2x–7x`) e duplicação rápida de treinos com **Desfazer**.
+  - Registro guiado em linguagem simples baseado em catálogo curado de **75 atividades** + treinos personalizados por usuário (sem termos técnicos expostos), atalhos por categoria, duração rápida, intensidade (`Leve · Moderada · Intensa`), resumo semanal tocável com meta configurável (`1x–7x`), histórico recolhível agrupado por data com duplicação/`Desfazer` e equilíbrio muscular dos últimos 7 dias.
 - **Evolução & Relatórios (`/evolucao`):**
   - Histórico e gráfico SVG de **peso corporal** com média móvel de 7 dias, **Relatórios nutricionais**, **Qualidade nutricional** e métricas consolidadas de **Hábitos e Exercícios** em janelas móveis de **7, 30 e 90 dias**.
 - **Conta Local, Backup JSON e PWA (`/configuracoes`):**
@@ -75,12 +76,12 @@ npm run build
 
 - `/` — Página inicial de apresentação do Nutryon.
 - `/sobre`, `/termos`, `/privacidade` — Documentação institucional, metodologia científica (`/sobre#metodologia`) e continuidade histórica.
-- `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável).
+- `/cadastro` e `/login` — Autenticação local (PBKDF2 + sessão configurável) e `/onboarding` para novos cadastros.
 - `/dashboard` — Painel principal (Padrão e Modo Simplificado mobile) com resumo calórico, refeições, evolução e hábitos do dia.
-- `/calculadora` — Perfil físico, calculadora metabólica (TMB/TDEE) e personalização de macronutrientes.
+- `/calculadora` — Perfil físico, metas diárias sem jargões e personalização de macronutrientes.
 - `/rastreador` — Refeições do dia, modelos salvos, cópia de dias anteriores e adição rápida de alimentos (por gramas/ml ou medidas caseiras).
 - `/habitos` — Acompanhamento diário de água, passos, sono e metas contextuais.
-- `/exercicios` — Registro de treinos (Compendium 2024 + personalizados), ritmo semanal e equilíbrio/recuperação muscular.
+- `/exercicios` — Registro guiado de treinos por categoria, ritmo semanal, histórico por dia e equilíbrio muscular.
 - `/evolucao` — Evolução de peso corporal com previsão de meta, relatórios nutricionais e métricas consolidadas (`7d / 30d / 90d / Todo o Período`) de hábitos e exercícios.
 - `/alimentos` — Consulta às bases **TACO**, **TBCA/USP**, **Suplementos** e gestão de **Meus alimentos** personalizados.
 - `/perfil`, `/perfil/editar` e `/meu-vix` — Hub de perfil com mascote interativo **VIX**, galeria desbloqueável por metas e edição rápida de conta, metas, barra de navegação e backup JSON (além de `/configuracoes`).
@@ -89,7 +90,7 @@ npm run build
 
 ## Documentação do Projeto
 
-- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.22.0`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
+- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.23.0`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
 - [CHANGELOG.md](./CHANGELOG.md) — Histórico detalhado das alterações entregues em cada versão.
 - [AGENTS.md](./AGENTS.md) — Diretrizes de arquitetura, convenções e restrições para desenvolvimento e agentes.
 - [docs/produto.md](./docs/produto.md) — Visão do produto, público-alvo, módulos, fluxos de uso, decisões e limitações conhecidas.

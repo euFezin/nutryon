@@ -6,6 +6,7 @@ import { UiPreferencesProvider } from '@/app/providers/UiPreferencesProvider';
 import { useAuth } from '@/app/providers/useAuth';
 import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { GuestOnlyRoute } from '@/app/routing/GuestOnlyRoute';
+import { OnboardingGateRoute } from '@/app/routing/OnboardingGateRoute';
 import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
 import { Footer } from '@/components/Footer/Footer';
 import { BottomNav } from '@/components/Navbar/BottomNav';
@@ -26,6 +27,7 @@ import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
 import { LandingPage } from '@/pages/LandingPage/LandingPage';
 import { MeuVixPage } from '@/pages/MeuVixPage/MeuVixPage';
+import { OnboardingPage } from '@/pages/OnboardingPage/OnboardingPage';
 import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
 import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
@@ -36,19 +38,27 @@ function AppShellRoutes() {
   const location = useLocation();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const isAuthenticated = !isLoading && Boolean(user);
+  const isOnboardingRoute = location.pathname === '/onboarding';
   const isDashboardRoute = location.pathname === '/dashboard';
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
   const hideFooter =
-    isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute));
+    isOnboardingRoute ||
+    (isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute)));
 
   return (
     <ToastProvider toastDuration={toastDuration}>
       <div
-        className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''} ${
-          isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
+        className={`app-shell ${
+          isOnboardingRoute
+            ? 'app-shell-onboarding'
+            : isAuthenticated
+              ? 'app-shell-authenticated'
+              : ''
+        } ${
+          !isOnboardingRoute && isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
         }`}
       >
-        <Navbar />
+        {!isOnboardingRoute && <Navbar />}
         <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -74,10 +84,22 @@ function AppShellRoutes() {
           />
 
           <Route
+            path="/onboarding"
+            element={
+              <ProtectedRoute>
+                <OnboardingGateRoute mode="require_pending">
+                  <OnboardingPage />
+                </OnboardingGateRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <DashboardPage />
+                <OnboardingGateRoute mode="require_completed">
+                  <DashboardPage />
+                </OnboardingGateRoute>
               </ProtectedRoute>
             }
           />
@@ -166,7 +188,7 @@ function AppShellRoutes() {
         </Routes>
       </main>
         {!hideFooter && <Footer />}
-        <BottomNav />
+        {!isOnboardingRoute && <BottomNav />}
       </div>
     </ToastProvider>
   );

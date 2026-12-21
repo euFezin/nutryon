@@ -1,6 +1,9 @@
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Badge, ConfirmInline } from '@/components/ui';
-import { getExerciseCategoryLabel, getMuscleGroupLabel } from '@/domain/exercises/exerciseCalculator';
+import {
+  getExerciseIntensityLabel,
+  getMuscleGroupLabel,
+} from '@/domain/exercises/exerciseCalculator';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
 import type { ExerciseEntry } from '@/domain/types';
@@ -15,7 +18,7 @@ export interface ExerciseEntryCardProps {
 }
 
 /**
- * Item de atividade registrada em estética midnight, com ações Editar · Duplicar · Excluir.
+ * Item compacto de treino registrado sem jargões técnicos (sem MET ou códigos).
  */
 export function ExerciseEntryCard({
   entry,
@@ -29,27 +32,24 @@ export function ExerciseEntryCard({
   return (
     <div className={styles.entryRow}>
       <div className={styles.entryInfo}>
-        <div className={styles.entryTitleRow}>
+        <div className={styles.entryTop}>
           <strong className={styles.entryName}>{entry.name}</strong>
-          <div className={styles.entryTitleMeta}>
-            <Badge variant="neutral">{getExerciseCategoryLabel(entry.category)}</Badge>
-            {entry.source === 'custom' && <Badge variant="neutral">Personalizado</Badge>}
-          </div>
+          <Badge variant="neutral">{getExerciseIntensityLabel(entry.intensity)}</Badge>
         </div>
 
         <div className={styles.entryMetrics}>
           <span>{formatExerciseDuration(entry.durationMinutes)}</span>
+          {entry.estimatedKcal !== null && (
+            <span className={styles.entryKcal}>
+              ~{entry.estimatedKcal.toLocaleString('pt-BR')} kcal
+            </span>
+          )}
           {entry.distanceKm !== null && (
             <span>
               {entry.distanceKm.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km
             </span>
           )}
           {performanceBadge && <span>{performanceBadge}</span>}
-          <span className={entry.estimatedKcal !== null ? styles.entryKcalHighlight : undefined}>
-            {entry.estimatedKcal !== null
-              ? `~${entry.estimatedKcal.toLocaleString('pt-BR')} kcal (informativo)`
-              : 'Sem estimativa calórica'}
-          </span>
         </div>
 
         {resolvedGroups.length > 0 && (
@@ -68,26 +68,26 @@ export function ExerciseEntryCard({
       <div className={styles.entryActions}>
         <button
           type="button"
-          className={styles.actionBtn}
-          aria-label={`Editar exercício ${entry.name}`}
+          className={styles.iconBtn}
+          aria-label={`Editar treino ${entry.name}`}
+          title="Editar"
           onClick={() => onEdit(entry)}
         >
           <Pencil size={15} aria-hidden="true" />
-          <span className={styles.actionLabel}>Editar</span>
         </button>
 
         <button
           type="button"
-          className={styles.actionBtn}
-          aria-label={`Duplicar exercício ${entry.name}`}
+          className={styles.iconBtn}
+          aria-label={`Repetir treino ${entry.name}`}
+          title="Duplicar"
           onClick={() => onDuplicate(entry)}
         >
           <Copy size={15} aria-hidden="true" />
-          <span className={styles.actionLabel}>Duplicar</span>
         </button>
 
         <ConfirmInline
-          triggerLabel={`Excluir exercício ${entry.name}`}
+          triggerLabel={`Excluir treino ${entry.name}`}
           triggerContent={<Trash2 size={15} aria-hidden="true" />}
           onConfirm={() => onDelete(entry)}
         />
