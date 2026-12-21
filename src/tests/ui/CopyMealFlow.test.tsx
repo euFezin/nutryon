@@ -121,4 +121,37 @@ describe('Fluxo Copiar Refeição Anterior (/rastreador -> /dashboard) (Etapa 3 
       await screen.findByLabelText(/Sequência atual: 2 dias\. Recorde histórico: 2 dias\./i),
     ).toBeInTheDocument();
   });
+
+  it('repete refeição de ontem em 1 toque e permite desfazer pelo toast (v1.22.0)', async () => {
+    const today = toLocalISODate();
+    const yesterday = shiftISODate(today, -1);
+
+    const trackerService = new CalorieTrackerService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
+    );
+
+    await trackerService.addFoodToMeal(userId, yesterday, 'meal-dinner', 'taco-3', 150, 'taco');
+
+    renderApp('/rastreador');
+
+    // Jantar possui equivalente ontem; Almoço não possui
+    const repeatDinnerBtn = await screen.findByRole('button', {
+      name: /Repetir ontem em Jantar/i,
+    });
+    expect(screen.queryByRole('button', { name: /Repetir ontem em Almoço/i })).not.toBeInTheDocument();
+
+    fireEvent.click(repeatDinnerBtn);
+
+    expect(await screen.findByText('Arroz cozido (150 g)')).toBeInTheDocument();
+    expect(await screen.findByText(/1 alimento repetido de ontem para Jantar\./i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Desfazer$/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Arroz cozido (150 g)')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -9,6 +9,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  RotateCcw,
   SlidersHorizontal,
   Trash2,
   Utensils,
@@ -17,6 +18,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
+  type YesterdayMealEquivalent,
 } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService, type DailyExerciseSummary } from '@/application/ExerciseService';
@@ -234,6 +236,9 @@ export function CalorieTrackerPage() {
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+  const [yesterdayEquivalents, setYesterdayEquivalents] = useState<
+    Record<string, YesterdayMealEquivalent>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -276,17 +281,27 @@ export function CalorieTrackerPage() {
     setLoading(true);
     setError(null);
     try {
-      const [log, savedProfile, plan, templates, resolvedQualityGoals, habits, exercises, weightList] =
-        await Promise.all([
-          trackerService.getDailyLog(user.id, selectedDate),
-          nutritionService.getProfile(user.id),
-          nutritionService.getActivePlan(user.id),
-          savedMealService.listByUser(user.id),
-          qualityService.getGoals(user.id),
-          habitService.getByDate(user.id, selectedDate),
-          exerciseService.listByDate(user.id, selectedDate),
-          repositories.weightEntries.listByUser(user.id),
-        ]);
+      const [
+        log,
+        savedProfile,
+        plan,
+        templates,
+        resolvedQualityGoals,
+        habits,
+        exercises,
+        weightList,
+        yesterdayMap,
+      ] = await Promise.all([
+        trackerService.getDailyLog(user.id, selectedDate),
+        nutritionService.getProfile(user.id),
+        nutritionService.getActivePlan(user.id),
+        savedMealService.listByUser(user.id),
+        qualityService.getGoals(user.id),
+        habitService.getByDate(user.id, selectedDate),
+        exerciseService.listByDate(user.id, selectedDate),
+        repositories.weightEntries.listByUser(user.id),
+        trackerService.getYesterdayEquivalents(user.id, selectedDate),
+      ]);
       setDailyLog(log);
       setProfile(savedProfile);
       setActivePlan(plan);
@@ -294,6 +309,7 @@ export function CalorieTrackerPage() {
       setQualityGoals(resolvedQualityGoals);
       setDayHabits(habits);
       setDayExercises(exercises);
+      setYesterdayEquivalents(yesterdayMap);
       const sortedWeights = [...weightList].sort((a, b) => b.date.localeCompare(a.date));
       setLatestWeightKg(sortedWeights[0]?.weightKg ?? savedProfile?.weightKg ?? null);
       setFiberTargetInput(String(resolvedQualityGoals.fiberTargetG));
@@ -608,6 +624,44 @@ export function CalorieTrackerPage() {
     });
   }
 
+  async function handleRepeatYesterdayMeal(meal: MealSection) {
+    if (!user) return;
+    setError(null);
+    const targetDate = selectedDate;
+    try {
+      const result = await trackerService.repeatMealFromYesterday(user.id, targetDate, meal.id);
+      setDailyLog(result.updatedLog);
+      showToast({
+        message: `${result.copiedCount} ${
+          result.copiedCount === 1 ? 'alimento repetido' : 'alimentos repetidos'
+        } de ontem para ${result.targetMealName}.`,
+        tone: 'success',
+        action: {
+          label: 'Desfazer',
+          onClick: async () => {
+            const reverted = await trackerService.removeFoodItems(
+              user.id,
+              targetDate,
+              meal.id,
+              result.copiedItemIds,
+            );
+            setDailyLog(reverted);
+            showToast({
+              message: `Itens repetidos removidos de ${result.targetMealName}.`,
+              tone: 'info',
+            });
+          },
+        },
+      });
+    } catch (err) {
+      setError(
+        err instanceof CalorieTrackerError
+          ? err.message
+          : 'Não foi possível repetir a refeição de ontem.',
+      );
+    }
+  }
+
   async function handleSaveMealAsTemplate(templateName: string, templateNotes: string | null) {
     if (!user || !savingTemplateFromMeal) return;
     setError(null);
@@ -682,6 +736,8 @@ export function CalorieTrackerPage() {
           onAddFoodToMeal={(meal) => setAddingToMeal(meal)}
           onEditItemGrams={handleEditItemGramsDirect}
           onRemoveItem={handleRemoveItem}
+          yesterdayEquivalents={yesterdayEquivalents}
+          onRepeatYesterday={handleRepeatYesterdayMeal}
           error={error}
           notice={notice}
         />
@@ -1161,6 +1217,7 @@ export function CalorieTrackerPage() {
               const totals = calculateMealTotals(meal);
               const suggestedTarget = targetsByMealId.get(meal.id) ?? null;
               const hasItems = meal.items.length > 0;
+              const yesterdayEq = yesterdayEquivalents[meal.id];
               return (
                 <Card key={meal.id} className={styles.mealCard}>
                   <div className={styles.mealHeader}>
@@ -1191,7 +1248,24 @@ export function CalorieTrackerPage() {
                   </div>
 
                   {!hasItems ? (
-                    <p className={styles.emptyMeal}>Nenhum item adicionado</p>
+                    <div className={styles.emptyMealRow}>
+                      <p className={styles.emptyMeal}>Nenhum item adicionado</p>
+                      {yesterdayEq && (
+                        <button
+                          type="button"
+                          className={styles.repeatYesterdayBtn}
+                          aria-label={`Repetir ontem em ${meal.name}`}
+                          onClick={() => void handleRepeatYesterdayMeal(meal)}
+                        >
+                          <RotateCcw size={13} aria-hidden="true" />
+                          <span>
+                            Repetir ontem ({yesterdayEq.itemCount}{' '}
+                            {yesterdayEq.itemCount === 1 ? 'item' : 'itens'} ·{' '}
+                            {Math.round(yesterdayEq.kcal)} kcal)
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className={styles.itemList}>
                       {meal.items.map((item) => {
@@ -1422,6 +1496,17 @@ export function CalorieTrackerPage() {
 
                   <div className={styles.mealFooterBar}>
                     <div className={styles.mealFooterSecondary}>
+                      {hasItems && yesterdayEq && (
+                        <button
+                          type="button"
+                          className={styles.mealPillAction}
+                          aria-label={`Repetir ontem em ${meal.name}`}
+                          onClick={() => void handleRepeatYesterdayMeal(meal)}
+                        >
+                          <RotateCcw size={12} aria-hidden="true" />
+                          Ontem
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={styles.mealPillAction}

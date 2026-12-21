@@ -11,6 +11,9 @@ import styles from './CalorieHistoryChart.module.css';
 export interface CalorieHistoryChartProps {
   days: DailyNutritionReportPoint[];
   targetCalories: number | null;
+  showReadout?: boolean;
+  selectedDate?: ISODateString | null;
+  onSelectDate?: (date: ISODateString) => void;
 }
 
 function formatShortDate(dateStr: ISODateString): string {
@@ -36,8 +39,20 @@ function getQualityBadge(quality: DayRecordQuality): {
   return { label: 'Sem registros', variant: 'neutral' };
 }
 
-export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChartProps) {
-  const [selectedDate, setSelectedDate] = useState<ISODateString | null>(null);
+export function CalorieHistoryChart({
+  days,
+  targetCalories,
+  showReadout = true,
+  selectedDate: controlledSelectedDate,
+  onSelectDate,
+}: CalorieHistoryChartProps) {
+  const [internalSelectedDate, setInternalSelectedDate] = useState<ISODateString | null>(null);
+  const selectedDate =
+    controlledSelectedDate !== undefined ? controlledSelectedDate : internalSelectedDate;
+  const setSelectedDate = (date: ISODateString) => {
+    setInternalSelectedDate(date);
+    onSelectDate?.(date);
+  };
   const isCompact = useMediaQuery('(max-width: 640px)');
 
   if (days.length === 0) {
@@ -96,31 +111,33 @@ export function CalorieHistoryChart({ days, targetCalories }: CalorieHistoryChar
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.readout} aria-live="polite">
-        <div className={styles.readoutPrimary}>
-          <span>
-            Data: <strong>{formatFullDate(inspected.date)}</strong>
-          </span>
-          {inspected.quality === 'empty' ? (
-            <span>Nenhum alimento registrado nesta data</span>
-          ) : (
-            <>
-              <span>
-                Calorias: <strong>{Math.round(inspected.totals.kcal)} kcal</strong>
-                {inspected.caloriePctOfTarget !== null
-                  ? ` (${inspected.caloriePctOfTarget}% da meta)`
-                  : ''}
-              </span>
-              <span>
-                P: <strong>{inspected.totals.proteinG}g</strong> · C:{' '}
-                <strong>{inspected.totals.carbsG}g</strong> · G:{' '}
-                <strong>{inspected.totals.fatG}g</strong>
-              </span>
-            </>
-          )}
+      {showReadout && (
+        <div className={styles.readout} aria-live="polite">
+          <div className={styles.readoutPrimary}>
+            <span>
+              Data: <strong>{formatFullDate(inspected.date)}</strong>
+            </span>
+            {inspected.quality === 'empty' ? (
+              <span>Nenhum alimento registrado nesta data</span>
+            ) : (
+              <>
+                <span>
+                  Calorias: <strong>{Math.round(inspected.totals.kcal)} kcal</strong>
+                  {inspected.caloriePctOfTarget !== null
+                    ? ` (${inspected.caloriePctOfTarget}% da meta)`
+                    : ''}
+                </span>
+                <span>
+                  P: <strong>{inspected.totals.proteinG}g</strong> · C:{' '}
+                  <strong>{inspected.totals.carbsG}g</strong> · G:{' '}
+                  <strong>{inspected.totals.fatG}g</strong>
+                </span>
+              </>
+            )}
+          </div>
+          <Badge variant={inspectedBadge.variant}>{inspectedBadge.label}</Badge>
         </div>
-        <Badge variant={inspectedBadge.variant}>{inspectedBadge.label}</Badge>
-      </div>
+      )}
 
       <div className={styles.svgWrap}>
         <svg

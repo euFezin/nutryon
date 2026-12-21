@@ -1,5 +1,5 @@
 import { getExerciseCategoryLabel } from '@/domain/exercises/exerciseCalculator';
-import { HABIT_METRICS_PERIOD_DAYS } from '@/domain/habits/habitMetricsCalculator';
+import { resolveMetricsWindow } from '@/domain/habits/habitMetricsCalculator';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import type {
   ExerciseCategory,
@@ -67,9 +67,12 @@ export function formatExerciseDuration(minutes: number | null): string {
 export function buildExerciseMetricsSummary(
   input: BuildExerciseMetricsInput,
 ): ExerciseMetricsSummary {
-  const totalDays = HABIT_METRICS_PERIOD_DAYS[input.period];
   const endDate = input.endDate;
-  const startDate = shiftISODate(endDate, -(totalDays - 1));
+  const { startDate, totalDays } = resolveMetricsWindow(
+    input.period,
+    endDate,
+    input.entries.map((entry) => entry.date),
+  );
 
   const entriesInRange = input.entries.filter((entry) =>
     isWithinRange(entry.date, startDate, endDate),

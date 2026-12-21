@@ -1,4 +1,5 @@
 import { AccountMenu } from './AccountMenu';
+import { resolveStreakFlame } from '@/domain/streak/streakFlame';
 import { useCurrentStreak } from '@/hooks/useCurrentStreak';
 import type { DailyStreakSummary, PublicUser } from '@/domain/types';
 import styles from './UnifiedStatusPill.module.css';
@@ -44,21 +45,28 @@ export function UnifiedStatusPill({
     return null;
   }
 
+  const flame = streakSummary ? resolveStreakFlame(streakSummary) : null;
+
   return (
     <div className={`${styles.unifiedPill} ${!compact ? styles.unifiedPillExpanded : ''}`}>
-      {streakSummary && (
+      {streakSummary && flame && (
         <div
           className={styles.streakSegment}
           aria-label={`Sequência atual: ${formatStreakDays(
             streakSummary.currentStreak,
           )}. Recorde histórico: ${formatStreakDays(streakSummary.bestStreak)}.`}
-          title={`Sequência atual: ${formatStreakDays(
+          title={`${flame.label} · Sequência atual: ${formatStreakDays(
             streakSummary.currentStreak,
           )} · Recorde: ${formatStreakDays(streakSummary.bestStreak)}`}
         >
-          <span className={styles.streakFire} aria-hidden="true">
-            🔥
-          </span>
+          <img
+            src={flame.imagePath}
+            alt=""
+            width={20}
+            height={20}
+            aria-hidden="true"
+            className={styles.streakFireImg}
+          />
           {compact ? (
             <strong className={styles.streakCountCompact}>{streakSummary.currentStreak}</strong>
           ) : (

@@ -75,6 +75,7 @@ function createViewportController(initialWidth: number) {
 
 describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e flash de auth)', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
   const originalMatchMedia = window.matchMedia;
 
   beforeEach(async () => {
@@ -83,7 +84,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     bundle = createLocalPersistence(`nutryon_nav_resp_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const registered = await auth.register({
       name: 'Camila Andrade',
       email: 'camila@nutryon.app',
       password: 'Password123',
@@ -91,6 +92,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = registered.id;
   });
 
   afterEach(async () => {
@@ -166,6 +168,8 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(within(panel).getByText('camila@nutryon.app')).toBeInTheDocument();
     expect(within(panel).queryByText(/Sessão local ativa/i)).not.toBeInTheDocument();
     expect(within(panel).queryByText(/Dispositivo atual/i)).not.toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Meu Perfil/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: /Meu VIX/i })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Perfil e Metas/i })).toBeInTheDocument();
     expect(within(panel).queryByRole('switch', { name: /Modo Simplificado/i })).not.toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
@@ -283,6 +287,40 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(screen.queryByRole('img', { name: 'Nutryon' })).not.toBeInTheDocument();
     expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+  });
+
+  it('Mobile (390px): respeita customização de bottomNavItems vinda de UiPreferences', async () => {
+    createViewportController(390);
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          bottomNavItems: ['dashboard', 'tracker', 'evolution', 'profile'],
+        },
+      },
+    });
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    expect(within(bottomNav).getByRole('link', { name: /^Painel$/i })).toBeInTheDocument();
+    expect(
+      await within(bottomNav).findByRole('link', { name: /^Refeições$/i }),
+    ).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Evolução$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Perfil$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('button', { name: /^Mais$/i })).toBeInTheDocument();
   });
 
   it('Mobile (390px) visitante: não monta BottomNav e abre menu de visitante sob demanda', async () => {

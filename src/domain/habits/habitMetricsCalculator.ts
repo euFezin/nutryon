@@ -1,8 +1,9 @@
-import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
+import { diffISODays, isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import type {
   DailyHabitRecord,
   DailyMealLog,
+  HabitDailyChartPoint,
   HabitMetricsPeriod,
   HabitMetricsSummary,
   HabitWeeklyBucket,
@@ -11,11 +12,42 @@ import type {
   WeightEntry,
 } from '@/domain/types';
 
-export const HABIT_METRICS_PERIOD_DAYS: Record<HabitMetricsPeriod, number> = {
+export const HABIT_METRICS_PERIOD_DAYS: Record<'7d' | '30d' | '90d', number> = {
   '7d': 7,
   '30d': 30,
   '90d': 90,
 };
+
+export function resolveMetricsWindow(
+  period: HabitMetricsPeriod,
+  endDate: ISODateString,
+  candidateDates: readonly ISODateString[],
+): { startDate: ISODateString; totalDays: number } {
+  if (period !== 'all') {
+    const totalDays = HABIT_METRICS_PERIOD_DAYS[period];
+    return {
+      totalDays,
+      startDate: shiftISODate(endDate, -(totalDays - 1)),
+    };
+  }
+
+  let earliest: ISODateString | null = null;
+  for (const date of candidateDates) {
+    if (!isValidISODate(date) || date > endDate) continue;
+    if (earliest === null || date < earliest) {
+      earliest = date;
+    }
+  }
+
+  const totalDays = earliest
+    ? Math.min(1825, Math.max(1, diffISODays(earliest, endDate) + 1))
+    : 7;
+
+  return {
+    totalDays,
+    startDate: shiftISODate(endDate, -(totalDays - 1)),
+  };
+}
 
 export const DEFAULT_HABIT_GOALS = {
   waterMl: 2000,
@@ -76,9 +108,13 @@ function isWithinRange(
  * - Proteção total contra divisão por zero (retorna `null` em médias e taxas quando `loggedDays === 0`).
  */
 export function buildHabitMetricsSummary(input: BuildHabitMetricsInput): HabitMetricsSummary {
-  const totalDays = HABIT_METRICS_PERIOD_DAYS[input.period];
   const endDate = input.endDate;
-  const startDate = shiftISODate(endDate, -(totalDays - 1));
+  const candidateDates: ISODateString[] = [
+    ...input.habitRecords.map((r) => r.date),
+    ...input.mealLogs.map((l) => l.date),
+    ...input.weightEntries.map((w) => w.date),
+  ];
+  const { startDate, totalDays } = resolveMetricsWindow(input.period, endDate, candidateDates);
 
   // Indexa registros dentro da janela por data local (deduplicando caso haja repetição)
   const habitsByDate = new Map<ISODateString, DailyHabitRecord>();
@@ -298,6 +334,39 @@ export function buildHabitMetricsSummary(input: BuildHabitMetricsInput): HabitMe
     });
   }
 
+  const dailyPoints: HabitDailyChartPoint[] = [];
+  for (let offset = 0; offset < totalDays; offset += 1) {
+    const date = shiftISODate(startDate, offset);
+    const habit = habitsByDate.get(date);
+    const waterMl = habit?.waterMl ?? 0;
+    const sleepHours = habit?.sleepHours ?? null;
+    const stepsCount = habit?.steps ?? 0;
+
+    let loggedCount = 0;
+    let goalsMetCount = 0;
+    if (waterMl > 0) {
+      loggedCount += 1;
+      if (waterMl >= input.goals.water.ml) goalsMetCount += 1;
+    }
+    if (sleepHours !== null && sleepHours > 0) {
+      loggedCount += 1;
+      if (sleepHours >= input.goals.sleep.hours) goalsMetCount += 1;
+    }
+    if (stepsCount > 0) {
+      loggedCount += 1;
+      if (stepsCount >= input.goals.steps.steps) goalsMetCount += 1;
+    }
+
+    dailyPoints.push({
+      date,
+      waterMl,
+      sleepHours,
+      steps: stepsCount,
+      goalsMetCount,
+      loggedCount,
+    });
+  }
+
   return {
     period: input.period,
     startDate,
@@ -320,5 +389,6 @@ export function buildHabitMetricsSummary(input: BuildHabitMetricsInput): HabitMe
       overallGoalHitRatePct,
     },
     weeklyBuckets,
+    dailyPoints,
   };
 }

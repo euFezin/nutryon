@@ -1,0 +1,85 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 16, 29, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 12.5px;
+}
+
+.readoutPrimary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #94a3b8;
+}
+
+.readoutPrimary strong {
+  color: #f8fafc;
+}
+
+.svgWrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gridLine {
+  stroke: rgba(148, 163, 184, 0.12);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: #64748b;
+  font-size: 10.5px;
+  font-family: var(--font-body);
+}
+
+.goalLine {
+  stroke: rgba(56, 189, 248, 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+.trendLine {
+  stroke: #10b981;
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pointGroup {
+  cursor: pointer;
+}
+
+.pointDot {
+  fill: #34d399;
+  stroke: #0b1220;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.pointDotActive {
+  fill: #f8fafc;
+  stroke: #10b981;
+  stroke-width: 2.5;
+}
+
+.hitArea {
+  fill: transparent;
+}

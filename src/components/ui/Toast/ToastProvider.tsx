@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
-import type { ToastPreferenceMode } from '@/persistence/contracts/PreferencesRepository';
+import {
+  TOAST_DURATION_MS,
+  isValidToastDuration,
+  type ToastDuration,
+} from '@/domain/types';
 import {
   ToastContext,
   UI_PREFS_UPDATED_EVENT,
@@ -9,36 +13,30 @@ import {
 } from './toastContext';
 import styles from './ToastViewport.module.css';
 
-const DEFAULT_DURATION_MS = 2200;
-const SHORT_DURATION_MS = 1500;
-const ACTION_DURATION_MS = 3500;
+const ACTION_EXTRA_MS = 1500;
 const MAX_VISIBLE_TOASTS = 2;
 
 export interface ToastProviderProps {
   children: ReactNode;
-  toastMode?: ToastPreferenceMode;
+  toastDuration?: ToastDuration;
 }
 
-export function ToastProvider({ children, toastMode = 'normal' }: ToastProviderProps) {
+export function ToastProvider({ children, toastDuration = '2s' }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [activeMode, setActiveMode] = useState<ToastPreferenceMode>(toastMode);
-  const activeModeRef = useRef<ToastPreferenceMode>(activeMode);
-  activeModeRef.current = activeMode;
+  const [activeDuration, setActiveDuration] = useState<ToastDuration>(toastDuration);
+  const activeDurationRef = useRef<ToastDuration>(activeDuration);
+  activeDurationRef.current = activeDuration;
   const timersRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
-    setActiveMode(toastMode);
-  }, [toastMode]);
+    setActiveDuration(toastDuration);
+  }, [toastDuration]);
 
   useEffect(() => {
     function handlePrefsUpdated(event: Event) {
-      const detail = (event as CustomEvent<{ toastMode?: ToastPreferenceMode }>).detail;
-      if (
-        detail?.toastMode === 'normal' ||
-        detail?.toastMode === 'short' ||
-        detail?.toastMode === 'actions_only'
-      ) {
-        setActiveMode(detail.toastMode);
+      const detail = (event as CustomEvent<{ toastDuration?: unknown }>).detail;
+      if (isValidToastDuration(detail?.toastDuration)) {
+        setActiveDuration(detail.toastDuration);
       }
     }
     window.addEventListener(UI_PREFS_UPDATED_EVENT, handlePrefsUpdated);
@@ -54,46 +52,48 @@ export function ToastProvider({ children, toastMode = 'normal' }: ToastProviderP
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const showToast = useCallback(
-    (input: ToastInput): string => {
-      const mode = activeModeRef.current;
-      const tone = input.tone ?? 'success';
-      if (mode === 'actions_only' && !input.action && tone !== 'error') {
-        return '';
-      }
+  const showToast = useCallback((input: ToastInput): string => {
+    const durationSetting = activeDurationRef.current;
+    const tone = input.tone ?? 'success';
+    // Em 'off', suprime todos os toasts exceto erros (Desfazer permanece nos cards).
+    if (durationSetting === 'off' && tone !== 'error') {
+      return '';
+    }
 
-      const id =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-      const nextItem: ToastItem = {
-        id,
-        message: input.message,
-        tone,
-        action: input.action,
-      };
+    const nextItem: ToastItem = {
+      id,
+      message: input.message,
+      tone,
+      action: input.action,
+    };
 
-      setToasts((prev) => {
-        const trimmed = prev.slice(-(MAX_VISIBLE_TOASTS - 1));
-        return [...trimmed, nextItem];
-      });
+    setToasts((prev) => {
+      const trimmed = prev.slice(-(MAX_VISIBLE_TOASTS - 1));
+      return [...trimmed, nextItem];
+    });
 
-      const baseDuration =
-        mode === 'short' ? SHORT_DURATION_MS : DEFAULT_DURATION_MS;
-      const duration = input.durationMs ?? (input.action ? ACTION_DURATION_MS : baseDuration);
-      if (duration > 0) {
-        const timerId = window.setTimeout(() => {
-          timersRef.current.delete(id);
-          setToasts((prev) => prev.filter((item) => item.id !== id));
-        }, duration);
-        timersRef.current.set(id, timerId);
-      }
+    const baseDurationMs =
+      durationSetting === 'off'
+        ? TOAST_DURATION_MS['2s']
+        : TOAST_DURATION_MS[durationSetting];
+    const duration =
+      input.durationMs ?? (input.action ? baseDurationMs + ACTION_EXTRA_MS : baseDurationMs);
 
-      return id;
-    },
-    [],
-  );
+    if (duration > 0) {
+      const timerId = window.setTimeout(() => {
+        timersRef.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, duration);
+      timersRef.current.set(id, timerId);
+    }
+
+    return id;
+  }, []);
 
   useEffect(() => {
     const timers = timersRef.current;

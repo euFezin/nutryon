@@ -74,11 +74,13 @@ describe('Fluxo Evolução de Peso (/evolucao -> /dashboard)', () => {
       screen.getByRole('img', { name: /Gráfico de evolução do peso corporal com 3 registros/i }),
     ).toBeInTheDocument();
 
-    // Configura peso desejado de 75.0 kg -> diferença 4,1 kg acima da meta
+    // Configura peso desejado de 75.0 kg -> diferença 4,1 kg acima da meta e previsão
     fireEvent.change(screen.getByLabelText(/Peso desejado/i), { target: { value: '75.0' } });
     fireEvent.click(screen.getByRole('button', { name: /Salvar metas de peso/i }));
 
-    expect(await screen.findByText(/4,1 kg acima da meta/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/4,1 kg acima da meta/i)).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/A previsão é de:/i)).toBeInTheDocument();
+    expect(screen.getByText(/semana/i)).toBeInTheDocument();
 
     // Navega ao Painel e verifica integração do card Evolução de peso com gráfico
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));

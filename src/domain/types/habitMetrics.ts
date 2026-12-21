@@ -1,6 +1,6 @@
 import type { ISODateString } from './habit';
 
-export type HabitMetricsPeriod = '7d' | '30d' | '90d';
+export type HabitMetricsPeriod = '7d' | '30d' | '90d' | 'all';
 
 export type HabitGoalSource = 'custom' | 'weight_estimate' | 'default';
 
@@ -122,6 +122,15 @@ export interface HabitWeeklyBucket {
   endWeightKg: number | null;
 }
 
+export interface HabitDailyChartPoint {
+  date: ISODateString;
+  waterMl: number;
+  sleepHours: number | null;
+  steps: number;
+  goalsMetCount: number;
+  loggedCount: number;
+}
+
 export interface HabitMetricsSummary {
   period: HabitMetricsPeriod;
   startDate: ISODateString;
@@ -133,4 +142,5 @@ export interface HabitMetricsSummary {
   steps: StepsMetrics;
   routineCorrelation: RoutineCorrelationSummary;
   weeklyBuckets: HabitWeeklyBucket[];
+  dailyPoints?: HabitDailyChartPoint[];
 }

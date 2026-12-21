@@ -77,8 +77,8 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
         },
       });
 
-      if (patch.toastMode !== undefined) {
-        notifyUiPreferencesUpdated(nextResolved.toastMode);
+      if (patch.toastDuration !== undefined || patch.toastMode !== undefined) {
+        notifyUiPreferencesUpdated(nextResolved.toastDuration);
       }
     },
     [preferences, user],

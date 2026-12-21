@@ -4,6 +4,34 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.22.0] - 2026-12-21 — Sistema VIX, Chamas do Streak, Redesign de Perfil & Evolução, Toast Configurável e `Repetir ontem`
+
+### Adicionado
+- **Sistema de avatares VIX e Chamas de Streak (`public/assets/vix/`, `public/assets/streaks/`, `vixCatalog.ts`, `vixSpeech.ts`, `streakFlame.ts`):**
+  - 16 avatares VIX (`6 Comum`, `6 Hábitos`, `4 Lendários`, incluindo **`VIX Fogo`** por `bestStreak >= 30` e **`VIX Freaky`** por `15` dias cumprindo todas as metas) avaliados localmente por usuário, com persistência de `selectedVixAvatarId` em `UserUiPreferences` sem migração do IndexedDB `v5`.
+  - 7 ícones de chama de Streak (`Fogo_Apagado`, `Fogo_Normal`, `Fogo_Azul`, `Fogo_Verde`, `Fogo_Roxo`, `Fogo_Rosa`, `Fogo_Vermelho`) aplicados na cápsula `UnifiedStatusPill`.
+  - **`VixInteractiveAvatar`:** animação *idle* com halo radial, reação ao toque (`prefers-reduced-motion`) e balão de fala contextual do dia.
+- **Hub de Perfil, Edição e Galeria VIX (`/perfil`, `/perfil/editar`, `/meu-vix`):**
+  - **`ProfilePage` (`/perfil`):** destaque do VIX interativo e cartões diretos para **`Editar Perfil`**, **`Personalize seu VIX`** e **`Evolução e Metas`**.
+  - **`EditProfilePage` (`/perfil/editar` e `/configuracoes`):** seções organizadas (**`Minha conta`**, **`Minhas Preferências`** e **`Outros`**) com modais rápidos inline para nome, e-mail/senha, data de nascimento sincronizada com a idade do perfil físico, cidade, sexo biológico, metas de água, passos, meta semanal de exercícios (`2x–7x`), tempo de avisos rápidos e barra de navegação personalizável, além de backup JSON e zona de risco recolhida.
+  - **`MeuVixPage` (`/meu-vix`):** showcase do mascote equipado e grade em 2 colunas agrupada por categoria com estado bloqueado e requisito de desbloqueio.
+- **Navegação personalizável (`BottomNav`, `AccountMenu`):** suporte a `1` a `4` abas fixadas antes de **`Mais`** (`bottomNavItems` em uma única linha horizontal), miniatura do avatar VIX no cabeçalho/menu e atalhos para **`Meu Perfil`** e **`Meu VIX`**.
+- **Redesign de `/evolucao` e previsão de meta (`weightForecast.ts`, `HabitTrendChart`):**
+  - Abas **`Peso Corporal` · `Nutrição` · `Hábitos`** com filtros **`7 dias` · `30 dias` · `90 dias` · `Todo o Período` (`'all'`)** em toda a camada de domínio/serviços.
+  - Padronização das 3 abas com cards de gráfico limpos (`Meu Peso`, `Minha Nutrição`, `Meus Hábitos`), card separado para leitura do ponto/dia selecionado logo abaixo do gráfico, cards coloridos externos de resumo, separação de **`Registro de peso`** e **`Meta de peso`** com previsão em semanas, e accordion **`Ver histórico completo`**.
+- **Toast configurável, Desfazer unificado e `Repetir ontem`:**
+  - `toastDuration` (`off | 2s | 3s | 4s`, com `+1,5s` para `Desfazer` e compatibilidade retroativa com `toastMode` em `uiPreferences.ts` e `backupValidators.ts`).
+  - `useHabitUndoToast` unificando o `Desfazer` entre Dashboard e `/habitos` via evento global e `sessionStorage`.
+  - Botão **`Repetir ontem`** por refeição em `/rastreador` (Padrão e Simplificado) via `CalorieTrackerService.repeatMealFromYesterday`.
+
+### Alterado / Removido
+- Removido o botão manual de voltar (`← Perfil`) em `/perfil/editar` e `/meu-vix`, respeitando a navegação nativa por gesto do dispositivo.
+- Removidos os dots de dias (`S T Q Q S S D`) da aba `/habitos` nos modos Padrão e Simplificado, os campos *"Observação (opcional)"* e *"Peso inicial"* em `/evolucao`, e textos informativos/explicativos nos cards de `/evolucao` quando o **Modo Simplificado** está ativo.
+- Substituídas as mini pílulas pesadas de contagem de qualidade nutricional em `Nutrição` por indicador horizontal discreto em 3 colunas.
+
+### Testes
+- Validadas as suítes `weightForecast.test.ts` (`4/4`), `uiPreferences.test.ts` (`3/3`), `vixCatalog.test.ts` (`2/2`), `ToastPreferences.test.tsx` (`2/2`), `VixProfileFlow.test.tsx` (`3/3`), `NavigationResponsive.test.tsx` (`6/6`), `EvolutionFlow.test.tsx` (`3/3`), `NutritionReportsFlow.test.tsx` (`2/2`), `NutritionalQualityFlow.test.tsx` (`3/3`), `HabitMetricsFlow.test.tsx` (`1/1`), `HabitsFlow.test.tsx` (`3/3`), `SimplifiedModeFlow.test.tsx` (`3/3`), `DashboardRedesignFlow.test.tsx` (`5/5`), `AuthFlow.test.tsx` (`5/5`), `StreakFlow.test.tsx` (`3/3`), `CopyMealFlow.test.tsx` (`2/2`) e `BackupFlow.test.tsx` (`1/1`), além de `tsc --noEmit`, `eslint src` e `vite build`.
+
 ## [1.21.0] - 2026-12-17 — Redesign Midnight de `/exercicios`, Duplicação de Treinos e Precedência de Medidas Caseiras
 
 ### Adicionado

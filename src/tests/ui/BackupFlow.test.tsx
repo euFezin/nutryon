@@ -99,7 +99,11 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
     try {
       renderApp('/configuracoes');
 
-      expect(await screen.findByText(/62 kg · 166 cm · 26 anos/i)).toBeInTheDocument();
+      fireEvent.click(
+        await screen.findByRole('button', { name: /Informações\/Backup da conta/i }),
+      );
+
+      expect(await screen.findByText(/Sessão local:/i)).toBeInTheDocument();
 
       // 1. Exportar backup JSON
       fireEvent.click(screen.getByRole('button', { name: /Exportar backup \(\.json\)/i }));
@@ -136,7 +140,9 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
       expect(
         await screen.findByText(/Este arquivo não pertence ao aplicativo Nutryon/i),
       ).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: /Confirmar restauração de backup/i }),
+      ).not.toBeInTheDocument();
 
       // 4. Selecionar o backup válido abre modal de prévia com aviso de sobrescrita
       const validFile = new File([exportedJson], 'nutryon-backup.json', {
@@ -144,7 +150,9 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
       });
       fireEvent.change(fileInput, { target: { files: [validFile] } });
 
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('dialog', {
+        name: /Confirmar restauração de backup/i,
+      });
       expect(within(dialog).getByText(/Confirmar restauração de backup/i)).toBeInTheDocument();
       expect(within(dialog).getByText(/2 \(2 alimentos\)/i)).toBeInTheDocument();
       expect(
@@ -153,12 +161,16 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
 
       // Cancelar não grava nada
       fireEvent.click(within(dialog).getByRole('button', { name: /^Cancelar$/i }));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: /Confirmar restauração de backup/i }),
+      ).not.toBeInTheDocument();
       expect(await bundle.repositories.mealLogs.listByUser(userId)).toHaveLength(0);
 
       // 5. Selecionar novamente e confirmar restauração
       fireEvent.change(fileInput, { target: { files: [validFile] } });
-      const confirmDialog = await screen.findByRole('dialog');
+      const confirmDialog = await screen.findByRole('dialog', {
+        name: /Confirmar restauração de backup/i,
+      });
       fireEvent.click(
         within(confirmDialog).getByRole('button', { name: /Confirmar e substituir dados/i }),
       );
@@ -167,7 +179,7 @@ describe('Fluxo Backup Local JSON (/configuracoes -> /dashboard) (Etapa 1 — v1
         (await screen.findAllByText(/Backup restaurado com sucesso\. Sequência atual: 2 dias\./i))
           .length,
       ).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText(/62 kg · 166 cm · 26 anos/i)).toBeInTheDocument();
+      expect(screen.getByText(/Sessão local:/i)).toBeInTheDocument();
 
       // 6. Navegar ao Dashboard sem recarregar a página confirma perfil, calorias e Streak atualizados
       fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);

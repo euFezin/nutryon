@@ -11,6 +11,11 @@ import { NutritionQualityService } from '@/application/NutritionQualityService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { StreakService } from '@/application/StreakService';
 import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
+import {
+  HABIT_UNDO_APPLIED_EVENT,
+  useHabitUndoToast,
+  type HabitUndoAppliedDetail,
+} from '@/app/hooks/useHabitUndoToast';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -23,8 +28,6 @@ import {
 } from '@/domain/habits/habitMetricsCalculator';
 import {
   clearStepsUndo,
-  popSleepUndo,
-  popWaterUndo,
   pushSleepUndo,
   pushStepsUndo,
   pushWaterUndo,
@@ -91,6 +94,7 @@ export function DashboardPage() {
     useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
+  const { showHabitUndoToast } = useHabitUndoToast();
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -316,11 +320,18 @@ export function DashboardPage() {
     const handleDataRestored = () => {
       void loadSelectedDate();
     };
+    const handleHabitUndo = (event: Event) => {
+      const detail = (event as CustomEvent<HabitUndoAppliedDetail>).detail;
+      if (!user || detail?.userId !== user.id || detail.date !== selectedDate) return;
+      void loadSelectedDate();
+    };
     window.addEventListener(DATA_RESTORED_EVENT, handleDataRestored);
+    window.addEventListener(HABIT_UNDO_APPLIED_EVENT, handleHabitUndo);
 
     return () => {
       mounted = false;
       window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
+      window.removeEventListener(HABIT_UNDO_APPLIED_EVENT, handleHabitUndo);
     };
   }, [exerciseService, habitService, selectedDate, today, trackerService, user]);
 
@@ -332,31 +343,17 @@ export function DashboardPage() {
   async function handleQuickAddWater(deltaMl: number) {
     if (!user) return;
     const targetDate = selectedDate;
-    const previousWater = dayHabits?.waterMl ?? 0;
     const updated = await habitService.addWaterMl(user.id, targetDate, deltaMl);
     pushWaterUndo(user.id, targetDate, deltaMl);
     setDayHabits(updated);
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
     }
-    showToast({
+    showHabitUndoToast({
+      kind: 'water',
+      userId: user.id,
+      date: targetDate,
       message: `+${deltaMl} ml adicionados (${updated.waterMl} ml).`,
-      tone: 'success',
-      action: {
-        label: 'Desfazer',
-        onClick: async () => {
-          popWaterUndo(user.id, targetDate);
-          const restored = await habitService.setWaterMl(user.id, targetDate, previousWater);
-          setDayHabits(restored);
-          if (targetDate === today) {
-            setTodayHabitsForStreak(restored);
-          }
-          showToast({
-            message: `Água restaurada para ${previousWater} ml.`,
-            tone: 'info',
-          });
-        },
-      },
     });
   }
 
@@ -370,30 +367,14 @@ export function DashboardPage() {
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
     }
-    showToast({
+    showHabitUndoToast({
+      kind: 'sleep',
+      userId: user.id,
+      date: targetDate,
       message:
         updated.sleepHours !== null
           ? `Sono registrado: ${formatSleepDuration(updated.sleepHours)}.`
           : 'Registro de sono limpo.',
-      tone: 'success',
-      action: {
-        label: 'Desfazer',
-        onClick: async () => {
-          popSleepUndo(user.id, targetDate);
-          const restored = await habitService.setSleepHours(user.id, targetDate, previousSleep);
-          setDayHabits(restored);
-          if (targetDate === today) {
-            setTodayHabitsForStreak(restored);
-          }
-          showToast({
-            message:
-              previousSleep !== null
-                ? `Sono restaurado para ${formatSleepDuration(previousSleep)}.`
-                : 'Registro de sono removido.',
-            tone: 'info',
-          });
-        },
-      },
     });
   }
 
@@ -421,9 +402,11 @@ export function DashboardPage() {
     if (targetDate === today) {
       setTodayHabitsForStreak(updated);
     }
-    showToast({
+    showHabitUndoToast({
+      kind: 'steps',
+      userId: user.id,
+      date: targetDate,
       message: `+${delta.toLocaleString('pt-BR')} passos (${updated.steps.toLocaleString('pt-BR')}).`,
-      tone: 'success',
     });
   }
 

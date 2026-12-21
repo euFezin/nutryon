@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, Info, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, Pencil, Scale, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -10,6 +10,7 @@ import {
   WeightTrackingService,
   type WeightOverview,
 } from '@/application/WeightTrackingService';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
@@ -17,13 +18,14 @@ import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from '@/components/ui';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
+import { calculateWeightGoalForecast } from '@/domain/weight/weightForecast';
 import { scrollToElement } from '@/utils/scrollToElement';
 import { HabitMetricsSection } from './HabitMetricsSection';
 import { NutritionReportsSection } from './NutritionReportsSection';
 import styles from './EvolutionPage.module.css';
 
 type EvolutionTab = 'weight' | 'reports' | 'habits';
-type ChartRange = '30d' | '90d' | 'all';
+type ChartRange = '7d' | '30d' | '90d' | 'all';
 
 const INITIAL_HISTORY_VISIBLE = 5;
 
@@ -43,6 +45,7 @@ function formatSignedKg(value: number): string {
 
 export function EvolutionPage() {
   const { user } = useAuth();
+  const { isSimplifiedActive } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
 
@@ -110,7 +113,8 @@ export function EvolutionPage() {
   const today = toLocalISODate();
   const [activeTab, setActiveTab] = useState<EvolutionTab>(() => {
     const param = searchParams.get('tab');
-    if (param === 'reports' || param === 'habits') return param;
+    if (param === 'reports' || param === 'nutrition') return 'reports';
+    if (param === 'habits') return 'habits';
     return 'weight';
   });
 
@@ -118,15 +122,15 @@ export function EvolutionPage() {
     setActiveTab(nextTab);
     setSearchParams(nextTab === 'weight' ? {} : { tab: nextTab }, { replace: true });
   }
+
   const [overview, setOverview] = useState<WeightOverview | null>(null);
   const [profile, setProfile] = useState<PhysicalProfile | null>(null);
   const [range, setRange] = useState<ChartRange>('30d');
 
   const [entryDate, setEntryDate] = useState<ISODateString>(today);
   const [entryWeight, setEntryWeight] = useState('');
-  const [entryNotes, setEntryNotes] = useState('');
+  const [selectedWeightPointId, setSelectedWeightPointId] = useState<string | null>(null);
 
-  const [initialWeightInput, setInitialWeightInput] = useState('');
   const [targetWeightInput, setTargetWeightInput] = useState('');
 
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +138,7 @@ export function EvolutionPage() {
   const [savingEntry, setSavingEntry] = useState(false);
   const [savingGoals, setSavingGoals] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [showMethodInfo, setShowMethodInfo] = useState(false);
   const weightFormCardRef = useRef<HTMLDivElement | null>(null);
 
   const loadOverview = useCallback(async () => {
@@ -144,9 +149,6 @@ export function EvolutionPage() {
     ]);
     setOverview(data);
     setProfile(savedProfile);
-    setInitialWeightInput(
-      data.goals.initialWeightKg !== null ? String(data.goals.initialWeightKg) : '',
-    );
     setTargetWeightInput(
       data.goals.targetWeightKg !== null ? String(data.goals.targetWeightKg) : '',
     );
@@ -159,10 +161,27 @@ export function EvolutionPage() {
   const filteredSeries = useMemo(() => {
     if (!overview) return [];
     if (range === 'all') return overview.series;
-    const daysBack = range === '30d' ? 29 : 89;
+    const daysBack = range === '7d' ? 6 : range === '30d' ? 29 : 89;
     const cutoff = shiftISODate(today, -daysBack);
     return overview.series.filter((point) => point.date >= cutoff);
   }, [overview, range, today]);
+
+  const forecast = useMemo(
+    () =>
+      calculateWeightGoalForecast(
+        overview?.series ?? [],
+        overview?.goals.targetWeightKg ?? null,
+      ),
+    [overview],
+  );
+
+  const inspectedWeightPoint = useMemo(() => {
+    if (filteredSeries.length === 0) return null;
+    return (
+      filteredSeries.find((point) => point.id === selectedWeightPointId) ??
+      filteredSeries[filteredSeries.length - 1]
+    );
+  }, [filteredSeries, selectedWeightPointId]);
 
   const movingAverageByEntryId = useMemo(() => {
     const map = new Map<string, number | null>();
@@ -185,10 +204,8 @@ export function EvolutionPage() {
       await weightService.recordWeight(user.id, {
         date: entryDate,
         weightKg: parsedWeight,
-        notes: entryNotes,
       });
       await loadOverview();
-      setEntryNotes('');
       setStatusMessage(
         `Medição de ${formatKg(Math.round(parsedWeight * 10) / 10)} salva para ${formatShortBrDate(entryDate)}.`,
       );
@@ -207,17 +224,13 @@ export function EvolutionPage() {
     setSavingGoals(true);
 
     try {
-      const initialVal =
-        initialWeightInput.trim() === ''
-          ? null
-          : Number(initialWeightInput.replace(',', '.'));
       const targetVal =
         targetWeightInput.trim() === ''
           ? null
           : Number(targetWeightInput.replace(',', '.'));
 
       await weightService.saveGoals(user.id, {
-        initialWeightKg: initialVal,
+        initialWeightKg: overview?.goals.initialWeightKg ?? null,
         targetWeightKg: targetVal,
       });
       await loadOverview();
@@ -260,7 +273,6 @@ export function EvolutionPage() {
   function handleSelectForEdit(entry: WeightEntry) {
     setEntryDate(entry.date);
     setEntryWeight(String(entry.weightKg));
-    setEntryNotes(entry.notes ?? '');
     setError(null);
     setStatusMessage(`Editando registro de ${formatShortBrDate(entry.date)}.`);
     scrollToElement(weightFormCardRef.current, 'center');
@@ -300,17 +312,7 @@ export function EvolutionPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader
-          title="Evolução"
-          subtitle={
-            activeTab === 'weight'
-              ? 'Registre suas medições por data, acompanhe sua tendência com a média móvel de 7 dias e compare sua evolução com a meta desejada.'
-              : activeTab === 'reports'
-                ? 'Consulte resumos semanais e mensais, médias diárias de calorias e macronutrientes e a comparação frente às suas metas configuradas.'
-                : 'Acompanhe médias, totais e aderência de hidratação, sono e passos em janelas de 7, 30 e 90 dias, cruzados com calorias e peso.'
-          }
-          justifySubtitle
-        />
+        <InternalPageHeader title="Evolução" />
 
         <div className={styles.tabRow}>
           <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">
@@ -323,7 +325,7 @@ export function EvolutionPage() {
               }`}
               onClick={() => handleSelectTab('weight')}
             >
-              Peso corporal
+              Peso Corporal
             </button>
             <button
               type="button"
@@ -334,7 +336,7 @@ export function EvolutionPage() {
               }`}
               onClick={() => handleSelectTab('reports')}
             >
-              Relatórios nutricionais
+              Nutrição
             </button>
             <button
               type="button"
@@ -345,21 +347,9 @@ export function EvolutionPage() {
               }`}
               onClick={() => handleSelectTab('habits')}
             >
-              Hábitos e exercícios
+              Hábitos
             </button>
           </div>
-
-          {activeTab === 'weight' && (
-            <Button
-              type="button"
-              size="sm"
-              className={styles.mobileQuickJump}
-              onClick={handleJumpToWeightForm}
-            >
-              <Plus size={15} aria-hidden="true" />
-              Nova medição
-            </Button>
-          )}
         </div>
 
         {activeTab === 'reports' && user ? (
@@ -372,323 +362,386 @@ export function EvolutionPage() {
           />
         ) : (
           <>
-
-        {error && (
-          <div className={styles.alertError} role="alert">
-            {error}
-          </div>
-        )}
-        {statusMessage && (
-          <div className={styles.alertSuccess} role="status">
-            {statusMessage}
-          </div>
-        )}
-
-        {overview && overview.entries.length === 0 && (
-          <Card className={styles.emptyOnboardingCard}>
-            <div className={styles.emptyOnboardingTop}>
-              <span className={styles.emptyOnboardingIcon} aria-hidden="true">
-                <Scale size={20} />
-              </span>
-              <div className={styles.emptyOnboardingText}>
-                <h2 className={styles.sectionTitle}>Comece seu acompanhamento de peso</h2>
-                <p className={styles.emptyHistory}>
-                  {profile
-                    ? `Você já informou ${formatKg(profile.weightKg)} em Perfil e Metas. Você pode registrar esse valor como sua primeira medição de hoje ou digitar um novo peso abaixo.`
-                    : 'Registre sua primeira pesagem para acompanhar sua curva de evolução e liberar a média móvel de 7 dias.'}
-                </p>
+            {error && (
+              <div className={styles.alertError} role="alert">
+                {error}
               </div>
-            </div>
-            <div className={styles.emptyOnboardingActions}>
-              {profile && (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={savingEntry}
-                  onClick={() => void handleRecordFromProfile()}
-                >
-                  Registrar {formatKg(profile.weightKg)} (do seu perfil) hoje
-                </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant={profile ? 'secondary' : 'primary'}
-                onClick={handleJumpToWeightForm}
-              >
-                {profile ? 'Informar outro peso' : 'Registrar primeira medição'}
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        <section aria-label="Resumo de peso corporal" className={styles.kpiGrid}>
-          <Card compact className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>Peso atual</span>
-            <strong className={styles.kpiValue}>
-              {summary?.currentWeightKg !== null && summary?.currentWeightKg !== undefined
-                ? formatKg(summary.currentWeightKg)
-                : '—'}
-            </strong>
-            <span className={styles.kpiMeta}>
-              {summary?.latestEntry
-                ? `Última medição em ${formatShortBrDate(summary.latestEntry.date)}`
-                : 'Nenhuma medição registrada ainda'}
-            </span>
-          </Card>
-
-          <Card compact className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>Média móvel (7 dias)</span>
-            <strong className={styles.kpiValue}>
-              {summary?.latestMovingAverage7d !== null &&
-              summary?.latestMovingAverage7d !== undefined
-                ? formatKg(summary.latestMovingAverage7d)
-                : '—'}
-            </strong>
-            <span className={styles.kpiMeta}>
-              {summary?.hasEnoughForMovingAverage
-                ? 'Tendência dos últimos 7 dias'
-                : 'Requer ao menos 3 pesagens em 7 dias'}
-            </span>
-          </Card>
-
-          <Card compact className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>Meta desejada</span>
-            <strong className={styles.kpiValue}>
-              {summary?.targetWeightKg !== null && summary?.targetWeightKg !== undefined
-                ? formatKg(summary.targetWeightKg)
-                : 'Não definida'}
-            </strong>
-            <span className={styles.kpiMeta}>{renderGoalDifferenceText()}</span>
-            {summary?.progressPercent !== null && summary?.progressPercent !== undefined && (
-              <ProgressBar
-                value={summary.progressPercent}
-                max={100}
-                tone="brand"
-                label="Progresso em direção à meta de peso"
-              />
             )}
-          </Card>
+            {statusMessage && (
+              <div className={styles.alertSuccess} role="status">
+                {statusMessage}
+              </div>
+            )}
 
-          <Card compact className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>Variação acumulada</span>
-            <strong className={styles.kpiValue}>
-              {summary?.totalChangeKg !== null && summary?.totalChangeKg !== undefined
-                ? formatSignedKg(summary.totalChangeKg)
-                : '—'}
-            </strong>
-            <span className={styles.kpiMeta}>
-              {summary?.effectiveInitialWeightKg !== null &&
-              summary?.effectiveInitialWeightKg !== undefined
-                ? `Peso inicial de referência: ${formatKg(summary.effectiveInitialWeightKg)}`
-                : 'Defina ou registre seu peso inicial'}
-            </span>
-          </Card>
-        </section>
+            {overview && overview.entries.length === 0 && (
+              <Card className={styles.emptyOnboardingCard}>
+                <div className={styles.emptyOnboardingTop}>
+                  <span className={styles.emptyOnboardingIcon} aria-hidden="true">
+                    <Scale size={20} />
+                  </span>
+                  <div className={styles.emptyOnboardingText}>
+                    <h2 className={styles.sectionTitle}>Comece seu acompanhamento de peso</h2>
+                    {!isSimplifiedActive && (
+                      <p className={styles.emptyHistory}>
+                        {profile
+                          ? `Você já informou ${formatKg(profile.weightKg)} em Perfil e Metas. Registre esse valor como sua primeira medição hoje ou informe outro peso abaixo.`
+                          : 'Registre sua primeira pesagem para acompanhar sua curva de evolução e liberar a média móvel de 7 dias.'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className={styles.emptyOnboardingActions}>
+                  {profile && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingEntry}
+                      onClick={() => void handleRecordFromProfile()}
+                    >
+                      Registrar {formatKg(profile.weightKg)} (do seu perfil) hoje
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={profile ? 'secondary' : 'primary'}
+                    onClick={handleJumpToWeightForm}
+                  >
+                    {profile ? 'Informar outro peso' : 'Registrar primeira medição'}
+                  </Button>
+                </div>
+              </Card>
+            )}
 
-        <div className={styles.callout}>
-          <Info size={18} className={styles.calloutIcon} aria-hidden="true" />
-          <p>
-            <strong>Oscilações diárias são naturais:</strong> variações de 0,5 kg a 1,5 kg de um
-            dia para outro costumam refletir hidratação, ingestão de sódio, estoques de glicogênio e
-            horário da pesagem — não ganho ou perda imediata de gordura. Use a{' '}
-            <strong>média móvel de 7 dias</strong> para avaliar sua tendência real.
-          </p>
-        </div>
-
-        <Card>
-          <div className={styles.chartHeader}>
-            <h2 className={styles.sectionTitle}>Gráfico de evolução</h2>
-            <div className={styles.rangeTabs} role="group" aria-label="Período do gráfico">
-              {(
-                [
-                  { id: '30d', label: '30 dias' },
-                  { id: '90d', label: '90 dias' },
-                  { id: 'all', label: 'Todo o período' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`${styles.rangeBtn} ${range === opt.id ? styles.rangeBtnActive : ''}`}
-                  onClick={() => setRange(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <WeightTrendChart
-            points={filteredSeries}
-            targetWeightKg={overview?.goals.targetWeightKg ?? null}
-            onEmptyAction={handleJumpToWeightForm}
-          />
-        </Card>
-
-        <div className={styles.formsGrid}>
-          <div ref={weightFormCardRef} id="registrar-medicao" className={styles.formAnchor}>
-          <Card>
-            <h2 className={styles.sectionTitle}>Registrar medição</h2>
-            <form className={styles.form} onSubmit={handleRecordWeight} noValidate>
-              <div className={styles.formRow}>
-                <Input
-                  label="Data da medição"
-                  type="date"
-                  value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
-                  required
-                />
-                <Input
-                  label="Peso"
-                  type="number"
-                  step="0.1"
-                  min={30}
-                  max={300}
-                  unit="kg"
-                  placeholder="Ex.: 76,4"
-                  value={entryWeight}
-                  onChange={(e) => setEntryWeight(e.target.value)}
-                  required
-                />
+            <Card className={styles.midnightCard}>
+              <div className={styles.chartHeader}>
+                <h2 className={styles.sectionTitle}>Meu Peso</h2>
+                <div className={styles.rangeTabs} role="group" aria-label="Período do gráfico">
+                  {(
+                    [
+                      { id: '7d', label: '7 dias' },
+                      { id: '30d', label: '30 dias' },
+                      { id: '90d', label: '90 dias' },
+                      { id: 'all', label: 'Todo o Período' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`${styles.rangeBtn} ${range === opt.id ? styles.rangeBtnActive : ''}`}
+                      onClick={() => setRange(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <Input
-                label="Observação (opcional)"
-                type="text"
-                maxLength={240}
-                placeholder="Ex.: Pesagem em jejum pela manhã"
-                value={entryNotes}
-                onChange={(e) => setEntryNotes(e.target.value)}
+              <WeightTrendChart
+                points={filteredSeries}
+                targetWeightKg={overview?.goals.targetWeightKg ?? null}
+                onEmptyAction={handleJumpToWeightForm}
+                showReadout={false}
+                selectedPointId={selectedWeightPointId}
+                onSelectPoint={setSelectedWeightPointId}
               />
+            </Card>
 
-              <div className={styles.formActions}>
-                <Button type="submit" disabled={savingEntry}>
-                  {savingEntry ? 'Salvando...' : 'Salvar medição'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-          </div>
+            {inspectedWeightPoint && (
+              <Card compact className={styles.dayInspectorCard} aria-live="polite">
+                <div className={styles.dayInspectorHeader}>
+                  <strong className={styles.dayInspectorDate}>
+                    {formatShortBrDate(inspectedWeightPoint.date)}
+                  </strong>
+                  <span className={styles.dayInspectorAvg}>
+                    Média 7d:{' '}
+                    <strong>
+                      {inspectedWeightPoint.movingAverage7d !== null
+                        ? formatKg(inspectedWeightPoint.movingAverage7d)
+                        : '—'}
+                    </strong>
+                  </span>
+                </div>
+                <div className={styles.dayInspectorStats}>
+                  <span className={styles.dayInspectorWeight}>
+                    Peso registrado: {formatKg(inspectedWeightPoint.weightKg)}
+                  </span>
+                </div>
+              </Card>
+            )}
 
-          <Card>
-            <h2 className={styles.sectionTitle}>Peso inicial e meta</h2>
-            <form className={styles.form} onSubmit={handleSaveGoals} noValidate>
-              <div className={styles.formRow}>
-                <Input
-                  label="Peso inicial"
-                  type="number"
-                  step="0.1"
-                  min={30}
-                  max={300}
-                  unit="kg"
-                  placeholder="Automático (1ª medição)"
-                  value={initialWeightInput}
-                  onChange={(e) => setInitialWeightInput(e.target.value)}
-                  hint="Deixe vazio para usar automaticamente seu primeiro registro."
-                />
-                <Input
-                  label="Peso desejado (meta)"
-                  type="number"
-                  step="0.1"
-                  min={30}
-                  max={300}
-                  unit="kg"
-                  placeholder="Ex.: 72,0"
-                  value={targetWeightInput}
-                  onChange={(e) => setTargetWeightInput(e.target.value)}
-                />
-              </div>
+            <section aria-label="Resumo de peso corporal" className={styles.kpiGrid}>
+              <Card compact className={`${styles.kpiCard} ${styles.kpiCardEmerald}`}>
+                <span className={styles.kpiLabel}>Peso atual</span>
+                <strong className={styles.kpiValue}>
+                  {summary?.currentWeightKg !== null && summary?.currentWeightKg !== undefined
+                    ? formatKg(summary.currentWeightKg)
+                    : '—'}
+                </strong>
+                {!isSimplifiedActive && (
+                  <span className={styles.kpiMeta}>
+                    {summary?.latestEntry
+                      ? formatShortBrDate(summary.latestEntry.date)
+                      : 'Sem registros'}
+                  </span>
+                )}
+              </Card>
 
-              <div className={styles.formActions}>
-                <Button type="submit" variant="secondary" disabled={savingGoals}>
-                  {savingGoals ? 'Salvando...' : 'Salvar metas de peso'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
+              <Card compact className={`${styles.kpiCard} ${styles.kpiCardCyan}`}>
+                <span className={styles.kpiLabel}>Média móvel (7 dias)</span>
+                <strong className={styles.kpiValue}>
+                  {summary?.latestMovingAverage7d !== null &&
+                  summary?.latestMovingAverage7d !== undefined
+                    ? formatKg(summary.latestMovingAverage7d)
+                    : '—'}
+                </strong>
+                {!isSimplifiedActive && (
+                  <span className={styles.kpiMeta}>
+                    {summary?.hasEnoughForMovingAverage ? 'Tendência real' : 'Mín. 3 pesagens'}
+                  </span>
+                )}
+              </Card>
 
-        <Card>
-          <div className={styles.historyHeader}>
-            <h2 className={styles.sectionTitle}>Histórico de registros</h2>
-            <span className={styles.kpiMeta}>
-              {overview?.entries.length ?? 0}{' '}
-              {(overview?.entries.length ?? 0) === 1 ? 'medição' : 'medições'}
-            </span>
-          </div>
+              <Card compact className={`${styles.kpiCard} ${styles.kpiCardViolet}`}>
+                <span className={styles.kpiLabel}>Meta desejada</span>
+                <strong className={styles.kpiValue}>
+                  {summary?.targetWeightKg !== null && summary?.targetWeightKg !== undefined
+                    ? formatKg(summary.targetWeightKg)
+                    : 'Não definida'}
+                </strong>
+                {!isSimplifiedActive && (
+                  <span className={styles.kpiMeta}>{renderGoalDifferenceText()}</span>
+                )}
+                {summary?.progressPercent !== null && summary?.progressPercent !== undefined && (
+                  <ProgressBar
+                    value={summary.progressPercent}
+                    max={100}
+                    tone="brand"
+                    label="Progresso em direção à meta de peso"
+                  />
+                )}
+              </Card>
 
-          {!overview || overview.entries.length === 0 ? (
-            <p className={styles.emptyHistory}>
-              Nenhuma medição de peso cadastrada ainda. Use o formulário acima para registrar seu
-              primeiro peso.
-            </p>
-          ) : (
-            <>
-              <div className={styles.historyList}>
-                {(historyExpanded
-                  ? overview.entries
-                  : overview.entries.slice(0, INITIAL_HISTORY_VISIBLE)
-                ).map((entry) => {
-                  const avg7 = movingAverageByEntryId.get(entry.id) ?? null;
-                  return (
-                    <div key={entry.id} className={styles.historyRow}>
-                      <div className={styles.historyMain}>
-                        <div className={styles.historyTop}>
-                          <strong className={styles.historyWeight}>{formatKg(entry.weightKg)}</strong>
-                          <span className={styles.historyDate}>{formatShortBrDate(entry.date)}</span>
-                          {avg7 !== null && <Badge variant="brand">Média 7d: {formatKg(avg7)}</Badge>}
-                        </div>
-                        {entry.notes && <span className={styles.historyNotes}>{entry.notes}</span>}
-                      </div>
+              <Card compact className={`${styles.kpiCard} ${styles.kpiCardAmber}`}>
+                <span className={styles.kpiLabel}>Variação acumulada</span>
+                <strong className={styles.kpiValue}>
+                  {summary?.totalChangeKg !== null && summary?.totalChangeKg !== undefined
+                    ? formatSignedKg(summary.totalChangeKg)
+                    : '—'}
+                </strong>
+                {!isSimplifiedActive && (
+                  <span className={styles.kpiMeta}>
+                    {summary?.effectiveInitialWeightKg !== null &&
+                    summary?.effectiveInitialWeightKg !== undefined
+                      ? `Inicial: ${formatKg(summary.effectiveInitialWeightKg)}`
+                      : 'Registre seu peso'}
+                  </span>
+                )}
+              </Card>
+            </section>
 
-                      <div className={styles.historyActions}>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-label={`Editar peso de ${formatShortBrDate(entry.date)}`}
-                          onClick={() => handleSelectForEdit(entry)}
-                        >
-                          <Pencil size={14} aria-hidden="true" />
-                          Editar
-                        </Button>
-                        <ConfirmInline
-                          triggerLabel={`Excluir peso de ${formatShortBrDate(entry.date)}`}
-                          triggerContent={<Trash2 size={14} aria-hidden="true" />}
-                          onConfirm={() => handleDeleteEntry(entry.id)}
+            {!isSimplifiedActive && (
+              <Card compact className={styles.midnightCard}>
+                <div className={styles.methodWrap}>
+                  <button
+                    type="button"
+                    className={styles.methodToggle}
+                    aria-expanded={showMethodInfo}
+                    onClick={() => setShowMethodInfo((prev) => !prev)}
+                  >
+                    <span className={styles.methodLabel}>
+                      <Info size={14} aria-hidden="true" />
+                      Sobre oscilações diárias
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      aria-hidden="true"
+                      className={`${styles.chevron} ${showMethodInfo ? styles.chevronOpen : ''}`}
+                    />
+                  </button>
+                  {showMethodInfo && (
+                    <p className={styles.methodText}>
+                      Variações de 0,5 kg a 1,5 kg entre dias refletem hidratação, glicogênio e
+                      horário da pesagem. Use a <strong>média móvel de 7 dias</strong> para avaliar
+                      a tendência.
+                    </p>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            <div className={styles.formsGrid}>
+              <div ref={weightFormCardRef} id="registrar-medicao" className={styles.formAnchor}>
+                <Card className={styles.midnightCard}>
+                  <h2 className={styles.sectionTitle}>Registro de peso</h2>
+
+                  <form className={styles.entryForm} onSubmit={handleRecordWeight} noValidate>
+                    <div className={styles.entryInputsCol}>
+                      <div className={styles.formRow}>
+                        <Input
+                          label="Data da medição"
+                          type="date"
+                          value={entryDate}
+                          onChange={(e) => setEntryDate(e.target.value)}
+                          required
+                        />
+                        <Input
+                          label="Peso"
+                          type="number"
+                          step="0.1"
+                          min={30}
+                          max={300}
+                          unit="kg"
+                          placeholder="Insira seu peso..."
+                          value={entryWeight}
+                          onChange={(e) => setEntryWeight(e.target.value)}
+                          required
                         />
                       </div>
                     </div>
-                  );
-                })}
+                    <div className={styles.entryActionCol}>
+                      <Button type="submit" disabled={savingEntry} fullWidth>
+                        {savingEntry ? 'Salvando...' : 'Salvar medição'}
+                      </Button>
+                    </div>
+                  </form>
+                </Card>
               </div>
 
-              {overview.entries.length > INITIAL_HISTORY_VISIBLE && (
-                <div className={styles.historyExpandWrap}>
-                  <button
-                    type="button"
-                    className={styles.historyExpandToggle}
-                    aria-expanded={historyExpanded}
-                    onClick={() => setHistoryExpanded((prev) => !prev)}
-                  >
-                    <span>
+              <Card className={styles.midnightCard}>
+                <h2 className={styles.sectionTitle}>Meta de peso</h2>
+
+                <div className={styles.goalSplit}>
+                  <div className={styles.goalReadoutCol}>
+                    <span className={styles.goalCaption}>Sua meta de peso é:</span>
+                    <strong className={styles.goalHeroValue}>
+                      {summary?.targetWeightKg !== null && summary?.targetWeightKg !== undefined
+                        ? `${summary.targetWeightKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} Kg`
+                        : 'Não definida'}
+                    </strong>
+                    {!isSimplifiedActive && (
+                      <span className={styles.kpiMeta}>{renderGoalDifferenceText()}</span>
+                    )}
+                  </div>
+
+                  <div className={styles.forecastCol}>
+                    <span className={styles.goalCaption}>A previsão é de:</span>
+                    <strong
+                      className={`${styles.forecastHeroValue} ${
+                        forecast.status === 'on_track' || forecast.status === 'already_reached'
+                          ? styles.forecastPositive
+                          : ''
+                      }`}
+                    >
+                      {forecast.estimatedWeeks !== null && forecast.estimatedWeeks > 0
+                        ? `${forecast.estimatedWeeks} ${forecast.estimatedWeeks === 1 ? 'semana' : 'semanas'}`
+                        : forecast.status === 'already_reached'
+                          ? 'Meta atingida!'
+                          : '—'}
+                    </strong>
+                    {!isSimplifiedActive && (
+                      <span className={styles.kpiMeta}>
+                        {forecast.status === 'on_track'
+                          ? 'até alcançá-la'
+                          : forecast.label}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <form className={styles.goalsInlineForm} onSubmit={handleSaveGoals} noValidate>
+                  <Input
+                    label="Peso desejado (meta)"
+                    type="number"
+                    step="0.1"
+                    min={30}
+                    max={300}
+                    unit="kg"
+                    placeholder="Ex.: 72,0"
+                    value={targetWeightInput}
+                    onChange={(e) => setTargetWeightInput(e.target.value)}
+                  />
+                  <div className={styles.formActions}>
+                    <Button type="submit" size="sm" variant="secondary" disabled={savingGoals}>
+                      {savingGoals ? 'Salvando...' : 'Salvar metas de peso'}
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            </div>
+
+            <Card className={styles.midnightCard}>
+              <div className={styles.historyHeader}>
+                <button
+                  type="button"
+                  className={styles.historyAccordionHeader}
+                  aria-expanded={historyExpanded}
+                  onClick={() => setHistoryExpanded((prev) => !prev)}
+                >
+                  <div className={styles.historyAccordionTitle}>
+                    <h2 className={styles.sectionTitle}>
                       {historyExpanded
                         ? 'Mostrar apenas os 5 mais recentes'
-                        : `Ver histórico completo (${overview.entries.length} medições)`}
-                    </span>
-                    <ChevronDown
-                      size={16}
-                      aria-hidden="true"
-                      className={`${styles.historyExpandChevron} ${
-                        historyExpanded ? styles.historyExpandChevronOpen : ''
-                      }`}
-                    />
-                  </button>
+                        : `Ver histórico completo (${overview?.entries.length ?? 0} ${
+                            (overview?.entries.length ?? 0) === 1 ? 'medição' : 'medições'
+                          })`}
+                    </h2>
+                  </div>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className={`${styles.chevron} ${historyExpanded ? styles.chevronOpen : ''}`}
+                  />
+                </button>
+              </div>
+
+              {!overview || overview.entries.length === 0 ? (
+                !isSimplifiedActive && (
+                  <p className={styles.emptyHistory}>
+                    Nenhuma medição de peso cadastrada ainda. Use o formulário acima para registrar
+                    seu primeiro peso.
+                  </p>
+                )
+              ) : (
+                <div className={styles.historyList}>
+                  {(historyExpanded
+                    ? overview.entries
+                    : overview.entries.slice(0, INITIAL_HISTORY_VISIBLE)
+                  ).map((entry) => {
+                    const avg7 = movingAverageByEntryId.get(entry.id) ?? null;
+                    return (
+                      <div key={entry.id} className={styles.historyRow}>
+                        <div className={styles.historyMain}>
+                          <div className={styles.historyTop}>
+                            <strong className={styles.historyWeight}>{formatKg(entry.weightKg)}</strong>
+                            <span className={styles.historyDate}>{formatShortBrDate(entry.date)}</span>
+                            {avg7 !== null && <Badge variant="brand">Média 7d: {formatKg(avg7)}</Badge>}
+                          </div>
+                          {entry.notes && <span className={styles.historyNotes}>{entry.notes}</span>}
+                        </div>
+
+                        <div className={styles.historyActions}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            aria-label={`Editar peso de ${formatShortBrDate(entry.date)}`}
+                            onClick={() => handleSelectForEdit(entry)}
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                            Editar
+                          </Button>
+                          <ConfirmInline
+                            triggerLabel={`Excluir peso de ${formatShortBrDate(entry.date)}`}
+                            triggerContent={<Trash2 size={14} aria-hidden="true" />}
+                            onConfirm={() => handleDeleteEntry(entry.id)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
-            </>
-          )}
-        </Card>
+            </Card>
           </>
         )}
       </div>

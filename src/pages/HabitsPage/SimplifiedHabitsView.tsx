@@ -3,10 +3,7 @@ import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, RotateCcw, Scale } fro
 import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
-import {
-  formatStepsBurnLabel,
-  type ConsistencyDayStatus,
-} from '@/domain/habits/stepCalories';
+import { formatStepsBurnLabel } from '@/domain/habits/stepCalories';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyHabitRecord, ISODateString } from '@/domain/types';
 import styles from './SimplifiedHabitsView.module.css';
@@ -16,7 +13,6 @@ export interface SimplifiedHabitsViewProps {
   today: ISODateString;
   onSelectDate: (nextDate: ISODateString) => void;
   record: DailyHabitRecord | null;
-  consistencyDays: readonly ConsistencyDayStatus[];
   waterGoalMl: number;
   sleepGoalHours: number;
   stepsGoal: number;
@@ -84,7 +80,6 @@ export function SimplifiedHabitsView({
   today,
   onSelectDate,
   record,
-  consistencyDays,
   waterGoalMl,
   sleepGoalHours,
   stepsGoal,
@@ -206,39 +201,6 @@ export function SimplifiedHabitsView({
               <ChevronRight size={19} aria-hidden="true" />
             </button>
           </nav>
-
-          <div className={styles.consistencyStrip} aria-label="Consistência dos últimos 7 dias">
-            {consistencyDays.map((day) => (
-              <button
-                key={day.date}
-                type="button"
-                className={styles.consistencyCol}
-                aria-label={`${day.weekdayInitial} ${day.date}${
-                  day.isActive ? ', com hábitos registrados' : ', sem registros'
-                }`}
-                aria-current={day.isSelected ? 'date' : undefined}
-                onClick={() => onSelectDate(day.date)}
-              >
-                <span
-                  className={`${styles.consistencyLetter} ${
-                    day.isSelected ? styles.consistencyLetterSelected : ''
-                  }`}
-                >
-                  {day.weekdayInitial}
-                </span>
-                <span
-                  className={`${styles.consistencyDot} ${
-                    day.isSelected
-                      ? styles.consistencyDotSelected
-                      : day.isActive
-                        ? styles.consistencyDotActive
-                        : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
-          </div>
         </div>
 
         {error && (

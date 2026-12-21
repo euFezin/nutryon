@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Check,
   ChevronRight,
@@ -8,6 +8,7 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  UserCircle2,
   X,
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -21,35 +22,48 @@ import {
   MoreDotsIcon,
 } from '@/components/icons/NutryonIcons';
 import { Badge } from '@/components/ui';
+import {
+  DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS,
+  DEFAULT_STANDARD_BOTTOM_NAV_ITEMS,
+  type BottomNavRouteId,
+} from '@/domain/types';
+import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
 import styles from './BottomNav.module.css';
 
-const STANDARD_TABS = [
-  { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
-  { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
-  { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
-] as const;
+interface BottomNavTabConfig {
+  id: BottomNavRouteId;
+  to: string;
+  label: string;
+  icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+}
 
-const SIMPLIFIED_TABS = [
-  { to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
-  { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
-  { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
-] as const;
+const BOTTOM_NAV_TAB_MAP: Record<BottomNavRouteId, BottomNavTabConfig> = {
+  dashboard: { id: 'dashboard', to: '/dashboard', label: 'Painel', icon: HomeNavIcon },
+  habits: { id: 'habits', to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
+  exercises: { id: 'exercises', to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
+  tracker: { id: 'tracker', to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
+  evolution: { id: 'evolution', to: '/evolucao', label: 'Evolução', icon: TrendingUp },
+  profile: { id: 'profile', to: '/perfil', label: 'Perfil', icon: UserCircle2 },
+};
 
-const BASE_MORE_ROUTES = [
+const ALL_AUTHENTICATED_ROUTES = [
+  '/dashboard',
+  '/habitos',
+  '/exercicios',
+  '/rastreador',
   '/evolucao',
   '/calculadora',
   '/alimentos',
   '/configuracoes',
+  '/perfil',
+  '/perfil/editar',
+  '/meu-vix',
   '/sobre',
   '/termos',
   '/privacidade',
 ] as const;
-
-const STANDARD_MORE_ROUTES = ['/rastreador', ...BASE_MORE_ROUTES] as const;
-
-const SIMPLIFIED_MORE_ROUTES = ['/exercicios', ...BASE_MORE_ROUTES] as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -60,13 +74,19 @@ function getInitials(name: string): string {
 
 export function BottomNav() {
   const { user, isLoading, persistAcrossRestarts, logout } = useAuth();
-  const { isSimplifiedActive: isSimplified, updateUiPreferences } = useUiPreferences();
+  const {
+    bottomNavItems,
+    selectedVixAvatarId,
+    isSimplifiedActive: isSimplified,
+    updateUiPreferences,
+  } = useUiPreferences();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const { loading: setupLoading, hasActivePlan } = useSetupStatus();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [moreOpen, setMoreOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 
@@ -78,6 +98,14 @@ export function BottomNav() {
     setPrevRouteContext({ pathname: location.pathname, isMobile });
     if (moreOpen) {
       setMoreOpen(false);
+    }
+  }
+
+  const [prevAvatarId, setPrevAvatarId] = useState(selectedVixAvatarId);
+  if (prevAvatarId !== selectedVixAvatarId) {
+    setPrevAvatarId(selectedVixAvatarId);
+    if (avatarFailed) {
+      setAvatarFailed(false);
     }
   }
 
@@ -99,9 +127,21 @@ export function BottomNav() {
     return null;
   }
 
-  const primaryTabs = isSimplified ? SIMPLIFIED_TABS : STANDARD_TABS;
-  const moreRoutes = isSimplified ? SIMPLIFIED_MORE_ROUTES : STANDARD_MORE_ROUTES;
-  const isMoreRouteActive = moreRoutes.some((route) => location.pathname.startsWith(route));
+  const defaultPinned = isSimplified
+    ? DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS
+    : DEFAULT_STANDARD_BOTTOM_NAV_ITEMS;
+  const pinnedIds =
+    bottomNavItems && bottomNavItems.length >= 1 ? bottomNavItems : defaultPinned;
+  const primaryTabs = pinnedIds.map((id) => BOTTOM_NAV_TAB_MAP[id]);
+  const pinnedRoutes = new Set(primaryTabs.map((tab) => tab.to));
+  const isMoreRouteActive = ALL_AUTHENTICATED_ROUTES.some((route) => {
+    if (pinnedRoutes.has(route)) return false;
+    if ((route === '/perfil/editar' || route === '/meu-vix') && pinnedRoutes.has('/perfil')) {
+      return false;
+    }
+    return location.pathname.startsWith(route);
+  });
+  const equippedVix = getVixAvatarById(selectedVixAvatarId);
 
   async function handleLogout() {
     setMoreOpen(false);
@@ -148,9 +188,22 @@ export function BottomNav() {
               </button>
             </div>
 
-            <div className={styles.accountCompact}>
+            <NavLink
+              to="/perfil"
+              className={styles.accountCompact}
+              onClick={() => setMoreOpen(false)}
+            >
               <span className={styles.avatar} aria-hidden="true">
-                {getInitials(user.name)}
+                {!avatarFailed ? (
+                  <img
+                    src={equippedVix.imagePath}
+                    alt=""
+                    className={styles.avatarImg}
+                    onError={() => setAvatarFailed(true)}
+                  />
+                ) : (
+                  getInitials(user.name)
+                )}
               </span>
               <div className={styles.accountIdentity}>
                 <strong className={styles.accountName}>{user.name}</strong>
@@ -160,7 +213,7 @@ export function BottomNav() {
                 <Check size={12} aria-hidden="true" />
                 <span>{persistAcrossRestarts ? 'Sessão local' : 'Temporária'}</span>
               </span>
-            </div>
+            </NavLink>
 
             <section className={styles.sheetSection} aria-label="Navegação e ferramentas">
               <span className={styles.sectionLabel}>Navegação rápida</span>
@@ -272,7 +325,7 @@ export function BottomNav() {
                   </button>
 
                   <NavLink
-                    to="/configuracoes"
+                    to="/perfil/editar"
                     className={({ isActive }) =>
                       `${styles.stripActionBtn} ${isActive ? styles.stripActionActive : ''}`
                     }

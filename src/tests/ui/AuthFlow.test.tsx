@@ -96,14 +96,16 @@ describe('Fluxos de autenticação na UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
-    expect(await screen.findByRole('heading', { name: /Configurações/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/^Nome$/i), {
+    fireEvent.click(screen.getByRole('button', { name: /Mudar nome de usuário/i }));
+    fireEvent.change(await screen.findByLabelText(/Nome de exibição/i), {
       target: { value: 'Lucas Pereira' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar$/i }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/atualizados com sucesso/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(/Nome de usuário atualizado/i);
+    expect(screen.getByText('Lucas Pereira')).toBeInTheDocument();
   });
 
   it('mantém zona de risco recolhida por padrão em /configuracoes, persiste modo de toasts e limpa preferências ao excluir conta', async () => {
@@ -128,18 +130,20 @@ describe('Fluxos de autenticação na UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
     fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
-    expect(await screen.findByRole('heading', { name: /Configurações/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
 
-    // 1. Preferência de avisos rápidos (toasts) salva em UserPreferences
-    const actionsOnlyRadio = screen.getByRole('radio', { name: /Apenas com Desfazer/i });
-    fireEvent.click(actionsOnlyRadio);
+    // 1. Preferência de avisos rápidos (toastDuration) salva em UserPreferences
+    fireEvent.click(screen.getByRole('button', { name: /Tempo de Avisos Rápidos/i }));
+    const toastOffRadio = await screen.findByRole('radio', { name: /Desativado/i });
+    fireEvent.click(toastOffRadio);
     await waitFor(async () => {
       const prefs = await bundle.repositories.preferences.getPreferences();
       const values = Object.values(prefs.uiPreferencesByUser ?? {});
-      expect(values).toEqual([{ toastMode: 'actions_only' }]);
+      expect(values).toEqual([{ toastDuration: 'off' }]);
     });
 
-    // 2. Zona de risco começa recolhida
+    // 2. Abre Informações/Backup da conta -> Zona de risco começa recolhida
+    fireEvent.click(screen.getByRole('button', { name: /Informações\/Backup da conta/i }));
     expect(screen.queryByLabelText(/Confirme sua senha atual para excluir/i)).not.toBeInTheDocument();
 
     // 3. Ao expandir, permite confirmar senha e excluir conta limpando uiPreferencesByUser

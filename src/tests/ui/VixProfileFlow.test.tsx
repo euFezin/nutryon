@@ -1,0 +1,134 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { AuthProvider } from '@/app/providers/AuthProvider';
+import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { AuthService } from '@/application/AuthService';
+import {
+  createLocalPersistence,
+  type LocalPersistenceBundle,
+} from '@/persistence/local/createLocalPersistence';
+
+describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/editar)', () => {
+  let bundle: LocalPersistenceBundle;
+  let userId: string;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bundle = createLocalPersistence(`nutryon_vix_profile_${crypto.randomUUID()}`);
+
+    const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
+    const user = await auth.register({
+      name: 'Fernando Lins',
+      email: 'fernando@nutryon.app',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+      acceptTerms: true,
+      persistAcrossRestarts: true,
+    });
+    userId = user.id;
+  });
+
+  afterEach(async () => {
+    await bundle.dbClient.close();
+  });
+
+  function renderApp(initialRoute: string) {
+    return render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={[initialRoute]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+  }
+
+  it('exibe hub /perfil com VIX interativo e balão de fala ao tocar', async () => {
+    renderApp('/perfil');
+
+    expect(await screen.findByRole('heading', { name: /^Perfil$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Fernando' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Editar Perfil/i })).toHaveAttribute(
+      'href',
+      '/perfil/editar',
+    );
+    expect(screen.getByRole('link', { name: /Personalize seu VIX/i })).toHaveAttribute(
+      'href',
+      '/meu-vix',
+    );
+    expect(screen.getByRole('link', { name: /Evolução e Metas/i })).toHaveAttribute(
+      'href',
+      '/evolucao',
+    );
+
+    const vixButton = screen.getByRole('button', { name: /Interagir com VIX/i });
+    fireEvent.click(vixButton);
+
+    const bubble = await screen.findByRole('status');
+    expect(bubble.textContent?.trim().length).toBeGreaterThan(3);
+  });
+
+  it('permite equipar avatares comuns em /meu-vix, bloqueia lendários e persiste em UserPreferences', async () => {
+    renderApp('/meu-vix');
+
+    expect(await screen.findByRole('heading', { name: /^Meu Vix$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Comum' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Hábitos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lendários' })).toBeInTheDocument();
+
+    // Equipa avatar comum desbloqueado (VIX Branco e Verde)
+    const commonBtn = await screen.findByRole('button', {
+      name: /^VIX Branco e Verde$/i,
+    });
+    fireEvent.click(commonBtn);
+
+    await waitFor(async () => {
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      expect(prefs.uiPreferencesByUser?.[userId]?.selectedVixAvatarId).toBe(
+        'vix_branco_verde',
+      );
+    });
+
+    // Avatar lendário bloqueado exibe requisito e NÃO substitui o equipado
+    const lockedFireBtn = screen.getByRole('button', {
+      name: /^VIX Fogo — bloqueado/i,
+    });
+    fireEvent.click(lockedFireBtn);
+
+    const prefsAfter = await bundle.repositories.preferences.getPreferences();
+    expect(prefsAfter.uiPreferencesByUser?.[userId]?.selectedVixAvatarId).toBe(
+      'vix_branco_verde',
+    );
+  });
+
+  it('salva cidade e meta semanal de exercícios via menu rápido em /perfil/editar sem botão voltar manual', async () => {
+    renderApp('/perfil/editar');
+
+    expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Perfil$/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Cidade/i }));
+    const dialog = await screen.findByRole('dialog');
+    const cityInput = within(dialog).getByLabelText(/^Cidade$/i);
+    fireEvent.change(cityInput, { target: { value: 'São Paulo' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Salvar$/i }));
+
+    await waitFor(async () => {
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      expect(prefs.uiPreferencesByUser?.[userId]?.city).toBe('São Paulo');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Meta de Exercícios/i }));
+    const exerciseDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(exerciseDialog).getByRole('radio', { name: /6 dias por semana/i }));
+
+    await waitFor(async () => {
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      expect(prefs.exerciseWeeklyDaysByUser?.[userId]).toBe(6);
+    });
+  });
+});

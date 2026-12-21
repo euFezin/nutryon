@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
   ChevronDown,
@@ -8,11 +8,13 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   HabitMetricsError,
   HabitMetricsService,
 } from '@/application/HabitMetricsService';
+import { HabitTrendChart } from '@/components/charts/HabitTrendChart';
 import {
   Badge,
   Button,
@@ -45,6 +47,7 @@ const PERIOD_OPTIONS: Array<{ value: HabitMetricsPeriod; label: string }> = [
   { value: '7d', label: '7 dias' },
   { value: '30d', label: '30 dias' },
   { value: '90d', label: '90 dias' },
+  { value: 'all', label: 'Todo o Período' },
 ];
 
 function formatShortBrDate(isoDate: ISODateString): string {
@@ -85,13 +88,16 @@ export function HabitMetricsSection({
   exerciseMetricsService,
 }: HabitMetricsSectionProps) {
   const { showToast } = useToast();
+  const { isSimplifiedActive } = useUiPreferences();
   const [period, setPeriod] = useState<HabitMetricsPeriod>('7d');
+  const [selectedChartDate, setSelectedChartDate] = useState<ISODateString | null>(null);
   const [summary, setSummary] = useState<HabitMetricsSummary | null>(null);
   const [exerciseSummary, setExerciseSummary] = useState<ExerciseMetricsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [goalsOpen, setGoalsOpen] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const [sleepGoalInput, setSleepGoalInput] = useState('');
   const [stepsGoalInput, setStepsGoalInput] = useState('');
   const [goalsError, setGoalsError] = useState<string | null>(null);
@@ -188,10 +194,24 @@ export function HabitMetricsSection({
     }
   }
 
+  const inspectedHabitPoint = useMemo(() => {
+    const pts = summary?.dailyPoints ?? [];
+    if (pts.length === 0) return null;
+    const defaultPoint = [...pts].reverse().find((p) => p.loggedCount > 0) ?? pts[pts.length - 1];
+    return pts.find((p) => p.date === selectedChartDate) ?? defaultPoint;
+  }, [selectedChartDate, summary]);
+
   return (
     <div className={styles.section}>
-      <Card>
-        <div className={styles.controlsBar}>
+      {error && (
+        <div className={styles.alertError} role="alert">
+          {error}
+        </div>
+      )}
+
+      <Card className={styles.midnightCard}>
+        <div className={styles.controlsHeader}>
+          <h2 className={styles.sectionTitle}>Meus Hábitos</h2>
           <div className={styles.periodGroup} role="group" aria-label="Período das métricas de hábitos">
             {PERIOD_OPTIONS.map((opt) => (
               <button
@@ -207,402 +227,359 @@ export function HabitMetricsSection({
               </button>
             ))}
           </div>
-
-          {summary && (
-            <span className={styles.dateRangeLabel}>
-              Janela: {formatShortBrDate(summary.startDate)} a {formatShortBrDate(summary.endDate)}{' '}
-              ({summary.totalDays} dias)
-            </span>
-          )}
         </div>
 
-        <div className={styles.goalsBox}>
-          <button
-            type="button"
-            className={styles.goalsToggle}
-            aria-expanded={goalsOpen}
-            aria-controls="habit-reference-goals-form"
-            onClick={() => setGoalsOpen((prev) => !prev)}
-          >
-            <span className={styles.goalsToggleTitle}>
-              <SlidersHorizontal size={15} aria-hidden="true" />
-              Ajustar metas de referência (sono e passos)
-            </span>
-            <ChevronDown
-              size={16}
-              aria-hidden="true"
-              className={`${styles.chevron} ${goalsOpen ? styles.chevronOpen : ''}`}
-            />
-          </button>
-
-          {goalsOpen && (
-            <form
-              id="habit-reference-goals-form"
-              className={styles.goalsForm}
-              onSubmit={handleSaveGoals}
-              noValidate
-            >
-              <p className={styles.goalsHint}>
-                Deixe em branco para usar as referências padrão configuráveis ({DEFAULT_HABIT_GOALS.sleepHours} h
-                de sono e {DEFAULT_HABIT_GOALS.steps.toLocaleString('pt-BR')} passos). A referência
-                de água é gerenciada na tela de Hábitos.
-              </p>
-
-              {goalsError && (
-                <div className={styles.alertError} role="alert">
-                  {goalsError}
-                </div>
-              )}
-
-              <div className={styles.goalsInputsRow}>
-                <Input
-                  label="Meta de sono (horas/dia)"
-                  type="number"
-                  min={4}
-                  max={14}
-                  step="0.5"
-                  unit="h"
-                  placeholder={`Padrão: ${DEFAULT_HABIT_GOALS.sleepHours}`}
-                  value={sleepGoalInput}
-                  onChange={(e) => setSleepGoalInput(e.target.value)}
-                />
-                <Input
-                  label="Meta de passos (por dia)"
-                  type="number"
-                  min={1000}
-                  max={100000}
-                  step={500}
-                  placeholder={`Padrão: ${DEFAULT_HABIT_GOALS.steps}`}
-                  value={stepsGoalInput}
-                  onChange={(e) => setStepsGoalInput(e.target.value)}
-                />
-              </div>
-
-              <div className={styles.goalsActions}>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={savingGoals}
-                  onClick={() => void handleResetDefaultGoals()}
-                >
-                  Restaurar padrão
-                </Button>
-                <Button type="submit" size="sm" disabled={savingGoals}>
-                  {savingGoals ? 'Salvando...' : 'Salvar referências'}
-                </Button>
-              </div>
-            </form>
-          )}
-        </div>
-      </Card>
-
-      {error && (
-        <div className={styles.alertError} role="alert">
-          {error}
-        </div>
-      )}
-
-      {loading && !summary ? (
-        <Card>
+        {loading && !summary ? (
           <p className={styles.loadingText}>Calculando métricas de hábitos...</p>
-        </Card>
-      ) : summary ? (
-        <>
-          {!summary.hasAnyHabitData ? (
-            <Card>
-              <div className={styles.emptyState}>
-                <h2 className={styles.emptyTitle}>
-                  Nenhum hábito registrado nos últimos {summary.totalDays} dias
-                </h2>
+        ) : summary ? (
+          !summary.hasAnyHabitData ? (
+            <div className={styles.emptyState}>
+              <h3 className={styles.emptyTitle}>
+                Nenhum hábito registrado nos últimos {summary.totalDays} dias
+              </h3>
+              {!isSimplifiedActive && (
                 <p className={styles.emptyDescription}>
                   Registre seu consumo de água, horas de sono ou passos diários para acompanhar
                   médias, totais acumulados e aderência às suas metas neste período.
                 </p>
-                <Link
-                  to="/habitos"
-                  className={buttonClassName({ size: 'sm', variant: 'primary' })}
-                >
-                  Registrar hábitos de hoje
-                </Link>
-              </div>
-            </Card>
+              )}
+              <Link
+                to="/habitos"
+                className={buttonClassName({ size: 'sm', variant: 'primary' })}
+              >
+                Registrar hábitos de hoje
+              </Link>
+            </div>
           ) : (
-            <div className={styles.cardsGrid}>
-              {/* Hidratação */}
-              <Card>
-                <div className={styles.metricCardHeader}>
-                  <span className={styles.metricTitle}>
-                    <span className={styles.iconWater} aria-hidden="true">
-                      <Droplets size={16} />
-                    </span>
-                    Hidratação
-                  </span>
-                  <Badge variant="neutral">
-                    {summary.hydration.goalSource === 'custom'
-                      ? `Meta: ${summary.hydration.goalMl} ml`
-                      : `Ref.: ${summary.hydration.goalMl} ml`}
-                  </Badge>
-                </div>
+            <HabitTrendChart
+              points={summary.dailyPoints ?? []}
+              waterGoalMl={summary.hydration.goalMl}
+              showReadout={false}
+              selectedDate={selectedChartDate}
+              onSelectDate={setSelectedChartDate}
+            />
+          )
+        ) : null}
+      </Card>
 
-                <div className={styles.primaryStat}>
-                  <strong className={styles.primaryValue}>
-                    {summary.hydration.averageMl !== null
-                      ? `${summary.hydration.averageMl.toLocaleString('pt-BR')} ml`
-                      : '—'}
-                  </strong>
-                  <span className={styles.primaryCaption}>média nos dias registrados</span>
-                </div>
+      {summary && summary.hasAnyHabitData && inspectedHabitPoint && (
+        <Card compact className={styles.dayInspectorCard} aria-live="polite">
+          <div className={styles.dayInspectorHeader}>
+            <strong className={styles.dayInspectorDate}>
+              {formatShortBrDate(inspectedHabitPoint.date)}
+            </strong>
+            <span className={styles.dayInspectorGoals}>
+              Metas batidas: <strong>{inspectedHabitPoint.goalsMetCount}/3</strong>
+            </span>
+          </div>
+          <div className={styles.dayInspectorStats}>
+            <span className={styles.dayInspectorWater}>
+              Água: {inspectedHabitPoint.waterMl.toLocaleString('pt-BR')} ml
+            </span>
+            <span className={styles.dayInspectorSteps}>
+              Passos: <strong>{inspectedHabitPoint.steps.toLocaleString('pt-BR')}</strong>
+            </span>
+          </div>
+        </Card>
+      )}
 
-                <ProgressBar
-                  value={summary.hydration.goalHitRatePct ?? 0}
-                  max={100}
-                  tone="carbs"
-                  label="Atingimento da meta de hidratação"
-                />
-
-                <dl className={styles.statsList}>
-                  <div className={styles.statRow}>
-                    <dt>Total acumulado</dt>
-                    <dd>{formatTotalWater(summary.hydration.totalMl)}</dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Dias registrados</dt>
-                    <dd>
-                      {summary.hydration.loggedDays} de {summary.totalDays}
-                    </dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Meta atingida</dt>
-                    <dd>
-                      {summary.hydration.daysMeetingGoal} de {summary.hydration.loggedDays} (
-                      {formatPct(summary.hydration.goalHitRatePct)})
-                    </dd>
-                  </div>
-                </dl>
-              </Card>
-
-              {/* Sono */}
-              <Card>
-                <div className={styles.metricCardHeader}>
-                  <span className={styles.metricTitle}>
-                    <span className={styles.iconSleep} aria-hidden="true">
-                      <Moon size={16} />
-                    </span>
-                    Sono
-                  </span>
-                  <Badge variant="neutral">
-                    {summary.sleep.goalSource === 'custom'
-                      ? `Meta: ${summary.sleep.goalHours} h`
-                      : `Ref. padrão: ${summary.sleep.goalHours} h`}
-                  </Badge>
-                </div>
-
-                <div className={styles.primaryStat}>
-                  <strong className={styles.primaryValue}>
-                    {formatSleepDuration(summary.sleep.averageHours)}
-                  </strong>
-                  <span className={styles.primaryCaption}>média nos dias registrados</span>
-                </div>
-
-                <ProgressBar
-                  value={summary.sleep.goalHitRatePct ?? 0}
-                  max={100}
-                  tone="brand"
-                  label="Atingimento da meta de sono"
-                />
-
-                <dl className={styles.statsList}>
-                  <div className={styles.statRow}>
-                    <dt>Dias registrados</dt>
-                    <dd>
-                      {summary.sleep.loggedDays} de {summary.totalDays}
-                    </dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Consistência de registro</dt>
-                    <dd>{formatPct(summary.sleep.consistencyRatePct)}</dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Meta atingida</dt>
-                    <dd>
-                      {summary.sleep.daysMeetingGoal} de {summary.sleep.loggedDays} (
-                      {formatPct(summary.sleep.goalHitRatePct)})
-                    </dd>
-                  </div>
-                </dl>
-              </Card>
-
-              {/* Passos */}
-              <Card>
-                <div className={styles.metricCardHeader}>
-                  <span className={styles.metricTitle}>
-                    <span className={styles.iconSteps} aria-hidden="true">
-                      <Footprints size={16} />
-                    </span>
-                    Passos
-                  </span>
-                  <Badge variant="neutral">
-                    {summary.steps.goalSource === 'custom'
-                      ? `Meta: ${summary.steps.goalSteps.toLocaleString('pt-BR')}`
-                      : `Ref. padrão: ${summary.steps.goalSteps.toLocaleString('pt-BR')}`}
-                  </Badge>
-                </div>
-
-                <div className={styles.primaryStat}>
-                  <strong className={styles.primaryValue}>
-                    {summary.steps.averageSteps !== null
-                      ? summary.steps.averageSteps.toLocaleString('pt-BR')
-                      : '—'}
-                  </strong>
-                  <span className={styles.primaryCaption}>passos/dia nos dias registrados</span>
-                </div>
-
-                <ProgressBar
-                  value={summary.steps.goalHitRatePct ?? 0}
-                  max={100}
-                  tone="protein"
-                  label="Atingimento da meta de passos"
-                />
-
-                <dl className={styles.statsList}>
-                  <div className={styles.statRow}>
-                    <dt>Total acumulado</dt>
-                    <dd>{summary.steps.totalSteps.toLocaleString('pt-BR')} passos</dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Dias registrados</dt>
-                    <dd>
-                      {summary.steps.loggedDays} de {summary.totalDays}
-                    </dd>
-                  </div>
-                  <div className={styles.statRow}>
-                    <dt>Meta atingida</dt>
-                    <dd>
-                      {summary.steps.daysMeetingGoal} de {summary.steps.loggedDays} (
-                      {formatPct(summary.steps.goalHitRatePct)})
-                    </dd>
-                  </div>
-                </dl>
-              </Card>
+      {summary && summary.hasAnyHabitData && (
+        <div className={styles.cardsGrid}>
+          <Card compact className={`${styles.metricCard} ${styles.metricCardWater}`}>
+            <div className={styles.metricCardHeader}>
+              <span className={styles.metricTitle}>
+                <Droplets size={15} className={styles.iconWater} aria-hidden="true" />
+                Hidratação
+              </span>
+              <Badge variant="neutral">
+                {summary.hydration.goalSource === 'custom'
+                  ? `Meta: ${summary.hydration.goalMl} ml`
+                  : `Ref.: ${summary.hydration.goalMl} ml`}
+              </Badge>
             </div>
-          )}
-
-          {/* Cruzamento de rotina: calorias, peso e aderência */}
-          <Card>
-            <div className={styles.correlationHeader}>
-              <div className={styles.correlationTitleWrap}>
-                <Activity size={18} aria-hidden="true" className={styles.correlationIcon} />
-                <div>
-                  <h2 className={styles.sectionTitle}>Cruzamento de rotina ({summary.totalDays} dias)</h2>
-                  <p className={styles.sectionSubtitle}>
-                    Relação entre ingestão calórica média, variação de peso corporal e aderência aos
-                    hábitos no mesmo período.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className={styles.correlationGrid}>
-              <div className={styles.correlationBox}>
-                <span className={styles.correlationLabel}>Média calórica diária</span>
-                <strong className={styles.correlationValue}>
-                  {summary.routineCorrelation.averageDailyKcal !== null
-                    ? `${Math.round(summary.routineCorrelation.averageDailyKcal).toLocaleString('pt-BR')} kcal`
-                    : '—'}
-                </strong>
-                <span className={styles.correlationMeta}>
-                  {summary.routineCorrelation.loggedMealDays === 0
-                    ? 'Sem registros alimentares na janela'
-                    : summary.routineCorrelation.calorieDeltaVsTarget !== null
-                      ? `${formatSignedKcal(summary.routineCorrelation.calorieDeltaVsTarget)} vs. meta (${summary.routineCorrelation.loggedMealDays} dias)`
-                      : `${summary.routineCorrelation.loggedMealDays} ${
-                          summary.routineCorrelation.loggedMealDays === 1 ? 'dia' : 'dias'
-                        } com refeições · sem meta ativa`}
-                </span>
-              </div>
-
-              <div className={styles.correlationBox}>
-                <span className={styles.correlationLabel}>Variação de peso no período</span>
-                <strong className={styles.correlationValue}>
-                  {summary.routineCorrelation.weightDeltaKg !== null
-                    ? formatSignedKg(summary.routineCorrelation.weightDeltaKg)
-                    : '—'}
-                </strong>
-                <span className={styles.correlationMeta}>
-                  {summary.routineCorrelation.weightDeltaKg !== null &&
-                  summary.routineCorrelation.weightStartKg !== null &&
-                  summary.routineCorrelation.weightEndKg !== null
-                    ? `${summary.routineCorrelation.weightStartKg.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })} kg → ${summary.routineCorrelation.weightEndKg.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })} kg (${summary.routineCorrelation.weighInsCount} pesagens)`
-                    : 'Registre ao menos 2 pesagens no período'}
-                </span>
-              </div>
-
-              <div className={styles.correlationBox}>
-                <span className={styles.correlationLabel}>Aderência aos hábitos</span>
-                <strong className={styles.correlationValue}>
-                  {formatPct(summary.routineCorrelation.overallGoalHitRatePct)}
-                </strong>
-                <span className={styles.correlationMeta}>
-                  {summary.routineCorrelation.habitActiveDays} de {summary.totalDays} dias com algum
-                  hábito registrado
-                </span>
-              </div>
-            </div>
-
-            {summary.hasAnyHabitData && summary.weeklyBuckets.length > 1 && (
-              <div className={styles.weeklySection}>
-                <h3 className={styles.weeklyTitle}>Evolução por blocos semanais</h3>
-                <div className={styles.weeklyList}>
-                  {summary.weeklyBuckets
-                    .filter(
-                      (b) =>
-                        b.habitLoggedDays > 0 || b.avgKcal !== null || b.endWeightKg !== null,
-                    )
-                    .map((bucket) => (
-                      <div key={bucket.startDate} className={styles.weeklyRow}>
-                        <span className={styles.weeklyRange}>
-                          {formatShortBrDate(bucket.startDate)} – {formatShortBrDate(bucket.endDate)}
-                        </span>
-                        <div className={styles.weeklyMetrics}>
-                          <span>
-                            Água:{' '}
-                            {bucket.avgWaterMl !== null
-                              ? `${bucket.avgWaterMl.toLocaleString('pt-BR')} ml`
-                              : '—'}
-                          </span>
-                          <span>Sono: {formatSleepDuration(bucket.avgSleepHours)}</span>
-                          <span>
-                            Passos:{' '}
-                            {bucket.avgSteps !== null
-                              ? bucket.avgSteps.toLocaleString('pt-BR')
-                              : '—'}
-                          </span>
-                          <span>
-                            Calorias:{' '}
-                            {bucket.avgKcal !== null
-                              ? `${Math.round(bucket.avgKcal).toLocaleString('pt-BR')} kcal`
-                              : '—'}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
+            <strong className={styles.primaryValue}>
+              {summary.hydration.averageMl !== null
+                ? `${summary.hydration.averageMl.toLocaleString('pt-BR')} ml`
+                : '—'}
+            </strong>
+            <ProgressBar
+              value={summary.hydration.goalHitRatePct ?? 0}
+              max={100}
+              tone="carbs"
+              label="Atingimento da meta de hidratação"
+            />
+            {!isSimplifiedActive && (
+              <span className={styles.kpiMeta}>
+                Total: {formatTotalWater(summary.hydration.totalMl)} · {summary.hydration.loggedDays}
+                /{summary.totalDays} dias
+              </span>
             )}
           </Card>
 
-          {exerciseMetricsService && (
-            <ExerciseMetricsCard summary={exerciseSummary} loading={loading} />
+          <Card compact className={`${styles.metricCard} ${styles.metricCardSleep}`}>
+            <div className={styles.metricCardHeader}>
+              <span className={styles.metricTitle}>
+                <Moon size={15} className={styles.iconSleep} aria-hidden="true" />
+                Sono
+              </span>
+              <Badge variant="neutral">
+                {summary.sleep.goalSource === 'custom'
+                  ? `Meta: ${summary.sleep.goalHours} h`
+                  : `Ref.: ${summary.sleep.goalHours} h`}
+              </Badge>
+            </div>
+            <strong className={styles.primaryValue}>
+              {formatSleepDuration(summary.sleep.averageHours)}
+            </strong>
+            <ProgressBar
+              value={summary.sleep.goalHitRatePct ?? 0}
+              max={100}
+              tone="brand"
+              label="Atingimento da meta de sono"
+            />
+            {!isSimplifiedActive && (
+              <span className={styles.kpiMeta}>
+                {summary.sleep.loggedDays}/{summary.totalDays} dias · Meta em{' '}
+                {formatPct(summary.sleep.goalHitRatePct)}
+              </span>
+            )}
+          </Card>
+
+          <Card compact className={`${styles.metricCard} ${styles.metricCardSteps}`}>
+            <div className={styles.metricCardHeader}>
+              <span className={styles.metricTitle}>
+                <Footprints size={15} className={styles.iconSteps} aria-hidden="true" />
+                Passos
+              </span>
+              <Badge variant="neutral">
+                {summary.steps.goalSource === 'custom'
+                  ? `Meta: ${summary.steps.goalSteps.toLocaleString('pt-BR')}`
+                  : `Ref.: ${summary.steps.goalSteps.toLocaleString('pt-BR')}`}
+              </Badge>
+            </div>
+            <strong className={styles.primaryValue}>
+              {summary.steps.averageSteps !== null
+                ? summary.steps.averageSteps.toLocaleString('pt-BR')
+                : '—'}
+            </strong>
+            <ProgressBar
+              value={summary.steps.goalHitRatePct ?? 0}
+              max={100}
+              tone="protein"
+              label="Atingimento da meta de passos"
+            />
+            {!isSimplifiedActive && (
+              <span className={styles.kpiMeta}>
+                Total: {summary.steps.totalSteps.toLocaleString('pt-BR')} ·{' '}
+                {summary.steps.loggedDays}/{summary.totalDays} dias
+              </span>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {summary && (
+        <Card className={styles.midnightCard}>
+          <div className={styles.goalHeaderRow}>
+            <h2 className={styles.sectionTitle}>Registro e Meta</h2>
+            <div className={styles.goalQuickLinks}>
+              <Link to="/habitos" className={buttonClassName({ size: 'sm' })}>
+                Registrar hábitos
+              </Link>
+              <Link
+                to="/exercicios"
+                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
+              >
+                Registrar exercício
+              </Link>
+            </div>
+          </div>
+
+          <div className={styles.goalSplit}>
+            <div className={styles.goalReadoutCol}>
+              <span className={styles.goalCaption}>Cruzamento de rotina ({summary.totalDays} dias):</span>
+              <strong className={styles.goalHeroValue}>
+                {summary.routineCorrelation.averageDailyKcal !== null
+                  ? `${Math.round(summary.routineCorrelation.averageDailyKcal).toLocaleString('pt-BR')} kcal`
+                  : '—'}
+              </strong>
+              {!isSimplifiedActive && (
+                <span className={styles.kpiMeta}>
+                  {summary.routineCorrelation.weightDeltaKg !== null
+                    ? `Peso: ${formatSignedKg(summary.routineCorrelation.weightDeltaKg)}`
+                    : 'Registre ao menos 2 pesagens no período'}
+                  {summary.routineCorrelation.calorieDeltaVsTarget !== null
+                    ? ` · ${formatSignedKcal(summary.routineCorrelation.calorieDeltaVsTarget)} vs. meta`
+                    : ''}
+                </span>
+              )}
+            </div>
+
+            <div className={styles.forecastCol}>
+              <span className={styles.goalCaption}>Aderência aos hábitos:</span>
+              <strong className={styles.forecastHeroValue}>
+                {formatPct(summary.routineCorrelation.overallGoalHitRatePct)}
+              </strong>
+              {!isSimplifiedActive && (
+                <span className={styles.kpiMeta}>
+                  {summary.routineCorrelation.habitActiveDays} de {summary.totalDays} dias ativos
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.goalsBox}>
+            <button
+              type="button"
+              className={styles.goalsToggle}
+              aria-expanded={goalsOpen}
+              aria-controls="habit-reference-goals-form"
+              onClick={() => setGoalsOpen((prev) => !prev)}
+            >
+              <span className={styles.goalsToggleTitle}>
+                <SlidersHorizontal size={15} aria-hidden="true" />
+                Ajustar metas de referência (sono e passos)
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={`${styles.chevron} ${goalsOpen ? styles.chevronOpen : ''}`}
+              />
+            </button>
+
+            {goalsOpen && (
+              <form
+                id="habit-reference-goals-form"
+                className={styles.goalsForm}
+                onSubmit={handleSaveGoals}
+                noValidate
+              >
+                {!isSimplifiedActive && (
+                  <p className={styles.goalsHint}>
+                    Deixe em branco para usar as referências padrão ({DEFAULT_HABIT_GOALS.sleepHours}{' '}
+                    h de sono e {DEFAULT_HABIT_GOALS.steps.toLocaleString('pt-BR')} passos).
+                  </p>
+                )}
+
+                {goalsError && (
+                  <div className={styles.alertError} role="alert">
+                    {goalsError}
+                  </div>
+                )}
+
+                <div className={styles.goalsInputsRow}>
+                  <Input
+                    label="Meta de sono (horas/dia)"
+                    type="number"
+                    min={4}
+                    max={14}
+                    step="0.5"
+                    unit="h"
+                    placeholder={`Padrão: ${DEFAULT_HABIT_GOALS.sleepHours}`}
+                    value={sleepGoalInput}
+                    onChange={(e) => setSleepGoalInput(e.target.value)}
+                  />
+                  <Input
+                    label="Meta de passos (por dia)"
+                    type="number"
+                    min={1000}
+                    max={100000}
+                    step={500}
+                    placeholder={`Padrão: ${DEFAULT_HABIT_GOALS.steps}`}
+                    value={stepsGoalInput}
+                    onChange={(e) => setStepsGoalInput(e.target.value)}
+                  />
+                </div>
+
+                <div className={styles.goalsActions}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={savingGoals}
+                    onClick={() => void handleResetDefaultGoals()}
+                  >
+                    Restaurar padrão
+                  </Button>
+                  <Button type="submit" size="sm" disabled={savingGoals}>
+                    {savingGoals ? 'Salvando...' : 'Salvar referências'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {summary && (summary.hasAnyHabitData || exerciseSummary?.hasAnyExerciseData) && (
+        <Card className={styles.midnightCard}>
+          <button
+            type="button"
+            className={styles.historyAccordionHeader}
+            aria-expanded={historyExpanded}
+            onClick={() => setHistoryExpanded((prev) => !prev)}
+          >
+            <span className={styles.historyAccordionTitle}>
+              <Activity size={17} className={styles.correlationIcon} aria-hidden="true" />
+              <h2 className={styles.sectionTitle}>Ver histórico completo</h2>
+            </span>
+            <ChevronDown
+              size={18}
+              aria-hidden="true"
+              className={`${styles.chevron} ${historyExpanded ? styles.chevronOpen : ''}`}
+            />
+          </button>
+
+          {historyExpanded && (
+            <div className={styles.historyExpandedBody}>
+              {summary.hasAnyHabitData && summary.weeklyBuckets.length > 0 && (
+                <div className={styles.weeklySection}>
+                  <h3 className={styles.weeklyTitle}>Evolução por blocos semanais</h3>
+                  <div className={styles.weeklyList}>
+                    {summary.weeklyBuckets
+                      .filter(
+                        (b) =>
+                          b.habitLoggedDays > 0 || b.avgKcal !== null || b.endWeightKg !== null,
+                      )
+                      .map((bucket) => (
+                        <div key={bucket.startDate} className={styles.weeklyRow}>
+                          <span className={styles.weeklyRange}>
+                            {formatShortBrDate(bucket.startDate)} – {formatShortBrDate(bucket.endDate)}
+                          </span>
+                          <div className={styles.weeklyMetrics}>
+                            <span>
+                              Água:{' '}
+                              {bucket.avgWaterMl !== null
+                                ? `${bucket.avgWaterMl.toLocaleString('pt-BR')} ml`
+                                : '—'}
+                            </span>
+                            <span>Sono: {formatSleepDuration(bucket.avgSleepHours)}</span>
+                            <span>
+                              Passos:{' '}
+                              {bucket.avgSteps !== null
+                                ? bucket.avgSteps.toLocaleString('pt-BR')
+                                : '—'}
+                            </span>
+                            <span>
+                              Calorias:{' '}
+                              {bucket.avgKcal !== null
+                                ? `${Math.round(bucket.avgKcal).toLocaleString('pt-BR')} kcal`
+                                : '—'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {exerciseMetricsService && (
+                <ExerciseMetricsCard summary={exerciseSummary} loading={loading} />
+              )}
+            </div>
           )}
-        </>
-      ) : null}
+        </Card>
+      )}
     </div>
   );
 }

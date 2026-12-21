@@ -1,0 +1,160 @@
+.container {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  --vix-halo-color: rgba(34, 197, 94, 0.34);
+}
+
+.sm {
+  --vix-size: 96px;
+}
+
+.md {
+  --vix-size: 148px;
+}
+
+.lg {
+  --vix-size: 196px;
+}
+
+.stageButton,
+.stageStatic {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--vix-size);
+  height: var(--vix-size);
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.stageButton {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease;
+}
+
+.stageButton:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+
+.halo {
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--vix-halo-color) 0%, transparent 68%);
+  filter: blur(10px);
+  pointer-events: none;
+  animation: vixHaloPulse 3.6s ease-in-out infinite;
+}
+
+.avatarImg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  animation: vixFloat 3.6s ease-in-out infinite;
+}
+
+.bouncing .avatarImg {
+  animation: vixSquishBounce 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.speechBubble {
+  position: relative;
+  z-index: 2;
+  max-width: min(290px, 84vw);
+  margin-bottom: 0.45rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.5);
+  color: var(--color-text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  animation: bubblePopIn 180ms ease-out;
+}
+
+.speechBubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(15, 23, 42, 0.96);
+  border-right: 1px solid rgba(148, 163, 184, 0.25);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+@keyframes vixFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.015);
+  }
+}
+
+@keyframes vixHaloPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes vixSquishBounce {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(1.09, 0.91);
+  }
+  60% {
+    transform: scale(0.95, 1.07) translateY(-10px);
+  }
+  82% {
+    transform: scale(1.02, 0.98);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes bubblePopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo,
+  .avatarImg,
+  .bouncing .avatarImg,
+  .speechBubble {
+    animation: none;
+  }
+}

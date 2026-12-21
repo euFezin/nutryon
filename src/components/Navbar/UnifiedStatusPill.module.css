@@ -29,9 +29,11 @@
   padding: 4px 2px 4px 0;
 }
 
-.streakFire {
-  font-size: 18px;
-  line-height: 1;
+.streakFireImg {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .streakCountCompact,

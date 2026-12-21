@@ -1,4 +1,4 @@
-import { shiftISODate } from '@/domain/tracker/dateUtils';
+import { diffISODays, isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import {
   calculateDailyQualityTotals,
   calculateDailyTotals,
@@ -14,7 +14,7 @@ import type {
   NutritionReportQualityAverages,
 } from '@/domain/types';
 
-export type ReportPeriod = '7d' | '30d' | '90d';
+export type ReportPeriod = '7d' | '30d' | '90d' | 'all';
 
 /**
  * Classificação heurística da qualidade do registro diário.
@@ -196,7 +196,17 @@ function buildMacroComparison(average: number, target: number | null): MacroComp
 }
 
 export function buildNutritionReport(input: BuildNutritionReportInput): NutritionReportSummary {
-  const totalDays = input.period === '7d' ? 7 : input.period === '30d' ? 30 : 90;
+  let totalDays = input.period === '7d' ? 7 : input.period === '30d' ? 30 : 90;
+  if (input.period === 'all') {
+    const validDates = input.logs
+      .filter((log) => isValidISODate(log.date) && log.date <= input.endDate)
+      .map((log) => log.date)
+      .sort();
+    totalDays =
+      validDates.length > 0
+        ? Math.min(1825, Math.max(1, diffISODays(validDates[0], input.endDate) + 1))
+        : 7;
+  }
   const startDate = shiftISODate(input.endDate, -(totalDays - 1));
   const includePartial = input.includePartialDaysInAverages ?? false;
   const targetCalories = input.target ? input.target.targetCalories : null;

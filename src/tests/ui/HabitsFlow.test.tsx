@@ -206,5 +206,23 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Desfazer última alteração de sono/i }));
     expect(await screen.findByText(/Sem registro/i)).toBeInTheDocument();
+
+    // Também valida o Desfazer direto pelo toast de passos disparado na Dashboard
+    fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);
+    const habitsRegion2 = await screen.findByRole('region', { name: /Hábitos e corpo/i });
+    fireEvent.click(within(habitsRegion2).getByRole('button', { name: /Atualizar passos/i }));
+    const stepsDialog2 = await screen.findByRole('dialog');
+    fireEvent.click(within(stepsDialog2).getByRole('button', { name: '+1.000' }));
+    expect(await within(stepsDialog2).findByText('1.000 passos')).toBeInTheDocument();
+    fireEvent.click(within(stepsDialog2).getByRole('button', { name: /Fechar atualização de passos/i }));
+
+    const undoToastBtn = await screen.findByRole('button', { name: /^Desfazer$/i });
+    fireEvent.click(undoToastBtn);
+    await waitFor(() => {
+      expect(within(habitsRegion2).queryByText('1.000')).not.toBeInTheDocument();
+      expect(
+        within(habitsRegion2).getByText(/Meta diária: 8\.000 passos · Sem registro hoje/i),
+      ).toBeInTheDocument();
+    });
   });
 });

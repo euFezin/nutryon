@@ -25,11 +25,14 @@ import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
 import { LandingPage } from '@/pages/LandingPage/LandingPage';
+import { MeuVixPage } from '@/pages/MeuVixPage/MeuVixPage';
+import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
+import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
 
 function AppShellRoutes() {
   const { user, isLoading } = useAuth();
-  const { toastMode } = useUiPreferences();
+  const { toastDuration } = useUiPreferences();
   const location = useLocation();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const isAuthenticated = !isLoading && Boolean(user);
@@ -39,7 +42,7 @@ function AppShellRoutes() {
     isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute));
 
   return (
-    <ToastProvider toastMode={toastMode}>
+    <ToastProvider toastDuration={toastDuration}>
       <div
         className={`app-shell ${isAuthenticated ? 'app-shell-authenticated' : ''} ${
           isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
@@ -131,6 +134,30 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/perfil"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/perfil/editar"
+            element={
+              <ProtectedRoute>
+                <EditProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/meu-vix"
+            element={
+              <ProtectedRoute>
+                <MeuVixPage />
               </ProtectedRoute>
             }
           />

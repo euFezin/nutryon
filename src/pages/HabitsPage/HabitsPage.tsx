@@ -19,6 +19,11 @@ import {
 import { HabitMetricsError, HabitMetricsService } from '@/application/HabitMetricsService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { WeightTrackingService, type WeightOverview } from '@/application/WeightTrackingService';
+import {
+  HABIT_UNDO_APPLIED_EVENT,
+  useHabitUndoToast,
+  type HabitUndoAppliedDetail,
+} from '@/app/hooks/useHabitUndoToast';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -43,7 +48,6 @@ import {
   readHabitUndoState,
 } from '@/domain/habits/habitUndoHistory';
 import {
-  buildLast7DaysConsistency,
   estimateStepsCalories,
   formatStepsBurnLabel,
 } from '@/domain/habits/stepCalories';
@@ -116,6 +120,7 @@ export function HabitsPage() {
   const { isSimplifiedActive, includeStepsInSummary, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
+  const { showHabitUndoToast } = useHabitUndoToast();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -271,8 +276,19 @@ export function HabitsPage() {
     setStepsUndoStack(persistedUndo.steps);
     setSleepUndoStack(persistedUndo.sleep);
     void load();
+    const handleHabitUndo = (event: Event) => {
+      const detail = (event as CustomEvent<HabitUndoAppliedDetail>).detail;
+      if (!user || detail?.userId !== user.id || detail.date !== selectedDate) return;
+      const refreshedUndo = readHabitUndoState(user.id, selectedDate);
+      setWaterUndoStack(refreshedUndo.water);
+      setStepsUndoStack(refreshedUndo.steps);
+      setSleepUndoStack(refreshedUndo.sleep);
+      void load();
+    };
+    window.addEventListener(HABIT_UNDO_APPLIED_EVENT, handleHabitUndo);
     return () => {
       mounted = false;
+      window.removeEventListener(HABIT_UNDO_APPLIED_EVENT, handleHabitUndo);
     };
   }, [
     habitMetricsService,
@@ -293,9 +309,11 @@ export function HabitsPage() {
       syncInputs(updated);
       setWaterUndoStack(pushWaterUndo(user.id, selectedDate, deltaMl).water);
       await refreshHistory();
-      showToast({
+      showHabitUndoToast({
+        kind: 'water',
+        userId: user.id,
+        date: selectedDate,
         message: `+${deltaMl} ml registrados (${integerFormatter.format(updated.waterMl)} ml).`,
-        tone: 'success',
       });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar água.');
@@ -397,9 +415,11 @@ export function HabitsPage() {
       syncInputs(updated);
       setStepsUndoStack(pushStepsUndo(user.id, selectedDate, deltaSteps).steps);
       await refreshHistory();
-      showToast({
+      showHabitUndoToast({
+        kind: 'steps',
+        userId: user.id,
+        date: selectedDate,
         message: `+${integerFormatter.format(deltaSteps)} passos registrados.`,
-        tone: 'success',
       });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Erro ao atualizar passos.');
@@ -518,12 +538,14 @@ export function HabitsPage() {
       syncInputs(updated);
       setSleepUndoStack(pushSleepUndo(user.id, selectedDate, previousSleep).sleep);
       await refreshHistory();
-      showToast({
+      showHabitUndoToast({
+        kind: 'sleep',
+        userId: user.id,
+        date: selectedDate,
         message:
           updated.sleepHours !== null
             ? `Sono registrado: ${formatSleepDuration(updated.sleepHours)}.`
             : 'Registro de sono removido.',
-        tone: 'success',
       });
     } catch (err) {
       setError(err instanceof HabitValidationError ? err.message : 'Duração de sono inválida.');
@@ -698,7 +720,6 @@ export function HabitsPage() {
   const latestWeightEntry = weightOverview?.entries[0] ?? null;
   const targetWeightKg = weightOverview?.goals.targetWeightKg ?? null;
   const stepsEstimate = estimateStepsCalories(currentSteps, latestWeightKg);
-  const consistencyDays = buildLast7DaysConsistency(history, today, selectedDate);
 
   const isToday = selectedDate === today;
   const compactDateLabel = formatCompactDateLabel(selectedDate, today);
@@ -728,7 +749,6 @@ export function HabitsPage() {
           today={today}
           onSelectDate={setSelectedDate}
           record={record}
-          consistencyDays={consistencyDays}
           waterGoalMl={waterSuggestion.ml}
           sleepGoalHours={sleepGoalHours}
           stepsGoal={stepsGoal}
@@ -825,39 +845,6 @@ export function HabitsPage() {
               <ChevronRight size={19} aria-hidden="true" />
             </button>
           </nav>
-
-          <div className={styles.consistencyStrip} aria-label="Consistência dos últimos 7 dias">
-            {consistencyDays.map((day) => (
-              <button
-                key={day.date}
-                type="button"
-                className={styles.consistencyCol}
-                aria-label={`${day.weekdayInitial} ${day.date}${
-                  day.isActive ? ', com hábitos registrados' : ', sem registros'
-                }`}
-                aria-current={day.isSelected ? 'date' : undefined}
-                onClick={() => setSelectedDate(day.date)}
-              >
-                <span
-                  className={`${styles.consistencyLetter} ${
-                    day.isSelected ? styles.consistencyLetterSelected : ''
-                  }`}
-                >
-                  {day.weekdayInitial}
-                </span>
-                <span
-                  className={`${styles.consistencyDot} ${
-                    day.isSelected
-                      ? styles.consistencyDotSelected
-                      : day.isActive
-                        ? styles.consistencyDotActive
-                        : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
-          </div>
         </div>
 
         {error && (

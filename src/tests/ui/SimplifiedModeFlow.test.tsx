@@ -83,7 +83,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       </PersistenceProvider>,
     );
 
-    const simplifiedBtn = await screen.findByRole('radio', { name: /Modo Simplificado/i });
+    const simplifiedBtn = await screen.findByRole('switch', { name: /^Modo Simplificado$/i });
     fireEvent.click(simplifiedBtn);
 
     await waitFor(() => {
@@ -252,12 +252,12 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
 
     // Em Configurações no desktop, o seletor de Modo Simplificado fica oculto
     fireEvent.click(within(accountPanel).getByRole('link', { name: /Configurações/i }));
-    expect(await screen.findByRole('heading', { name: /Preferências de interface/i })).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: /Modo da interface/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Minhas Preferências/i })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /^Modo Simplificado$/i })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('switch', { name: /Usar porções caseiras no Modo Simplificado/i }),
+      screen.queryByRole('switch', { name: /Porções Caseiras/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: /Modo dos avisos rápidos/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tempo de Avisos Rápidos/i })).toBeInTheDocument();
   });
 
   it('permite desligar "Usar porções caseiras no Modo Simplificado" e usar entrada direta em gramas/ml no AddFoodModal', async () => {
@@ -273,14 +273,14 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       </PersistenceProvider>,
     );
 
-    const simplifiedBtn = await screen.findByRole('radio', { name: /Modo Simplificado/i });
+    const simplifiedBtn = await screen.findByRole('switch', { name: /^Modo Simplificado$/i });
     fireEvent.click(simplifiedBtn);
     await waitFor(() => {
       expect(document.documentElement.dataset.uiMode).toBe('simplified');
     });
 
     const householdSwitch = await screen.findByRole('switch', {
-      name: /Usar porções caseiras no Modo Simplificado/i,
+      name: /Porções Caseiras/i,
     });
     expect(householdSwitch).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(householdSwitch);

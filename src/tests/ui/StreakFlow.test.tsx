@@ -56,7 +56,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     const streakBadge = await screen.findByLabelText(
       /Sequência atual: 0 dias\. Recorde histórico: 0 dias\./i,
     );
-    expect(streakBadge).toHaveTextContent('🔥');
+    expect(streakBadge.querySelector('img[src="/assets/streaks/Fogo_Apagado.png"]')).not.toBeNull();
     expect(streakBadge).toHaveTextContent('0 dias');
     expect(streakBadge).toHaveTextContent('Recorde: 0 dias');
 
@@ -89,7 +89,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     const activeBadge = await screen.findByLabelText(
       /Sequência atual: 1 dia\. Recorde histórico: 1 dia\./i,
     );
-    expect(activeBadge).toHaveTextContent('🔥');
+    expect(activeBadge.querySelector('img[src="/assets/streaks/Fogo_Normal.png"]')).not.toBeNull();
     expect(activeBadge).toHaveTextContent('1 dia');
     expect(activeBadge).toHaveTextContent('Recorde: 1 dia');
     // Nenhum pop-up ou modal de comemoração

@@ -1,13 +1,13 @@
 import { createContext, useContext } from 'react';
-import type { ToastPreferenceMode } from '@/persistence/contracts/PreferencesRepository';
+import type { ToastDuration } from '@/domain/types';
 
 export const UI_PREFS_UPDATED_EVENT = 'nutryon:ui-prefs-updated';
 
-export function notifyUiPreferencesUpdated(toastMode: ToastPreferenceMode): void {
+export function notifyUiPreferencesUpdated(toastDuration: ToastDuration): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(
-    new CustomEvent<{ toastMode: ToastPreferenceMode }>(UI_PREFS_UPDATED_EVENT, {
-      detail: { toastMode },
+    new CustomEvent<{ toastDuration: ToastDuration }>(UI_PREFS_UPDATED_EVENT, {
+      detail: { toastDuration },
     }),
   );
 }

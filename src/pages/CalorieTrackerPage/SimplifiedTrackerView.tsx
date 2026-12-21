@@ -9,10 +9,12 @@ import {
   Moon,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
   Utensils,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import type { YesterdayMealEquivalent } from '@/application/CalorieTrackerService';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, buttonClassName } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
@@ -46,6 +48,8 @@ export interface SimplifiedTrackerViewProps {
   onAddFoodToMeal: (meal: MealSection) => void;
   onEditItemGrams: (mealId: string, itemId: string, grams: number) => Promise<void>;
   onRemoveItem: (mealId: string, itemId: string) => Promise<void>;
+  yesterdayEquivalents?: Record<string, YesterdayMealEquivalent>;
+  onRepeatYesterday?: (meal: MealSection) => Promise<void>;
   error: string | null;
   notice: string | null;
 }
@@ -104,6 +108,8 @@ export function SimplifiedTrackerView({
   onAddFoodToMeal,
   onEditItemGrams,
   onRemoveItem,
+  yesterdayEquivalents,
+  onRepeatYesterday,
   error,
   notice,
 }: SimplifiedTrackerViewProps) {
@@ -366,6 +372,7 @@ export function SimplifiedTrackerView({
               {dailyLog.meals.map((meal) => {
                 const totals = calculateMealTotals(meal);
                 const isEmpty = meal.items.length === 0;
+                const yesterdayEq = yesterdayEquivalents?.[meal.id];
 
                 return (
                   <article key={meal.id} className={styles.mealCard}>
@@ -590,21 +597,51 @@ export function SimplifiedTrackerView({
                       </ul>
                     )}
 
-                    <button
-                      type="button"
-                      className={`${styles.addFoodBtn} ${
-                        isEmpty ? styles.addFoodBtnEmpty : styles.addFoodBtnFilled
-                      }`}
-                      aria-label={`Adicionar alimento em ${meal.name}`}
-                      onClick={() => onAddFoodToMeal(meal)}
-                    >
-                      {isEmpty ? (
-                        <Utensils size={17} aria-hidden="true" />
-                      ) : (
-                        <Plus size={18} aria-hidden="true" />
+                    {isEmpty && yesterdayEq && onRepeatYesterday && (
+                      <button
+                        type="button"
+                        className={styles.repeatYesterdayBtn}
+                        aria-label={`Repetir ontem em ${meal.name}`}
+                        onClick={() => void onRepeatYesterday(meal)}
+                      >
+                        <RotateCcw size={15} aria-hidden="true" />
+                        <span>
+                          Repetir ontem ({yesterdayEq.itemCount}{' '}
+                          {yesterdayEq.itemCount === 1 ? 'item' : 'itens'} ·{' '}
+                          {Math.round(yesterdayEq.kcal)} kcal)
+                        </span>
+                      </button>
+                    )}
+
+                    <div className={styles.mealActionsRow}>
+                      {!isEmpty && yesterdayEq && onRepeatYesterday && (
+                        <button
+                          type="button"
+                          className={styles.repeatInlineBtn}
+                          aria-label={`Repetir ontem em ${meal.name}`}
+                          onClick={() => void onRepeatYesterday(meal)}
+                        >
+                          <RotateCcw size={14} aria-hidden="true" />
+                          <span>Ontem</span>
+                        </button>
                       )}
-                      <span>Adicionar alimento</span>
-                    </button>
+
+                      <button
+                        type="button"
+                        className={`${styles.addFoodBtn} ${
+                          isEmpty ? styles.addFoodBtnEmpty : styles.addFoodBtnFilled
+                        }`}
+                        aria-label={`Adicionar alimento em ${meal.name}`}
+                        onClick={() => onAddFoodToMeal(meal)}
+                      >
+                        {isEmpty ? (
+                          <Utensils size={17} aria-hidden="true" />
+                        ) : (
+                          <Plus size={18} aria-hidden="true" />
+                        )}
+                        <span>Adicionar alimento</span>
+                      </button>
+                    </div>
                   </article>
                 );
               })}

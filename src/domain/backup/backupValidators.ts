@@ -27,6 +27,8 @@ import {
   NUTRYON_BACKUP_APP_ID,
   NUTRYON_BACKUP_MAX_BYTES,
   NUTRYON_BACKUP_SCHEMA_VERSION,
+  isValidToastDuration,
+  sanitizeBottomNavItems,
   type ActivityLevel,
   type BackupPreviewSummary,
   type BackupValidationResult,
@@ -975,12 +977,17 @@ function validatePreferences(
     if (!isRecord(raw.uiPreferences)) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
+    const rawToastDuration = raw.uiPreferences.toastDuration;
     const rawToast = raw.uiPreferences.toastMode;
     const rawMode = raw.uiPreferences.interfaceMode;
     const rawMacro = raw.uiPreferences.simplifiedFocusMacro;
     const rawHousehold = raw.uiPreferences.householdMeasuresEnabled;
     const rawSimplifiedHousehold = raw.uiPreferences.simplifiedHouseholdMeasuresEnabled;
     const rawIncludeSteps = raw.uiPreferences.includeStepsInSummary;
+    const rawAvatarId = raw.uiPreferences.selectedVixAvatarId;
+    const rawBirthDate = raw.uiPreferences.birthDate;
+    const rawCity = raw.uiPreferences.city;
+    const rawBottomNavItems = raw.uiPreferences.bottomNavItems;
 
     if (
       (rawToast !== undefined &&
@@ -991,12 +998,43 @@ function validatePreferences(
       (rawMacro !== undefined && rawMacro !== 'protein' && rawMacro !== 'carbs' && rawMacro !== 'fat') ||
       (rawHousehold !== undefined && typeof rawHousehold !== 'boolean') ||
       (rawSimplifiedHousehold !== undefined && typeof rawSimplifiedHousehold !== 'boolean') ||
-      (rawIncludeSteps !== undefined && typeof rawIncludeSteps !== 'boolean')
+      (rawIncludeSteps !== undefined && typeof rawIncludeSteps !== 'boolean') ||
+      (rawAvatarId !== undefined && typeof rawAvatarId !== 'string') ||
+      (rawBirthDate !== undefined && rawBirthDate !== null && typeof rawBirthDate !== 'string') ||
+      (rawCity !== undefined && rawCity !== null && typeof rawCity !== 'string') ||
+      (rawBottomNavItems !== undefined && rawBottomNavItems !== null && !Array.isArray(rawBottomNavItems))
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
 
+    const sanitizedToastDuration =
+      rawToastDuration !== undefined
+        ? isValidToastDuration(rawToastDuration)
+          ? rawToastDuration
+          : '2s'
+        : undefined;
+
+    const sanitizedBirthDate =
+      typeof rawBirthDate === 'string' && isValidISODate(rawBirthDate)
+        ? rawBirthDate
+        : rawBirthDate === null
+          ? null
+          : undefined;
+
+    const sanitizedCity =
+      typeof rawCity === 'string'
+        ? rawCity.trim() || null
+        : rawCity === null
+          ? null
+          : undefined;
+
+    const sanitizedBottomNav =
+      rawBottomNavItems !== undefined
+        ? sanitizeBottomNavItems(rawBottomNavItems)
+        : undefined;
+
     uiPreferences = {
+      ...(sanitizedToastDuration !== undefined ? { toastDuration: sanitizedToastDuration } : {}),
       ...(rawToast !== undefined ? { toastMode: rawToast } : {}),
       ...(rawMode !== undefined ? { interfaceMode: rawMode } : {}),
       ...(rawMacro !== undefined ? { simplifiedFocusMacro: rawMacro } : {}),
@@ -1005,6 +1043,12 @@ function validatePreferences(
         ? { simplifiedHouseholdMeasuresEnabled: rawSimplifiedHousehold }
         : {}),
       ...(rawIncludeSteps !== undefined ? { includeStepsInSummary: rawIncludeSteps } : {}),
+      ...(typeof rawAvatarId === 'string' && rawAvatarId.trim().length > 0
+        ? { selectedVixAvatarId: rawAvatarId.trim() }
+        : {}),
+      ...(sanitizedBirthDate !== undefined ? { birthDate: sanitizedBirthDate } : {}),
+      ...(sanitizedCity !== undefined ? { city: sanitizedCity } : {}),
+      ...(sanitizedBottomNav !== undefined ? { bottomNavItems: sanitizedBottomNav } : {}),
     };
   }
 

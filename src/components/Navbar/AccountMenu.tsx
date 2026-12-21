@@ -6,10 +6,12 @@ import {
   Settings,
   Sparkles,
   Target,
+  UserCircle2,
 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Badge } from '@/components/ui';
+import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import type { PublicUser } from '@/domain/types';
 import styles from './AccountMenu.module.css';
 
@@ -43,14 +45,30 @@ export function AccountMenu({
   embedded = false,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
+  const [avatarImgFailed, setAvatarImgFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const { isMobileViewport, isSimplifiedActive, updateUiPreferences } = useUiPreferences();
+  const {
+    isMobileViewport,
+    isSimplifiedActive,
+    selectedVixAvatarId,
+    updateUiPreferences,
+  } = useUiPreferences();
+
+  const vixAvatar = getVixAvatarById(selectedVixAvatarId);
+  const [prevAvatarId, setPrevAvatarId] = useState(vixAvatar.id);
+  if (prevAvatarId !== vixAvatar.id) {
+    setPrevAvatarId(vixAvatar.id);
+    if (avatarImgFailed) {
+      setAvatarImgFailed(false);
+    }
+  }
 
   const firstName = user.name.trim().split(/\s+/)[0] ?? 'Conta';
   const initials = getUserInitials(user.name);
-  const isSettingsActive = location.pathname === '/configuracoes';
+  const isSettingsActive =
+    location.pathname === '/configuracoes' || location.pathname === '/perfil/editar';
   const isProfileGoalsActive = location.pathname === '/calculadora';
 
   const [prevPathname, setPrevPathname] = useState(location.pathname);
@@ -115,7 +133,16 @@ export function AccountMenu({
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className={styles.avatar} aria-hidden="true">
-          {initials}
+          {!avatarImgFailed ? (
+            <img
+              src={vixAvatar.imagePath}
+              alt=""
+              className={styles.avatarImg}
+              onError={() => setAvatarImgFailed(true)}
+            />
+          ) : (
+            initials
+          )}
           {hasPendingSetup && <span className={styles.pendingDot} />}
         </span>
         {!embedded && (
@@ -140,7 +167,16 @@ export function AccountMenu({
           <div className={styles.headerSection}>
             <div className={styles.summaryTop}>
               <span className={styles.avatarLg} aria-hidden="true">
-                {initials}
+                {!avatarImgFailed ? (
+                  <img
+                    src={vixAvatar.imagePath}
+                    alt=""
+                    className={styles.avatarImgLg}
+                    onError={() => setAvatarImgFailed(true)}
+                  />
+                ) : (
+                  initials
+                )}
               </span>
               <div className={styles.identity}>
                 <strong className={styles.fullName}>{user.name}</strong>
@@ -152,6 +188,40 @@ export function AccountMenu({
           <div className={styles.divider} aria-hidden="true" />
 
           <div className={styles.actions}>
+            <NavLink
+              to="/perfil"
+              className={({ isActive }) =>
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
+              }
+              onClick={() => setOpen(false)}
+            >
+              <span className={`${styles.optionIcon} ${styles.iconTarget}`} aria-hidden="true">
+                <UserCircle2 size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <strong className={styles.optionTitle}>Meu Perfil</strong>
+                <span className={styles.optionDesc}>Avatar VIX, conta e metas</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
+            </NavLink>
+
+            <NavLink
+              to="/meu-vix"
+              className={({ isActive }) =>
+                `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
+              }
+              onClick={() => setOpen(false)}
+            >
+              <span className={`${styles.optionIcon} ${styles.iconSparkles}`} aria-hidden="true">
+                <Sparkles size={18} />
+              </span>
+              <span className={styles.optionText}>
+                <strong className={styles.optionTitle}>Meu VIX</strong>
+                <span className={styles.optionDesc}>{vixAvatar.name}</span>
+              </span>
+              <ChevronRight size={16} className={styles.optionChevron} aria-hidden="true" />
+            </NavLink>
+
             <NavLink
               to="/calculadora"
               className={({ isActive }) =>
@@ -199,7 +269,7 @@ export function AccountMenu({
             )}
 
             <NavLink
-              to="/configuracoes"
+              to="/perfil/editar"
               className={({ isActive }) =>
                 `${styles.optionRow} ${isActive ? styles.optionRowActive : ''}`
               }

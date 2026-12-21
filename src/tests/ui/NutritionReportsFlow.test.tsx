@@ -131,7 +131,7 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
       </PersistenceProvider>,
     );
 
-    const reportsTab = await screen.findByRole('tab', { name: /Relatórios nutricionais/i });
+    const reportsTab = await screen.findByRole('tab', { name: /^Nutrição$/i });
     fireEvent.click(reportsTab);
 
     // Por padrão, média usa apenas o dia completo (2000 kcal)
@@ -154,9 +154,10 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
     expect(await screen.findByText('1200 kcal')).toBeInTheDocument();
     expect(screen.getByText(/Base: 2 dias com registros \(incluindo parciais\)/i)).toBeInTheDocument();
 
-    // Troca para resumo mensal (30 dias) -> ativa filtro visual de dias com registro sem alterar médias/contagens
-    fireEvent.click(screen.getByRole('button', { name: /Resumo mensal \(30 dias\)/i }));
+    // Troca para 30 dias e expande Ver histórico completo -> ativa filtro visual de dias com registro sem alterar médias/contagens
+    fireEvent.click(screen.getByRole('button', { name: /^30 dias$/i }));
     expect(await screen.findByText(/28 sem registros/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ver histórico completo/i }));
     const onlyLoggedCheckbox = screen.getByLabelText(
       /Mostrar apenas dias com registro/i,
     ) as HTMLInputElement;
@@ -181,7 +182,7 @@ describe('Fluxo Relatórios Nutricionais (/evolucao)', () => {
       </PersistenceProvider>,
     );
 
-    fireEvent.click(await screen.findByRole('tab', { name: /Relatórios nutricionais/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^Nutrição$/i }));
 
     expect(
       await screen.findByRole('heading', { name: /Nenhum registro alimentar neste período/i }),

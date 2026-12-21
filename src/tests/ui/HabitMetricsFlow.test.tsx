@@ -58,10 +58,12 @@ describe('Fluxo Métricas Consolidadas de Hábitos (/habitos -> /evolucao?tab=ha
 
     // 1. Sem registros: navega via link discreto em /habitos -> /evolucao?tab=habits e vê estado vazio
     const firstRender = renderApp('/habitos');
-    fireEvent.click(await screen.findByRole('link', { name: /Ver métricas \(7, 30 e 90 dias\)/i }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: /Ver métricas de 7, 30 e 90 dias em Evolução/i }),
+    );
 
     expect(
-      await screen.findByRole('heading', { name: /Métricas Consolidadas de Hábitos/i }),
+      await screen.findByRole('heading', { name: /^Meus Hábitos$/i }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText(/Nenhum hábito registrado nos últimos 7 dias/i),
@@ -132,21 +134,22 @@ describe('Fluxo Métricas Consolidadas de Hábitos (/habitos -> /evolucao?tab=ha
     renderApp('/evolucao?tab=habits');
 
     // Janela padrão 7 dias: média 2.000 ml, 7h 30min, 9.000 passos, 1.850 kcal
-    expect(await screen.findByText('2.000 ml')).toBeInTheDocument();
+    expect((await screen.findAllByText('2.000 ml')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('7h 30min')).toBeInTheDocument();
-    expect(screen.getByText('9.000')).toBeInTheDocument();
+    expect(screen.getAllByText('9.000').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('1.850 kcal')).toBeInTheDocument();
 
-    // Troca para 30 dias -> média água (2000+3000)/2 = 2.500 ml, variação peso -1,3 kg, blocos semanais visíveis
+    // Troca para 30 dias -> média água (2000+3000)/2 = 2.500 ml, variação peso -1,3 kg, expande histórico completo
     fireEvent.click(screen.getByRole('button', { name: '30 dias' }));
-    expect(await screen.findByText('2.500 ml')).toBeInTheDocument();
-    expect(screen.getByText('-1,3 kg')).toBeInTheDocument();
+    expect((await screen.findAllByText('2.500 ml')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Peso: -1,3 kg/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ver histórico completo/i }));
     expect(screen.getByText(/Evolução por blocos semanais/i)).toBeInTheDocument();
 
     // Troca para 90 dias -> média água (2000+3000+4000)/3 = 3.000 ml, total 9,0 L
     fireEvent.click(screen.getByRole('button', { name: '90 dias' }));
-    expect(await screen.findByText('3.000 ml')).toBeInTheDocument();
-    expect(screen.getByText('9,0 L')).toBeInTheDocument();
+    expect((await screen.findAllByText('3.000 ml')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/9,0 L/i)).toBeInTheDocument();
 
     // Personaliza metas de referência (sono: 8 h, passos: 10.000) e verifica atualização imediata dos badges
     fireEvent.click(

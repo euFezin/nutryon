@@ -12,6 +12,9 @@ export interface WeightTrendChartProps {
   /** 'dashboard' oculta a barra de leitura superior, destaca pontos na média móvel e alinha legenda com footerRight. */
   variant?: 'default' | 'dashboard';
   footerRight?: ReactNode;
+  showReadout?: boolean;
+  selectedPointId?: string | null;
+  onSelectPoint?: (id: string) => void;
 }
 
 function toUtcDay(dateStr: ISODateString): number {
@@ -39,8 +42,16 @@ export function WeightTrendChart({
   onEmptyAction,
   variant = 'default',
   footerRight,
+  showReadout = true,
+  selectedPointId: controlledPointId,
+  onSelectPoint,
 }: WeightTrendChartProps) {
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [internalActiveId, setInternalActiveId] = useState<string | null>(null);
+  const activeId = controlledPointId !== undefined ? controlledPointId : internalActiveId;
+  const setActiveId = (id: string) => {
+    setInternalActiveId(id);
+    onSelectPoint?.(id);
+  };
   const isCompact = useMediaQuery('(max-width: 640px)');
   const isDashboard = variant === 'dashboard';
 
@@ -167,7 +178,7 @@ export function WeightTrendChart({
 
   return (
     <div className={`${styles.wrapper} ${isDashboard ? styles.wrapperDashboard : ''}`}>
-      {!isDashboard && (
+      {!isDashboard && showReadout && (
         <div className={styles.readout} aria-live="polite">
           <div className={styles.readoutPrimary}>
             <span>

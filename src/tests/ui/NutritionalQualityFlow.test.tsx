@@ -189,8 +189,8 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
       </PersistenceProvider>,
     );
 
-    // Botão Trimestral (90 dias) disponível e funcional
-    const btn90 = await screen.findByRole('button', { name: /Trimestral \(90 dias\)/i });
+    // Botão 90 dias disponível e funcional
+    const btn90 = await screen.findByRole('button', { name: /^90 dias$/i });
     fireEvent.click(btn90);
     expect(btn90).toHaveAttribute('aria-pressed', 'true');
 

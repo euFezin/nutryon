@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.22.0` — Sistema VIX, Chamas do Streak, Redesign de Perfil & Evolução, Toast Configurável e `Repetir ontem`
+- **Sistema VIX e Chamas de Streak:** 16 avatares VIX (`Comum`, `Hábitos`, `Lendários` incluindo `VIX Fogo` e `VIX Freaky`) e 7 chamas de Streak integradas à cápsula `UnifiedStatusPill` e ao `AccountMenu`, com mascote interativo (`VixInteractiveAvatar`) e novas telas `/perfil`, `/perfil/editar` (unificada a `/configuracoes`, com modais rápidos incluindo meta semanal de exercícios `2x–7x` e `BottomNav` personalizável em 1 linha horizontal) e `/meu-vix`, sem migração do IndexedDB `v5`.
+- **Redesign de `/evolucao`:** abas **`Peso Corporal` · `Nutrição` · `Hábitos`** com filtros **`7 dias` · `30 dias` · `90 dias` · `Todo o Período` (`'all'`)**, leitura do dia selecionado em card próprio abaixo de cada gráfico, cards externos coloridos, separação entre **`Registro de peso`** e **`Meta de peso`** com previsão em semanas (`calculateWeightGoalForecast`), remoção de textos redundantes no Modo Simplificado e `Ver histórico completo` recolhível.
+- **Toast configurável, `Desfazer` unificado e `Repetir ontem`:** duração ajustável (`Desativado · 2s · 3s · 4s`, `+1,5s` para `Desfazer`), `useHabitUndoToast` compartilhado entre Dashboard e `/habitos`, e botão **`Repetir ontem`** por refeição em `/rastreador`.
+
 ### `v1.21.0` — Redesign Midnight de `/exercicios`, Duplicação de Treinos e Precedência de Medidas Caseiras
 - **Redesign *midnight* de `/exercicios`:** tela unificada entre os modos Padrão e Simplificado (`17px` / alvos `>= 48px`), cabeçalho de data `< Hoje 🗓️ >`, card **Ritmo dos últimos 7 dias** sem badge OMS e com meta semanal (`2x–7x`) no rodapé expansível, catálogo com filtro via lista suspensa (`<Select>`), duplicação de registros com snapshot completo (`duplicateExerciseEntry`) e `Desfazer`, remoção de códigos/textos excessivos, grades alinhadas de pílulas e proteção contra overflow em `360px–390px`.
 - **Blindagem de precedência em `householdMeasures.ts`:** `HEAD_NOUN_RULES` por substantivo principal antes de ingredientes secundários + perfis `cake`, `biscuit`, `pie` e `yogurt`, mantendo `source === 'supplement'` intacto e `IndexedDB v5` sem migração.

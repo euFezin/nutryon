@@ -1,17 +1,21 @@
 import type {
+  BottomNavRouteId,
   FavoriteFoodRef,
   HabitReferenceGoals,
   InterfaceMode,
   NutritionQualityGoals,
   SimplifiedFocusMacro,
+  ToastDuration,
   ToastPreferenceMode,
   UserUiPreferences,
   WeightGoals,
 } from '@/domain/types';
 
 export type {
+  BottomNavRouteId,
   InterfaceMode,
   SimplifiedFocusMacro,
+  ToastDuration,
   ToastPreferenceMode,
   UserUiPreferences,
 };

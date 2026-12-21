@@ -1,32 +1,48 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 14px;
 }
 
-.controlsBar {
+.midnightCard {
+  background: linear-gradient(180deg, rgba(19, 30, 49, 0.85) 0%, #0b1220 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.controlsHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .periodGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .periodBtn {
-  padding: 0.4rem 0.9rem;
+  padding: 5px 11px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-base);
-  color: var(--color-text-muted);
-  font-size: 0.84rem;
-  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(10, 16, 29, 0.8);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
@@ -34,24 +50,239 @@
     background-color var(--transition-fast);
 }
 
-.periodBtn:hover,
-.periodBtnActive {
-  border-color: var(--color-brand-primary);
-  color: var(--color-brand-primary);
-  background: var(--color-brand-soft);
+.periodBtn:hover {
+  color: #f8fafc;
 }
 
-.dateRangeLabel {
-  font-size: 0.84rem;
+.periodBtnActive {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.alertError {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-danger-text);
+  font-size: 13.5px;
+}
+
+.loadingText {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.emptyTitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.emptyDescription {
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metricCard {
+  background: linear-gradient(180deg, rgba(19, 30, 49, 0.85) 0%, #0b1220 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+}
+
+.metricCardWater {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.13) 0%, #0b1220 75%);
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+.metricCardSleep {
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.13) 0%, #0b1220 75%);
+  border-color: rgba(167, 139, 250, 0.34);
+}
+
+.metricCardSteps {
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.13) 0%, #0b1220 75%);
+  border-color: rgba(251, 146, 60, 0.34);
+}
+
+.dayInspectorCard {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, #0b1220 100%);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dayInspectorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dayInspectorDate {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.dayInspectorGoals {
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.dayInspectorGoals strong {
+  color: #cbd5e1;
+}
+
+.dayInspectorStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dayInspectorWater {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.dayInspectorSteps {
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.metricCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.metricTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.iconWater {
+  color: #38bdf8;
+}
+
+.iconSleep {
+  color: #a78bfa;
+}
+
+.iconSteps {
+  color: #fb923c;
+}
+
+.primaryValue {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.kpiMeta {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.goalHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.goalQuickLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.goalSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.goalReadoutCol,
+.forecastCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.forecastCol {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.goalCaption {
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: #94a3b8;
+}
+
+.goalHeroValue {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.forecastHeroValue {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: #34d399;
 }
 
 .goalsBox {
-  margin-top: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: rgba(10, 16, 29, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   overflow: hidden;
 }
 
@@ -60,29 +291,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: 10px;
+  padding: 10px 12px;
   border: none;
   background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  color: #cbd5e1;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.goalsToggle:hover {
-  color: var(--color-text-primary);
 }
 
 .goalsToggleTitle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .chevron {
   transition: transform var(--transition-fast);
-  color: var(--color-text-muted);
+  color: #94a3b8;
+  flex-shrink: 0;
 }
 
 .chevronOpen {
@@ -92,285 +320,108 @@
 .goalsForm {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 var(--space-4) var(--space-4);
-  border-top: 1px solid var(--color-border-subtle);
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .goalsHint {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  line-height: 1.45;
-  padding-top: var(--space-3);
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
 }
 
 .goalsInputsRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 10px;
 }
 
 .goalsActions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.alertError {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-soft);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: var(--color-danger-text);
-  font-size: 0.86rem;
-}
-
-.loadingText {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.emptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-}
-
-.emptyTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.emptyDescription {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-  line-height: 1.5;
-  max-width: 58ch;
-}
-
-.cardsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: stretch;
-}
-
-.metricCardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-3);
-}
-
-.metricTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-
-.iconWater,
-.iconSleep,
-.iconSteps {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.iconWater {
-  background: rgba(6, 182, 212, 0.14);
-  color: var(--color-macro-carbs);
-}
-
-.iconSleep {
-  background: var(--color-brand-soft);
-  color: var(--color-brand-primary);
-}
-
-.iconSteps {
-  background: rgba(34, 197, 94, 0.14);
-  color: var(--color-macro-protein);
-}
-
-.primaryStat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: var(--space-3);
-}
-
-.primaryValue {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.primaryCaption {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-}
-
-.statsList {
-  margin: var(--space-4) 0 0;
-  display: flex;
-  flex-direction: column;
   gap: 8px;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border-subtle);
 }
 
-.statRow {
+.historyAccordionHeader {
+  width: 100%;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  font-size: 0.84rem;
+  gap: 10px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
 }
 
-.statRow dt {
-  color: var(--color-text-muted);
-}
-
-.statRow dd {
-  margin: 0;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  text-align: right;
-}
-
-.correlationHeader {
-  margin-bottom: var(--space-4);
-}
-
-.correlationTitleWrap {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+.historyAccordionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .correlationIcon {
-  color: var(--color-brand-primary);
-  flex-shrink: 0;
-  margin-top: 2px;
+  color: #34d399;
 }
 
-.sectionTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.sectionSubtitle {
-  font-size: 0.84rem;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-  line-height: 1.45;
-}
-
-.correlationGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.correlationBox {
+.historyExpandedBody {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
-}
-
-.correlationLabel {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-}
-
-.correlationValue {
-  font-family: var(--font-display);
-  font-size: 1.28rem;
-  font-weight: 700;
-}
-
-.correlationMeta {
-  font-size: 0.78rem;
-  color: var(--color-text-secondary);
-  line-height: 1.35;
+  gap: 14px;
 }
 
 .weeklySection {
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 8px;
 }
 
 .weeklyTitle {
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 14.5px;
   font-weight: 700;
-  color: var(--color-text-secondary);
+  color: #f8fafc;
 }
 
 .weeklyList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .weeklyRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
-  font-size: 0.83rem;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 16, 29, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .weeklyRange {
+  font-size: 12.5px;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: #f8fafc;
 }
 
 .weeklyMetrics {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 12px;
   flex-wrap: wrap;
-  color: var(--color-text-secondary);
+  font-size: 12px;
+  color: #94a3b8;
 }
 
-@media (max-width: 960px) {
-  .cardsGrid,
-  .correlationGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
+@media (max-width: 720px) {
+  .cardsGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 600px) {
   .goalsInputsRow {
-    grid-template-columns: 1fr;
-  }
-
-  .weeklyMetrics {
-    gap: var(--space-2) var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
   }
 }

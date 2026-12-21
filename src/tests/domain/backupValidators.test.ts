@@ -251,4 +251,35 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       /favorito personalizado cuja referência não existe/i,
     );
   });
+
+  it('valida novos campos de uiPreferences e aplica fallback 2s quando toastDuration for inválido', () => {
+    const withUiPrefs = makeValidBackup();
+    withUiPrefs.data.preferences.uiPreferences = {
+      toastDuration: '3s',
+      selectedVixAvatarId: 'vix_aqua',
+      birthDate: '1996-05-12',
+      city: 'São Paulo',
+      bottomNavItems: ['dashboard', 'tracker', 'profile'],
+    };
+
+    const parsed = parseAndValidateBackup(JSON.stringify(withUiPrefs));
+    expect(parsed.error).toBeNull();
+    expect(parsed.payload?.data.preferences.uiPreferences).toEqual({
+      toastDuration: '3s',
+      selectedVixAvatarId: 'vix_aqua',
+      birthDate: '1996-05-12',
+      city: 'São Paulo',
+      bottomNavItems: ['dashboard', 'tracker', 'profile'],
+    });
+
+    const invalidDuration = makeValidBackup();
+    (
+      invalidDuration.data.preferences as unknown as { uiPreferences: Record<string, unknown> }
+    ).uiPreferences = {
+      toastDuration: '99s',
+    };
+    const fallbackResult = parseAndValidateBackup(JSON.stringify(invalidDuration));
+    expect(fallbackResult.error).toBeNull();
+    expect(fallbackResult.payload?.data.preferences.uiPreferences?.toastDuration).toBe('2s');
+  });
 });

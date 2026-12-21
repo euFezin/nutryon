@@ -25,7 +25,7 @@ import {
   type FoodSearchIndexEntry,
 } from '@/domain/tracker/foodSearch';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
-import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
+import { calculateMealTotals, createDefaultMealSections } from '@/domain/tracker/mealAggregator';
 import { calculatePortionNutrients } from '@/domain/tracker/tacoCalculator';
 import type {
   CatalogFood,
@@ -92,8 +92,16 @@ export interface CopyMealInput {
 export interface CopyMealResult {
   updatedLog: DailyMealLog;
   copiedCount: number;
+  copiedItemIds: string[];
   sourceMealName: string;
   targetMealName: string;
+}
+
+export interface YesterdayMealEquivalent {
+  sourceMealId: string;
+  sourceMealName: string;
+  itemCount: number;
+  kcal: number;
 }
 
 export interface RecentCatalogFoodItem {
@@ -496,9 +504,116 @@ export class CalorieTrackerService {
       return {
         updatedLog: saved,
         copiedCount: copiedItems.length,
+        copiedItemIds: copiedItems.map((item) => item.id),
         sourceMealName: sourceMeal.name,
         targetMealName: targetMeal.name,
       };
+    });
+  }
+
+  /**
+   * Remove múltiplos itens específicos de uma refeição em lote (ex.: ação "Desfazer" ao repetir ontem).
+   */
+  async removeFoodItems(
+    userId: string,
+    date: ISODateString,
+    mealId: string,
+    itemIds: readonly string[],
+  ): Promise<DailyMealLog> {
+    this.assertValidDate(date);
+    if (itemIds.length === 0) {
+      return this.getDailyLog(userId, date);
+    }
+    const idSet = new Set(itemIds);
+    return this.enqueue(`${userId}:${date}`, async () => {
+      const log = await this.getDailyLog(userId, date);
+      const updatedLog: DailyMealLog = {
+        ...log,
+        meals: log.meals.map((meal) =>
+          meal.id === mealId
+            ? { ...meal, items: meal.items.filter((item) => !idSet.has(item.id)) }
+            : meal,
+        ),
+        updatedAt: new Date().toISOString(),
+      };
+      return this.mealLogs.save(updatedLog);
+    });
+  }
+
+  /**
+   * Mapeia, para cada refeição da data alvo, se há uma refeição equivalente no dia anterior (ontem)
+   * com alimentos registrados, retornando quantidade e kcal para atalho de 1 toque.
+   */
+  async getYesterdayEquivalents(
+    userId: string,
+    targetDate: ISODateString,
+  ): Promise<Record<string, YesterdayMealEquivalent>> {
+    this.assertValidDate(targetDate);
+    const yesterday = shiftISODate(targetDate, -1);
+    const [sourceLog, targetLog] = await Promise.all([
+      this.mealLogs.getByUserAndDate(userId, yesterday),
+      this.getDailyLog(userId, targetDate),
+    ]);
+
+    if (!sourceLog) {
+      return {};
+    }
+
+    const nonEmptyYesterdayMeals = sourceLog.meals.filter((meal) => meal.items.length > 0);
+    if (nonEmptyYesterdayMeals.length === 0) {
+      return {};
+    }
+
+    const normalizeName = (name: string) =>
+      name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+    const map: Record<string, YesterdayMealEquivalent> = {};
+    for (const targetMeal of targetLog.meals) {
+      let match: MealSection | undefined;
+      if (targetMeal.slot !== 'custom') {
+        match = nonEmptyYesterdayMeals.find((m) => m.slot === targetMeal.slot);
+      } else {
+        const normalizedTarget = normalizeName(targetMeal.name);
+        match = nonEmptyYesterdayMeals.find((m) => normalizeName(m.name) === normalizedTarget);
+      }
+      if (!match) continue;
+      const totals = calculateMealTotals(match);
+      map[targetMeal.id] = {
+        sourceMealId: match.id,
+        sourceMealName: match.name,
+        itemCount: match.items.length,
+        kcal: totals.kcal,
+      };
+    }
+
+    return map;
+  }
+
+  /**
+   * Repete em 1 toque os alimentos da refeição equivalente do dia anterior (ontem) para a refeição destino.
+   */
+  async repeatMealFromYesterday(
+    userId: string,
+    targetDate: ISODateString,
+    targetMealId: string,
+  ): Promise<CopyMealResult> {
+    this.assertValidDate(targetDate);
+    const yesterday = shiftISODate(targetDate, -1);
+    const equivalents = await this.getYesterdayEquivalents(userId, targetDate);
+    const match = equivalents[targetMealId];
+    if (!match) {
+      throw new CalorieTrackerError('Não há registros equivalentes ontem para esta refeição.');
+    }
+
+    return this.copyMealFromDate(userId, {
+      sourceDate: yesterday,
+      sourceMealId: match.sourceMealId,
+      targetDate,
+      targetMealId,
     });
   }
 
