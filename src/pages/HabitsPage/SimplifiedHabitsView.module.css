@@ -155,19 +155,61 @@
 }
 
 .iconWater {
-  color: #38bdf8;
+  color: var(--semantic-water-accent, #38bdf8);
 }
 
 .iconSteps {
-  color: #fb923c;
+  color: var(--semantic-steps-accent, #fb923c);
 }
 
 .iconSleep {
-  color: #a5b4fc;
+  color: var(--semantic-sleep-accent, #a78bfa);
 }
 
 .iconWeight {
-  color: #34d399;
+  color: var(--semantic-goals-accent, #34d399);
+}
+
+:global(html[data-ui-mode='simplified']) .cardWater {
+  background: var(--semantic-water-bg);
+  border-color: var(--semantic-water-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardWater .secondaryActionBtn {
+  background: var(--semantic-water-inner-bg);
+  border-color: var(--semantic-water-inner-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardSteps {
+  background: var(--semantic-steps-bg);
+  border-color: var(--semantic-steps-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardSteps .secondaryActionBtn {
+  background: var(--semantic-steps-inner-bg);
+  border-color: var(--semantic-steps-inner-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardSleep {
+  background: var(--semantic-sleep-bg);
+  border-color: var(--semantic-sleep-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardSleep .secondaryActionBtn,
+:global(html[data-ui-mode='simplified']) .cardSleep .stepperCircleBtn,
+:global(html[data-ui-mode='simplified']) .cardSleep .sleepPresetsRow button {
+  background: var(--semantic-sleep-inner-bg);
+  border-color: var(--semantic-sleep-inner-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardWeight {
+  background: var(--semantic-goals-bg);
+  border-color: var(--semantic-goals-border);
+}
+
+:global(html[data-ui-mode='simplified']) .cardWeight .weightActionBtn {
+  background: var(--semantic-goals-inner-bg);
+  border-color: var(--semantic-goals-inner-border);
 }
 
 .cardTitle {

@@ -10,6 +10,8 @@ export interface UiPreferencesContextValue extends ResolvedUserUiPreferences {
   isMobileViewport: boolean;
   /** Verdadeiro somente quando Modo Simplificado está ativo E o viewport atual é mobile (<= 768px). */
   isSimplifiedActive: boolean;
+  /** Identifica para qual userId as preferências atuais já foram carregadas do repositório. */
+  loadedForUserId: string | null;
   updateUiPreferences: (patch: Partial<UserUiPreferences>) => Promise<void>;
 }
 
@@ -17,6 +19,7 @@ const defaultContextValue: UiPreferencesContextValue = {
   ...DEFAULT_USER_UI_PREFERENCES,
   isMobileViewport: false,
   isSimplifiedActive: false,
+  loadedForUserId: null,
   updateUiPreferences: async () => undefined,
 };
 

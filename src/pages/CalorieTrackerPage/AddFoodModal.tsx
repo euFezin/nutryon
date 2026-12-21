@@ -1420,6 +1420,7 @@ export function AddFoodModal({
                   <input
                     aria-label="Pesquisar alimento"
                     type="search"
+                    enterKeyHint="search"
                     className={styles.searchFieldInput}
                     placeholder="Qual alimento você comeu?"
                     value={query}
@@ -1570,6 +1571,7 @@ export function AddFoodModal({
                     <input
                       aria-label="Pesquisar alimento"
                       type="search"
+                      enterKeyHint="search"
                       className={styles.searchFieldInput}
                       placeholder="Pesquisar alimento..."
                       value={query}
@@ -1925,6 +1927,8 @@ export function AddFoodModal({
                                   </button>
                                   <input
                                     type="number"
+                                    inputMode="decimal"
+                                    enterKeyHint="done"
                                     min={MIN_MEASURE_MULTIPLIER}
                                     max={MAX_MEASURE_MULTIPLIER}
                                     step="0.5"
@@ -2005,6 +2009,8 @@ export function AddFoodModal({
                           <Input
                             label="Quantidade consumida"
                             type="number"
+                            inputMode="decimal"
+                            enterKeyHint="done"
                             min={1}
                             max={5000}
                             step="1"
@@ -2450,6 +2456,8 @@ export function AddFoodModal({
                         </button>
                         <input
                           type="number"
+                          inputMode="decimal"
+                          enterKeyHint="done"
                           min={MIN_MEASURE_MULTIPLIER}
                           max={MAX_MEASURE_MULTIPLIER}
                           step="0.5"
@@ -2508,6 +2516,8 @@ export function AddFoodModal({
                 <Input
                   label="Quantidade consumida"
                   type="number"
+                  inputMode="decimal"
+                  enterKeyHint="done"
                   min={1}
                   max={5000}
                   step="1"

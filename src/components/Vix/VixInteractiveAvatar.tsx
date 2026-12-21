@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildVixSpeechPool, pickNextVixPhrase, type VixSpeechContext } from '@/domain/vix/vixSpeech';
 import type { VixAvatarDefinition } from '@/domain/vix/vixCatalog';
+import { triggerHaptic } from '@/shared/haptics';
 import styles from './VixInteractiveAvatar.module.css';
 
 export interface VixInteractiveAvatarProps {
@@ -35,6 +36,7 @@ export function VixInteractiveAvatar({
 
   function handleTap() {
     if (!interactive) return;
+    triggerHaptic('light');
 
     setBouncing(false);
     requestAnimationFrame(() => {

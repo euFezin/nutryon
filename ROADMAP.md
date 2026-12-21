@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.24.0` — Paleta Semântica Simplificada, Pacote Nativo, Central de Streaks e Resumo Diário/Semanal
+- **Central de Streaks (`/streaks`):** hub dedicado ao tocar no foguinho de `UnifiedStatusPill`, com status do dia, recorde, `totalActiveDays`, meta pessoal editável (`3–365` dias), 6 cores de chama desbloqueáveis por recorde (`selectedStreakFlameTier`) e atalho para o Resumo Diário e Semanal.
+- **Pop-up de Ativação em Tela Cheia:** `StreakCelebrationModal` com fundo sólido opaco, chama animada (`@keyframes streakFlameIdle`), mini calendário dos últimos 7 dias (`recent7Days`), saída exclusiva pelo botão **`Continuar`**, disparo único por dia (`lastStreakPopupDate`) e chave **`Pop-up de streak ao ativar`** em Configurações (`streakPopupEnabled`).
+- **Resumo Diário e Semanal:** modal `Hoje` / `Semana` (`DailyWeeklySummaryModal` + `SummarySnapshotService` + `dailyWeeklySummary.ts`) acessível na Dashboard padrão (ícone compacto), `/evolucao` e `/streaks`.
+- **Pacote Nativo + Paleta Semântica + Alinhamento Desktop (`>= 1024px`):** haptics (`triggerHaptic`), transições de rota/modal, travas de seleção/zoom/callout/arraste e `font-size: 16px` no mobile em `input, select, textarea`, tokens semânticos em gradiente vertical para `#0b1220` aplicados nos cards principais e subcards internos do Modo Simplificado (preservando a Dashboard Simplificada intacta) e nivelamento desktop no Painel, Evolução, Hábitos e Perfil/Metas.
+
 ### `v1.23.0` — Onboarding Multi-step, Redesign de Perfil e Metas e Nova Tela de Exercícios
 - **Onboarding Multi-step (`/onboarding`):** fluxo guiado em 7 passos sem rolagem (Nome, Dados corporais, Objetivo com stepper `−`/`+` de peso desejado, Rotina em cards diretos, VIX `Comum`, Sugestão diária 2×2 com explicação e seleção visual entre Padrão/Simplificado), com `Pular por enquanto` e gate seguro que envia apenas contas novas ao onboarding e mantém contas existentes direto em `/dashboard` sem migração do IndexedDB `v5`.
 - **Redesign de Perfil e Metas (`/calculadora`):** componentes compartilhados (`src/components/profile-goals/*`), card de resumo no topo, linguagem natural sem `TMB`/`TDEE` expostos, botão único **`Atualizar metas`** e acordeão recolhido **`Ver detalhes do cálculo`**.

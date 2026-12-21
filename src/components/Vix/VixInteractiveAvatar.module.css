@@ -61,6 +61,10 @@
   height: 100%;
   object-fit: contain;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
   animation: vixFloat 3.6s ease-in-out infinite;
 }
 

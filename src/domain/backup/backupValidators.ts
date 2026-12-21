@@ -27,8 +27,10 @@ import {
   NUTRYON_BACKUP_APP_ID,
   NUTRYON_BACKUP_MAX_BYTES,
   NUTRYON_BACKUP_SCHEMA_VERSION,
+  isValidSelectableStreakFlameTier,
   isValidToastDuration,
   sanitizeBottomNavItems,
+  sanitizeStreakGoalDays,
   type ActivityLevel,
   type BackupPreviewSummary,
   type BackupValidationResult,
@@ -989,6 +991,10 @@ function validatePreferences(
     const rawCity = raw.uiPreferences.city;
     const rawBottomNavItems = raw.uiPreferences.bottomNavItems;
     const rawOnboardingCompleted = raw.uiPreferences.onboardingCompleted;
+    const rawSelectedStreakFlameTier = raw.uiPreferences.selectedStreakFlameTier;
+    const rawStreakGoalDays = raw.uiPreferences.streakGoalDays;
+    const rawLastStreakPopupDate = raw.uiPreferences.lastStreakPopupDate;
+    const rawStreakPopupEnabled = raw.uiPreferences.streakPopupEnabled;
 
     if (
       (rawToast !== undefined &&
@@ -1004,7 +1010,15 @@ function validatePreferences(
       (rawBirthDate !== undefined && rawBirthDate !== null && typeof rawBirthDate !== 'string') ||
       (rawCity !== undefined && rawCity !== null && typeof rawCity !== 'string') ||
       (rawBottomNavItems !== undefined && rawBottomNavItems !== null && !Array.isArray(rawBottomNavItems)) ||
-      (rawOnboardingCompleted !== undefined && typeof rawOnboardingCompleted !== 'boolean')
+      (rawOnboardingCompleted !== undefined && typeof rawOnboardingCompleted !== 'boolean') ||
+      (rawSelectedStreakFlameTier !== undefined &&
+        rawSelectedStreakFlameTier !== null &&
+        typeof rawSelectedStreakFlameTier !== 'string') ||
+      (rawStreakGoalDays !== undefined && typeof rawStreakGoalDays !== 'number') ||
+      (rawLastStreakPopupDate !== undefined &&
+        rawLastStreakPopupDate !== null &&
+        typeof rawLastStreakPopupDate !== 'string') ||
+      (rawStreakPopupEnabled !== undefined && typeof rawStreakPopupEnabled !== 'boolean')
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1035,6 +1049,23 @@ function validatePreferences(
         ? sanitizeBottomNavItems(rawBottomNavItems)
         : undefined;
 
+    const sanitizedFlameTier =
+      rawSelectedStreakFlameTier === null
+        ? null
+        : isValidSelectableStreakFlameTier(rawSelectedStreakFlameTier)
+          ? rawSelectedStreakFlameTier
+          : undefined;
+
+    const sanitizedStreakGoalDays =
+      rawStreakGoalDays !== undefined ? sanitizeStreakGoalDays(rawStreakGoalDays) : undefined;
+
+    const sanitizedLastStreakPopupDate =
+      typeof rawLastStreakPopupDate === 'string' && isValidISODate(rawLastStreakPopupDate)
+        ? rawLastStreakPopupDate
+        : rawLastStreakPopupDate === null
+          ? null
+          : undefined;
+
     uiPreferences = {
       ...(sanitizedToastDuration !== undefined ? { toastDuration: sanitizedToastDuration } : {}),
       ...(rawToast !== undefined ? { toastMode: rawToast } : {}),
@@ -1053,6 +1084,18 @@ function validatePreferences(
       ...(sanitizedBottomNav !== undefined ? { bottomNavItems: sanitizedBottomNav } : {}),
       ...(rawOnboardingCompleted !== undefined
         ? { onboardingCompleted: rawOnboardingCompleted }
+        : {}),
+      ...(sanitizedFlameTier !== undefined
+        ? { selectedStreakFlameTier: sanitizedFlameTier }
+        : {}),
+      ...(sanitizedStreakGoalDays !== undefined
+        ? { streakGoalDays: sanitizedStreakGoalDays }
+        : {}),
+      ...(sanitizedLastStreakPopupDate !== undefined
+        ? { lastStreakPopupDate: sanitizedLastStreakPopupDate }
+        : {}),
+      ...(rawStreakPopupEnabled !== undefined
+        ? { streakPopupEnabled: rawStreakPopupEnabled }
         : {}),
     };
   }

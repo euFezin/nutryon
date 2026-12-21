@@ -163,15 +163,27 @@ function buildBaselineFromPastValidDates(
       streakEndingYesterday: 0,
       bestBeforeToday: 0,
       lastCompletedBeforeToday: null,
+      totalActiveDaysBeforeToday: 0,
+      recent6DaysActiveMask: 0,
     };
   }
 
   let bestBeforeToday = 1;
   let currentRun = 1;
+  let recent6DaysActiveMask = 0;
+
+  const firstOffset = diffISODays(pastValidDatesSorted[0], today);
+  if (firstOffset >= 1 && firstOffset <= 6) {
+    recent6DaysActiveMask |= 1 << (firstOffset - 1);
+  }
 
   for (let i = 1; i < pastValidDatesSorted.length; i += 1) {
     const prev = pastValidDatesSorted[i - 1];
     const curr = pastValidDatesSorted[i];
+    const offset = diffISODays(curr, today);
+    if (offset >= 1 && offset <= 6) {
+      recent6DaysActiveMask |= 1 << (offset - 1);
+    }
     if (diffISODays(prev, curr) === 1) {
       currentRun += 1;
       if (currentRun > bestBeforeToday) {
@@ -195,6 +207,8 @@ function buildBaselineFromPastValidDates(
     streakEndingYesterday,
     bestBeforeToday,
     lastCompletedBeforeToday,
+    totalActiveDaysBeforeToday: pastValidDatesSorted.length,
+    recent6DaysActiveMask,
   };
 }
 
@@ -221,10 +235,25 @@ export function composeDailyStreakSummary(
   const lastCompletedDate = isTodayCompleted
     ? baseline.evaluatedDate
     : baseline.lastCompletedBeforeToday;
+  const totalActiveDays =
+    (baseline.totalActiveDaysBeforeToday ?? 0) + (isTodayCompleted ? 1 : 0);
+
+  const mask = baseline.recent6DaysActiveMask ?? 0;
+  const recent7Days = Array.from({ length: 7 }, (_, index) => {
+    const daysAgo = 6 - index;
+    const date = shiftISODate(baseline.evaluatedDate, -daysAgo);
+    const active =
+      daysAgo === 0
+        ? isTodayCompleted
+        : Boolean((mask & (1 << (daysAgo - 1))) !== 0);
+    return { date, active };
+  });
 
   return {
     currentStreak,
     bestStreak,
+    totalActiveDays,
+    recent7Days,
     isTodayCompleted,
     todayCriteria,
     lastCompletedDate,

@@ -10,6 +10,7 @@ const AUTH_INTERNAL_ROUTES = new Set([
   '/perfil',
   '/perfil/editar',
   '/meu-vix',
+  '/streaks',
   '/sobre',
   '/termos',
   '/privacidade',

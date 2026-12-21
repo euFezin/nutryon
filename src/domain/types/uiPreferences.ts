@@ -1,5 +1,6 @@
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString } from './habit';
+import type { SelectableStreakFlameTier } from './streak';
 
 export type ToastPreferenceMode = 'normal' | 'short' | 'actions_only';
 
@@ -46,6 +47,32 @@ export const DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS: readonly BottomNavRouteId[] = 
 ] as const;
 
 export const DEFAULT_VIX_AVATAR_ID = 'vix_original';
+export const DEFAULT_STREAK_GOAL_DAYS = 7;
+export const MIN_STREAK_GOAL_DAYS = 3;
+export const MAX_STREAK_GOAL_DAYS = 365;
+
+export function sanitizeStreakGoalDays(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_STREAK_GOAL_DAYS;
+  }
+  const rounded = Math.round(raw);
+  if (rounded < MIN_STREAK_GOAL_DAYS) return MIN_STREAK_GOAL_DAYS;
+  if (rounded > MAX_STREAK_GOAL_DAYS) return MAX_STREAK_GOAL_DAYS;
+  return rounded;
+}
+
+export function isValidSelectableStreakFlameTier(
+  value: unknown,
+): value is SelectableStreakFlameTier {
+  return (
+    value === 'normal' ||
+    value === 'blue' ||
+    value === 'green' ||
+    value === 'purple' ||
+    value === 'red' ||
+    value === 'pink'
+  );
+}
 
 export function isValidToastDuration(value: unknown): value is ToastDuration {
   return value === 'off' || value === '2s' || value === '3s' || value === '4s';
@@ -94,6 +121,10 @@ export interface UserUiPreferences {
   city?: string | null;
   bottomNavItems?: BottomNavRouteId[] | null;
   onboardingCompleted?: boolean;
+  selectedStreakFlameTier?: SelectableStreakFlameTier | null;
+  streakGoalDays?: number;
+  lastStreakPopupDate?: ISODateString | null;
+  streakPopupEnabled?: boolean;
 }
 
 export interface ResolvedUserUiPreferences {
@@ -108,6 +139,10 @@ export interface ResolvedUserUiPreferences {
   city: string | null;
   bottomNavItems: BottomNavRouteId[] | null;
   onboardingCompleted: boolean;
+  selectedStreakFlameTier: SelectableStreakFlameTier | null;
+  streakGoalDays: number;
+  lastStreakPopupDate: ISODateString | null;
+  streakPopupEnabled: boolean;
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -122,6 +157,10 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   city: null,
   bottomNavItems: null,
   onboardingCompleted: false,
+  selectedStreakFlameTier: null,
+  streakGoalDays: DEFAULT_STREAK_GOAL_DAYS,
+  lastStreakPopupDate: null,
+  streakPopupEnabled: true,
 };
 
 export function resolveUserUiPreferences(
@@ -170,5 +209,20 @@ export function resolveUserUiPreferences(
       typeof raw?.onboardingCompleted === 'boolean'
         ? raw.onboardingCompleted
         : DEFAULT_USER_UI_PREFERENCES.onboardingCompleted,
+    selectedStreakFlameTier: isValidSelectableStreakFlameTier(raw?.selectedStreakFlameTier)
+      ? raw.selectedStreakFlameTier
+      : DEFAULT_USER_UI_PREFERENCES.selectedStreakFlameTier,
+    streakGoalDays:
+      raw?.streakGoalDays !== undefined
+        ? sanitizeStreakGoalDays(raw.streakGoalDays)
+        : DEFAULT_USER_UI_PREFERENCES.streakGoalDays,
+    lastStreakPopupDate:
+      typeof raw?.lastStreakPopupDate === 'string' && isValidISODate(raw.lastStreakPopupDate)
+        ? raw.lastStreakPopupDate
+        : DEFAULT_USER_UI_PREFERENCES.lastStreakPopupDate,
+    streakPopupEnabled:
+      typeof raw?.streakPopupEnabled === 'boolean'
+        ? raw.streakPopupEnabled
+        : DEFAULT_USER_UI_PREFERENCES.streakPopupEnabled,
   };
 }

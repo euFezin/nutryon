@@ -522,3 +522,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+:global(html[data-ui-mode='simplified']) .midnightCard {
+  background: var(--semantic-nutrition-bg);
+  border-color: var(--semantic-nutrition-border);
+}
+
+:global(html[data-ui-mode='simplified']) .qualityStrip,
+:global(html[data-ui-mode='simplified']) .qualityKpiCard,
+:global(html[data-ui-mode='simplified']) .dayInspectorCard,
+:global(html[data-ui-mode='simplified']) .dayRow,
+:global(html[data-ui-mode='simplified']) .methodBox,
+:global(html[data-ui-mode='simplified']) .periodBtn {
+  background: var(--semantic-nutrition-inner-bg);
+  border-color: var(--semantic-nutrition-inner-border);
+}

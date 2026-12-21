@@ -29,6 +29,14 @@ export interface DayStreakCriteria {
   isValidDay: boolean;
 }
 
+export type SelectableStreakFlameTier =
+  | 'normal'
+  | 'blue'
+  | 'green'
+  | 'purple'
+  | 'red'
+  | 'pink';
+
 /**
  * Base histórica imutável para todas as datas estritamente anteriores a `evaluatedDate`.
  * Permite recompor a sequência do dia atual em O(1) após mutações locais no Dashboard
@@ -39,6 +47,14 @@ export interface HistoricalStreakBaseline {
   streakEndingYesterday: number;
   bestBeforeToday: number;
   lastCompletedBeforeToday: ISODateString | null;
+  totalActiveDaysBeforeToday?: number;
+  /** Bitmask dos 6 dias anteriores a evaluatedDate (bit 0 = ontem, bit 5 = today-6). */
+  recent6DaysActiveMask?: number;
+}
+
+export interface StreakCalendarDay {
+  date: ISODateString;
+  active: boolean;
 }
 
 /**
@@ -47,6 +63,8 @@ export interface HistoricalStreakBaseline {
 export interface DailyStreakSummary {
   currentStreak: number;
   bestStreak: number;
+  totalActiveDays?: number;
+  recent7Days?: StreakCalendarDay[];
   isTodayCompleted: boolean;
   todayCriteria: DayStreakCriteria;
   lastCompletedDate: ISODateString | null;

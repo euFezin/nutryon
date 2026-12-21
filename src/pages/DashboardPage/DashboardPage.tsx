@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BarChart3, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DATA_RESTORED_EVENT } from '@/application/BackupService';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
@@ -21,7 +21,10 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
+import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { useToast } from '@/components/ui';
+import { notifyStreakEvaluated } from '@/hooks/useCurrentStreak';
+import { triggerHaptic } from '@/shared/haptics';
 import {
   DEFAULT_HABIT_GOALS,
   formatSleepDuration,
@@ -538,6 +541,14 @@ export function DashboardPage() {
     return streakService.recomposeForToday(streakBaseline, todayLogForStreak, todayHabitsForStreak);
   }, [streakBaseline, streakService, todayHabitsForStreak, todayLogForStreak]);
 
+  useEffect(() => {
+    if (streakSummary?.isTodayCompleted && streakSummary.evaluatedDate === today) {
+      notifyStreakEvaluated(streakSummary);
+    }
+  }, [streakSummary, today]);
+
+  const [summaryModalOpen, setSummaryModalOpen] = useState(false);
+
   const addingToMeal = useMemo(
     () => (addingToMealId && dayLog ? dayLog.meals.find((m) => m.id === addingToMealId) ?? null : null),
     [addingToMealId, dayLog],
@@ -669,15 +680,29 @@ export function DashboardPage() {
             </button>
           </div>
 
-          <UnifiedStatusPill
-            user={user}
-            persistAcrossRestarts={persistAcrossRestarts}
-            onLogout={handleLogout}
-            hasPendingSetup={!loadingAccountData && !hasActivePlan}
-            streakSummary={streakSummary}
-            compact={isMobile}
-            showAccountMenu={isMobile}
-          />
+          <div className={styles.headerRightCluster}>
+            <button
+              type="button"
+              className={styles.summaryTriggerBtn}
+              aria-label="Resumo"
+              title="Resumo diário e semanal"
+              onClick={() => {
+                triggerHaptic('light');
+                setSummaryModalOpen(true);
+              }}
+            >
+              <BarChart3 size={16} aria-hidden="true" />
+            </button>
+            <UnifiedStatusPill
+              user={user}
+              persistAcrossRestarts={persistAcrossRestarts}
+              onLogout={handleLogout}
+              hasPendingSetup={!loadingAccountData && !hasActivePlan}
+              streakSummary={streakSummary}
+              compact={isMobile}
+              showAccountMenu={isMobile}
+            />
+          </div>
         </header>
 
         {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
@@ -741,6 +766,13 @@ export function DashboardPage() {
           onCreateMeal={handleCreateMealFromDashboard}
           onConfirm={handleAddFoodFromDashboard}
           onClose={() => setAddingToMealId(null)}
+        />
+      )}
+
+      {summaryModalOpen && (
+        <DailyWeeklySummaryModal
+          referenceDate={selectedDate}
+          onClose={() => setSummaryModalOpen(false)}
         />
       )}
     </div>

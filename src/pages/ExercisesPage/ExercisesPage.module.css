@@ -234,6 +234,24 @@
   padding: 0 var(--space-3) var(--space-3);
 }
 
+:global(html[data-ui-mode='simplified']) .dayCard,
+:global(html[data-ui-mode='simplified']) .muscleAccordion {
+  background: var(--semantic-exercise-bg);
+  border-color: var(--semantic-exercise-border);
+}
+
+:global(html[data-ui-mode='simplified']) .shortcutChip,
+:global(html[data-ui-mode='simplified']) .goalModalBtn {
+  background: var(--semantic-exercise-inner-bg);
+  border-color: var(--semantic-exercise-inner-border);
+}
+
+:global(html[data-ui-mode='simplified']) .emptyIcon {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: var(--semantic-exercise-border);
+  color: var(--semantic-exercise-accent);
+}
+
 .goalModalGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

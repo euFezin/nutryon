@@ -387,6 +387,19 @@
   margin-top: auto;
 }
 
+:global(html[data-ui-mode='simplified']) .scenarioCard {
+  background: var(--semantic-goals-bg);
+  border-color: var(--semantic-goals-border);
+}
+
+:global(html[data-ui-mode='simplified']) .stepperItem,
+:global(html[data-ui-mode='simplified']) .calorieBox,
+:global(html[data-ui-mode='simplified']) .explanation,
+:global(html[data-ui-mode='simplified']) .tabButton {
+  background: var(--semantic-goals-inner-bg);
+  border-color: var(--semantic-goals-inner-border);
+}
+
 .methodology {
   font-size: 0.85rem;
   color: var(--color-text-muted);
@@ -470,5 +483,15 @@
 
   .metricsRow > :last-child {
     grid-column: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .scenariosGrid {
+    align-items: stretch;
+  }
+
+  .scenarioCard {
+    height: 100%;
   }
 }

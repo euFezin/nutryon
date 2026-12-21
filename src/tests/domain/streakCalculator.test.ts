@@ -360,9 +360,22 @@ describe('streakCalculator (Etapa 1 — v1.10.0)', () => {
       streakEndingYesterday: 2,
       bestBeforeToday: 4,
       lastCompletedBeforeToday: '2026-12-10',
+      totalActiveDaysBeforeToday: 6,
+      recent6DaysActiveMask: 3,
     });
     expect(initialSummary.currentStreak).toBe(2);
     expect(initialSummary.bestStreak).toBe(4);
+    expect(initialSummary.totalActiveDays).toBe(6);
+    expect(initialSummary.recent7Days).toHaveLength(7);
+    expect(initialSummary.recent7Days?.map((d) => d.active)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
 
     // Usuário adiciona água hoje -> sono + água satisfaz Critério 2 em O(1)
     const updatedHabitToday = makeHabit(today, { waterMl: 250, sleepHours: 7 });

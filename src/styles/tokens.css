@@ -82,11 +82,48 @@
   --z-toast: 250;
 }
 
-/* Modo Simplificado / Acessível: escala tipográfica ampliada, maior contraste e alvos de toque >= 48px */
+/* Modo Simplificado / Acessível: escala tipográfica ampliada, maior contraste, alvos >= 48px e paleta semântica por assunto */
 [data-ui-mode='simplified'] {
   --color-text-secondary: #e2e8f0;
   --color-text-muted: #b6c4d8;
   --color-text-subtle: #94a3b8;
   --color-border-subtle: rgba(148, 163, 184, 0.24);
   --color-border-default: #475569;
+
+  /* Paleta semântica (Anexo 1: glow superior vertical suavizado até #0b1220 + cards internos combinando) */
+  --semantic-water-bg: linear-gradient(180deg, rgba(56, 189, 248, 0.14) 0%, #0b1220 75%);
+  --semantic-water-border: rgba(56, 189, 248, 0.36);
+  --semantic-water-inner-bg: linear-gradient(180deg, rgba(56, 189, 248, 0.1) 0%, #0b1220 82%);
+  --semantic-water-inner-border: rgba(56, 189, 248, 0.28);
+  --semantic-water-accent: #38bdf8;
+
+  --semantic-sleep-bg: linear-gradient(180deg, rgba(167, 139, 250, 0.14) 0%, #0b1220 75%);
+  --semantic-sleep-border: rgba(167, 139, 250, 0.36);
+  --semantic-sleep-inner-bg: linear-gradient(180deg, rgba(167, 139, 250, 0.1) 0%, #0b1220 82%);
+  --semantic-sleep-inner-border: rgba(167, 139, 250, 0.28);
+  --semantic-sleep-accent: #a78bfa;
+
+  --semantic-steps-bg: linear-gradient(180deg, rgba(251, 146, 60, 0.14) 0%, #0b1220 75%);
+  --semantic-steps-border: rgba(251, 146, 60, 0.36);
+  --semantic-steps-inner-bg: linear-gradient(180deg, rgba(251, 146, 60, 0.1) 0%, #0b1220 82%);
+  --semantic-steps-inner-border: rgba(251, 146, 60, 0.28);
+  --semantic-steps-accent: #fb923c;
+
+  --semantic-nutrition-bg: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, #0b1220 75%);
+  --semantic-nutrition-border: rgba(52, 211, 153, 0.36);
+  --semantic-nutrition-inner-bg: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, #0b1220 82%);
+  --semantic-nutrition-inner-border: rgba(52, 211, 153, 0.28);
+  --semantic-nutrition-accent: #34d399;
+
+  --semantic-exercise-bg: linear-gradient(180deg, rgba(244, 63, 94, 0.13) 0%, #0b1220 75%);
+  --semantic-exercise-border: rgba(251, 113, 133, 0.35);
+  --semantic-exercise-inner-bg: linear-gradient(180deg, rgba(244, 63, 94, 0.09) 0%, #0b1220 82%);
+  --semantic-exercise-inner-border: rgba(251, 113, 133, 0.26);
+  --semantic-exercise-accent: #fb7185;
+
+  --semantic-goals-bg: linear-gradient(180deg, rgba(99, 102, 241, 0.14) 0%, #0b1220 75%);
+  --semantic-goals-border: rgba(129, 140, 248, 0.36);
+  --semantic-goals-inner-bg: linear-gradient(180deg, rgba(99, 102, 241, 0.1) 0%, #0b1220 82%);
+  --semantic-goals-inner-border: rgba(129, 140, 248, 0.28);
+  --semantic-goals-accent: #818cf8;
 }

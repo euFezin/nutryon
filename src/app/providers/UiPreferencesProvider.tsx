@@ -21,16 +21,19 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
   const { preferences } = useRepositories();
   const isMobileViewport = useMediaQuery('(max-width: 768px)');
   const [resolved, setResolved] = useState<ResolvedUserUiPreferences>(DEFAULT_USER_UI_PREFERENCES);
+  const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
   const isSimplifiedActive = Boolean(user) && resolved.interfaceMode === 'simplified' && isMobileViewport;
 
   const loadForUser = useCallback(async () => {
     if (!user) {
       setResolved(DEFAULT_USER_UI_PREFERENCES);
+      setLoadedForUserId(null);
       return;
     }
     const prefs = await preferences.getPreferences();
     const next = resolveUserUiPreferences(prefs.uiPreferencesByUser?.[user.id]);
     setResolved(next);
+    setLoadedForUserId(user.id);
   }, [preferences, user]);
 
   useEffect(() => {
@@ -89,9 +92,10 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
       ...resolved,
       isMobileViewport,
       isSimplifiedActive,
+      loadedForUserId,
       updateUiPreferences,
     }),
-    [resolved, isMobileViewport, isSimplifiedActive, updateUiPreferences],
+    [resolved, isMobileViewport, isSimplifiedActive, loadedForUserId, updateUiPreferences],
   );
 
   return (

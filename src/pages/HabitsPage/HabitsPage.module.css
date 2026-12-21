@@ -149,6 +149,12 @@
     box-shadow var(--transition-base);
 }
 
+@media (min-width: 1024px) {
+  .habitCard {
+    justify-content: space-between;
+  }
+}
+
 .habitCardHighlighted {
   border-color: var(--color-brand-primary);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2), 0 10px 28px rgba(2, 6, 23, 0.34);

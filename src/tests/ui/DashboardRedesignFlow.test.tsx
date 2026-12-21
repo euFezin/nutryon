@@ -45,6 +45,18 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     });
     const plan = await nutrition.activateScenario(userId, metrics, scenarios[0]);
     targetCalories = plan.targetCalories;
+
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          onboardingCompleted: true,
+          lastStreakPopupDate: toLocalISODate(),
+        },
+      },
+    });
   });
 
   afterEach(async () => {

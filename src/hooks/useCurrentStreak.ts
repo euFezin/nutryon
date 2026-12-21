@@ -7,6 +7,21 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import type { DailyStreakSummary } from '@/domain/types';
 import { useLocalDate } from './useLocalDate';
 
+export const STREAK_EVALUATED_EVENT = 'nutryon:streak-evaluated';
+export const STREAK_REFRESH_EVENT = 'nutryon:streak-refresh';
+
+export function notifyStreakEvaluated(summary: DailyStreakSummary | null | undefined): void {
+  if (typeof window !== 'undefined' && summary) {
+    window.dispatchEvent(new CustomEvent(STREAK_EVALUATED_EVENT, { detail: summary }));
+  }
+}
+
+export function notifyStreakRefresh(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(STREAK_REFRESH_EVENT));
+  }
+}
+
 interface UseCurrentStreakOptions {
   enabled?: boolean;
   overrideSummary?: DailyStreakSummary | null;
@@ -23,6 +38,7 @@ export function useCurrentStreak({
   const today = useLocalDate();
   const location = useLocation();
   const [summary, setSummary] = useState<DailyStreakSummary | null>(null);
+  const [localRefreshTick, setLocalRefreshTick] = useState(0);
 
   const streakService = useMemo(
     () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
@@ -40,6 +56,9 @@ export function useCurrentStreak({
         const next = await streakService.getSummary(user!.id, today);
         if (mounted) {
           setSummary(next);
+          if (next.isTodayCompleted) {
+            notifyStreakEvaluated(next);
+          }
         }
       } catch {
         // Falha silenciosa para nunca bloquear o cabeçalho
@@ -48,16 +67,18 @@ export function useCurrentStreak({
 
     void load();
 
-    const handleRestored = () => {
-      void load();
+    const handleRefresh = () => {
+      setLocalRefreshTick((prev) => prev + 1);
     };
-    window.addEventListener(DATA_RESTORED_EVENT, handleRestored);
+    window.addEventListener(DATA_RESTORED_EVENT, handleRefresh);
+    window.addEventListener(STREAK_REFRESH_EVENT, handleRefresh);
 
     return () => {
       mounted = false;
-      window.removeEventListener(DATA_RESTORED_EVENT, handleRestored);
+      window.removeEventListener(DATA_RESTORED_EVENT, handleRefresh);
+      window.removeEventListener(STREAK_REFRESH_EVENT, handleRefresh);
     };
-  }, [location.pathname, refreshKey, shouldFetch, streakService, today, user]);
+  }, [localRefreshTick, location.pathname, refreshKey, shouldFetch, streakService, today, user]);
 
   if (overrideSummary !== undefined) {
     return overrideSummary;

@@ -509,3 +509,13 @@
     font-size: 1.18rem;
   }
 }
+
+@media (min-width: 1024px) {
+  .weightEvolutionCard {
+    justify-content: space-between;
+  }
+
+  .desktopHabitsStack {
+    height: 100%;
+  }
+}

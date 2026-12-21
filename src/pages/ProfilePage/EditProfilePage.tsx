@@ -83,6 +83,7 @@ export function EditProfilePage() {
     toastDuration,
     interfaceMode,
     simplifiedHouseholdMeasuresEnabled,
+    streakPopupEnabled,
     selectedVixAvatarId,
     birthDate,
     city,
@@ -662,6 +663,28 @@ export function EditProfilePage() {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={streakPopupEnabled}
+              className={styles.listRow}
+              onClick={() =>
+                void updateUiPreferences({
+                  streakPopupEnabled: !streakPopupEnabled,
+                })
+              }
+            >
+              <span className={styles.rowLabel}>Pop-up de streak ao ativar</span>
+              <span
+                className={`${styles.switchTrack} ${
+                  streakPopupEnabled ? styles.switchTrackOn : ''
+                }`}
+                aria-hidden="true"
+              >
+                <span className={styles.switchThumb} />
+              </span>
+            </button>
 
             <button
               type="button"

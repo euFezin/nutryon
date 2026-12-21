@@ -444,6 +444,7 @@ export function LogExerciseModal({
                     <Input
                       label="Buscar treino"
                       placeholder="Ex.: musculação, corrida, luta, bicicleta..."
+                      enterKeyHint="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -520,6 +521,8 @@ export function LogExerciseModal({
               <Input
                 label="Tempo personalizado"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="done"
                 min={1}
                 max={720}
                 step={1}
@@ -604,6 +607,7 @@ export function LogExerciseModal({
                   <Input
                     label="Distância percorrida"
                     type="number"
+                    inputMode="decimal"
                     min={0.05}
                     max={300}
                     step="0.1"
@@ -617,6 +621,8 @@ export function LogExerciseModal({
                 <Input
                   label="Calorias manuais (opcional)"
                   type="number"
+                  inputMode="numeric"
+                  enterKeyHint="done"
                   min={1}
                   max={10000}
                   step={1}

@@ -210,7 +210,7 @@ export function SimplifiedHabitsView({
         )}
 
         {/* 1. Água */}
-        <section className={styles.card} aria-labelledby="simple-water-heading">
+        <section className={`${styles.card} ${styles.cardWater}`} aria-labelledby="simple-water-heading">
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconWater}`} aria-hidden="true">
@@ -268,7 +268,7 @@ export function SimplifiedHabitsView({
         </section>
 
         {/* 2. Passos */}
-        <section className={styles.card} aria-labelledby="simple-steps-heading">
+        <section className={`${styles.card} ${styles.cardSteps}`} aria-labelledby="simple-steps-heading">
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconSteps}`} aria-hidden="true">
@@ -344,7 +344,7 @@ export function SimplifiedHabitsView({
         </section>
 
         {/* 3. Sono */}
-        <section className={styles.card} aria-labelledby="simple-sleep-heading">
+        <section className={`${styles.card} ${styles.cardSleep}`} aria-labelledby="simple-sleep-heading">
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconSleep}`} aria-hidden="true">
@@ -457,7 +457,8 @@ export function SimplifiedHabitsView({
         </section>
 
         {/* 4. Peso Corporal */}
-        <section className={styles.card} aria-labelledby="simple-weight-heading">
+        {/* 4. Peso Corporal */}
+        <section className={`${styles.card} ${styles.cardWeight}`} aria-labelledby="simple-weight-heading">
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconWeight}`} aria-hidden="true">

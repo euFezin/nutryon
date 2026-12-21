@@ -54,6 +54,7 @@ import {
   type QuickFilterKey,
 } from './LogExerciseModal';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
+import { triggerHaptic } from '@/shared/haptics';
 import styles from './ExercisesPage.module.css';
 
 const WEEKLY_GOAL_PRESETS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -320,6 +321,7 @@ export function ExercisesPage() {
         setLogModalOpen(false);
         setEditingEntry(null);
         await loadData();
+        triggerHaptic('success');
         showToast({ message: 'Treino atualizado.', tone: 'success' });
         return;
       }
@@ -338,6 +340,7 @@ export function ExercisesPage() {
         });
         setLogModalOpen(false);
         await loadData();
+        triggerHaptic('success');
         showToast({
           message: `Treino "${entry.name}" registrado!`,
           tone: 'success',
@@ -359,6 +362,7 @@ export function ExercisesPage() {
         });
         setLogModalOpen(false);
         await loadData();
+        triggerHaptic('success');
         showToast({
           message: `Treino "${entry.name}" registrado!`,
           tone: 'success',

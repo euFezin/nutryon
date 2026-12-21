@@ -263,3 +263,17 @@
     width: 100%;
   }
 }
+
+:global(html[data-ui-mode='simplified']) .formCard,
+:global(html[data-ui-mode='simplified']) .previewCard {
+  background: var(--semantic-goals-bg);
+  border-color: var(--semantic-goals-border);
+}
+
+:global(html[data-ui-mode='simplified']) .autoCalorieBox,
+:global(html[data-ui-mode='simplified']) .previewMeta,
+:global(html[data-ui-mode='simplified']) .modeButton,
+:global(html[data-ui-mode='simplified']) .presetBtn {
+  background: var(--semantic-goals-inner-bg);
+  border-color: var(--semantic-goals-inner-border);
+}

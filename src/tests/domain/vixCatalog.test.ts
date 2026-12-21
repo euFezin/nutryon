@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveStreakFlame } from '@/domain/streak/streakFlame';
+import {
+  SELECTABLE_STREAK_FLAMES,
+  isStreakFlameUnlocked,
+  resolveStreakFlame,
+} from '@/domain/streak/streakFlame';
 import { evaluateVixCatalog } from '@/domain/vix/vixCatalog';
 import type { DailyHabitRecord, DailyMealLog, DailyStreakSummary, ExerciseEntry } from '@/domain/types';
 
@@ -49,6 +53,29 @@ describe('Regras VIX e Chamas do Streak (v1.22.0)', () => {
     expect(
       resolveStreakFlame(makeStreak({ currentStreak: 100, isTodayCompleted: true })).imagePath,
     ).toBe('/assets/streaks/Fogo_Rosa.png');
+
+    // v1.24.0: seleção manual de cor desbloqueada vs bloqueada vs chama apagada
+    expect(SELECTABLE_STREAK_FLAMES).toHaveLength(6);
+    expect(isStreakFlameUnlocked('purple', 30)).toBe(true);
+    expect(isStreakFlameUnlocked('pink', 30)).toBe(false);
+    expect(
+      resolveStreakFlame(
+        makeStreak({ currentStreak: 30, bestStreak: 30, isTodayCompleted: true }),
+        'normal',
+      ).tier,
+    ).toBe('normal');
+    expect(
+      resolveStreakFlame(
+        makeStreak({ currentStreak: 30, bestStreak: 30, isTodayCompleted: true }),
+        'pink',
+      ).tier,
+    ).toBe('purple');
+    expect(
+      resolveStreakFlame(
+        makeStreak({ currentStreak: 0, bestStreak: 30, isTodayCompleted: false }),
+        'normal',
+      ).tier,
+    ).toBe('extinguished');
   });
 
   it('libera os 6 avatares Comuns por padrão e avalia corretamente os desbloqueios Hábitos e Lendários', () => {

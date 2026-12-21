@@ -27,6 +27,7 @@ import {
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
+import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
 import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
 import { QuickWeightModal } from '@/components/habits/QuickHabitModals';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
@@ -230,6 +231,7 @@ export function HabitsPage() {
 
   const syncInputs = useCallback((nextRecord: DailyHabitRecord) => {
     setRecord(nextRecord);
+    notifyStreakRefresh();
     setWaterInput(String(nextRecord.waterMl));
     setStepsInput(String(nextRecord.steps));
     const { wholeHours, minutes } = splitSleepHours(nextRecord.sleepHours);

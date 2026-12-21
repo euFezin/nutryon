@@ -30,6 +30,7 @@ import {
 import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
+import { triggerHaptic } from '@/shared/haptics';
 import styles from './BottomNav.module.css';
 
 interface BottomNavTabConfig {
@@ -60,6 +61,7 @@ const ALL_AUTHENTICATED_ROUTES = [
   '/perfil',
   '/perfil/editar',
   '/meu-vix',
+  '/streaks',
   '/sobre',
   '/termos',
   '/privacidade',
@@ -363,7 +365,10 @@ export function BottomNav() {
               className={({ isActive }) =>
                 `${styles.tab} ${isActive && !moreOpen ? styles.tabActive : ''}`
               }
-              onClick={() => setMoreOpen(false)}
+              onClick={() => {
+                triggerHaptic('light');
+                setMoreOpen(false);
+              }}
             >
               <Icon size={21} aria-hidden="true" />
               <span className={styles.tabLabel}>{tab.label}</span>
@@ -377,7 +382,10 @@ export function BottomNav() {
           className={`${styles.tab} ${moreOpen || isMoreRouteActive ? styles.tabActive : ''}`}
           aria-expanded={moreOpen}
           aria-controls="mobile-more-sheet"
-          onClick={() => setMoreOpen((prev) => !prev)}
+          onClick={() => {
+            triggerHaptic('light');
+            setMoreOpen((prev) => !prev);
+          }}
         >
           <span className={styles.tabIconWrap} aria-hidden="true">
             <MoreDotsIcon size={21} />

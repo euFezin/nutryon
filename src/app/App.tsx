@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
+import { StreakCelebrationHost } from '@/app/providers/StreakCelebrationHost';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UiPreferencesProvider } from '@/app/providers/UiPreferencesProvider';
 import { useAuth } from '@/app/providers/useAuth';
@@ -31,6 +33,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage/OnboardingPage';
 import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
 import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
+import { StreaksPage } from '@/pages/StreaksPage/StreaksPage';
 
 function AppShellRoutes() {
   const { user, isLoading } = useAuth();
@@ -183,12 +186,21 @@ function AppShellRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/streaks"
+            element={
+              <ProtectedRoute>
+                <StreaksPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
         {!hideFooter && <Footer />}
         {!isOnboardingRoute && <BottomNav />}
+        <StreakCelebrationHost />
       </div>
     </ToastProvider>
   );
@@ -203,6 +215,18 @@ export function AppRoutes() {
 }
 
 export function App() {
+  useEffect(() => {
+    const handleContextMenu = (event: MouseEvent) => {
+      if (event.target instanceof HTMLImageElement) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener('contextmenu', handleContextMenu);
+    return () => {
+      document.removeEventListener('contextmenu', handleContextMenu);
+    };
+  }, []);
+
   return (
     <PersistenceProvider>
       <AuthProvider>

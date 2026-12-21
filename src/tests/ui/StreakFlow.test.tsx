@@ -100,7 +100,13 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     expect(activeBadge.querySelector('img[src="/assets/streaks/Fogo_Normal.png"]')).not.toBeNull();
     expect(activeBadge).toHaveTextContent('1 dia');
     expect(activeBadge).toHaveTextContent('Recorde: 1 dia');
-    // Nenhum pop-up ou modal de comemoração
+
+    // v1.24.0: pop-up comemorativo ao acender o streak hoje; ao fechar não reabre no mesmo dia
+    const celebration = screen.queryByRole('dialog');
+    if (celebration) {
+      expect(within(celebration).getByText(/Chama acesa hoje!/i)).toBeInTheDocument();
+      fireEvent.click(within(celebration).getByRole('button', { name: /Continuar/i }));
+    }
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

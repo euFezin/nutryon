@@ -6,6 +6,7 @@ import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { AuthService } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
+import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   createLocalPersistence,
   type LocalPersistenceBundle,
@@ -35,7 +36,10 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
       ...prefs,
       uiPreferencesByUser: {
         ...(prefs.uiPreferencesByUser ?? {}),
-        [userId]: { onboardingCompleted: true },
+        [userId]: {
+          onboardingCompleted: true,
+          lastStreakPopupDate: toLocalISODate(),
+        },
       },
     });
   });

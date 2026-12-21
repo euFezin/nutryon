@@ -36,4 +36,23 @@ describe('uiPreferences (v1.22.0)', () => {
     expect(sanitizeBottomNavItems(['invalid'])).toBeNull();
     expect(resolveUserUiPreferences({ birthDate: '2026-02-30' }).birthDate).toBeNull();
   });
+
+  it('resolve selectedStreakFlameTier, streakGoalDays sanitizado, streakPopupEnabled e lastStreakPopupDate', () => {
+    const resolved = resolveUserUiPreferences({
+      selectedStreakFlameTier: 'blue',
+      streakGoalDays: 999,
+      lastStreakPopupDate: '2026-12-21',
+      streakPopupEnabled: false,
+    });
+
+    expect(resolved.selectedStreakFlameTier).toBe('blue');
+    expect(resolved.streakGoalDays).toBe(365);
+    expect(resolved.lastStreakPopupDate).toBe('2026-12-21');
+    expect(resolved.streakPopupEnabled).toBe(false);
+
+    expect(resolveUserUiPreferences({ streakGoalDays: 1 }).streakGoalDays).toBe(3);
+    expect(
+      resolveUserUiPreferences({ lastStreakPopupDate: '2026-99-99' }).lastStreakPopupDate,
+    ).toBeNull();
+  });
 });

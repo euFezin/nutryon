@@ -180,3 +180,19 @@
   color: var(--color-text-primary);
   font-weight: 700;
 }
+
+:global(html[data-ui-mode='simplified']) .rhythmButton {
+  background: var(--semantic-exercise-bg);
+  border-color: var(--semantic-exercise-border);
+}
+
+:global(html[data-ui-mode='simplified']) .eyebrow {
+  color: var(--semantic-exercise-accent);
+}
+
+:global(html[data-ui-mode='simplified']) .dayTile,
+:global(html[data-ui-mode='simplified']) .dayCell,
+:global(html[data-ui-mode='simplified']) .goalChip {
+  background: var(--semantic-exercise-inner-bg);
+  border-color: var(--semantic-exercise-inner-border);
+}

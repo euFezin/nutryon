@@ -115,3 +115,13 @@
   color: var(--color-text-subtle);
   flex-shrink: 0;
 }
+
+:global(html[data-ui-mode='simplified']) .navCard {
+  background: var(--semantic-goals-bg);
+  border-color: var(--semantic-goals-border);
+}
+
+:global(html[data-ui-mode='simplified']) .navVixThumb {
+  background: var(--semantic-goals-inner-bg);
+  border-color: var(--semantic-goals-inner-border);
+}

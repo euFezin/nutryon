@@ -4,6 +4,24 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.24.0] - 2026-12-21 — Paleta Semântica Simplificada, Pacote Nativo, Central de Streaks e Resumo Diário/Semanal
+
+### Adicionado
+- **Central de Streaks (`/streaks`):**
+  - Acesso direto ao tocar no indicador de sequência em `UnifiedStatusPill`, exibindo status atual (chama acesa ou apagada), recorde, total de dias ativos (`totalActiveDays` em `streakCalculator.ts`), meta pessoal editável (`streakGoalDays` de `3` a `365` dias), catálogo de **6 cores desbloqueáveis de chama** pelo recorde (`SELECTABLE_STREAK_FLAMES` em `streakFlame.ts`, persistido em `selectedStreakFlameTier`) e atalho para o Resumo Diário e Semanal.
+- **Celebração de Streak em Tela Cheia (`StreakCelebrationModal`, `StreakCelebrationHost`):**
+  - Tela cheia opaca (`100dvh`) acionada no máximo **1 vez por dia** (`lastStreakPopupDate`) ao completar a sequência diária, com foco exclusivo na chama animada (`@keyframes streakFlameIdle`), contagem de dias, **mini calendário dos últimos 7 dias** (`recent7Days` / `recent6DaysActiveMask` O(1)) e saída exclusiva pelo botão **`Continuar`**.
+  - Preferência **`Pop-up de streak ao ativar`** (`streakPopupEnabled`, validada em `backupValidators.ts`) disponível em `/configuracoes` e `/perfil/editar`.
+- **Resumo Diário e Semanal (`DailyWeeklySummaryModal`, `SummarySnapshotService`, `dailyWeeklySummary.ts`):**
+  - Modal com abas **`Hoje`** (calorias, proteína, água, movimento/sono e destaques do dia) e **`Semana`** (janela móvel de 7 dias com dias ativos, média calórica, treinos, metas de água e variação de peso), acessível pelo ícone compacto na Dashboard padrão, `/evolucao` e `/streaks`.
+- **Pacote Nativo, Haptics e Paleta Semântica do Modo Simplificado (`html[data-ui-mode='simplified']`):**
+  - `triggerHaptic()` em `src/shared/haptics.ts` (Web Vibration API respeitando `prefers-reduced-motion`), transições suaves de rota e modal (`nutryonRouteEnter`, `nutryonModalEnter`), `user-select: none` global (preservando campos editáveis), proteção de `<img>`/`<svg>`, `font-size: 16px` no mobile em `input, select, textarea`, `inputMode`/`enterKeyHint` semânticos e viewport `maximum-scale=1.0, user-scalable=no, viewport-fit=cover`.
+  - Tokens semânticos por assunto (`water`, `sleep`, `steps`, `nutrition`, `exercise`, `goals`) no estilo gradiente vertical até `#0b1220` aplicados nos cards e subcards das telas internas do Modo Simplificado, preservando o Modo Padrão neutro e a Dashboard Simplificada intacta.
+- **Alinhamento Desktop (`>= 1024px`):** nivelamento vertical e distribuição dos cards lado a lado no Painel, Evolução, Hábitos e Perfil/Metas.
+
+### Testes
+- Novos `dailyWeeklySummary.test.ts`, `StreaksCenterFlow.test.tsx` e `DailyWeeklySummaryFlow.test.tsx`, além de atualizações em `streakCalculator.test.ts`, `vixCatalog.test.ts`, `uiPreferences.test.ts`, `StreakFlow.test.tsx`, `DashboardRedesignFlow.test.tsx` e `HabitsFlow.test.tsx`, validados com `tsc --noEmit`, `eslint .` e `vite build`.
+
 ## [1.23.0] - 2026-12-21 — Onboarding Multi-step, Redesign de Perfil e Metas e Nova Tela de Exercícios
 
 ### Adicionado

@@ -138,6 +138,21 @@
   margin-top: auto;
 }
 
+:global(html[data-ui-mode='simplified']) .card {
+  background: var(--semantic-exercise-bg);
+  border-color: var(--semantic-exercise-border);
+}
+
+:global(html[data-ui-mode='simplified']) .iconBox {
+  background: rgba(244, 63, 94, 0.16);
+  color: var(--semantic-exercise-accent);
+}
+
+:global(html[data-ui-mode='simplified']) .muscleItem {
+  background: var(--semantic-exercise-inner-bg);
+  border-color: var(--semantic-exercise-inner-border);
+}
+
 .statusDetail {
   font-size: 0.74rem;
   color: var(--color-text-muted);

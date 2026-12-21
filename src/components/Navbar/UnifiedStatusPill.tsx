@@ -1,7 +1,10 @@
+import { Link } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { AccountMenu } from './AccountMenu';
 import { resolveStreakFlame } from '@/domain/streak/streakFlame';
 import { useCurrentStreak } from '@/hooks/useCurrentStreak';
 import type { DailyStreakSummary, PublicUser } from '@/domain/types';
+import { triggerHaptic } from '@/shared/haptics';
 import styles from './UnifiedStatusPill.module.css';
 
 export interface UnifiedStatusPillProps {
@@ -35,6 +38,7 @@ export function UnifiedStatusPill({
   compact = true,
   showAccountMenu = true,
 }: UnifiedStatusPillProps) {
+  const { selectedStreakFlameTier } = useUiPreferences();
   const streakSummary = useCurrentStreak({
     enabled: Boolean(user),
     overrideSummary: externalStreakSummary,
@@ -45,12 +49,16 @@ export function UnifiedStatusPill({
     return null;
   }
 
-  const flame = streakSummary ? resolveStreakFlame(streakSummary) : null;
+  const flame = streakSummary
+    ? resolveStreakFlame(streakSummary, selectedStreakFlameTier)
+    : null;
 
   return (
     <div className={`${styles.unifiedPill} ${!compact ? styles.unifiedPillExpanded : ''}`}>
       {streakSummary && flame && (
-        <div
+        <Link
+          to="/streaks"
+          onClick={() => triggerHaptic('light')}
           className={styles.streakSegment}
           aria-label={`Sequência atual: ${formatStreakDays(
             streakSummary.currentStreak,
@@ -82,7 +90,7 @@ export function UnifiedStatusPill({
               </span>
             </>
           )}
-        </div>
+        </Link>
       )}
 
       {showAccountMenu && user && (

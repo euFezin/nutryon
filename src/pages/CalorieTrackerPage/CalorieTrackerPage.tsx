@@ -30,6 +30,7 @@ import {
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
+import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
@@ -332,6 +333,12 @@ export function CalorieTrackerPage() {
   useEffect(() => {
     void loadDay();
   }, [loadDay]);
+
+  useEffect(() => {
+    if (dailyLog?.updatedAt) {
+      notifyStreakRefresh();
+    }
+  }, [dailyLog?.updatedAt]);
 
   const dailyTotals = useMemo(
     () => (dailyLog ? calculateDailyTotals(dailyLog.meals) : { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }),
