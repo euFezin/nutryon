@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.25.2` — Navegação Limpa, Hub em Perfil, Resumo Noturno e Ajustes iOS/Mobile
+- **Cabeçalho unificado e `BottomNav`:** cápsula única `UnifiedStatusPill` no topo reunindo **Streak** (`/streaks`) e **NutryCoins** (`/loja`) sem avatar/menu suspenso nem botão avulso de resumo no cabeçalho; `BottomNav` mantendo personalização das abas anteriores com **`Perfil`** (`/perfil`) fixo no último slot no lugar de `"Mais"`.
+- **Ocultação de `/alimentos` e criação rápida inline:** rota `/alimentos` redirecionada para `/rastreador`, remoção do atalho de catálogo em `CalorieTrackerPage` e conversão dos atalhos internos do `AddFoodModal` para o `QuickCreateFoodForm` inline com pré-preenchimento.
+- **Hub `/perfil` e Resumo Diário/Semanal (`21:00–23:59`):** `ProfilePage` reorganizado com seção **`Seu Nutryon`** (`Meu VIX` + `Lojinha`) e **`Mais opções`** (`Resumo diário/semanal`, `Progresso / Gráficos`, `Configurações`, `Backup e dados` e `Sair`), sem duplicar o card largo de VIX; card de Resumo Diário/Semanal exibido na `DashboardPage` (Padrão e Simplificado) exclusivamente das `21:00` às `23:59` (`isNightlySummaryWindow`).
+- **Correções PWA/iOS e polimento visual do Modo Simplificado:** remoção do travamento de `height: 100dvh; overflow: hidden` em `display-mode: standalone` (`reset.css`) e ajuste de `.bar` (`BottomNav.module.css`) para eliminar o vão inferior no iPhone; remoção dos cards verdes em `SimplifiedTrackerView` (retornando ao tema *midnight*); paleta laranja na listinha/botão **`Adicionar`** (`AddFoodModal`) no Modo Simplificado com `.batchSummaryBtn` em linha única e ajuste no mobile.
+
 ### `v1.25.1` — Listinha em Lote, Streak Adiável, Treinos em 2 Etapas e Correções iOS/PWA
 - **Adição de alimentos em lote (`AddFoodModal`):** listinha persistida durante a busca com barra fixa inferior (`N itens · X kcal`, revisão expansível e botão **`Adicionar à refeição`**) preservada visível na tela inicial mobile, escolha de porção antes de incluir na listinha no Modo Padrão, confirmação inline ao tentar fechar com itens pendentes e suporte em lote no `CalorieTrackerPage`, `DashboardPage` e `SavedMealsSection`.
 - **Adiamento inteligente do pop-up de streak (`modalPresence.ts` + `StreakCelebrationHost`):** fila discreta que aguarda o fechamento de modais/drawers ativos antes de exibir `StreakCelebrationModal`, evitando interrupções durante o registro de refeições ou treinos e mantendo disparo único por dia.

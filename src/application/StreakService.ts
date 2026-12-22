@@ -26,6 +26,11 @@ export class StreakError extends Error {
   }
 }
 
+export interface DailyStreakWithRecordsResult extends DailyStreakComputationResult {
+  mealLogs: DailyMealLog[];
+  habitRecords: DailyHabitRecord[];
+}
+
 /**
  * Serviço de aplicação do sistema de sequência diária (streak).
  *
@@ -64,6 +69,14 @@ export class StreakService {
     userId: string,
     referenceDate?: ISODateString,
   ): Promise<DailyStreakComputationResult> {
+    const { summary, baseline } = await this.getSummaryWithRecordsAndBaseline(userId, referenceDate);
+    return { summary, baseline };
+  }
+
+  async getSummaryWithRecordsAndBaseline(
+    userId: string,
+    referenceDate?: ISODateString,
+  ): Promise<DailyStreakWithRecordsResult> {
     const today = this.resolveReferenceDate(referenceDate);
 
     const [mealLogs, habitRecords, prefs] = await Promise.all([
@@ -143,16 +156,25 @@ export class StreakService {
           },
         });
 
-        return calculateDailyStreakWithBaseline({
+        const recomputed = calculateDailyStreakWithBaseline({
           mealLogs,
           habitRecords,
           protectedDates,
           today,
         });
+        return {
+          ...recomputed,
+          mealLogs,
+          habitRecords,
+        };
       }
     }
 
-    return result;
+    return {
+      ...result,
+      mealLogs,
+      habitRecords,
+    };
   }
 
   async getSummary(userId: string, referenceDate?: ISODateString): Promise<DailyStreakSummary> {

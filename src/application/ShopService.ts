@@ -100,6 +100,31 @@ export class ShopService {
     };
   }
 
+  async getAvailableCoinsOnly(userId: string): Promise<number> {
+    const [mealLogs, dailyHabits, exerciseEntries, profile, prefs] = await Promise.all([
+      this.repositories.mealLogs.listByUser(userId),
+      this.repositories.dailyHabits.listByUser(userId),
+      this.repositories.exerciseEntries.listByUser(userId),
+      this.repositories.profilePlans.getProfileByUserId(userId),
+      this.repositories.preferences.getPreferences(),
+    ]);
+
+    const userPrefs = resolveUserUiPreferences(prefs.uiPreferencesByUser?.[userId]);
+    const customWater = prefs.waterSuggestionByUser?.[userId];
+    const waterGoalMl = typeof customWater === 'number' ? customWater : (profile?.waterGoalMl ?? null);
+    const habitGoals = prefs.habitGoalsByUser?.[userId] ?? null;
+
+    const coinsBreakdown = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries,
+      waterGoalMl,
+      habitGoals,
+    });
+
+    return getAvailableCoins(coinsBreakdown.totalCoins, userPrefs.shopSpentCoins);
+  }
+
   async purchaseItem(
     userId: string,
     itemId: string,

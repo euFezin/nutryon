@@ -47,7 +47,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     );
   }
 
-  it('exibe hub /perfil com VIX interativo e balão de fala ao tocar', async () => {
+  it('exibe hub /perfil com miolo intacto, VIX interativo, bloco Seu Nutryon e lista Mais opções', async () => {
     renderApp('/perfil');
 
     expect(await screen.findByRole('heading', { name: /^Perfil$/i })).toBeInTheDocument();
@@ -56,14 +56,42 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
       'href',
       '/perfil/editar',
     );
-    expect(screen.getByRole('link', { name: /Personalize seu VIX/i })).toHaveAttribute(
-      'href',
-      '/meu-vix',
-    );
+    expect(screen.queryByRole('link', { name: /Personalize seu VIX/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Evolução e Metas/i })).toHaveAttribute(
       'href',
       '/evolucao',
     );
+
+    // Bloco compacto Seu Nutryon (Meu VIX + Lojinha com saldo NutryCoins)
+    const yourNutryonSection = screen.getByRole('region', { name: /Seu Nutryon/i });
+    expect(within(yourNutryonSection).getByRole('link', { name: /Meu VIX/i })).toHaveAttribute(
+      'href',
+      '/meu-vix',
+    );
+    expect(within(yourNutryonSection).getByRole('link', { name: /Lojinha/i })).toHaveAttribute(
+      'href',
+      '/loja',
+    );
+
+    // Lista limpa Mais opções
+    const moreSection = screen.getByRole('region', { name: /Mais opções/i });
+    expect(within(moreSection).getByRole('link', { name: /Progresso \/ Gráficos/i })).toHaveAttribute(
+      'href',
+      '/evolucao?tab=nutrition',
+    );
+    expect(within(moreSection).getByRole('link', { name: /Configurações/i })).toHaveAttribute(
+      'href',
+      '/configuracoes',
+    );
+    expect(within(moreSection).getByRole('button', { name: /Backup e dados/i })).toBeInTheDocument();
+    expect(within(moreSection).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+
+    // Abre Resumo diário/semanal direto pelo hub Perfil
+    fireEvent.click(within(moreSection).getByRole('button', { name: /Resumo diário\/semanal/i }));
+    const summaryDialog = await screen.findByRole('dialog');
+    expect(await within(summaryDialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
+    fireEvent.click(within(summaryDialog).getByRole('button', { name: /^Fechar$/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const vixButton = screen.getByRole('button', { name: /Interagir com VIX/i });
     fireEvent.click(vixButton);
@@ -109,7 +137,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     renderApp('/perfil/editar');
 
     expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Perfil$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Voltar ao Perfil/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Cidade/i }));
     const dialog = await screen.findByRole('dialog');

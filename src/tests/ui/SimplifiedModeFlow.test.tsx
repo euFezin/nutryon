@@ -90,23 +90,25 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       expect(document.documentElement.dataset.uiMode).toBe('simplified');
     });
 
-    // BottomNav no Modo Simplificado possui 4 abas: Painel, Refeições, Hábitos e Mais (Exercícios vai para Mais)
+    // BottomNav no Modo Simplificado possui 4 abas: Painel, Refeições, Hábitos e Perfil (sem Mais)
     const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
     expect(within(bottomNav).getByRole('link', { name: /^Painel$/i })).toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();
-    expect(within(bottomNav).getByRole('button', { name: /^Mais$/i })).toBeInTheDocument();
+    expect(within(bottomNav).getByRole('link', { name: /^Perfil$/i })).toBeInTheDocument();
+    expect(within(bottomNav).queryByRole('button', { name: /^Mais$/i })).not.toBeInTheDocument();
     expect(within(bottomNav).queryByRole('link', { name: /^Exercícios$/i })).not.toBeInTheDocument();
 
     // Navega para Painel
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Painel$/i }));
 
-    // Verifica cabeçalho com seletor de dia (< Hoje >) + cápsula Streak e Perfil intacta
+    // Verifica cabeçalho com seletor de dia (< Hoje >) + cápsulas Streak e NutryCoins (sem Menu da conta)
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByText(/Olá, Fernando!/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Modo Simples/i)).not.toBeInTheDocument();
     expect(await screen.findByLabelText(/Sequência atual:/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Menu da conta/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lojinha:|Abrir Lojinha/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Menu da conta/i })).not.toBeInTheDocument();
 
     // Testa navegação de data na Dashboard Simplificada (Dia anterior -> Ontem -> Próximo dia -> Hoje, sem atalho "Hoje" extra)
     fireEvent.click(screen.getByRole('button', { name: /Dia anterior/i }));
@@ -193,15 +195,14 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     expect(screen.queryByText(/P: .* · C: .* · G:/i)).not.toBeInTheDocument();
 
-    // Folha Mais contém grade 2x2 com Exercícios e o switch Modo Simplificado ativo para voltar ao Modo Padrão
-    fireEvent.click(within(bottomNav).getByRole('button', { name: /^Mais$/i }));
-    const moreDialog = await screen.findByRole('dialog', { name: /Mais opções/i });
-    expect(within(moreDialog).getByRole('link', { name: /Exercícios/i })).toBeInTheDocument();
-    const moreSimplifiedSwitch = within(moreDialog).getByRole('switch', {
-      name: /Modo Simplificado/i,
+    // Acessa Configurações via aba Perfil da BottomNav para voltar ao Modo Padrão
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
+    const configSimplifiedSwitch = await screen.findByRole('switch', {
+      name: /^Modo Simplificado$/i,
     });
-    expect(moreSimplifiedSwitch).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(moreSimplifiedSwitch);
+    expect(configSimplifiedSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(configSimplifiedSwitch);
 
     await waitFor(() => {
       expect(document.documentElement.dataset.uiMode).toBeUndefined();
@@ -250,13 +251,12 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(document.documentElement.dataset.uiMode).toBeUndefined();
 
-    // AccountMenu no desktop não exibe alternância do Modo Simplificado
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    const accountPanel = screen.getByRole('region', { name: /Informações e ações da conta/i });
-    expect(within(accountPanel).queryByRole('button', { name: /Modo Simples|Modo Padrão/i })).not.toBeInTheDocument();
+    // Desktop não exibe Menu da conta e navega para Configurações via Perfil
+    expect(screen.queryByRole('button', { name: /Menu da conta/i })).not.toBeInTheDocument();
 
     // Em Configurações no desktop, o seletor de Modo Simplificado fica oculto
-    fireEvent.click(within(accountPanel).getByRole('link', { name: /Configurações/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Minhas Preferências/i })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: /^Modo Simplificado$/i })).not.toBeInTheDocument();
     expect(

@@ -86,51 +86,47 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
     expect(within(dialog).queryByText(/Açúcares totais/i)).not.toBeInTheDocument();
   });
 
-  it('permite cadastrar açúcares opcionais em Meus alimentos, alerta sódio excedido no resumo diário recolhido e ajusta referências inline', async () => {
+  it('exibe açúcares opcionais de alimento personalizado no diário, alerta sódio excedido no resumo recolhido e ajusta referências inline', async () => {
+    const customFoodService = new CustomFoodService(bundle.repositories.customFoods);
+    await customFoodService.create(userId, {
+      name: 'Molho shoyu adocicado',
+      category: 'Condimentos e molhos',
+      unit: 'g',
+      mode: 'per100g',
+      kcal: 120,
+      proteinG: 6,
+      carbsG: 24,
+      fatG: 0,
+      fiberG: 1.5,
+      sodiumMg: 2400,
+      sugarG: 14,
+    });
+
     render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
-          <MemoryRouter initialEntries={['/alimentos?tab=custom']}>
+          <MemoryRouter initialEntries={['/rastreador']}>
             <AppRoutes />
           </MemoryRouter>
         </AuthProvider>
       </PersistenceProvider>,
     );
 
-    // 1. Cadastra alimento personalizado com fibras, sódio elevado e açúcares totais
-    fireEvent.change(await screen.findByLabelText(/Nome do alimento/i), {
-      target: { value: 'Molho shoyu adocicado' },
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const addDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(addDialog).getByLabelText(/^Lista$/i), {
+      target: { value: 'custom' },
     });
-    fireEvent.change(screen.getByLabelText(/Calorias/i), { target: { value: '120' } });
-    fireEvent.change(screen.getByLabelText(/Proteínas/i), { target: { value: '6' } });
-    fireEvent.change(screen.getByLabelText(/Carboidratos/i), { target: { value: '24' } });
-    fireEvent.change(screen.getByLabelText(/Gorduras/i), { target: { value: '0' } });
-    fireEvent.change(screen.getByLabelText(/Fibras \(opcional\)/i), { target: { value: '1.5' } });
-    fireEvent.change(screen.getByLabelText(/Sódio \(opcional\)/i), { target: { value: '2400' } });
-    fireEvent.change(screen.getByLabelText(/Açúcares totais \(opcional\)/i), {
-      target: { value: '14' },
+    const shoyuOption = await within(addDialog).findByRole('option', {
+      name: /Molho shoyu adocicado/i,
     });
+    fireEvent.click(shoyuOption);
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Salvar alimento personalizado/i }));
-
-    expect(
-      await screen.findByText(/Alimento "Molho shoyu adocicado" cadastrado em Meus alimentos/i),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/Açúcares: 14 g/i)).toBeInTheDocument();
-
-    // 2. Registra no diário hoje via botão do card
-    fireEvent.click(
-      screen.getByRole('button', { name: /Adicionar Molho shoyu adocicado ao diário de hoje/i }),
-    );
-    const logDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(logDialog).getByRole('button', { name: /Adicionar ao diário/i }));
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    // 3. Vai para o Rastreador e verifica selo discreto no acordeão fechado + expansão com açúcares
-    fireEvent.click(screen.getByRole('link', { name: /Ver no Rastreador/i }));
-
+    // Verifica selo discreto no acordeão fechado + expansão com açúcares
     const summaryToggle = await screen.findByRole('button', { name: /Exibir mais detalhes/i });
     expect(summaryToggle).toHaveAttribute('aria-expanded', 'false');
     expect(await within(summaryToggle).findByText(/Sódio acima da ref\./i)).toBeInTheDocument();
@@ -141,7 +137,7 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
     expect(screen.getByText(/14 g/i)).toBeInTheDocument();
     expect(screen.getByText(/Acima do limite referencial de 2\.000 mg\/dia/i)).toBeInTheDocument();
 
-    // 4. Ajusta limite de sódio para 3000 mg inline -> selo de aviso desaparece
+    // Ajusta limite de sódio para 3000 mg inline -> selo de aviso desaparece
     fireEvent.click(screen.getByRole('button', { name: /Ajustar referências/i }));
     fireEvent.change(screen.getByLabelText(/Limite referencial de sódio/i), {
       target: { value: '3000' },

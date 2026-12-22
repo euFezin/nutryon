@@ -118,6 +118,71 @@
   flex-shrink: 0;
 }
 
+.nightlySummaryCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0.85rem 1rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(17, 25, 40, 0.96) 72%);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.35);
+}
+
+.nightlySummaryLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nightlySummaryIcon {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nightlySummaryText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nightlySummaryTitle {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.nightlySummaryDesc {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.nightlySummaryBtn {
+  min-height: 2.35rem !important;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 /* ====== Hero Card (Arco + Macro focado) ====== */
 
 .heroCard {

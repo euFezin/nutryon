@@ -58,9 +58,10 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    // 2. Perfil e Metas + ativação de plano para Usuário A
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('link', { name: /Perfil e Metas/i }));
+    // 2. Perfil -> Configurações -> Perfil e Metas + ativação de plano para Usuário A
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Meta Nutricional/i }));
     expect(
       await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
     ).toBeInTheDocument();
@@ -99,8 +100,8 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(await screen.findByText(/2\.500 passos/i)).toBeInTheDocument();
 
     // 5. Logout do Usuário A e cadastro do Usuário B
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Sair\b/i }));
     expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /Criar conta gratuita/i }));
@@ -129,8 +130,8 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(screen.queryByText(/Arroz integral cozido/i)).not.toBeInTheDocument();
 
     // 6. Logout do Usuário B e retorno com Usuário A -> todos os dados intactos
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Sair\b/i }));
     expect(await screen.findByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /Já tenho conta/i }));

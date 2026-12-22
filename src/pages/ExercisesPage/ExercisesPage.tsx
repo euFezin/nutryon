@@ -41,6 +41,7 @@ import type {
   ResolvedExerciseWeight,
 } from '@/domain/types';
 import { ExerciseEntryCard } from './ExerciseEntryCard';
+import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
 import { ExerciseRhythmCard } from './ExerciseRhythmCard';
 import {
   LogExerciseModal,
@@ -303,6 +304,7 @@ export function ExercisesPage() {
         setLogModalOpen(false);
         setEditingEntry(null);
         await loadData();
+        notifyStreakRefresh();
         triggerHaptic('success');
         showToast({ message: 'Treino atualizado.', tone: 'success' });
         return;
@@ -322,6 +324,7 @@ export function ExercisesPage() {
         });
         setLogModalOpen(false);
         await loadData();
+        notifyStreakRefresh();
         triggerHaptic('success');
         showToast({
           message: `Treino "${entry.name}" registrado!`,
@@ -344,6 +347,7 @@ export function ExercisesPage() {
         });
         setLogModalOpen(false);
         await loadData();
+        notifyStreakRefresh();
         triggerHaptic('success');
         showToast({
           message: `Treino "${entry.name}" registrado!`,
@@ -367,6 +371,7 @@ export function ExercisesPage() {
     try {
       const duplicated = await exerciseService.duplicateExerciseEntry(user.id, entry.id, selectedDate);
       await loadData();
+      notifyStreakRefresh();
       showToast({
         message: 'Treino repetido',
         tone: 'success',
@@ -375,6 +380,7 @@ export function ExercisesPage() {
           onClick: async () => {
             await exerciseService.deleteExerciseEntry(user.id, duplicated.id);
             await loadData();
+            notifyStreakRefresh();
           },
         },
       });
@@ -393,6 +399,7 @@ export function ExercisesPage() {
     try {
       await exerciseService.deleteExerciseEntry(user.id, entry.id);
       await loadData();
+      notifyStreakRefresh();
       showToast({
         message: `"${entry.name}" removido`,
         tone: 'info',
@@ -401,6 +408,7 @@ export function ExercisesPage() {
           onClick: async () => {
             await exerciseService.restoreExerciseEntry(user.id, entry);
             await loadData();
+            notifyStreakRefresh();
           },
         },
       });

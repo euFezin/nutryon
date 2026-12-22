@@ -5,7 +5,7 @@
   align-items: center;
   gap: 10px;
   min-height: 54px;
-  padding: 5px 8px 5px 15px;
+  padding: 5px 15px;
   border-radius: var(--radius-pill);
   background: rgba(30, 41, 59, 0.84);
   backdrop-filter: blur(14px);
@@ -20,35 +20,48 @@
   padding: 6px 14px;
 }
 
-.streakSegment {
+.streakSegment,
+.coinSegment {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 16.5px;
   line-height: 1;
-  padding: 4px 2px 4px 0;
+  padding: 4px 2px;
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-pill);
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.streakSegment:hover {
+.streakSegment {
+  padding-left: 0;
+}
+
+.coinSegment {
+  padding-right: 0;
+}
+
+.streakSegment:hover,
+.coinSegment:hover {
   opacity: 0.92;
 }
 
-.streakSegment:active {
+.streakSegment:active,
+.coinSegment:active {
   transform: scale(0.96);
 }
 
-.streakFireImg {
+.segmentImg {
   width: 20px;
   height: 20px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
-.streakCountCompact,
+.segmentCount,
 .streakCurrent {
   color: var(--color-text-primary);
   font-weight: 800;

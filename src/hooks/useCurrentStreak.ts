@@ -50,7 +50,23 @@ export function useCurrentStreak({
     [repositories.dailyHabits, repositories.mealLogs, repositories.preferences],
   );
 
-  const shouldFetch = enabled && overrideSummary === undefined && Boolean(user);
+  // No Painel (/dashboard), o DashboardPage calcula o streak em O(1) e publica via STREAK_EVALUATED_EVENT
+  const drivenByDashboard = location.pathname === '/dashboard';
+  const shouldFetch = enabled && overrideSummary === undefined && Boolean(user) && !drivenByDashboard;
+
+  useEffect(() => {
+    if (!enabled || overrideSummary !== undefined || !user) return;
+    const handleEvaluated = (event: Event) => {
+      const detail = (event as CustomEvent<DailyStreakSummary | undefined>).detail;
+      if (detail) {
+        setSummary(detail);
+      }
+    };
+    window.addEventListener(STREAK_EVALUATED_EVENT, handleEvaluated);
+    return () => {
+      window.removeEventListener(STREAK_EVALUATED_EVENT, handleEvaluated);
+    };
+  }, [enabled, overrideSummary, user]);
 
   useEffect(() => {
     if (!shouldFetch || !user) return;

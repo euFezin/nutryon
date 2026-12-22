@@ -160,25 +160,3 @@ textarea {
     background: transparent;
   }
 }
-
-/* PWA instalado (standalone) em iOS/Android: usa #root como viewport rolável para suprimir
-   inclusive o indicador nativo do WebKit durante a rolagem, com acabamento de app nativo */
-@media (display-mode: standalone) and (pointer: coarse) {
-  html,
-  body {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow: hidden;
-  }
-
-  #root {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-  }
-}

@@ -117,11 +117,6 @@
   gap: 0.65rem;
 }
 
-:global(html[data-ui-mode='simplified']) .summaryCard {
-  background: var(--semantic-nutrition-bg);
-  border-color: var(--semantic-nutrition-border);
-}
-
 .summaryEyebrow {
   font-size: 0.82rem;
   font-weight: 600;
@@ -342,11 +337,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-:global(html[data-ui-mode='simplified']) .mealCard {
-  background: var(--semantic-nutrition-bg);
-  border-color: var(--semantic-nutrition-border);
 }
 
 .mealHeader {
@@ -798,14 +788,4 @@
 .repeatInlineBtn:hover {
   border-color: rgba(52, 211, 153, 0.45);
   color: #6ee7b7;
-}
-
-:global(html[data-ui-mode='simplified']) .macroSelectorPill,
-:global(html[data-ui-mode='simplified']) .inlineEditor,
-:global(html[data-ui-mode='simplified']) .inlineChip,
-:global(html[data-ui-mode='simplified']) .inlineStepper,
-:global(html[data-ui-mode='simplified']) .inlineInputBox,
-:global(html[data-ui-mode='simplified']) .repeatInlineBtn {
-  background: var(--semantic-nutrition-inner-bg);
-  border-color: var(--semantic-nutrition-inner-border);
 }

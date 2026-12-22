@@ -92,7 +92,7 @@ npm run build
 
 ## Documentação do Projeto
 
-- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.25.1`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
+- [ROADMAP.md](./ROADMAP.md) — Funcionalidades concluídas (`v0.1.0` a `v1.25.2`), versionamento (SemVer) e planejamento futuro (`v2.0.0`).
 - [CHANGELOG.md](./CHANGELOG.md) — Histórico detalhado das alterações entregues em cada versão.
 - [AGENTS.md](./AGENTS.md) — Diretrizes de arquitetura, convenções e restrições para desenvolvimento e agentes.
 - [docs/produto.md](./docs/produto.md) — Visão do produto, público-alvo, módulos, fluxos de uso, decisões e limitações conhecidas.

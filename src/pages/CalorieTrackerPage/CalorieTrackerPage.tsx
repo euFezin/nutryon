@@ -15,7 +15,7 @@ import {
   Trash2,
   Utensils,
 } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
@@ -78,7 +78,6 @@ import type {
   SavedMeal,
 } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useSetupStatus } from '@/hooks/useSetupStatus';
 import { AddFoodModal, type AddFoodBatchItem } from './AddFoodModal';
 import { CopyMealModal } from './CopyMealModal';
 import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
@@ -125,7 +124,7 @@ function getMealIconClass(slot: MealSection['slot']): string {
 }
 
 export function CalorieTrackerPage() {
-  const { user, persistAcrossRestarts, logout } = useAuth();
+  const { user } = useAuth();
   const {
     isSimplifiedActive,
     simplifiedFocusMacro,
@@ -136,9 +135,7 @@ export function CalorieTrackerPage() {
   } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 768px)');
-  const { loading: setupLoading, hasActivePlan: setupHasActivePlan } = useSetupStatus();
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   const trackerService = useMemo(
@@ -602,10 +599,6 @@ export function CalorieTrackerPage() {
     }
   }
 
-  async function handleLogout() {
-    await logout(() => navigate('/', { replace: true }));
-  }
-
   async function handleSaveEditedGrams(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user || !editingItem) return;
@@ -816,7 +809,6 @@ export function CalorieTrackerPage() {
   const isToday = selectedDate === today;
   const dayHeadingLabel = formatDayHeading(selectedDate, today);
   const fullDateLabel = formatPtBrDisplayDate(selectedDate);
-  const hasPendingSetup = Boolean(user) && !setupLoading && !setupHasActivePlan;
   const targetsByMealId = useMemo(
     () => estimateMealCalorieTargets(effectivePlan?.targetCalories ?? null, dailyLog?.meals ?? []),
     [effectivePlan?.targetCalories, dailyLog?.meals],
@@ -926,10 +918,6 @@ export function CalorieTrackerPage() {
           {isMobile && user && (
             <UnifiedStatusPill
               user={user}
-              persistAcrossRestarts={persistAcrossRestarts}
-              onLogout={handleLogout}
-              showProfileGoalsLink
-              hasPendingSetup={hasPendingSetup}
               streakRefreshKey={dailyLog?.updatedAt}
               compact
             />
@@ -1116,9 +1104,6 @@ export function CalorieTrackerPage() {
                 <Sparkles size={15} aria-hidden="true" />
                 <span>O que posso comer agora?</span>
               </button>
-              <Link to="/alimentos" className={styles.catalogShortcutLink}>
-                Catálogo de alimentos
-              </Link>
             </div>
           )}
 

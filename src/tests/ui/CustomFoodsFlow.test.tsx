@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
@@ -10,7 +10,7 @@ import {
   type LocalPersistenceBundle,
 } from '@/persistence/local/createLocalPersistence';
 
-describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
+describe('Fluxo Alimentos Personalizados (criação inline no AddFoodModal -> /rastreador)', () => {
   let bundle: LocalPersistenceBundle;
 
   beforeEach(async () => {
@@ -19,7 +19,7 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     bundle = createLocalPersistence(`nutryon_custom_ui_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const registered = await auth.register({
       name: 'Beatriz Lima',
       email: 'beatriz@nutryon.app',
       password: 'Password123',
@@ -27,13 +27,21 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [registered.id]: { onboardingCompleted: true, streakPopupEnabled: false },
+      },
+    });
   });
 
   afterEach(async () => {
     await bundle.dbClient.close();
   });
 
-  it('cadastra alimento por porção e utiliza o alimento personalizado no Rastreador de Calorias', async () => {
+  it('redireciona /alimentos, cadastra alimento por porção inline no AddFoodModal e registra no Rastreador', async () => {
     render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
@@ -44,68 +52,68 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
       </PersistenceProvider>,
     );
 
-    fireEvent.click(await screen.findByRole('tab', { name: /Meus alimentos/i }));
+    // /alimentos redireciona diretamente para Refeições (/rastreador)
+    expect(
+      await screen.findByRole('heading', { name: /^Refeições$/i }, { timeout: 3000 }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Informar por porção/i }));
-    fireEvent.change(screen.getByLabelText(/Nome do alimento/i), {
-      target: { value: 'Whey Concentrado Baunilha' },
-    });
-    fireEvent.change(screen.getByLabelText(/Descrição da porção/i), {
-      target: { value: '1 scoop' },
-    });
-    fireEvent.change(screen.getByLabelText(/Peso da porção/i), {
-      target: { value: '30' },
-    });
-    fireEvent.change(screen.getByLabelText(/Calorias \(por porção\)/i), {
-      target: { value: '120' },
-    });
-    fireEvent.change(screen.getByLabelText(/Proteínas \(por porção\)/i), {
-      target: { value: '24' },
-    });
-    fireEvent.change(screen.getByLabelText(/Carboidratos \(por porção\)/i), {
-      target: { value: '3' },
-    });
-    fireEvent.change(screen.getByLabelText(/Gorduras \(por porção\)/i), {
-      target: { value: '1.5' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Salvar alimento personalizado/i }));
-
-    expect(await screen.findByText('Whey Concentrado Baunilha')).toBeInTheDocument();
-    expect(screen.getByText(/400 kcal/i)).toBeInTheDocument();
-
-    // Duplicar alimento customizado: preenche formulário com sufixo " (cópia)" e cria segundo item
-    fireEvent.click(
-      screen.getByRole('button', { name: /Duplicar Whey Concentrado Baunilha/i }),
+    const addButtons = await screen.findAllByRole(
+      'button',
+      { name: /Adicionar alimento/i },
+      { timeout: 3000 },
     );
-    expect(screen.getByLabelText(/Nome do alimento/i)).toHaveValue(
-      'Whey Concentrado Baunilha (cópia)',
-    );
-    fireEvent.click(screen.getByRole('button', { name: /Salvar alimento/i }));
-    expect(await screen.findByText('Whey Concentrado Baunilha (cópia)')).toBeInTheDocument();
-    expect(screen.getByText('Whey Concentrado Baunilha')).toBeInTheDocument();
-
-    // Vai a Refeições e adiciona o alimento personalizado usando a porção cadastrada (30 g)
-    fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));
-    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
     fireEvent.click(addButtons[0]);
 
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/^Lista$/i), {
-      target: { value: 'custom' },
-    });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 3000 });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Criar Alimento/i }));
 
-    const option = (
-      await within(dialog).findAllByRole('option', {
-        name: /Whey Concentrado Baunilha/i,
-      })
-    )[0];
-    fireEvent.click(option);
-    fireEvent.click(within(dialog).getByRole('button', { name: /1 scoop \(30 g\)/i }));
+    expect(
+      await within(dialog).findByRole(
+        'heading',
+        { name: /Criar alimento rápido/i },
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/Nome do alimento/i), {
+      target: { value: 'Whey Concentrado Baunilha' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Informar valores/i), {
+      target: { value: 'perServing' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Peso da porção/i), {
+      target: { value: '30' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Descrição da porção/i), {
+      target: { value: '1 scoop' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Calorias/i), { target: { value: '120' } });
+    fireEvent.change(within(dialog).getByLabelText(/Proteínas/i), { target: { value: '24' } });
+    fireEvent.change(within(dialog).getByLabelText(/Carboidratos/i), { target: { value: '3' } });
+    fireEvent.change(within(dialog).getByLabelText(/Gorduras/i), { target: { value: '1.5' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Salvar e selecionar/i }));
+
+    // Alimento criado fica selecionado já com a porção cadastrada (1 scoop = 30 g)
+    const scoopBtn = await within(dialog).findByRole(
+      'button',
+      { name: /1 scoop \(30 g\)/i },
+      { timeout: 3000 },
+    );
+    fireEvent.click(scoopBtn);
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
-    expect(await screen.findByText(/Whey Concentrado Baunilha \(30 g\)/i)).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+
+    expect(
+      await screen.findByText(/Whey Concentrado Baunilha \(30 g\)/i, undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Personalizado')).not.toBeInTheDocument();
     expect(screen.getAllByText(/120 kcal/i).length).toBeGreaterThanOrEqual(1);
   });

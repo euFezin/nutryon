@@ -76,7 +76,7 @@ describe('Vitrine da Lojinha (/loja), Equipamentos e Prioridade de Escudos (v1.2
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByText('440')).toBeInTheDocument();
+    expect((await screen.findAllByText('440')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('tab', { name: 'Tudo' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Escudos' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Chamas' })).toBeInTheDocument();

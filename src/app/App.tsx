@@ -23,7 +23,6 @@ import { CalorieTrackerPage } from '@/pages/CalorieTrackerPage/CalorieTrackerPag
 import { DashboardPage } from '@/pages/DashboardPage/DashboardPage';
 import { EvolutionPage } from '@/pages/EvolutionPage/EvolutionPage';
 import { ExercisesPage } from '@/pages/ExercisesPage/ExercisesPage';
-import { FoodDatabasePage } from '@/pages/FoodDatabasePage/FoodDatabasePage';
 import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
@@ -152,11 +151,7 @@ function AppShellRoutes() {
           />
           <Route
             path="/alimentos"
-            element={
-              <ProtectedRoute>
-                <FoodDatabasePage />
-              </ProtectedRoute>
-            }
+            element={<Navigate to="/rastreador" replace />}
           />
           <Route
             path="/configuracoes"

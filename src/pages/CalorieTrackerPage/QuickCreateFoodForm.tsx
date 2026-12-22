@@ -8,8 +8,17 @@ import {
 import type { CustomFood, FoodUnit } from '@/domain/types';
 import styles from './QuickCreateFoodForm.module.css';
 
+export interface QuickCreateFoodPrefill {
+  name?: string;
+  category?: string;
+  mode?: CustomFoodEntryMode;
+  servingLabel?: string;
+  servingGrams?: number;
+}
+
 export interface QuickCreateFoodFormProps {
   initialName?: string;
+  initialPrefill?: QuickCreateFoodPrefill | null;
   onCreate: (input: CustomFoodDraftInput) => Promise<CustomFood>;
   onCancel: () => void;
 }
@@ -37,15 +46,23 @@ function parseDecimalInput(raw: string): number {
 
 export function QuickCreateFoodForm({
   initialName = '',
+  initialPrefill = null,
   onCreate,
   onCancel,
 }: QuickCreateFoodFormProps) {
-  const [name, setName] = useState(initialName);
-  const [category, setCategory] = useState<string>(CUSTOM_FOOD_CATEGORIES[0]);
+  const [name, setName] = useState(initialPrefill?.name ?? initialName);
+  const [category, setCategory] = useState<string>(
+    initialPrefill?.category &&
+      (CUSTOM_FOOD_CATEGORIES as readonly string[]).includes(initialPrefill.category)
+      ? initialPrefill.category
+      : CUSTOM_FOOD_CATEGORIES[0],
+  );
   const [unit, setUnit] = useState<FoodUnit>('g');
-  const [mode, setMode] = useState<CustomFoodEntryMode>('per100g');
-  const [servingLabel, setServingLabel] = useState('');
-  const [servingGrams, setServingGrams] = useState('');
+  const [mode, setMode] = useState<CustomFoodEntryMode>(initialPrefill?.mode ?? 'per100g');
+  const [servingLabel, setServingLabel] = useState(initialPrefill?.servingLabel ?? '');
+  const [servingGrams, setServingGrams] = useState(
+    initialPrefill?.servingGrams !== undefined ? String(initialPrefill.servingGrams) : '',
+  );
   const [kcal, setKcal] = useState('');
   const [proteinG, setProteinG] = useState('');
   const [carbsG, setCarbsG] = useState('');

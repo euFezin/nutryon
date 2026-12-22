@@ -70,9 +70,9 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    // Logout volta para a página inicial pública (via Menu da conta no desktop)
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Sair/i }));
+    // Logout volta para a página inicial pública (via hub Perfil)
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Sair/i }));
     await waitFor(() => {
       expect(screen.getByText(/Os quatro pilares do Nutryon/i)).toBeInTheDocument();
     });
@@ -102,8 +102,8 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Mudar nome de usuário/i }));
@@ -140,8 +140,8 @@ describe('Fluxos de autenticação na UI', () => {
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Menu da conta/i }));
-    fireEvent.click(screen.getByRole('link', { name: /Configurações/i }));
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
 
     // 1. Preferência de avisos rápidos (toastDuration) salva em UserPreferences

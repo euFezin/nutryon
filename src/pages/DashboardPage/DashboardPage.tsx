@@ -23,7 +23,10 @@ import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { useToast } from '@/components/ui';
+import { isNightlySummaryWindow } from '@/domain/summary/summarySchedule';
+import { calculateEarnedNutryCoins, getAvailableCoins } from '@/domain/shop/streakShop';
 import { notifyStreakEvaluated } from '@/hooks/useCurrentStreak';
+import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
 import { triggerHaptic } from '@/shared/haptics';
 import {
   DEFAULT_HABIT_GOALS,
@@ -97,13 +100,14 @@ function formatFullPtBrDate(isoDate: ISODateString): string {
 }
 
 export function DashboardPage() {
-  const { user, persistAcrossRestarts, logout } = useAuth();
+  const { user } = useAuth();
   const {
     isSimplifiedActive,
     simplifiedFocusMacro,
     includeStepsInSummary,
     weeklyFlexDays,
     weeklyFlexBonusKcal,
+    shopSpentCoins,
     updateUiPreferences,
   } = useUiPreferences();
   const repositories = useRepositories();
@@ -232,6 +236,12 @@ export function DashboardPage() {
   const [todayHabitsForStreak, setTodayHabitsForStreak] = useState<DailyHabitRecord | null>(null);
   const [weightOverview, setWeightOverview] = useState<WeightOverview | null>(null);
   const [streakBaseline, setStreakBaseline] = useState<HistoricalStreakBaseline | null>(null);
+  const [pastCoinsRecords, setPastCoinsRecords] = useState<{
+    mealLogs: DailyMealLog[];
+    dailyHabits: DailyHabitRecord[];
+    exerciseEntries: Awaited<ReturnType<typeof repositories.exerciseEntries.listByUser>>;
+    todayExercises: Awaited<ReturnType<typeof repositories.exerciseEntries.listByUser>>;
+  } | null>(null);
   const [qualityGoals, setQualityGoals] = useState<ResolvedNutritionQualityGoals>(
     DEFAULT_NUTRITION_QUALITY_GOALS,
   );
@@ -257,6 +267,7 @@ export function DashboardPage() {
           weightData,
           savedMealsList,
           streakData,
+          allExercises,
           resolvedQuality,
         ] = await Promise.all([
           nutritionService.getProfile(user!.id),
@@ -264,7 +275,8 @@ export function DashboardPage() {
           habitMetricsService.getReferenceGoals(user!.id),
           weightService.getOverview(user!.id),
           repositories.savedMeals.listByUser(user!.id),
-          streakService.getSummaryWithBaseline(user!.id, today),
+          streakService.getSummaryWithRecordsAndBaseline(user!.id, today),
+          repositories.exerciseEntries.listByUser(user!.id),
           qualityService.getGoals(user!.id),
         ]);
         if (!mounted) return;
@@ -276,6 +288,12 @@ export function DashboardPage() {
         setWeightOverview(weightData);
         setSavedMealsCount(savedMealsList.length);
         setStreakBaseline(streakData.baseline);
+        setPastCoinsRecords({
+          mealLogs: streakData.mealLogs.filter((log) => log.date !== today),
+          dailyHabits: streakData.habitRecords.filter((habit) => habit.date !== today),
+          exerciseEntries: allExercises.filter((entry) => entry.date !== today),
+          todayExercises: allExercises.filter((entry) => entry.date === today),
+        });
         setQualityGoals(resolvedQuality);
       } finally {
         if (mounted) {
@@ -299,6 +317,7 @@ export function DashboardPage() {
     habitMetricsService,
     nutritionService,
     qualityService,
+    repositories.exerciseEntries,
     repositories.savedMeals,
     streakService,
     today,
@@ -353,10 +372,6 @@ export function DashboardPage() {
       window.removeEventListener(HABIT_UNDO_APPLIED_EVENT, handleHabitUndo);
     };
   }, [exerciseService, habitService, selectedDate, today, trackerService, user]);
-
-  async function handleLogout() {
-    await logout(() => navigate('/', { replace: true }));
-  }
 
   async function handleQuickAddWater(deltaMl: number) {
     if (!user) return;
@@ -613,13 +628,69 @@ export function DashboardPage() {
     return streakService.recomposeForToday(streakBaseline, todayLogForStreak, todayHabitsForStreak);
   }, [streakBaseline, streakService, todayHabitsForStreak, todayLogForStreak]);
 
+  const dashboardCoins = useMemo(() => {
+    if (!pastCoinsRecords) return null;
+    const mealLogs = todayLogForStreak
+      ? [...pastCoinsRecords.mealLogs, todayLogForStreak]
+      : pastCoinsRecords.mealLogs;
+    const dailyHabits = todayHabitsForStreak
+      ? [...pastCoinsRecords.dailyHabits, todayHabitsForStreak]
+      : pastCoinsRecords.dailyHabits;
+    const exerciseEntries =
+      selectedDate === today && dayExercises
+        ? [...pastCoinsRecords.exerciseEntries, ...dayExercises.entries]
+        : [...pastCoinsRecords.exerciseEntries, ...pastCoinsRecords.todayExercises];
+    const breakdown = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries,
+      waterGoalMl: waterSuggestionMl,
+      habitGoals: {
+        sleepTargetHours,
+        stepsTarget,
+      },
+    });
+    return getAvailableCoins(breakdown.totalCoins, shopSpentCoins);
+  }, [
+    dayExercises,
+    pastCoinsRecords,
+    selectedDate,
+    shopSpentCoins,
+    sleepTargetHours,
+    stepsTarget,
+    today,
+    todayHabitsForStreak,
+    todayLogForStreak,
+    waterSuggestionMl,
+  ]);
+
   useEffect(() => {
-    if (streakSummary?.isTodayCompleted && streakSummary.evaluatedDate === today) {
+    if (streakSummary && streakSummary.evaluatedDate === today) {
       notifyStreakEvaluated(streakSummary);
     }
   }, [streakSummary, today]);
 
+  useEffect(() => {
+    if (dashboardCoins !== null) {
+      notifyNutryCoinsEvaluated(dashboardCoins);
+    }
+  }, [dashboardCoins]);
+
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
+  const [nightlySummaryVisible, setNightlySummaryVisible] = useState<boolean>(() =>
+    isNightlySummaryWindow(),
+  );
+
+  useEffect(() => {
+    const syncWindow = () => setNightlySummaryVisible(isNightlySummaryWindow());
+    syncWindow();
+    const timerId = window.setInterval(syncWindow, 60_000);
+    document.addEventListener('visibilitychange', syncWindow);
+    return () => {
+      window.clearInterval(timerId);
+      document.removeEventListener('visibilitychange', syncWindow);
+    };
+  }, []);
 
   const addingToMeal = useMemo(
     () => (addingToMealId && dayLog ? dayLog.meals.find((m) => m.id === addingToMealId) ?? null : null),
@@ -662,10 +733,13 @@ export function DashboardPage() {
         <SimplifiedDashboardView
           firstName={firstName}
           user={user}
-          persistAcrossRestarts={persistAcrossRestarts}
-          hasPendingSetup={!loadingAccountData && !hasActivePlan}
           streakSummary={streakSummary}
-          onLogout={handleLogout}
+          availableCoins={dashboardCoins}
+          showNightlySummaryCard={nightlySummaryVisible}
+          onOpenSummary={() => {
+            triggerHaptic('light');
+            setSummaryModalOpen(true);
+          }}
           selectedDate={selectedDate}
           today={today}
           onSelectDate={setSelectedDate}
@@ -752,32 +826,45 @@ export function DashboardPage() {
             </button>
           </div>
 
-          <div className={styles.headerRightCluster}>
+          {isMobile && (
+            <div className={styles.headerRightCluster}>
+              <UnifiedStatusPill
+                user={user}
+                streakSummary={streakSummary}
+                availableCoins={dashboardCoins}
+                compact
+              />
+            </div>
+          )}
+        </header>
+
+        {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
+
+        {nightlySummaryVisible && (
+          <section className={styles.nightlySummaryCard} aria-label="Resumo noturno do dia">
+            <div className={styles.nightlySummaryLead}>
+              <span className={styles.nightlySummaryIcon} aria-hidden="true">
+                <BarChart3 size={20} />
+              </span>
+              <div className={styles.nightlySummaryText}>
+                <strong className={styles.nightlySummaryTitle}>Resumo do dia disponível</strong>
+                <span className={styles.nightlySummaryDesc}>
+                  Confira seu balanço de hoje e dos últimos 7 dias.
+                </span>
+              </div>
+            </div>
             <button
               type="button"
-              className={styles.summaryTriggerBtn}
-              aria-label="Resumo"
-              title="Resumo diário e semanal"
+              className={styles.nightlySummaryBtn}
               onClick={() => {
                 triggerHaptic('light');
                 setSummaryModalOpen(true);
               }}
             >
-              <BarChart3 size={16} aria-hidden="true" />
+              Ver resumo
             </button>
-            <UnifiedStatusPill
-              user={user}
-              persistAcrossRestarts={persistAcrossRestarts}
-              onLogout={handleLogout}
-              hasPendingSetup={!loadingAccountData && !hasActivePlan}
-              streakSummary={streakSummary}
-              compact={isMobile}
-              showAccountMenu={isMobile}
-            />
-          </div>
-        </header>
-
-        {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
+          </section>
+        )}
 
         <div className={styles.topBand}>
           <div className={styles.bandItem}>

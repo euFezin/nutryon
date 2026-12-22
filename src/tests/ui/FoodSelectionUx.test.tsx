@@ -94,7 +94,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     ).not.toBeDisabled();
   });
 
-  it('exibe catálogo TBCA/USP na página /alimentos preservando a TACO intacta', async () => {
+  it('redireciona /alimentos para /rastreador e exibe catálogo TBCA/USP dentro do AddFoodModal', async () => {
     render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
@@ -105,21 +105,25 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       </PersistenceProvider>,
     );
 
-    const tbcaTab = await screen.findByRole('tab', { name: /TBCA\/USP/i });
-    fireEvent.click(tbcaTab);
+    // /alimentos agora redireciona direto para /rastreador (Refeições)
+    expect(await screen.findByRole('heading', { name: /^Refeições$/i })).toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { name: /^Alimentos$/i })).toBeInTheDocument();
-    expect(tbcaTab).toHaveAttribute('aria-selected', 'true');
-    fireEvent.change(screen.getByLabelText(/Pesquisar alimento/i), {
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz polido cozido' },
     });
 
-    const riceOptions = await screen.findAllByRole('option', {
-      name: /Arroz cozido.*polido/i,
-    });
+    const riceOptions = await within(dialog).findAllByRole(
+      'option',
+      { name: /Arroz cozido.*polido/i },
+      { timeout: 3000 },
+    );
     expect(riceOptions.length).toBeGreaterThanOrEqual(2);
     fireEvent.click(riceOptions[0]);
-    expect(screen.getAllByText(/TBCA BRC/i).length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByLabelText(/Quantidade consumida/i)).toBeInTheDocument();
   });
 
   it('impede que respostas lentas de buscas anteriores sobrescrevam resultados mais recentes no AddFoodModal', async () => {
@@ -284,7 +288,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       const batchSummaryBtn = within(dialog).getByRole('button', { name: /1 item ·/i });
       fireEvent.click(batchSummaryBtn);
       expect(batchSummaryBtn).toHaveAttribute('aria-expanded', 'true');
-      fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
+      const confirmBatchBtn = within(dialog).getByRole('button', { name: /Adicionar à refeição/i });
+      expect(confirmBatchBtn).toHaveAttribute('aria-label', 'Adicionar à refeição');
+      expect(within(confirmBatchBtn).getByText('Adicionar')).toBeInTheDocument();
+      fireEvent.click(confirmBatchBtn);
       await waitFor(() => {
         expect(onConfirm).toHaveBeenCalledWith(
           expect.any(String),
@@ -409,31 +416,28 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       { timeout: 3000 },
     );
 
-    // Banner orientativo com atalho para cadastro pelo rótulo
+    // Banner orientativo abre cadastro rápido inline pelo rótulo com identificação e porção pré-preenchidas e macros VAZIOS
     expect(
       within(dialog).getByText(/Suplementos variam conforme marca, sabor e formulação/i),
     ).toBeInTheDocument();
-    const labelLink = within(dialog).getAllByRole('link', {
+    const labelBtn = within(dialog).getAllByRole('button', {
       name: /Cadastrar meu produto pelo rótulo/i,
     })[0];
-    fireEvent.click(labelLink);
+    fireEvent.click(labelBtn);
 
-    // Navega para /alimentos?tab=custom com identificação e porção pré-preenchidas e macros VAZIOS
     expect(
-      await screen.findByRole('heading', { name: /^Alimentos$/i }),
+      await within(dialog).findByRole('heading', { name: /Criar alimento rápido/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Meus alimentos/i })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    expect(within(dialog).getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
+    expect(within(dialog).getByLabelText(/^Categoria$/i)).toHaveValue(
+      'Industrializados e suplementos',
     );
-    expect(screen.getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
-    expect(screen.getByLabelText(/^Categoria$/i)).toHaveValue('Industrializados e suplementos');
-    expect(screen.getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
-    expect(screen.getByLabelText(/Peso da porção/i)).toHaveValue(30);
-    expect(screen.getByLabelText(/Calorias/i)).toHaveValue(null);
-    expect(screen.getByLabelText(/Proteínas/i)).toHaveValue(null);
-    expect(screen.getByLabelText(/Carboidratos/i)).toHaveValue(null);
-    expect(screen.getByLabelText(/Gorduras/i)).toHaveValue(null);
+    expect(within(dialog).getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
+    expect(within(dialog).getByLabelText(/Peso da porção/i)).toHaveValue(30);
+    expect(within(dialog).getByLabelText(/Calorias/i)).toHaveValue(null);
+    expect(within(dialog).getByLabelText(/Proteínas/i)).toHaveValue(null);
+    expect(within(dialog).getByLabelText(/Carboidratos/i)).toHaveValue(null);
+    expect(within(dialog).getByLabelText(/Gorduras/i)).toHaveValue(null);
   });
 
   it('organiza Favoritos em aba própria no AddFoodModal com estado vazio, filtro de busca e remoção imediata', async () => {

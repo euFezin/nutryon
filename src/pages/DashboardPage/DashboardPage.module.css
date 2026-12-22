@@ -102,36 +102,76 @@
   flex-shrink: 0;
 }
 
-.summaryTriggerBtn {
+.nightlySummaryCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.9rem 1.05rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(15, 23, 38, 0.96) 68%);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.32);
+}
+
+.nightlySummaryLead {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.nightlySummaryIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #34d399;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.72);
-  color: var(--color-text-muted);
-  cursor: pointer;
   flex-shrink: 0;
-  transition:
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    background-color var(--transition-fast);
 }
 
-.summaryTriggerBtn:hover {
-  border-color: rgba(52, 211, 153, 0.45);
+.nightlySummaryText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nightlySummaryTitle {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
   color: var(--color-text-primary);
-  background: rgba(16, 185, 129, 0.12);
 }
 
-@media (max-width: 767px) {
-  .summaryTriggerBtn {
-    width: 2rem;
-    height: 2rem;
-  }
+.nightlySummaryDesc {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.nightlySummaryBtn {
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.nightlySummaryBtn:hover {
+  background: rgba(16, 185, 129, 0.34);
+  border-color: rgba(52, 211, 153, 0.8);
 }
 
 /* ====== Faixa Superior: Resumo (1.3fr) + Nutrição (1fr) — alinhada à faixa inferior ====== */

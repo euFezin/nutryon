@@ -57,7 +57,6 @@ const BOTTOM_NAV_OPTION_LABELS: ReadonlyArray<{ id: BottomNavRouteId; label: str
   { id: 'habits', label: 'Hábitos', desc: 'Água, passos e sono' },
   { id: 'exercises', label: 'Exercícios', desc: 'Treinos e equilíbrio muscular' },
   { id: 'evolution', label: 'Evolução', desc: 'Peso, nutrição e métricas' },
-  { id: 'profile', label: 'Perfil', desc: 'Mascote VIX e conta' },
 ];
 
 function computeAgeFromIso(birthIso: string, todayIso: string): number | null {
@@ -212,7 +211,8 @@ export function EditProfilePage() {
   }, [birthDate, city]);
 
   const effectiveBottomNavItems: BottomNavRouteId[] = useMemo(() => {
-    if (bottomNavItems && bottomNavItems.length > 0) return bottomNavItems;
+    const custom = bottomNavItems?.filter((id) => id !== 'profile') ?? [];
+    if (custom.length > 0) return custom;
     return [
       ...(isSimplifiedActive
         ? DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS
@@ -423,13 +423,13 @@ export function EditProfilePage() {
     setNavDraft((prev) => {
       if (prev.includes(id)) {
         if (prev.length <= 1) {
-          setSheetError('Mantenha pelo menos 1 aba antes de Mais.');
+          setSheetError('Mantenha pelo menos 1 aba antes de Perfil.');
           return prev;
         }
         return prev.filter((item) => item !== id);
       }
       if (prev.length >= 4) {
-        setSheetError('Escolha no máximo 4 abas fixadas antes de Mais.');
+        setSheetError('Escolha no máximo 4 abas fixadas antes de Perfil.');
         return prev;
       }
       return [...prev, id];
@@ -693,7 +693,7 @@ export function EditProfilePage() {
             >
               <span className={styles.rowLabel}>Barra de navegação</span>
               <span className={styles.rowRight}>
-                <span className={styles.rowValue}>{effectiveBottomNavItems.length} abas + Mais</span>
+                <span className={styles.rowValue}>{effectiveBottomNavItems.length} abas + Perfil</span>
                 <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
               </span>
             </button>
@@ -1068,7 +1068,7 @@ export function EditProfilePage() {
         {activeSheet === 'bottomNav' && (
           <Modal
             title="Personalizar barra de navegação"
-            subtitle="Escolha de 1 a 4 abas fixadas antes de Mais."
+            subtitle="Escolha de 1 a 4 abas fixadas antes de Perfil."
             titleId="edit-bottom-nav-title"
             closeLabel="Fechar"
             size="sm"

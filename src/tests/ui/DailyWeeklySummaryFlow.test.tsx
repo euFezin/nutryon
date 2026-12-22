@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
@@ -13,7 +13,7 @@ import {
   type LocalPersistenceBundle,
 } from '@/persistence/local/createLocalPersistence';
 
-describe('Modal de Resumo Diário e Semanal (v1.24.0)', () => {
+describe('Modal de Resumo Diário e Semanal (v1.25.2 — janela 21:00–23:59 e hub Perfil)', () => {
   let bundle: LocalPersistenceBundle;
   let userId: string;
 
@@ -48,10 +48,14 @@ describe('Modal de Resumo Diário e Semanal (v1.24.0)', () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await bundle.dbClient.close();
   });
 
-  it('abre o Resumo pelo Painel padrão, exibe Hoje e alterna para Semana', async () => {
+  it('oculta card e atalho de Resumo no Dashboard fora da janela (14:00) e mantém acesso via Perfil', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 22, 14, 0, 0));
+
     const today = toLocalISODate();
     const tracker = new CalorieTrackerService(
       bundle.repositories.mealLogs,
@@ -78,8 +82,14 @@ describe('Modal de Resumo Diário e Semanal (v1.24.0)', () => {
       </PersistenceProvider>,
     );
 
-    const summaryBtn = await screen.findByRole('button', { name: /^Resumo$/i });
-    fireEvent.click(summaryBtn);
+    expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Resumo noturno do dia/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Resumo$/i })).not.toBeInTheDocument();
+
+    // Acesso via tela de Perfil -> Resumo diário/semanal
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    const openSummaryBtn = await screen.findByRole('button', { name: /Resumo diário\/semanal/i });
+    fireEvent.click(openSummaryBtn);
 
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
@@ -92,5 +102,26 @@ describe('Modal de Resumo Diário e Semanal (v1.24.0)', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: /^Fechar$/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('exibe o card de Resumo no topo do Dashboard entre 21:00 e 23:59 e abre o modal', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 22, 21, 30, 0));
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const nightlyCard = await screen.findByRole('region', { name: /Resumo noturno do dia/i });
+    fireEvent.click(within(nightlyCard).getByRole('button', { name: /Ver resumo/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu, Settings, X } from 'lucide-react';
+import { LogOut, Menu, Settings, UserCircle2, X } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
@@ -12,8 +12,7 @@ import {
 } from '@/components/icons/NutryonIcons';
 import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useSetupStatus } from '@/hooks/useSetupStatus';
-import { AccountMenu } from './AccountMenu';
+import { UnifiedStatusPill } from './UnifiedStatusPill';
 import styles from './Navbar.module.css';
 
 const PRIMARY_AUTH_LINKS = [
@@ -22,6 +21,7 @@ const PRIMARY_AUTH_LINKS = [
   { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
   { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
   { to: '/evolucao', label: 'Evolução', icon: null },
+  { to: '/perfil', label: 'Perfil', icon: UserCircle2 },
 ] as const;
 
 function getInitials(name: string): string {
@@ -38,8 +38,6 @@ export function Navbar() {
 
   const isMobile = useMediaQuery('(max-width: 768px)');
   const isCompactNav = useMediaQuery('(max-width: 1120px)');
-  const { loading: setupLoading, hasActivePlan } = useSetupStatus();
-  const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -139,25 +137,14 @@ export function Navbar() {
                   })}
                 </nav>
 
-                <AccountMenu
+                <UnifiedStatusPill
                   user={user}
-                  persistAcrossRestarts={persistAcrossRestarts}
-                  onLogout={handleLogout}
-                  hasPendingSetup={hasPendingSetup}
+                  compact={location.pathname !== '/dashboard'}
                 />
               </div>
             )}
 
-            {isMobile && (
-              <AccountMenu
-                user={user}
-                persistAcrossRestarts={persistAcrossRestarts}
-                onLogout={handleLogout}
-                showProfileGoalsLink
-                hasPendingSetup={hasPendingSetup}
-                compact
-              />
-            )}
+            {isMobile && <UnifiedStatusPill user={user} compact />}
 
             {showMenuToggle && (
               <button

@@ -4,6 +4,28 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.25.2] - 2026-12-22 — Navegação Limpa, Hub em Perfil, Resumo Noturno e Ajustes iOS/Mobile
+
+### Alterado / Corrigido
+- **Correção da `BottomNav` no iOS (PWA standalone):**
+  - Removido o bloqueio de `height: 100vh/100dvh` e `overflow: hidden` sob `@media (display-mode: standalone) and (pointer: coarse)` em `src/styles/reset.css` e ajustados `BottomNav.module.css` / `layout.css`, eliminando o espaço vazio abaixo da barra no iPhone.
+- **Cabeçalho limpo (`UnifiedStatusPill`) e `Navbar` desktop:**
+  - Removidos o `AccountMenu` (avatar/dropdown) e o botão avulso de resumo do topo em `DashboardPage`, `SimplifiedDashboardView`, `CalorieTrackerPage`, `InternalPageHeader` e `Navbar`.
+  - Restaurada a cápsula única unificada em `UnifiedStatusPill` com **Streak** (`/streaks`) à esquerda e **NutryCoins** (`/loja`) à direita, além de sincronização de eventos entre Dashboard e status pill sem releituras redundantes.
+- **`BottomNav` com `Perfil` no lugar de `"Mais"`:**
+  - Removido o sheet `"Mais opções"`, fixada a aba **`Perfil`** (`/perfil`) no último slot e preservada a personalização das abas anteriores em `EditProfilePage`.
+- **Ocultação de `/alimentos` e criação rápida inline:**
+  - Redirecionamento de `/alimentos` para `/rastreador` em `App.tsx`, remoção do atalho em `CalorieTrackerPage` e fluxo inline via `QuickCreateFoodForm` com `initialPrefill` dentro do `AddFoodModal`.
+- **Hub `/perfil` e Resumo Noturno (`21:00–23:59`):**
+  - Adicionados os blocos **`Seu Nutryon`** (**`Meu VIX`** e **`Lojinha`**) e **`Mais opções`** (**`Resumo diário/semanal`**, **`Progresso / Gráficos`**, **`Configurações`**, **`Backup e dados`** e **`Sair`**) em `ProfilePage`, removendo o card largo duplicado `"Personalize seu VIX"`.
+  - Criado `isNightlySummaryWindow()` (`src/domain/summary/summarySchedule.ts`) para exibir o card de Resumo Diário/Semanal no topo da `DashboardPage` (Padrão e Simplificado) exclusivamente entre `21:00` e `23:59`.
+- **Polimento visual no Modo Simplificado e `.batchBar` mobile:**
+  - Removidos os fundos verdes nos cards de `SimplifiedTrackerView.module.css` em favor da superfície escura *midnight*.
+  - Aplicada a paleta laranja nos elementos da listinha e no botão principal **`Adicionar` / `Adicionar à refeição`** do `AddFoodModal` no Modo Simplificado, com `.batchSummaryBtn` em 1 linha e texto curto **`Adicionar`** (`<= 480px`, preservando `aria-label="Adicionar à refeição"`).
+
+### Testes
+- Adicionado `summarySchedule.test.ts` e atualizadas as suítes `VixProfileFlow.test.tsx`, `DailyWeeklySummaryFlow.test.tsx`, `NavigationResponsive.test.tsx`, `AuthFlow.test.tsx`, `SimplifiedModeFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `FoodDatabasePage.test.tsx`, `NutritionalQualityFlow.test.tsx`, `ShopShieldFlow.test.tsx`, `CopyMealFlow.test.tsx`, `CustomFoodsFlow.test.tsx`, `FullJourney.test.tsx` e `StreakFlow.test.tsx`, validados com `tsc --noEmit`, `eslint .`, `vitest run` (`89/89` arquivos) e `vite build`.
+
 ## [1.25.1] - 2026-12-21 — Listinha em Lote, Streak Adiável, Treinos em 2 Etapas e Fixes iOS/PWA
 
 ### Adicionado

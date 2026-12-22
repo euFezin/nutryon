@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
+import { BarChart3, Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
@@ -31,10 +31,10 @@ import styles from './SimplifiedDashboardView.module.css';
 export interface SimplifiedDashboardViewProps {
   firstName?: string;
   user: PublicUser | null;
-  persistAcrossRestarts: boolean;
-  hasPendingSetup: boolean;
   streakSummary: DailyStreakSummary | null;
-  onLogout: () => Promise<void> | void;
+  availableCoins?: number | null;
+  showNightlySummaryCard?: boolean;
+  onOpenSummary?: () => void;
   selectedDate: ISODateString;
   today: ISODateString;
   onSelectDate: (nextDate: ISODateString) => void;
@@ -122,10 +122,10 @@ function formatWeightDelta(entries: readonly WeightEntry[]): string | null {
 
 export function SimplifiedDashboardView({
   user,
-  persistAcrossRestarts,
-  hasPendingSetup,
   streakSummary,
-  onLogout,
+  availableCoins,
+  showNightlySummaryCard = false,
+  onOpenSummary,
   selectedDate,
   today,
   onSelectDate,
@@ -395,13 +395,28 @@ export function SimplifiedDashboardView({
 
         <UnifiedStatusPill
           user={user}
-          persistAcrossRestarts={persistAcrossRestarts}
-          onLogout={onLogout}
-          hasPendingSetup={hasPendingSetup}
           streakSummary={streakSummary}
+          availableCoins={availableCoins}
           compact
         />
       </header>
+
+      {showNightlySummaryCard && onOpenSummary && (
+        <section className={styles.nightlySummaryCard} aria-label="Resumo noturno do dia">
+          <div className={styles.nightlySummaryLead}>
+            <span className={styles.nightlySummaryIcon} aria-hidden="true">
+              <BarChart3 size={20} />
+            </span>
+            <div className={styles.nightlySummaryText}>
+              <strong className={styles.nightlySummaryTitle}>Resumo do dia</strong>
+              <span className={styles.nightlySummaryDesc}>Veja seu balanço de hoje e semana</span>
+            </div>
+          </div>
+          <button type="button" className={styles.nightlySummaryBtn} onClick={onOpenSummary}>
+            Ver resumo
+          </button>
+        </section>
+      )}
 
       <section className={styles.heroCard} aria-label="Resumo calórico simplificado">
         <div className={styles.arcSection}>

@@ -26,7 +26,6 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
@@ -35,7 +34,7 @@ import {
 } from '@/application/CalorieTrackerService';
 import { FavoriteFoodError, type FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
-import { Badge, Button, buttonClassName, Input, Modal, Select } from '@/components/ui';
+import { Badge, Button, Input, Modal, Select } from '@/components/ui';
 import { isRawFoodItem, suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
 import {
   customFoodToCatalogFood,
@@ -52,9 +51,9 @@ import {
   scoreFoodSearchEntry,
 } from '@/domain/tracker/foodSearch';
 import {
-  buildCustomFoodLabelPrefillUrl,
   detectSupplementGuidance,
   type SupplementGuidanceInfo,
+  type SupplementLabelPrefill,
 } from '@/domain/tracker/supplementGuidance';
 import {
   calculatePortionNutrients,
@@ -63,7 +62,7 @@ import {
 } from '@/domain/tracker/tacoCalculator';
 import type { CatalogFood, CustomFood, FoodSource, FoodUnit, MealSection } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { QuickCreateFoodForm } from './QuickCreateFoodForm';
+import { QuickCreateFoodForm, type QuickCreateFoodPrefill } from './QuickCreateFoodForm';
 import styles from './AddFoodModal.module.css';
 
 const QUICK_GRAMS = [50, 100, 150, 200];
@@ -364,7 +363,7 @@ interface FoodResultsListProps {
   onLoadMore: () => void;
   onClearFilters: () => void;
   onOpenQuickCreate?: () => void;
-  onClose: () => void;
+  onOpenSupplementPrefill?: (prefill: SupplementLabelPrefill, nameOverride?: string) => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
 
@@ -391,16 +390,10 @@ const FoodResultsList = memo(function FoodResultsList({
   onLoadMore,
   onClearFilters,
   onOpenQuickCreate,
-  onClose,
+  onOpenSupplementPrefill,
   onKeyDown,
 }: FoodResultsListProps) {
   const hasMore = items.length < totalMatches;
-  const labelPrefillUrl = supplementGuidance
-    ? buildCustomFoodLabelPrefillUrl(
-        supplementGuidance.suggestedPrefill,
-        query.trim() || undefined,
-      )
-    : null;
 
   const isEmptyRecent =
     sourceFilter === 'recent' && totalRecentCount === 0 && !query && !category;
@@ -414,19 +407,25 @@ const FoodResultsList = memo(function FoodResultsList({
       aria-label="Resultados de alimentos"
       onKeyDown={onKeyDown}
     >
-      {supplementGuidance && labelPrefillUrl && (
+      {supplementGuidance && onOpenSupplementPrefill && (
         <div className={styles.supplementGuidance} role="note">
           <div className={styles.supplementGuidanceText}>
             <strong>{supplementGuidance.title}</strong>
             <span>{supplementGuidance.description}</span>
           </div>
-          <Link
-            to={labelPrefillUrl}
-            className={buttonClassName({ size: 'sm', variant: 'secondary' })}
-            onClick={onClose}
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              onOpenSupplementPrefill(
+                supplementGuidance.suggestedPrefill,
+                query.trim() || undefined,
+              )
+            }
           >
             Cadastrar meu produto pelo rótulo
-          </Link>
+          </Button>
         </div>
       )}
 
@@ -458,20 +457,11 @@ const FoodResultsList = memo(function FoodResultsList({
               </Button>
             )
           )}
-          {sourceFilter === 'custom' &&
-            (onOpenQuickCreate ? (
-              <Button type="button" size="sm" variant="secondary" onClick={onOpenQuickCreate}>
-                Criar alimento personalizado
-              </Button>
-            ) : (
-              <Link
-                to="/alimentos?tab=custom"
-                className={buttonClassName({ size: 'sm', variant: 'secondary' })}
-                onClick={onClose}
-              >
-                Cadastrar alimento personalizado
-              </Link>
-            ))}
+          {sourceFilter === 'custom' && onOpenQuickCreate && (
+            <Button type="button" size="sm" variant="secondary" onClick={onOpenQuickCreate}>
+              Criar alimento personalizado
+            </Button>
+          )}
         </div>
       ) : (
         <>
@@ -537,6 +527,7 @@ export function AddFoodModal({
     useSimplifiedModal ? simplifiedHouseholdMeasuresEnabled : householdMeasuresEnabled,
   );
   const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [quickCreatePrefill, setQuickCreatePrefill] = useState<QuickCreateFoodPrefill | null>(null);
   const [selectedMeasureId, setSelectedMeasureId] = useState<string | null>(null);
   const [measureMultiplier, setMeasureMultiplier] = useState<number>(1);
   const [multiplierInput, setMultiplierInput] = useState<string>('1');
@@ -1799,25 +1790,20 @@ export function AddFoodModal({
                     Favoritos
                   </button>
                 )}
-                {canCreateCustom ? (
+                {canCreateCustom && (
                   <button
                     type="button"
                     aria-pressed={showQuickCreate}
                     className={`${styles.simplifiedFilterPill} ${
                       showQuickCreate ? styles.simplifiedFilterPillCreateActive : ''
                     }`}
-                    onClick={() => setShowQuickCreate((prev) => !prev)}
+                    onClick={() => {
+                      setQuickCreatePrefill(null);
+                      setShowQuickCreate((prev) => !prev);
+                    }}
                   >
                     + Criar Alimento
                   </button>
-                ) : (
-                  <Link
-                    to="/alimentos?tab=custom"
-                    className={styles.simplifiedFilterPill}
-                    onClick={onClose}
-                  >
-                    + Criar Alimento
-                  </Link>
                 )}
               </div>
             </div>
@@ -1851,31 +1837,23 @@ export function AddFoodModal({
                   {householdEnabled && <span className={styles.actionCardStatusPill}>Ativado</span>}
                 </button>
 
-                {canCreateCustom ? (
+                {canCreateCustom && (
                   <button
                     type="button"
                     className={`${styles.actionCard} ${
                       showQuickCreate ? styles.actionCardCreateActive : ''
                     }`}
                     aria-pressed={showQuickCreate}
-                    onClick={() => setShowQuickCreate((prev) => !prev)}
+                    onClick={() => {
+                      setQuickCreatePrefill(null);
+                      setShowQuickCreate((prev) => !prev);
+                    }}
                   >
                     <span className={styles.actionCardIcon}>
                       <PlusCircle size={18} aria-hidden="true" />
                     </span>
                     <span className={styles.actionCardLabel}>Criar Alimento</span>
                   </button>
-                ) : (
-                  <Link
-                    to="/alimentos?tab=custom"
-                    className={styles.actionCard}
-                    onClick={onClose}
-                  >
-                    <span className={styles.actionCardIcon}>
-                      <PlusCircle size={18} aria-hidden="true" />
-                    </span>
-                    <span className={styles.actionCardLabel}>Criar Alimento</span>
-                  </Link>
                 )}
               </div>
 
@@ -1941,9 +1919,13 @@ export function AddFoodModal({
 
         {showQuickCreate && showBrowseArea ? (
           <QuickCreateFoodForm
-            initialName={query.trim()}
+            initialName={quickCreatePrefill?.name ?? query.trim()}
+            initialPrefill={quickCreatePrefill}
             onCreate={handleQuickCreateFood}
-            onCancel={() => setShowQuickCreate(false)}
+            onCancel={() => {
+              setShowQuickCreate(false);
+              setQuickCreatePrefill(null);
+            }}
           />
         ) : (
         <div
@@ -1998,8 +1980,26 @@ export function AddFoodModal({
                 onExploreCatalog={handleExploreCatalog}
                 onLoadMore={handleLoadMore}
                 onClearFilters={handleClearFilters}
-                onOpenQuickCreate={canCreateCustom ? () => setShowQuickCreate(true) : undefined}
-                onClose={handleRequestClose}
+                onOpenQuickCreate={
+                  canCreateCustom
+                    ? () => {
+                        setQuickCreatePrefill(null);
+                        setShowQuickCreate(true);
+                      }
+                    : undefined
+                }
+                onOpenSupplementPrefill={
+                  canCreateCustom
+                    ? (prefill, nameOverride) => {
+                        setQuickCreatePrefill({
+                          ...prefill,
+                          name: (nameOverride?.trim() || prefill.name).slice(0, 120),
+                        });
+                        setShowQuickCreate(true);
+                        setMobileStep('browse');
+                      }
+                    : undefined
+                }
                 onKeyDown={handleResultsKeyDown}
               />
 
@@ -2137,13 +2137,20 @@ export function AddFoodModal({
                           >
                             Buscar equivalente na TBCA/USP
                           </Button>
-                          <Link
-                            to={`/alimentos?tab=custom&prefill=${encodeURIComponent(selectedFood.name)}`}
-                            className={buttonClassName({ size: 'sm', variant: 'ghost' })}
-                            onClick={onClose}
-                          >
-                            Cadastrar personalizado
-                          </Link>
+                          {canCreateCustom && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setQuickCreatePrefill({ name: selectedFood.name });
+                                setShowQuickCreate(true);
+                                setMobileStep('browse');
+                              }}
+                            >
+                              Cadastrar personalizado
+                            </Button>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2509,22 +2516,25 @@ export function AddFoodModal({
                     {selectedFood.source === 'supplement' && selectedFood.referenceNote && (
                       <div className={styles.supplementEstimateNote} role="note">
                         <span>{selectedFood.referenceNote}</span>
-                        <Link
-                          to={buildCustomFoodLabelPrefillUrl(
-                            {
-                              name: selectedFood.name,
-                              category: 'Industrializados e suplementos',
-                              mode: 'perServing',
-                              servingLabel: selectedFood.servingLabel ?? '1 porção',
-                              servingGrams: selectedFood.servingGrams ?? 30,
-                            },
-                            selectedFood.name,
-                          )}
-                          className={styles.supplementInlineLink}
-                          onClick={onClose}
-                        >
-                          Cadastrar meu produto pelo rótulo →
-                        </Link>
+                        {canCreateCustom && (
+                          <button
+                            type="button"
+                            className={styles.supplementInlineLink}
+                            onClick={() => {
+                              setQuickCreatePrefill({
+                                name: selectedFood.name,
+                                category: 'Industrializados e suplementos',
+                                mode: 'perServing',
+                                servingLabel: selectedFood.servingLabel ?? '1 porção',
+                                servingGrams: selectedFood.servingGrams ?? 30,
+                              });
+                              setShowQuickCreate(true);
+                              setMobileStep('browse');
+                            }}
+                          >
+                            Cadastrar meu produto pelo rótulo →
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3024,11 +3034,21 @@ export function AddFoodModal({
 
               <Button
                 type="button"
+                aria-label={saving ? 'Adicionando...' : 'Adicionar à refeição'}
                 className={styles.batchConfirmBtn}
                 disabled={saving || draftItems.length === 0}
                 onClick={() => void handleCommitBatch()}
               >
-                {saving ? 'Adicionando...' : 'Adicionar à refeição'}
+                {saving ? (
+                  'Adicionando...'
+                ) : (
+                  <>
+                    <span className={styles.batchConfirmFullText}>Adicionar à refeição</span>
+                    <span className={styles.batchConfirmShortText} aria-hidden="true">
+                      Adicionar
+                    </span>
+                  </>
+                )}
               </Button>
             </div>
           </div>

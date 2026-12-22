@@ -31,6 +31,14 @@ describe('Fluxo Copiar Refeição Anterior (/rastreador -> /dashboard) (Etapa 3 
       persistAcrossRestarts: true,
     });
     userId = registered.id;
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: { onboardingCompleted: true, streakPopupEnabled: false },
+      },
+    });
   });
 
   afterEach(async () => {
