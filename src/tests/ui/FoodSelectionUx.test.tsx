@@ -236,10 +236,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
       const dialog = await screen.findByRole('dialog');
 
-      // Etapa 1 (browse): busca e os 2 seletores limpos (Categoria + Lista) visíveis no topo, sem barra inferior antes de escolher
+      // Etapa 1 (browse): busca e pílulas de filtro visíveis no topo, sem barra inferior antes de escolher
       expect(within(dialog).getByLabelText(/Pesquisar alimento/i)).toBeInTheDocument();
-      expect(within(dialog).getByLabelText(/^Categoria$/i)).toBeInTheDocument();
-      expect(within(dialog).getByLabelText(/^Lista$/i)).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /^Todos$/i })).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /^Recentes$/i })).toBeInTheDocument();
       expect(
         within(dialog).queryByRole('button', { name: /Ajustar porção/i }),
       ).not.toBeInTheDocument();
@@ -395,7 +395,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.click(addButtons[0]);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText(/^Categoria$/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Pesquisar alimento/i)).toBeInTheDocument();
 
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'whey' },
@@ -456,16 +456,18 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
 
     let dialog = await screen.findByRole('dialog');
 
-    // 1. Lista Favoritos vazia exibe orientação clara e atalho para explorar o catálogo
-    const listSelect = within(dialog).getByLabelText(/^Lista$/i) as HTMLSelectElement;
-    fireEvent.change(listSelect, { target: { value: 'favorites' } });
+    // 1. Pílula Favoritos vazia exibe orientação clara e atalho para explorar o catálogo
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Favoritos/i }));
     expect(
       await within(dialog).findByText(/Você ainda não marcou alimentos como favoritos/i),
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: /Explorar catálogo/i }));
-    expect(listSelect.value).toBe('all');
+    expect(within(dialog).getByRole('button', { name: /^Todos$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
-    // 2. Busca "pao frances" e favorita o primeiro resultado
+    // 2. Busca "pao frances", seleciona e favorita no cabeçalho do detalhe
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'pao frances' },
     });
@@ -473,37 +475,45 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     const initialListbox = within(dialog).getByRole('listbox', {
       name: /Resultados de alimentos/i,
     });
-    const favButton = (
+    const breadOption = (
       await within(initialListbox).findAllByRole(
-        'button',
-        { name: /Adicionar Pão francês aos favoritos/i },
+        'option',
+        { name: /Pão francês/i },
         { timeout: 3000 },
       )
     )[0];
-    fireEvent.click(favButton);
+    fireEvent.click(breadOption);
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: /Adicionar Pão francês aos favoritos/i }),
+    );
 
     await waitFor(() => {
-      expect(within(listSelect).getByRole('option', { name: /Favoritos \(1\)/i })).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /Favoritos \(1\)/i })).toBeInTheDocument();
     });
 
     // 3. Favorita um segundo alimento ("Arroz integral cozido")
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'arroz integral cozido' },
     });
-    const riceFavBtn = (
+    const riceOption = (
       await within(initialListbox).findAllByRole(
-        'button',
-        { name: /Adicionar Arroz integral cozido aos favoritos/i },
+        'option',
+        { name: /Arroz integral cozido/i },
         { timeout: 3000 },
       )
     )[0];
-    fireEvent.click(riceFavBtn);
+    fireEvent.click(riceOption);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: /Adicionar Arroz integral cozido aos favoritos/i,
+      }),
+    );
 
     await waitFor(() => {
-      expect(within(listSelect).getByRole('option', { name: /Favoritos \(2\)/i })).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /Favoritos \(2\)/i })).toBeInTheDocument();
     });
 
-    // 4. Fecha e reabre o modal -> na lista Favoritos constam os 2 itens
+    // 4. Fecha e reabre o modal -> na aba Favoritos constam os 2 itens
     fireEvent.click(within(dialog).getByRole('button', { name: /Fechar seleção de alimentos/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -512,13 +522,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.click(addButtons[0]);
     dialog = await screen.findByRole('dialog');
 
-    const reopenedListSelect = within(dialog).getByLabelText(/^Lista$/i) as HTMLSelectElement;
-    await waitFor(() => {
-      expect(
-        within(reopenedListSelect).getByRole('option', { name: /Favoritos \(2\)/i }),
-      ).toBeInTheDocument();
+    const reopenedFavPill = await within(dialog).findByRole('button', {
+      name: /Favoritos \(2\)/i,
     });
-    fireEvent.change(reopenedListSelect, { target: { value: 'favorites' } });
+    fireEvent.click(reopenedFavPill);
 
     const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
     await waitFor(() => {
@@ -538,14 +545,13 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       expect(filteredOptions[0]).toHaveTextContent(/Pão francês/i);
     });
 
-    // 6. Desfavorita direto na lista Favoritos e confirma remoção imediata
+    // 6. Seleciona o item e desfavorita pelo cabeçalho de detalhe, confirmando remoção imediata
+    fireEvent.click(within(listbox).getAllByRole('option')[0]);
     fireEvent.click(
-      within(listbox).getByRole('button', { name: /Remover Pão francês dos favoritos/i }),
+      await within(dialog).findByRole('button', { name: /Remover Pão francês dos favoritos/i }),
     );
     await waitFor(() => {
-      expect(
-        within(reopenedListSelect).getByRole('option', { name: /Favoritos \(1\)/i }),
-      ).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: /Favoritos \(1\)/i })).toBeInTheDocument();
       expect(
         within(listbox).getByText(/Nenhum favorito encontrado para os filtros informados/i),
       ).toBeInTheDocument();
@@ -580,13 +586,8 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     );
 
     const dialog = await screen.findByRole('dialog');
-    const listSelect = within(dialog).getByLabelText(/^Lista$/i) as HTMLSelectElement;
-    await waitFor(() => {
-      expect(
-        within(listSelect).getByRole('option', { name: /Recentes \(2\)/i }),
-      ).toBeInTheDocument();
-    });
-    fireEvent.change(listSelect, { target: { value: 'recent' } });
+    const recentPill = within(dialog).getByRole('button', { name: /^Recentes$/i });
+    fireEvent.click(recentPill);
 
     const listbox = within(dialog).getByRole('listbox', { name: /Resultados de alimentos/i });
     await waitFor(() => {
@@ -597,7 +598,9 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     });
 
     // Primeiro recente selecionado já pré-preenche 180 g e entra na listinha
-    const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
+    const gramsInput = (await within(dialog).findByLabelText(
+      /Quantidade consumida/i,
+    )) as HTMLInputElement;
     expect(gramsInput.value).toBe('180');
 
     // Ao clicar no segundo recente (Pão francês — 70 g), pré-preenche 70 g antes de incluir na listinha
@@ -739,10 +742,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       within(dialog).queryByRole('group', { name: /Medidas caseiras calibradas/i }),
     ).not.toBeInTheDocument();
 
-    // Ativa Porção Caseira: exibe selo Ativado, oculta input manual de g/ml e atalhos fixos, exibindo exclusivamente medidas + multiplicador + legenda Estimativa
-    const householdBtn = within(dialog).getByRole('button', { name: /Porção Caseira/i });
+    // Ativa Porção Caseira no painel de detalhe: oculta input manual de g/ml e exibe medidas + multiplicador + legenda Estimativa
+    const householdBtn = within(dialog).getByRole('button', { name: /^Caseira$/i });
     fireEvent.click(householdBtn);
-    expect(householdBtn).toHaveTextContent(/Ativado/i);
+    expect(householdBtn).toHaveAttribute('aria-pressed', 'true');
     expect(within(dialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: '100 g' })).not.toBeInTheDocument();
 
@@ -761,8 +764,8 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.change(multInput, { target: { value: '5' } });
     expect(within(dialog).getByText(/Estimativa: ~125 g/i)).toBeInTheDocument();
 
-    // Guia visual abre e exibe Palma da mão / Punho fechado / Polegar
-    fireEvent.click(within(dialog).getByRole('button', { name: /Guia visual de porções/i }));
+    // Guia abre e exibe Palma da mão / Punho fechado / Polegar
+    fireEvent.click(within(dialog).getByRole('button', { name: /Guia de porções/i }));
     expect(within(dialog).getByText(/Palma da mão:/i)).toBeInTheDocument();
 
     // Para suplementos, mesmo com Porção Caseira ativa, medidas caseiras NÃO aparecem e input/scoop permanecem visíveis
@@ -780,8 +783,19 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     ).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Quantidade consumida/i)).toBeInTheDocument();
 
-    // Desativar Porção Caseira traz o input manual de volta para alimentos comuns
-    fireEvent.click(within(dialog).getByRole('button', { name: /Porção Caseira/i }));
+    // Alternar para Manual traz o input de gramas de volta para alimentos comuns
+    fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz branco' },
+    });
+    const reselectedRice = (
+      await within(dialog).findAllByRole(
+        'option',
+        { name: /Arroz.*Cozido/i },
+        { timeout: 3000 },
+      )
+    )[0];
+    fireEvent.click(reselectedRice);
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Manual$/i }));
 
     // Criar Alimento inline salva e já seleciona para adicionar à refeição
     fireEvent.click(within(dialog).getByRole('button', { name: /Criar Alimento/i }));

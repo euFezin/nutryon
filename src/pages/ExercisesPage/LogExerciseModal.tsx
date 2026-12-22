@@ -1,10 +1,23 @@
-import { useId, useMemo, useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronRight, Minus, Plus, Search } from 'lucide-react';
+import { useId, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Flame,
+  Minus,
+  Plus,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Button, Input, Modal, Select } from '@/components/ui';
 import {
-  calculateExerciseKcal,
+  estimateExerciseDetailMetrics,
   EXERCISE_CATEGORIES,
+  getDeduplicatedPickerExercises,
   getExerciseCategoryLabel,
+  getExerciseIntensityLabel,
   MUSCLE_GROUPS,
   resolveAdjustedExerciseMet,
 } from '@/domain/exercises/exerciseCalculator';
@@ -38,13 +51,40 @@ const QUICK_FILTER_LABELS: ReadonlyArray<{ key: QuickFilterKey; label: string }>
   { key: 'other', label: 'Outros' },
 ];
 
-const QUICK_DURATIONS = [15, 30, 45, 60] as const;
-
 const INTENSITY_CHOICES: ReadonlyArray<{ value: ExerciseIntensity; label: string }> = [
   { value: 'light', label: 'Leve' },
   { value: 'moderate', label: 'Moderada' },
   { value: 'vigorous', label: 'Intensa' },
 ];
+
+const INTENSITY_THEME: Readonly<
+  Record<
+    ExerciseIntensity,
+    { glowRgb: string; accent: string; btnBg: string; btnColor: string; btnShadow: string }
+  >
+> = {
+  light: {
+    glowRgb: '56, 189, 248',
+    accent: '#38bdf8',
+    btnBg: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
+    btnColor: '#082f49',
+    btnShadow: 'rgba(56, 189, 248, 0.28)',
+  },
+  moderate: {
+    glowRgb: '34, 197, 94',
+    accent: '#22c55e',
+    btnBg: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+    btnColor: '#052e16',
+    btnShadow: 'rgba(34, 197, 94, 0.28)',
+  },
+  vigorous: {
+    glowRgb: '249, 115, 22',
+    accent: '#f97316',
+    btnBg: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+    btnColor: '#431407',
+    btnShadow: 'rgba(249, 115, 22, 0.3)',
+  },
+};
 
 const OTHER_CATEGORY_SET = new Set<ExerciseCategory>([
   'sports',
@@ -136,6 +176,7 @@ export function LogExerciseModal({
 }: LogExerciseModalProps) {
   const isEditing = editingEntry !== null;
   const moreOptionsId = useId();
+  const { favoriteExerciseIds, birthDate, updateUiPreferences } = useUiPreferences();
 
   const allActivities: SelectedActivity[] = useMemo(() => {
     const customMapped: SelectedActivity[] = customExercises.map((item) => ({
@@ -148,7 +189,8 @@ export function LogExerciseModal({
       supportsDistance: item.supportsDistance,
     }));
 
-    const compendiumMapped: SelectedActivity[] = compendiumCatalog.map((item) => ({
+    const pickerCatalog = getDeduplicatedPickerExercises(compendiumCatalog);
+    const compendiumMapped: SelectedActivity[] = pickerCatalog.map((item) => ({
       kind: 'compendium',
       id: `comp-${item.compendiumCode}`,
       code: item.compendiumCode,
@@ -222,38 +264,61 @@ export function LogExerciseModal({
   const parsedManualKcal =
     manualKcalInput.trim() !== '' ? Number(manualKcalInput.replace(',', '.')) : null;
 
-  const estimatedPreviewKcal = useMemo(() => {
-    if (
-      parsedManualKcal !== null &&
-      Number.isFinite(parsedManualKcal) &&
-      parsedManualKcal >= 1
-    ) {
-      return Math.round(parsedManualKcal);
-    }
+  const activeCategory = editingEntry?.category ?? selectedActivity?.category ?? 'strength';
+  const activeWeightKg = isEditing && editingEntry ? editingEntry.weightKgUsed : resolvedWeightKg;
+  const activeMet = useMemo(() => {
     if (isEditing && editingEntry) {
-      const adjusted = resolveAdjustedExerciseMet(
-        editingEntry.met,
-        editingEntry.intensity,
-        intensity,
-      );
-      return calculateExerciseKcal(adjusted, editingEntry.weightKgUsed, parsedDuration);
+      return resolveAdjustedExerciseMet(editingEntry.met, editingEntry.intensity, intensity);
     }
     if (!selectedActivity) return null;
-    const adjusted = resolveAdjustedExerciseMet(
+    return resolveAdjustedExerciseMet(
       selectedActivity.baseMet,
       selectedActivity.baseIntensity,
       intensity,
     );
-    return calculateExerciseKcal(adjusted, resolvedWeightKg, parsedDuration);
-  }, [
-    editingEntry,
-    intensity,
-    isEditing,
-    parsedDuration,
-    parsedManualKcal,
-    resolvedWeightKg,
-    selectedActivity,
-  ]);
+  }, [editingEntry, intensity, isEditing, selectedActivity]);
+
+  const parsedDistanceNum =
+    distanceInput.trim() !== '' && Number.isFinite(Number(distanceInput.replace(',', '.')))
+      ? Number(distanceInput.replace(',', '.'))
+      : null;
+
+  const detailMetrics = useMemo(
+    () =>
+      estimateExerciseDetailMetrics({
+        met: activeMet,
+        weightKg: activeWeightKg,
+        durationMinutes: parsedDuration,
+        intensity,
+        category: activeCategory,
+        manualKcalOverride:
+          parsedManualKcal !== null && Number.isFinite(parsedManualKcal) && parsedManualKcal >= 1
+            ? parsedManualKcal
+            : null,
+        birthDate,
+      }),
+    [activeCategory, activeMet, activeWeightKg, birthDate, intensity, parsedDuration, parsedManualKcal],
+  );
+
+  const estimatedPreviewKcal = detailMetrics.kcal;
+
+  const favoriteTargetId = isEditing && editingEntry
+    ? editingEntry.compendiumCode
+      ? `comp-${editingEntry.compendiumCode}`
+      : (editingEntry.customExerciseId ?? editingEntry.id)
+    : (selectedActivity?.id ?? null);
+
+  const isFavoriteExercise = Boolean(
+    favoriteTargetId && favoriteExerciseIds.includes(favoriteTargetId),
+  );
+
+  async function handleToggleFavoriteExercise() {
+    if (!favoriteTargetId) return;
+    const next = isFavoriteExercise
+      ? favoriteExerciseIds.filter((id) => id !== favoriteTargetId)
+      : [favoriteTargetId, ...favoriteExerciseIds];
+    await updateUiPreferences({ favoriteExerciseIds: next });
+  }
 
   function handleSelectActivity(item: SelectedActivity) {
     setSelectedActivityId(item.id);
@@ -348,9 +413,21 @@ export function LogExerciseModal({
     });
   }
 
-  const activeCategory = editingEntry?.category ?? selectedActivity?.category ?? 'strength';
   const summaryTitle = editingEntry?.name ?? selectedActivity?.name ?? 'Treino';
-  const summaryCategoryLabel = getExerciseCategoryLabel(activeCategory);
+  const isOfficialSource = isEditing
+    ? editingEntry?.source === 'compendium_2024'
+    : selectedActivity?.kind === 'compendium';
+  const intensityTheme = INTENSITY_THEME[intensity];
+  const isDetailsView = isEditing || step === 'details';
+
+  const ringRadius = 46;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringProgress =
+    estimatedPreviewKcal !== null
+      ? Math.max(0.12, Math.min(1, estimatedPreviewKcal / 600))
+      : 0.25;
+  const formattedDuration =
+    Number.isFinite(parsedDuration) && parsedDuration > 0 ? Math.round(parsedDuration) : 0;
 
   return (
     <Modal
@@ -360,12 +437,28 @@ export function LogExerciseModal({
       closeLabel="Fechar registro de treino"
       size="md"
       mobileMode="fullscreen"
+      hideHeader={isDetailsView}
       onClose={() => {
         if (!saving && !creatingCustom) onClose();
       }}
     >
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        {error && (
+      <form
+        className={`${styles.form} ${isDetailsView ? styles.formImmersive : ''}`}
+        style={
+          isDetailsView
+            ? ({
+                '--ex-glow-rgb': intensityTheme.glowRgb,
+                '--ex-accent': intensityTheme.accent,
+                '--ex-btn-bg': intensityTheme.btnBg,
+                '--ex-btn-color': intensityTheme.btnColor,
+                '--ex-btn-shadow': intensityTheme.btnShadow,
+              } as CSSProperties)
+            : undefined
+        }
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        {!isDetailsView && error && (
           <div className={styles.alertError} role="alert">
             {error}
           </div>
@@ -521,205 +614,384 @@ export function LogExerciseModal({
         ) : (
           <>
             <div className={styles.detailsScroll}>
-              {!isEditing && (
-                <div className={styles.selectedSummaryBar}>
-                  <div className={styles.selectedSummaryText}>
-                    <strong className={styles.selectedSummaryName}>{summaryTitle}</strong>
-                    <span className={styles.selectedSummaryCat}>{summaryCategoryLabel}</span>
+              <div className={styles.exerciseHero}>
+                <div className={styles.heroTopBar}>
+                  {!isEditing ? (
+                    <button
+                      type="button"
+                      className={styles.heroCircleBtn}
+                      aria-label="Trocar"
+                      onClick={() => {
+                        setCustomOpen(false);
+                        setStep('pick');
+                      }}
+                    >
+                      <ArrowLeft size={18} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <span className={styles.heroSpacer} aria-hidden="true" />
+                  )}
+
+                  <button
+                    type="button"
+                    className={styles.heroCircleBtn}
+                    aria-label="Fechar registro de treino"
+                    onClick={() => {
+                      if (!saving && !creatingCustom) onClose();
+                    }}
+                  >
+                    <X size={18} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className={styles.kcalRingWrap}>
+                  <svg className={styles.kcalRingSvg} viewBox="0 0 116 116" aria-hidden="true">
+                    <circle cx={58} cy={58} r={ringRadius} className={styles.kcalRingTrack} />
+                    <circle
+                      cx={58}
+                      cy={58}
+                      r={ringRadius}
+                      className={styles.kcalRingProgress}
+                      stroke={intensityTheme.accent}
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringCircumference * (1 - ringProgress)}
+                      transform="rotate(-90 58 58)"
+                    />
+                  </svg>
+                  <div className={styles.kcalRingCenter}>
+                    <strong className={styles.kcalRingNumber}>
+                      {estimatedPreviewKcal !== null
+                        ? estimatedPreviewKcal.toLocaleString('pt-BR')
+                        : '—'}
+                    </strong>
+                    <span className={styles.kcalRingUnit}>kcal</span>
                   </div>
-                  <button
-                    type="button"
-                    className={styles.changeActivityBtn}
-                    onClick={() => {
-                      setCustomOpen(false);
-                      setStep('pick');
-                    }}
-                  >
-                    Trocar
-                  </button>
                 </div>
-              )}
 
-              <div className={styles.sectionBlock}>
-                <span className={styles.sectionLabel}>Duração</span>
-                <div className={styles.durationChipsGrid} role="group" aria-label="Duração rápida">
-                  {QUICK_DURATIONS.map((mins) => {
-                    const active = parsedDuration === mins;
-                    return (
+                <strong className={styles.heroIntensityTitle}>
+                  {getExerciseIntensityLabel(intensity)}
+                </strong>
+
+                {activeMet !== null && (
+                  <div className={styles.heroMetaPills}>
+                    <span className={styles.heroMetaPill}>
+                      {activeMet.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MET
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.detailsBodyPad}>
+                {error && (
+                  <div className={styles.alertError} role="alert">
+                    {error}
+                  </div>
+                )}
+
+                <div className={styles.exerciseTitleHeader}>
+                  <div className={styles.exerciseTitleRow}>
+                    <div className={styles.exerciseTitleWithBadge}>
+                      <h3 className={styles.exerciseTitle}>{summaryTitle}</h3>
+                      {isOfficialSource && (
+                        <img
+                          src="/assets/badges/verified-seal.png"
+                          alt="Verificado"
+                          title="Verificado"
+                          className={styles.verifiedSealImg}
+                          draggable={false}
+                        />
+                      )}
+                    </div>
+                    {favoriteTargetId && (
                       <button
-                        key={mins}
                         type="button"
-                        aria-pressed={active}
-                        className={`${styles.durationChip} ${active ? styles.segBtnActive : ''}`}
-                        onClick={() => setDurationInput(String(mins))}
+                        className={`${styles.favoriteStarBtn} ${
+                          isFavoriteExercise ? styles.favoriteStarBtnActive : ''
+                        }`}
+                        aria-pressed={isFavoriteExercise}
+                        aria-label={
+                          isFavoriteExercise
+                            ? `Remover ${summaryTitle} dos favoritos`
+                            : `Favoritar ${summaryTitle}`
+                        }
+                        onClick={() => void handleToggleFavoriteExercise()}
                       >
-                        {mins} min
+                        <Star
+                          size={18}
+                          fill={isFavoriteExercise ? 'currentColor' : 'none'}
+                          aria-hidden="true"
+                        />
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
                 </div>
 
-                <div className={styles.durationStepperRow}>
-                  <button
-                    type="button"
-                    className={styles.stepperCircleBtn}
-                    aria-label="Diminuir duração"
-                    onClick={() => {
-                      const base = Number.isFinite(parsedDuration) && parsedDuration > 0 ? Math.round(parsedDuration) : 45;
-                      setDurationInput(String(Math.max(1, base - 5)));
-                    }}
-                  >
-                    <Minus size={18} aria-hidden="true" />
-                  </button>
+                <div className={styles.sectionBlock}>
+                  <span className={styles.sectionHeading}>Duração e Intensidade</span>
 
-                  <div className={styles.stepperValueWrap}>
-                    <input
+                  <div className={styles.durationFocusBlock}>
+                    <div className={styles.durationCenteredStepper}>
+                      <button
+                        type="button"
+                        className={styles.durationBigCircleBtn}
+                        aria-label="Diminuir duração"
+                        onClick={() => {
+                          const base =
+                            Number.isFinite(parsedDuration) && parsedDuration > 0
+                              ? Math.round(parsedDuration)
+                              : 45;
+                          setDurationInput(String(Math.max(1, base - 5)));
+                        }}
+                      >
+                        <Minus size={17} aria-hidden="true" />
+                      </button>
+
+                      <div className={styles.durationCenteredInputWrap}>
+                        <input
+                          type="number"
+                          aria-label="Duração personalizada"
+                          inputMode="numeric"
+                          enterKeyHint="done"
+                          min={1}
+                          max={720}
+                          step={1}
+                          className={styles.durationCenteredInput}
+                          value={durationInput}
+                          onChange={(e) => setDurationInput(e.target.value)}
+                          required
+                        />
+                        <span className={styles.durationCenteredUnit}>min</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.durationBigCircleBtn}
+                        aria-label="Aumentar duração"
+                        onClick={() => {
+                          const base =
+                            Number.isFinite(parsedDuration) && parsedDuration > 0
+                              ? Math.round(parsedDuration)
+                              : 45;
+                          setDurationInput(String(Math.min(720, base + 5)));
+                        }}
+                      >
+                        <Plus size={17} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={styles.controlInlineRow}>
+                    <span className={styles.controlInlineLabel}>Intensidade</span>
+                    <div
+                      className={styles.intensityPillGroup}
+                      role="radiogroup"
+                      aria-label="Intensidade do treino"
+                    >
+                      {INTENSITY_CHOICES.map((opt) => {
+                        const active = intensity === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`${styles.segBtn} ${active ? styles.segBtnActive : ''}`}
+                            onClick={() => setIntensity(opt.value)}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.metricsHeroCard}>
+                  <div className={styles.metricsRateCol}>
+                    <Flame size={20} aria-hidden="true" className={styles.metricsFlameIcon} />
+                    <strong className={styles.metricsRateValue}>
+                      {detailMetrics.kcalPerMin !== null
+                        ? detailMetrics.kcalPerMin.toLocaleString('pt-BR', {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })
+                        : '—'}
+                    </strong>
+                    <span className={styles.metricsRateUnit}>kcal/min</span>
+                    <span className={styles.metricsRateLabel}>Gasto por minuto</span>
+                  </div>
+
+                  <div className={styles.metricsBarsCol}>
+                    {[
+                      {
+                        label: 'Duração total',
+                        value: `${formattedDuration} min`,
+                        pct: Math.min(100, Math.round((formattedDuration / 90) * 100)),
+                        fillClass: styles.barCyan,
+                      },
+                      ...(parsedDistanceNum !== null && parsedDistanceNum > 0
+                        ? [
+                            {
+                              label: 'Distância estimada',
+                              value: `${parsedDistanceNum.toLocaleString('pt-BR', {
+                                maximumFractionDigits: 1,
+                              })} km`,
+                              pct: Math.min(100, Math.round((parsedDistanceNum / 15) * 100)),
+                              fillClass: styles.barAmber,
+                            },
+                          ]
+                        : []),
+                      {
+                        label: 'Nível de esforço',
+                        value: `${detailMetrics.effortScore} / 10`,
+                        pct: detailMetrics.effortScore * 10,
+                        fillClass: styles.barGreen,
+                      },
+                      ...(activeMet !== null
+                        ? [
+                            {
+                              label: 'Fator MET',
+                              value: `${activeMet.toLocaleString('pt-BR', {
+                                maximumFractionDigits: 1,
+                              })} MET`,
+                              pct: Math.min(100, Math.round((activeMet / 12) * 100)),
+                              fillClass: styles.barCyan,
+                            },
+                          ]
+                        : []),
+                    ].map((bar) => (
+                      <div key={bar.label} className={styles.metricBarItem}>
+                        <div className={styles.metricBarTop}>
+                          <span className={styles.metricBarLabel}>{bar.label}</span>
+                          <strong className={styles.metricBarValue}>{bar.value}</strong>
+                        </div>
+                        <div className={styles.metricBarTrack}>
+                          <div
+                            className={`${styles.metricBarFill} ${bar.fillClass}`}
+                            style={{ width: `${bar.pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={styles.subMetricsGrid}>
+                  <div className={styles.subMetricCard}>
+                    <span className={styles.subMetricLabel}>Batimento Est.</span>
+                    <strong className={styles.subMetricValue}>{detailMetrics.estimatedHrLabel}</strong>
+                  </div>
+                  <div className={styles.subMetricCard}>
+                    <span className={styles.subMetricLabel}>Impacto</span>
+                    <strong className={styles.subMetricValue}>
+                      {detailMetrics.goalImpactPct !== null
+                        ? `${detailMetrics.goalImpactPct}% da meta`
+                        : '—'}
+                    </strong>
+                  </div>
+                  <div className={styles.subMetricCard}>
+                    <span className={styles.subMetricLabel}>Tipo</span>
+                    <strong className={styles.subMetricValue}>
+                      {detailMetrics.categoryTypeLabel}
+                    </strong>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className={styles.moreToggle}
+                  aria-expanded={moreOpen}
+                  aria-controls={moreOptionsId}
+                  onClick={() => setMoreOpen((prev) => !prev)}
+                >
+                  <span>Mais opções (opcional)</span>
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className={`${styles.moreChevron} ${moreOpen ? styles.moreChevronOpen : ''}`}
+                  />
+                </button>
+
+                {moreOpen && (
+                  <div id={moreOptionsId} className={styles.moreBody}>
+                    {activeCategory === 'strength' && (
+                      <div className={styles.sectionBlock}>
+                        <span className={styles.sectionLabel}>Grupos musculares trabalhados</span>
+                        <div className={styles.muscleWrap} role="group" aria-label="Grupos musculares">
+                          {MUSCLE_GROUPS.map((group) => {
+                            const active = muscleGroups.includes(group.key);
+                            return (
+                              <button
+                                key={group.key}
+                                type="button"
+                                aria-pressed={active}
+                                className={`${styles.chipPill} ${active ? styles.chipPillActive : ''}`}
+                                onClick={() => toggleMuscleGroup(group.key)}
+                              >
+                                {group.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {(Boolean(editingEntry && editingEntry.distanceKm !== null) ||
+                      selectedActivity?.supportsDistance) && (
+                      <Input
+                        label="Distância percorrida"
+                        type="number"
+                        inputMode="decimal"
+                        min={0.05}
+                        max={300}
+                        step="0.1"
+                        unit="km"
+                        placeholder="Ex.: 5,5"
+                        value={distanceInput}
+                        onChange={(e) => setDistanceInput(e.target.value)}
+                      />
+                    )}
+
+                    <Input
+                      label="Calorias manuais (opcional)"
                       type="number"
-                      aria-label="Duração personalizada"
                       inputMode="numeric"
                       enterKeyHint="done"
                       min={1}
-                      max={720}
+                      max={10000}
                       step={1}
-                      className={styles.stepperValueInput}
-                      value={durationInput}
-                      onChange={(e) => setDurationInput(e.target.value)}
-                      required
+                      unit="kcal"
+                      placeholder="Substituir estimativa automática"
+                      value={manualKcalInput}
+                      onChange={(e) => setManualKcalInput(e.target.value)}
                     />
-                    <span className={styles.stepperUnit}>min</span>
-                  </div>
 
-                  <button
-                    type="button"
-                    className={styles.stepperCircleBtn}
-                    aria-label="Aumentar duração"
-                    onClick={() => {
-                      const base = Number.isFinite(parsedDuration) && parsedDuration > 0 ? Math.round(parsedDuration) : 45;
-                      setDurationInput(String(Math.min(720, base + 5)));
-                    }}
-                  >
-                    <Plus size={18} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.sectionBlock}>
-                <span className={styles.sectionLabel}>Intensidade</span>
-                <div className={styles.intensityGrid} role="radiogroup" aria-label="Intensidade do treino">
-                  {INTENSITY_CHOICES.map((opt) => {
-                    const active = intensity === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        className={`${styles.segBtn} ${active ? styles.segBtnActive : ''}`}
-                        onClick={() => setIntensity(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className={styles.moreToggle}
-                aria-expanded={moreOpen}
-                aria-controls={moreOptionsId}
-                onClick={() => setMoreOpen((prev) => !prev)}
-              >
-                <span>Mais opções (opcional)</span>
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className={`${styles.moreChevron} ${moreOpen ? styles.moreChevronOpen : ''}`}
-                />
-              </button>
-
-              {moreOpen && (
-                <div id={moreOptionsId} className={styles.moreBody}>
-                  {activeCategory === 'strength' && (
-                    <div className={styles.sectionBlock}>
-                      <span className={styles.sectionLabel}>Grupos musculares trabalhados</span>
-                      <div className={styles.muscleWrap} role="group" aria-label="Grupos musculares">
-                        {MUSCLE_GROUPS.map((group) => {
-                          const active = muscleGroups.includes(group.key);
-                          return (
-                            <button
-                              key={group.key}
-                              type="button"
-                              aria-pressed={active}
-                              className={`${styles.chipPill} ${active ? styles.chipPillActive : ''}`}
-                              onClick={() => toggleMuscleGroup(group.key)}
-                            >
-                              {group.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {(Boolean(editingEntry && editingEntry.distanceKm !== null) ||
-                    selectedActivity?.supportsDistance) && (
                     <Input
-                      label="Distância percorrida"
-                      type="number"
-                      inputMode="decimal"
-                      min={0.05}
-                      max={300}
-                      step="0.1"
-                      unit="km"
-                      placeholder="Ex.: 5,5"
-                      value={distanceInput}
-                      onChange={(e) => setDistanceInput(e.target.value)}
+                      label="Observações"
+                      maxLength={300}
+                      placeholder="Ex.: treino A, ritmo leve, carga progressiva..."
+                      value={notesInput}
+                      onChange={(e) => setNotesInput(e.target.value)}
                     />
-                  )}
-
-                  <Input
-                    label="Calorias manuais (opcional)"
-                    type="number"
-                    inputMode="numeric"
-                    enterKeyHint="done"
-                    min={1}
-                    max={10000}
-                    step={1}
-                    unit="kcal"
-                    placeholder="Substituir estimativa automática"
-                    value={manualKcalInput}
-                    onChange={(e) => setManualKcalInput(e.target.value)}
-                  />
-
-                  <Input
-                    label="Observações"
-                    maxLength={300}
-                    placeholder="Ex.: treino A, ritmo leve, carga progressiva..."
-                    value={notesInput}
-                    onChange={(e) => setNotesInput(e.target.value)}
-                  />
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className={styles.stickyFooter}>
-              <div className={styles.footerEstimate}>
-                <span className={styles.footerEstimateLabel}>Gasto estimado</span>
-                <strong className={styles.footerEstimateValue}>
-                  {estimatedPreviewKcal !== null
-                    ? `~${estimatedPreviewKcal.toLocaleString('pt-BR')} kcal`
-                    : 'Sem estimativa'}
-                </strong>
-              </div>
-
-              <Button
+            <div className={styles.immersiveFooter}>
+              <button
                 type="submit"
+                className={styles.primaryCtaBtn}
                 disabled={saving || (!isEditing && !selectedActivity)}
               >
-                {saving ? 'Salvando...' : 'Salvar treino'}
-              </Button>
+                <strong className={styles.primaryCtaTitle}>
+                  {saving
+                    ? 'Salvando...'
+                    : isEditing
+                      ? 'Salvar alterações'
+                      : 'Registrar exercício'}
+                </strong>
+              </button>
             </div>
           </>
         )}

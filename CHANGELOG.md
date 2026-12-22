@@ -4,6 +4,35 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.26.0] - 2026-12-22 — Redesign Analítico do Modo Padrão, Score de Saúde, Streaks Imersiva e Padronização Visual
+
+### Adicionado
+- **Score de Saúde (`0–100`) e micronutrientes (`% VD`) no `AddFoodModal`:**
+  - Criado `foodHealthScore.ts` (`calculateFoodHealthScore`, `resolveMicronutrientDailyValues`) com cálculo determinístico a partir dos campos nutricionais reais do alimento, 4 faixas coloridas (`Muito saudável`, `Saudável`, `Pouco saudável`, `Não saudável`), até 2 justificativas curtas e exibição apenas dos micronutrientes preenchidos.
+- **Métricas analíticas e favoritos de treino (`exerciseCalculator.ts`, `LogExerciseModal`):**
+  - Adicionado `estimateExerciseDetailMetrics` (gasto por minuto `kcal/min`, estimativa de frequência cardíaca, nível de esforço, impacto percentual na meta e tipo de atividade) **sem `"~"`**.
+  - Adicionado `favoriteExerciseIds` em `UserUiPreferences` e validação em `backupValidators.ts` (sem migração do IndexedDB `v5`).
+  - Adicionado `getDeduplicatedPickerExercises` para mesclar variações redundantes de intensidade no seletor de treino mantendo os `75` itens originais e códigos históricos intactos.
+- **Ativo oficial de verificação (`public/assets/badges/verified-seal.png`):**
+  - Selo azul `.png` aplicado ao lado do título nos detalhes de alimento (`TACO`/`TBCA`) e exercício (`Compêndio Oficial`), sem texto redundante ao lado.
+
+### Alterado / Corrigido
+- **Card de Resumo da Dashboard (`DashboardSummaryCard`, `CalorieArcGauge`, `DashboardPage`):**
+  - Novo anel circular `360°` com rótulos **`Restantes`** / **`Excedidas`**, métricas `Consumidas · Meta · Gastas` à direita, 3 mini-cards de macros com barras de progresso e acordeão `Detalhes` na base.
+  - Removido o título `Resumo`, removido o glow verde de fundo (fundo *midnight* limpo) e removida a sugestão de inserir a primeira refeição do dia no Tema Padrão.
+- **Central de Streaks Imersiva (`/streaks`):**
+  - Adicionada `collectActiveStreakDates` (`streakCalculator.ts` / `StreakService.ts`), topo com título + botão circular `×` transparente de borda sutil (sem pílula de status), glow radial contínuo por chama ativa, calendário mensal navegável aproximado do hero (sem barra de meta) e seção expansível **`Ver detalhes`** para chamas e escudos.
+- **`AddFoodModal` e `LogExerciseModal` (Modo Padrão):**
+  - Listagem geral de alimentos unificada com a estrutura limpa do Modo Simplificado (busca, pílulas horizontais e cards com `+` circular) em paleta *midnight* + esmeralda padronizada.
+  - Suporte a `hideHeader` no `Modal` para detalhe imersivo fullscreen mobile com botões circulares `←` e `×` transparentes de borda sutil.
+  - No detalhe do alimento: cabeçalho limpo sem categorias/código de tabela, toggle **`Caseira` | `Manual`** no topo, medidas caseiras em lista uniforme com multiplicadores em esmeralda e botão **`Guia`**, stepper manual centralizado sem presets de gramatura (botões `40px`) e rodapé híbrido (**`Listinha`** + **`Adicionar à refeição`**).
+  - No detalhe do exercício: intensidade **`Leve` | `Moderada` | `Intensa`** ajustando glow, anel e cor do botão **`Registrar exercício`** (sem subtítulo secundário), stepper manual centralizado sem card de fundo nem chips fixos e maior espaçamento até intensidade.
+- **Padronização visual e `/evolucao`:**
+  - Tokens compartilhados `--scale-*` em `tokens.css` alinhando a escala do Modo Padrão ao Simplificado; botão `Resumo` ocultado em `EvolutionPage` mantendo os 4 KPIs de peso.
+
+### Testes
+- Adicionado `foodHealthScore.test.ts` e expandidos `exerciseCalculator.test.ts`, `streakCalculator.test.ts` e `backupValidators.test.ts`; atualizadas as suítes `ExerciseFlow.test.tsx`, `NutritionalQualityFlow.test.tsx`, `StreaksCenterFlow.test.tsx`, `CustomMacrosFlow.test.tsx`, `FoodDatabasePage.test.tsx`, `FoodSelectionUx.test.tsx`, `CalorieTrackerFlow.test.tsx`, `CustomFoodsFlow.test.tsx`, `FullJourney.test.tsx`, `OnboardingFlow.test.tsx` e `SavedMealsFlow.test.tsx`, com **`90/90` arquivos (`314/314` testes)**, `tsc --noEmit`, `eslint .` e `vite build` passando.
+
 ## [1.25.2] - 2026-12-22 — Navegação Limpa, Hub em Perfil, Resumo Noturno e Ajustes iOS/Mobile
 
 ### Alterado / Corrigido

@@ -188,6 +188,82 @@ export function getCompendiumCatalog(): readonly CompendiumExerciseItem[] {
   return COMPENDIUM_CATALOG;
 }
 
+function stripIntensityFromName(rawName: string): string {
+  let cleaned = rawName
+    .replace(
+      /\s*\([^)]*(?:leve|moderad[ao]|vigoros[ao]|intens[ao]|hipertrofia geral|trote|passeio|circuito|km\/h|esfor[cç]o|ritmo|suave)[^)]*\)/gi,
+      '',
+    )
+    .replace(
+      /\s*\/\s*[^/]*(?:leve|moderad[ao]|vigoros[ao]|intens[ao]|treino de for[cç]a|ritmo|subida)[^/]*$/gi,
+      '',
+    )
+    .replace(
+      /\s*(?:-|–)?\s*\b(?:muito leve|leve|moderada|moderado|vigorosa|vigoroso|intensa|intenso|suave)\b\s*$/gi,
+      '',
+    )
+    .replace(
+      /\b(?:leve|moderada|moderado|vigorosa|vigoroso|intensa|intenso)\b/gi,
+      '',
+    )
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s/–-]+$/g, '')
+    .trim();
+
+  if (cleaned.length < 3) {
+    cleaned = rawName.trim();
+  }
+  return cleaned;
+}
+
+/**
+ * Mescla variações redundantes de intensidade (ex.: musculação leve/moderada/vigorosa)
+ * para exibição no seletor de treino, mantendo códigos históricos intactos no catálogo.
+ */
+export function getDeduplicatedPickerExercises(
+  catalog: readonly CompendiumExerciseItem[] = COMPENDIUM_CATALOG,
+): CompendiumExerciseItem[] {
+  const groups = new Map<string, CompendiumExerciseItem[]>();
+  const orderedKeys: string[] = [];
+
+  for (const item of catalog) {
+    const stripped = stripIntensityFromName(item.namePtBr);
+    const rootKey = `${item.category}::${normalizeExerciseSearchText(stripped)}`;
+    const bucket = groups.get(rootKey);
+    if (bucket) {
+      bucket.push(item);
+    } else {
+      groups.set(rootKey, [item]);
+      orderedKeys.push(rootKey);
+    }
+  }
+
+  return orderedKeys.map((key) => {
+    const items = groups.get(key)!;
+    if (items.length === 1) {
+      return items[0];
+    }
+
+    const sortedByPreference = [...items].sort((a, b) => {
+      const aMod = a.intensity === 'moderate' ? 0 : 1;
+      const bMod = b.intensity === 'moderate' ? 0 : 1;
+      if (aMod !== bMod) return aMod - bMod;
+      return a.met - b.met;
+    });
+    const representative = sortedByPreference[0];
+    const cleanName = stripIntensityFromName(representative.namePtBr);
+    const mergedAliases = Array.from(
+      new Set(items.flatMap((entry) => [entry.namePtBr, ...entry.searchAliases])),
+    );
+
+    return {
+      ...representative,
+      namePtBr: cleanName,
+      searchAliases: mergedAliases,
+    };
+  });
+}
+
 export function getCompendiumExerciseByCode(code: string): CompendiumExerciseItem | null {
   return COMPENDIUM_BY_CODE.get(code.trim()) ?? null;
 }
@@ -434,4 +510,102 @@ export function validateExerciseNotes(notes: string): string | null {
     return `As observações podem ter no máximo ${EXERCISE_BOUNDS.maxNotesLength} caracteres.`;
   }
   return null;
+}
+
+export interface ExerciseDetailMetrics {
+  kcal: number | null;
+  kcalPerMin: number | null;
+  effortScore: number;
+  estimatedHrLabel: string;
+  goalImpactPct: number | null;
+  categoryTypeLabel: string;
+}
+
+const CATEGORY_TYPE_DESCRIPTIONS: Readonly<Record<ExerciseCategory, string>> = {
+  strength: 'Força e Hipertrofia',
+  walking: 'Cardio Leve',
+  running: 'Cardio Aeróbico',
+  cycling: 'Cardio Ciclismo',
+  swimming: 'Aquático Aeróbico',
+  sports: 'Esporte Dinâmico',
+  martial_arts: 'Luta e Condicionamento',
+  cardio_dance: 'Cardio / HIIT',
+  daily_activities: 'Atividade Cotidiana',
+};
+
+const INTENSITY_EFFORT_SCORE: Readonly<Record<ExerciseIntensity, number>> = {
+  light: 4,
+  moderate: 6,
+  vigorous: 9,
+};
+
+const INTENSITY_HR_RATIO: Readonly<Record<ExerciseIntensity, [number, number]>> = {
+  light: [0.55, 0.65],
+  moderate: [0.7, 0.8],
+  vigorous: [0.82, 0.92],
+};
+
+function computeAgeYears(birthDate?: string | null, referenceDate?: string): number | null {
+  if (!birthDate || !isValidISODate(birthDate)) return null;
+  const ref = referenceDate && isValidISODate(referenceDate) ? referenceDate : '2026-01-01';
+  const [by, bm, bd] = birthDate.split('-').map(Number);
+  const [ry, rm, rd] = ref.split('-').map(Number);
+  let age = ry - by;
+  if (rm < bm || (rm === bm && rd < bd)) {
+    age -= 1;
+  }
+  return age >= 12 && age <= 100 ? age : null;
+}
+
+/**
+ * Calcula métricas analíticas determinísticas para o detalhe do exercício
+ * sem depender de dados externos ou alterações no banco.
+ */
+export function estimateExerciseDetailMetrics(params: {
+  met: number | null;
+  weightKg: number | null;
+  durationMinutes: number;
+  intensity: ExerciseIntensity;
+  category: ExerciseCategory;
+  manualKcalOverride?: number | null;
+  birthDate?: string | null;
+  referenceDate?: string;
+  dailyTargetKcal?: number | null;
+}): ExerciseDetailMetrics {
+  const safeDuration =
+    Number.isFinite(params.durationMinutes) && params.durationMinutes > 0
+      ? params.durationMinutes
+      : 0;
+  const kcal =
+    params.manualKcalOverride !== undefined &&
+    params.manualKcalOverride !== null &&
+    Number.isFinite(params.manualKcalOverride) &&
+    params.manualKcalOverride > 0
+      ? Math.round(params.manualKcalOverride)
+      : safeDuration > 0
+        ? calculateExerciseKcal(params.met, params.weightKg, safeDuration)
+        : null;
+
+  const kcalPerMin =
+    kcal !== null && safeDuration > 0 ? Math.round((kcal / safeDuration) * 10) / 10 : null;
+
+  const age = computeAgeYears(params.birthDate, params.referenceDate);
+  const maxHr = age !== null ? 220 - age : 190;
+  const [lowPct, highPct] = INTENSITY_HR_RATIO[params.intensity];
+  const hrMin = Math.round((maxHr * lowPct) / 5) * 5;
+  const hrMax = Math.round((maxHr * highPct) / 5) * 5;
+
+  const targetBase =
+    params.dailyTargetKcal && params.dailyTargetKcal > 0 ? params.dailyTargetKcal : 2000;
+  const goalImpactPct =
+    kcal !== null ? Math.min(100, Math.max(1, Math.round((kcal / targetBase) * 100))) : null;
+
+  return {
+    kcal,
+    kcalPerMin,
+    effortScore: INTENSITY_EFFORT_SCORE[params.intensity],
+    estimatedHrLabel: `${hrMin}–${hrMax} bpm`,
+    goalImpactPct,
+    categoryTypeLabel: CATEGORY_TYPE_DESCRIPTIONS[params.category] ?? getExerciseCategoryLabel(params.category),
+  };
 }

@@ -55,6 +55,22 @@ export const MIN_WEEKLY_FLEX_BONUS_KCAL = 100;
 export const MAX_WEEKLY_FLEX_BONUS_KCAL = 800;
 export const MAX_STREAK_SHIELDS = 10;
 export const MAX_REINFORCED_SHIELDS = 5;
+export const MAX_FAVORITE_EXERCISES = 150;
+
+export function sanitizeFavoriteExerciseIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const deduped = new Set<string>();
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed.length > 0 && trimmed.length <= 120) {
+        deduped.add(trimmed);
+        if (deduped.size >= MAX_FAVORITE_EXERCISES) break;
+      }
+    }
+  }
+  return Array.from(deduped);
+}
 
 export const VALID_PURCHASABLE_SHOP_ITEM_IDS = [
   'flame_cosmic',
@@ -204,6 +220,7 @@ export interface UserUiPreferences {
   reinforcedShieldCount?: number;
   purchasedShopItems?: string[];
   protectedStreakDates?: ISODateString[];
+  favoriteExerciseIds?: string[];
 }
 
 export interface ResolvedUserUiPreferences {
@@ -229,6 +246,7 @@ export interface ResolvedUserUiPreferences {
   reinforcedShieldCount: number;
   purchasedShopItems: string[];
   protectedStreakDates: ISODateString[];
+  favoriteExerciseIds: string[];
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -254,6 +272,7 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   reinforcedShieldCount: 0,
   purchasedShopItems: [],
   protectedStreakDates: [],
+  favoriteExerciseIds: [],
 };
 
 export function resolveUserUiPreferences(
@@ -327,5 +346,6 @@ export function resolveUserUiPreferences(
     ),
     purchasedShopItems: sanitizePurchasedShopItems(raw?.purchasedShopItems),
     protectedStreakDates: sanitizeProtectedStreakDates(raw?.protectedStreakDates),
+    favoriteExerciseIds: sanitizeFavoriteExerciseIds(raw?.favoriteExerciseIds),
   };
 }

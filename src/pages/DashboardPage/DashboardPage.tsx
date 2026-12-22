@@ -248,7 +248,6 @@ export function DashboardPage() {
   const [waterSuggestionMl, setWaterSuggestionMl] = useState(2000);
   const [sleepTargetHours, setSleepTargetHours] = useState<number>(DEFAULT_HABIT_GOALS.sleepHours);
   const [stepsTarget, setStepsTarget] = useState<number>(DEFAULT_HABIT_GOALS.steps);
-  const [savedMealsCount, setSavedMealsCount] = useState(0);
   const [addingToMealId, setAddingToMealId] = useState<string | null>(null);
   const [loadingAccountData, setLoadingAccountData] = useState(true);
   const [loadingDayData, setLoadingDayData] = useState(true);
@@ -265,7 +264,6 @@ export function DashboardPage() {
           savedPlan,
           habitRefGoals,
           weightData,
-          savedMealsList,
           streakData,
           allExercises,
           resolvedQuality,
@@ -274,7 +272,6 @@ export function DashboardPage() {
           nutritionService.getActivePlan(user!.id),
           habitMetricsService.getReferenceGoals(user!.id),
           weightService.getOverview(user!.id),
-          repositories.savedMeals.listByUser(user!.id),
           streakService.getSummaryWithRecordsAndBaseline(user!.id, today),
           repositories.exerciseEntries.listByUser(user!.id),
           qualityService.getGoals(user!.id),
@@ -286,7 +283,6 @@ export function DashboardPage() {
         setSleepTargetHours(habitRefGoals.sleep.hours);
         setStepsTarget(habitRefGoals.steps.steps);
         setWeightOverview(weightData);
-        setSavedMealsCount(savedMealsList.length);
         setStreakBaseline(streakData.baseline);
         setPastCoinsRecords({
           mealLogs: streakData.mealLogs.filter((log) => log.date !== today),
@@ -318,7 +314,6 @@ export function DashboardPage() {
     nutritionService,
     qualityService,
     repositories.exerciseEntries,
-    repositories.savedMeals,
     streakService,
     today,
     user,
@@ -706,10 +701,6 @@ export function DashboardPage() {
   const stepsBurnedKcal = includeStepsInSummary ? stepsEstimate.kcal : 0;
   const totalBurnedKcal = exerciseBurnedKcal + stepsBurnedKcal;
 
-  const hasProfile = profile !== null;
-  const hasActivePlan = activePlan !== null;
-  const showFirstMealSuggestion =
-    !loading && hasProfile && hasActivePlan && selectedDate === today && consumedDay.kcal === 0;
   const dayHeadingLabel = formatDayHeading(selectedDate, today);
   const fullSelectedDateLabel = formatFullPtBrDate(selectedDate);
   const isToday = selectedDate === today;
@@ -877,8 +868,6 @@ export function DashboardPage() {
               sessionsCount={dayExercises?.sessionsCount ?? 0}
               dailyQuality={dailyQuality}
               qualityGoals={qualityGoals}
-              showFirstMealSuggestion={showFirstMealSuggestion}
-              savedMealsCount={savedMealsCount}
               onSaveQualityGoals={handleSaveQualityGoals}
               onResetQualityGoals={handleResetQualityGoals}
             />

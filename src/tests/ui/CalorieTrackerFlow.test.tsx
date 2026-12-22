@@ -63,7 +63,9 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
       )
     )[0];
     fireEvent.click(option);
-    fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
+    fireEvent.change(within(dialog).getByLabelText(/Quantidade consumida/i), {
+      target: { value: '200' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 

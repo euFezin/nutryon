@@ -95,12 +95,12 @@ describe('Fluxo Alimentos Personalizados (criação inline no AddFoodModal -> /r
     fireEvent.click(within(dialog).getByRole('button', { name: /Salvar e selecionar/i }));
 
     // Alimento criado fica selecionado já com a porção cadastrada (1 scoop = 30 g)
-    const scoopBtn = await within(dialog).findByRole(
-      'button',
-      { name: /1 scoop \(30 g\)/i },
+    const gramsInput = (await within(dialog).findByLabelText(
+      /Quantidade consumida/i,
+      undefined,
       { timeout: 3000 },
-    );
-    fireEvent.click(scoopBtn);
+    )) as HTMLInputElement;
+    expect(gramsInput.value).toBe('30');
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 

@@ -83,6 +83,11 @@ describe('Central de Streaks e Pop-up diário (v1.24.0)', () => {
 
     expect(await screen.findByRole('heading', { name: /^Streaks$/i })).toBeInTheDocument();
     expect(await screen.findByText(/7 dias em sequência/i)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Calendário de consistência/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver resumo/i })).not.toBeInTheDocument();
+
+    // Expande dropdown "Ver detalhes" para acessar cores da chama e escudos
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes/i }));
 
     const blueTile = screen.getByRole('button', { name: /Azul/i });
     const greenTile = screen.getByRole('button', { name: /Verde/i });

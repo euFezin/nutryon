@@ -271,6 +271,7 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       reinforcedShieldCount: 3,
       purchasedShopItems: ['vix_natalino', 'flame_silver', 'invalido'],
       protectedStreakDates: ['2026-12-18'],
+      favoriteExerciseIds: ['comp-12020', 'comp-12020', 'custom-1'],
     };
 
     const parsed = parseAndValidateBackup(JSON.stringify(withUiPrefs));
@@ -288,6 +289,7 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       reinforcedShieldCount: 3,
       purchasedShopItems: ['flame_silver', 'vix_natalino'],
       protectedStreakDates: ['2026-12-18'],
+      favoriteExerciseIds: ['comp-12020', 'custom-1'],
     });
 
     const invalidDuration = makeValidBackup();

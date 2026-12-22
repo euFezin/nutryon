@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NutritionQualityError } from '@/application/NutritionQualityService';
-import { Badge, Button, buttonClassName, Input, ProgressBar } from '@/components/ui';
+import { Badge, Button, Input, ProgressBar } from '@/components/ui';
 import type { DailyNutritionBalance } from '@/domain/tracker/mealAggregator';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -22,21 +22,11 @@ export interface DashboardSummaryCardProps {
   sessionsCount: number;
   dailyQuality: DailyQualityTotals;
   qualityGoals: ResolvedNutritionQualityGoals;
-  showFirstMealSuggestion: boolean;
-  savedMealsCount: number;
   onSaveQualityGoals: (goals: NutritionQualityGoals) => Promise<void>;
   onResetQualityGoals: () => Promise<void>;
 }
 
 const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
-
-function formatMacroCompact(consumed: number, target: number | null): string {
-  const consumedStr = Math.round(consumed).toLocaleString('pt-BR');
-  if (target === null) {
-    return `${consumedStr} g`;
-  }
-  return `${consumedStr} / ${integerFormatter.format(target)} g`;
-}
 
 export function DashboardSummaryCard({
   loading,
@@ -47,8 +37,6 @@ export function DashboardSummaryCard({
   sessionsCount,
   dailyQuality,
   qualityGoals,
-  showFirstMealSuggestion,
-  savedMealsCount,
   onSaveQualityGoals,
   onResetQualityGoals,
 }: DashboardSummaryCardProps) {
@@ -99,41 +87,49 @@ export function DashboardSummaryCard({
 
   const burnedLabel = integerFormatter.format(Math.round(burnedKcal));
   const eatenLabel = integerFormatter.format(Math.round(balance.consumed.kcal));
+  const targetLabel =
+    balance.target !== null
+      ? integerFormatter.format(Math.round(balance.target.targetCalories))
+      : '—';
+
+  const macroCards = [
+    {
+      key: 'protein',
+      name: 'Proteínas',
+      consumed: Math.round(balance.consumed.proteinG),
+      target: balance.target?.proteinG ?? null,
+      tone: 'protein' as const,
+      dotClass: styles.macroDotProtein,
+      ariaLabel: 'Proteínas consumidas',
+    },
+    {
+      key: 'carbs',
+      name: 'Carboidratos',
+      consumed: Math.round(balance.consumed.carbsG),
+      target: balance.target?.carbsG ?? null,
+      tone: 'carbs' as const,
+      dotClass: styles.macroDotCarbs,
+      ariaLabel: 'Carboidratos consumidos',
+    },
+    {
+      key: 'fat',
+      name: 'Gorduras',
+      consumed: Math.round(balance.consumed.fatG),
+      target: balance.target?.fatG ?? null,
+      tone: 'fat' as const,
+      dotClass: styles.macroDotFat,
+      ariaLabel: 'Gorduras consumidas',
+    },
+  ];
 
   return (
     <section aria-label="Resumo nutricional" className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Resumo</h2>
-        <button
-          type="button"
-          className={styles.detailsTrigger}
-          aria-expanded={detailsOpen}
-          aria-controls="dashboard-quality-details"
-          onClick={() => setDetailsOpen((open) => !open)}
-        >
-          {dailyQuality.exceededSodiumLimit && (
-            <span className={styles.warningDot} aria-hidden="true" title="Sódio acima da referência" />
-          )}
-          <span>Detalhes</span>
-          <ChevronDown
-            size={15}
-            aria-hidden="true"
-            className={`${styles.chevron} ${detailsOpen ? styles.chevronOpen : ''}`}
-          />
-        </button>
-      </div>
-
       <div className={styles.card}>
         {loading ? (
           <p className={styles.loadingText}>Carregando resumo do dia...</p>
         ) : (
           <>
-            <div className={styles.heroRow}>
-              <div className={styles.sideStat}>
-                <strong className={styles.sideValue}>{eatenLabel}</strong>
-                <span className={styles.sideLabel}>Consumidas</span>
-              </div>
-
+            <div className={styles.heroSplit}>
               <CalorieArcGauge
                 consumedKcal={balance.consumed.kcal}
                 targetKcal={balance.target?.targetCalories ?? null}
@@ -141,65 +137,61 @@ export function DashboardSummaryCard({
                 exceeded={balance.exceededCalories}
               />
 
-              <Link
-                to="/exercicios"
-                className={styles.sideStatLink}
-                title={
-                  stepsBurnedKcal > 0
-                    ? `Estimativa informativa: ~${integerFormatter.format(Math.round(exerciseBurnedKcal))} kcal de exercícios + ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos — não altera sua meta alimentar.`
-                    : 'Estimativa informativa dos exercícios registrados — não altera sua meta alimentar.'
-                }
-                aria-label={`Calorias gastas (informativo): ${burnedLabel} kcal${
-                  sessionsCount > 0 ? ` em ${sessionsCount} ${sessionsCount === 1 ? 'sessão' : 'sessões'}` : ''
-                }${stepsBurnedKcal > 0 ? ` incluindo ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos` : ''}. Abrir página de Exercícios.`}
-              >
-                <strong className={styles.sideValue}>{burnedLabel}</strong>
-                <span className={styles.sideLabel}>Gastas</span>
-              </Link>
+              <div className={styles.metricsColumn}>
+                <div className={styles.metricRow}>
+                  <span className={styles.metricLabel}>Consumidas</span>
+                  <strong className={styles.metricValue}>{eatenLabel}</strong>
+                </div>
+
+                <div className={styles.metricRow}>
+                  <span className={styles.metricLabel}>Meta</span>
+                  <strong className={styles.metricValue}>{targetLabel}</strong>
+                </div>
+
+                <Link
+                  to="/exercicios"
+                  className={styles.metricLinkRow}
+                  title={
+                    stepsBurnedKcal > 0
+                      ? `Estimativa informativa: ~${integerFormatter.format(Math.round(exerciseBurnedKcal))} kcal de exercícios + ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos — não altera sua meta alimentar.`
+                      : 'Estimativa informativa dos exercícios registrados — não altera sua meta alimentar.'
+                  }
+                  aria-label={`Calorias gastas (informativo): ${burnedLabel} kcal${
+                    sessionsCount > 0 ? ` em ${sessionsCount} ${sessionsCount === 1 ? 'sessão' : 'sessões'}` : ''
+                  }${stepsBurnedKcal > 0 ? ` incluindo ~${integerFormatter.format(Math.round(stepsBurnedKcal))} kcal de passos` : ''}. Abrir página de Exercícios.`}
+                >
+                  <span className={styles.metricLabel}>Gastas</span>
+                  <strong className={styles.metricValue}>{burnedLabel}</strong>
+                </Link>
+              </div>
             </div>
 
             <div className={styles.macrosRow} aria-label="Macronutrientes do dia">
-              <div className={styles.macroCol}>
-                <span className={styles.macroName}>Proteínas</span>
-                <ProgressBar
-                  value={balance.consumed.proteinG}
-                  max={balance.target?.proteinG ?? 100}
-                  inactive={!balance.target}
-                  tone="protein"
-                  label="Proteínas consumidas"
-                />
-                <span className={styles.macroValue}>
-                  {formatMacroCompact(balance.consumed.proteinG, balance.target?.proteinG ?? null)}
-                </span>
-              </div>
-
-              <div className={styles.macroCol}>
-                <span className={styles.macroName}>Carboidratos</span>
-                <ProgressBar
-                  value={balance.consumed.carbsG}
-                  max={balance.target?.carbsG ?? 100}
-                  inactive={!balance.target}
-                  tone="carbs"
-                  label="Carboidratos consumidos"
-                />
-                <span className={styles.macroValue}>
-                  {formatMacroCompact(balance.consumed.carbsG, balance.target?.carbsG ?? null)}
-                </span>
-              </div>
-
-              <div className={styles.macroCol}>
-                <span className={styles.macroName}>Gorduras</span>
-                <ProgressBar
-                  value={balance.consumed.fatG}
-                  max={balance.target?.fatG ?? 100}
-                  inactive={!balance.target}
-                  tone="fat"
-                  label="Gorduras consumidas"
-                />
-                <span className={styles.macroValue}>
-                  {formatMacroCompact(balance.consumed.fatG, balance.target?.fatG ?? null)}
-                </span>
-              </div>
+              {macroCards.map((macro) => (
+                <div key={macro.key} className={styles.macroCard}>
+                  <div className={styles.macroHeader}>
+                    <span className={`${styles.macroDot} ${macro.dotClass}`} aria-hidden="true" />
+                    <span className={styles.macroName}>{macro.name}</span>
+                  </div>
+                  <div className={styles.macroNumberRow}>
+                    <strong className={styles.macroConsumed}>
+                      {macro.consumed.toLocaleString('pt-BR')}
+                    </strong>
+                    <span className={styles.macroTarget}>
+                      {macro.target !== null
+                        ? `/ ${integerFormatter.format(macro.target)} g`
+                        : 'g'}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={macro.consumed}
+                    max={macro.target ?? 100}
+                    inactive={macro.target === null}
+                    tone={macro.tone}
+                    label={macro.ariaLabel}
+                  />
+                </div>
+              ))}
             </div>
 
             {!balance.target && (
@@ -211,21 +203,23 @@ export function DashboardSummaryCard({
               </div>
             )}
 
-            {showFirstMealSuggestion && (
-              <div className={styles.nextStepRow}>
-                <span>Próximo passo sugerido: registre sua primeira refeição de hoje.</span>
-                {savedMealsCount > 0 && (
-                  <div className={styles.nextStepActions}>
-                    <Link
-                      to="/rastreador?tab=templates"
-                      className={buttonClassName({ variant: 'secondary', size: 'sm' })}
-                    >
-                      Usar refeição salva
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
+            <button
+              type="button"
+              className={styles.detailsTrigger}
+              aria-expanded={detailsOpen}
+              aria-controls="dashboard-quality-details"
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className={`${styles.chevron} ${detailsOpen ? styles.chevronOpen : ''}`}
+              />
+              {dailyQuality.exceededSodiumLimit && (
+                <span className={styles.warningDot} aria-hidden="true" title="Sódio acima da referência" />
+              )}
+              <span>Detalhes</span>
+            </button>
 
             {detailsOpen && (
               <div id="dashboard-quality-details" className={styles.detailsDrawer}>

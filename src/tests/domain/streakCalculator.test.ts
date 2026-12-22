@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateDailyStreak,
   calculateDailyStreakWithBaseline,
+  collectActiveStreakDates,
   composeDailyStreakSummary,
   evaluateDayStreakCriteria,
   getValidSecondaryCategories,
@@ -412,5 +413,16 @@ describe('streakCalculator (Etapa 1 — v1.10.0)', () => {
     expect(protectedResult.currentStreak).toBe(3);
     expect(protectedResult.bestStreak).toBe(3);
     expect(protectedResult.lastCompletedDate).toBe('2026-12-11');
+  });
+
+  it('lista todas as datas ativas para o calendário mensal incluindo escudo e hoje completo', () => {
+    const active = collectActiveStreakDates({
+      mealLogs: [makeMealLog('2026-12-09', 'lunch'), makeMealLog('2026-12-12', 'dinner')],
+      habitRecords: [makeHabit('2026-12-10', { waterMl: 500, sleepHours: 7 })],
+      protectedDates: ['2026-12-11'],
+      today: '2026-12-12',
+    });
+
+    expect(active).toEqual(['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']);
   });
 });

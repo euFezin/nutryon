@@ -143,7 +143,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     const gramsInput = within(addDialog).getByLabelText(/Quantidade consumida/i);
     expect(gramsInput).toHaveValue(30);
     fireEvent.change(gramsInput, { target: { value: '45' } });
-    expect(within(addDialog).getByText('181,8 kcal')).toBeInTheDocument();
+    expect(within(addDialog).getByText(/181,8 kcal/i)).toBeInTheDocument();
 
     fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));

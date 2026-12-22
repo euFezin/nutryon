@@ -13,6 +13,7 @@ export interface ModalProps {
   closeLabel?: string;
   size?: ModalSize;
   mobileMode?: ModalMobileMode;
+  hideHeader?: boolean;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   className?: string;
@@ -30,6 +31,7 @@ export function Modal({
   closeLabel = 'Fechar janela',
   size = 'md',
   mobileMode = 'dialog',
+  hideHeader = false,
   closeOnEscape = true,
   closeOnBackdrop = true,
   className = '',
@@ -88,6 +90,7 @@ export function Modal({
     styles[size],
     mobileMode === 'sheet' ? styles.dialogSheet : '',
     mobileMode === 'fullscreen' ? styles.dialogFullscreen : '',
+    hideHeader ? styles.dialogHeaderless : '',
     className,
   ]
     .filter(Boolean)
@@ -106,24 +109,27 @@ export function Modal({
         className={dialogClasses}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={resolvedTitleId}
+        aria-label={hideHeader ? title : undefined}
+        aria-labelledby={hideHeader ? undefined : resolvedTitleId}
       >
-        <header className={styles.header}>
-          <div className={styles.headerText}>
-            <h2 id={resolvedTitleId} className={styles.title}>
-              {title}
-            </h2>
-            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-          </div>
-          <button
-            type="button"
-            className={styles.closeButton}
-            aria-label={closeLabel}
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </header>
+        {!hideHeader && (
+          <header className={styles.header}>
+            <div className={styles.headerText}>
+              <h2 id={resolvedTitleId} className={styles.title}>
+                {title}
+              </h2>
+              {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+            </div>
+            <button
+              type="button"
+              className={styles.closeButton}
+              aria-label={closeLabel}
+              onClick={onClose}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
+        )}
 
         <div className={styles.content}>{children}</div>
       </div>

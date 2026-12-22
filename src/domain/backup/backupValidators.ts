@@ -32,6 +32,7 @@ import {
   isValidSelectableStreakFlameTier,
   isValidToastDuration,
   sanitizeBottomNavItems,
+  sanitizeFavoriteExerciseIds,
   sanitizeNonNegativeInt,
   sanitizeProtectedStreakDates,
   sanitizePurchasedShopItems,
@@ -1009,6 +1010,7 @@ function validatePreferences(
     const rawReinforcedShieldCount = raw.uiPreferences.reinforcedShieldCount;
     const rawPurchasedShopItems = raw.uiPreferences.purchasedShopItems;
     const rawProtectedStreakDates = raw.uiPreferences.protectedStreakDates;
+    const rawFavoriteExerciseIds = raw.uiPreferences.favoriteExerciseIds;
 
     if (
       (rawToast !== undefined &&
@@ -1039,7 +1041,8 @@ function validatePreferences(
       (rawStreakShieldCount !== undefined && typeof rawStreakShieldCount !== 'number') ||
       (rawReinforcedShieldCount !== undefined && typeof rawReinforcedShieldCount !== 'number') ||
       (rawPurchasedShopItems !== undefined && !Array.isArray(rawPurchasedShopItems)) ||
-      (rawProtectedStreakDates !== undefined && !Array.isArray(rawProtectedStreakDates))
+      (rawProtectedStreakDates !== undefined && !Array.isArray(rawProtectedStreakDates)) ||
+      (rawFavoriteExerciseIds !== undefined && !Array.isArray(rawFavoriteExerciseIds))
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1143,6 +1146,9 @@ function validatePreferences(
         : {}),
       ...(rawProtectedStreakDates !== undefined
         ? { protectedStreakDates: sanitizeProtectedStreakDates(rawProtectedStreakDates) }
+        : {}),
+      ...(rawFavoriteExerciseIds !== undefined
+        ? { favoriteExerciseIds: sanitizeFavoriteExerciseIds(rawFavoriteExerciseIds) }
         : {}),
     };
   }

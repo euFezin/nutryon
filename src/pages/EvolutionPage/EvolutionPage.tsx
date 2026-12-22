@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BarChart3, ChevronDown, Info, Pencil, Scale, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, Pencil, Scale, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -15,9 +15,7 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from '@/components/ui';
-import { triggerHaptic } from '@/shared/haptics';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
 import { calculateWeightGoalForecast } from '@/domain/weight/weightForecast';
@@ -50,7 +48,6 @@ export function EvolutionPage() {
   const { isSimplifiedActive } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
-  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const weightService = useMemo(
     () =>
@@ -353,17 +350,6 @@ export function EvolutionPage() {
               Hábitos
             </button>
           </div>
-          <button
-            type="button"
-            className={styles.summaryTriggerBtn}
-            onClick={() => {
-              triggerHaptic('light');
-              setSummaryOpen(true);
-            }}
-          >
-            <BarChart3 size={15} aria-hidden="true" />
-            <span>Resumo</span>
-          </button>
         </div>
 
         {activeTab === 'reports' && user ? (
@@ -758,7 +744,6 @@ export function EvolutionPage() {
             </Card>
           </>
         )}
-        {summaryOpen && <DailyWeeklySummaryModal onClose={() => setSummaryOpen(false)} />}
       </div>
     </div>
   );

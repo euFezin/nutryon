@@ -79,9 +79,9 @@ describe('Fluxo Personalização de Macronutrientes (/calculadora -> /dashboard)
     // 4. Confirma no Painel (/dashboard)
     fireEvent.click(screen.getByRole('link', { name: /^Painel$/i }));
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
-    expect(await screen.findByText('2.140')).toBeInTheDocument();
-    expect(screen.getByText('0 / 180 g')).toBeInTheDocument();
-    expect(screen.getByText('0 / 220 g')).toBeInTheDocument();
-    expect(screen.getByText('0 / 60 g')).toBeInTheDocument();
+    expect((await screen.findAllByText('2.140')).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('/ 180 g')).toBeInTheDocument();
+    expect(screen.getByText('/ 220 g')).toBeInTheDocument();
+    expect(screen.getByText('/ 60 g')).toBeInTheDocument();
   });
 });

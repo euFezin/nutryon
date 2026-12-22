@@ -5,8 +5,10 @@ import {
   EXERCISE_CATEGORY_SET,
   EXERCISE_INTENSITY_SET,
   calculateExerciseKcal,
+  estimateExerciseDetailMetrics,
   getCompendiumCatalog,
   getCompendiumExerciseByCode,
+  getDeduplicatedPickerExercises,
   resolveExerciseWeight,
   searchCompendiumExercises,
   validateExerciseDistance,
@@ -175,5 +177,42 @@ describe('exerciseCalculator & catálogo 2024 Adult Compendium (Etapa 1 — v1.1
     expect(validateExerciseMet(null)).toBeNull();
     expect(validateExerciseMet(6.0)).toBeNull();
     expect(validateExerciseMet(30)).not.toBeNull();
+  });
+
+  it('estima métricas analíticas de exercício por minuto, FC e impacto sem til (~)', () => {
+    const metrics = estimateExerciseDetailMetrics({
+      met: 7.5,
+      weightKg: 80,
+      durationMinutes: 45,
+      intensity: 'moderate',
+      category: 'running',
+      birthDate: '1996-01-01',
+      referenceDate: '2026-12-22',
+      dailyTargetKcal: 2500,
+    });
+    expect(metrics.kcal).toBe(450);
+    expect(metrics.kcalPerMin).toBe(10);
+    expect(metrics.effortScore).toBe(6);
+    expect(metrics.estimatedHrLabel).toMatch(/bpm$/);
+    expect(metrics.goalImpactPct).toBe(18);
+    expect(metrics.categoryTypeLabel).toBe('Cardio Aeróbico');
+  });
+
+  it('mescla variações redundantes de intensidade no seletor sem alterar o catálogo oficial (75 itens)', () => {
+    const full = getCompendiumCatalog();
+    expect(full).toHaveLength(75);
+
+    const deduped = getDeduplicatedPickerExercises(full);
+    expect(deduped.length).toBeLessThan(full.length);
+
+    const strengthMatches = deduped.filter(
+      (item) => item.category === 'strength' && item.namePtBr.toLowerCase().includes('muscula'),
+    );
+    expect(strengthMatches.map((m) => m.namePtBr)).toEqual([
+      'Musculação',
+      'Musculação em circuito / bi-set ou super-set',
+    ]);
+    expect(getCompendiumExerciseByCode('02054')).not.toBeNull();
+    expect(getCompendiumExerciseByCode('02050')).not.toBeNull();
   });
 });

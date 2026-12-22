@@ -72,8 +72,10 @@ describe('Catálogo de Alimentos integrado ao Rastreador (v1.25.2 — ocultaçã
       ).length,
     ).toBeGreaterThanOrEqual(1);
 
-    fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
-    expect(within(dialog).getByText('247,1 kcal')).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/Quantidade consumida/i), {
+      target: { value: '200' },
+    });
+    expect(within(dialog).getByText(/247,1 kcal/i)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
@@ -107,7 +109,7 @@ describe('Catálogo de Alimentos integrado ao Rastreador (v1.25.2 — ocultaçã
     );
     fireEvent.click(wpcOption);
     expect(within(dialog).getAllByText('Genérico · Estimativa').length).toBeGreaterThanOrEqual(1);
-    expect(within(dialog).getByText('121,2 kcal')).toBeInTheDocument();
+    expect(within(dialog).getByText(/121,2 kcal/i)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));

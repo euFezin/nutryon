@@ -10,24 +10,11 @@ export interface CalorieArcGaugeProps {
 
 const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
-const CX = 98;
-const CY = 98;
-const RADIUS = 80;
-const START_ANGLE_DEG = 150;
-const SWEEP_DEG = 240;
-
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = (angleDeg * Math.PI) / 180;
-  return {
-    x: cx + r * Math.cos(rad),
-    y: cy + r * Math.sin(rad),
-  };
-}
-
-const START_PT = polarToCartesian(CX, CY, RADIUS, START_ANGLE_DEG);
-const END_PT = polarToCartesian(CX, CY, RADIUS, START_ANGLE_DEG + SWEEP_DEG);
-const ARC_PATH = `M ${START_PT.x.toFixed(2)} ${START_PT.y.toFixed(2)} A ${RADIUS} ${RADIUS} 0 1 1 ${END_PT.x.toFixed(2)} ${END_PT.y.toFixed(2)}`;
-const ARC_LENGTH = 2 * Math.PI * RADIUS * (SWEEP_DEG / 360);
+const SIZE = 176;
+const CX = SIZE / 2;
+const CY = SIZE / 2;
+const RADIUS = 72;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function CalorieArcGauge({
   consumedKcal,
@@ -38,14 +25,18 @@ export function CalorieArcGauge({
   const gradientId = useId();
   const hasTarget = targetKcal !== null && targetKcal > 0;
   const ratio = hasTarget ? Math.max(0, Math.min(1, consumedKcal / targetKcal)) : 0;
-  const dashOffset = ARC_LENGTH * (1 - ratio);
+  const dashOffset = CIRCUMFERENCE * (1 - ratio);
 
   const centerNumber =
     hasTarget && remainingKcal !== null
       ? integerFormatter.format(Math.round(Math.abs(remainingKcal)))
       : integerFormatter.format(Math.round(consumedKcal));
 
-  const centerLabel = !hasTarget ? 'kcal consumidas' : exceeded ? 'Excedente' : 'Restantes';
+  const centerLabel = !hasTarget
+    ? 'kcal consumidas'
+    : exceeded
+      ? 'Excedidas'
+      : 'Restantes';
 
   const ariaValueText = !hasTarget
     ? 'Sem meta definida'
@@ -63,9 +54,9 @@ export function CalorieArcGauge({
       aria-valuenow={hasTarget ? Math.round(consumedKcal) : 0}
       aria-valuetext={ariaValueText}
     >
-      <svg className={styles.svg} viewBox="0 0 196 160" aria-hidden="true">
+      <svg className={styles.svg} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <defs>
-          <linearGradient id={gradientId} x1="0%" y1="100%" x2="100%" y2="0%">
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
             {exceeded ? (
               <>
                 <stop offset="0%" stopColor="#F59E0B" />
@@ -73,22 +64,25 @@ export function CalorieArcGauge({
               </>
             ) : (
               <>
-                <stop offset="0%" stopColor="#10B981" />
+                <stop offset="0%" stopColor="#4ADE80" />
                 <stop offset="55%" stopColor="#22C55E" />
-                <stop offset="100%" stopColor="#4ADE80" />
+                <stop offset="100%" stopColor="#10B981" />
               </>
             )}
           </linearGradient>
         </defs>
 
-        <path d={ARC_PATH} className={styles.track} />
+        <circle cx={CX} cy={CY} r={RADIUS} className={styles.track} />
         {hasTarget && ratio > 0 && (
-          <path
-            d={ARC_PATH}
+          <circle
+            cx={CX}
+            cy={CY}
+            r={RADIUS}
             className={styles.progress}
             stroke={`url(#${gradientId})`}
-            strokeDasharray={ARC_LENGTH}
+            strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={dashOffset}
+            transform={`rotate(-90 ${CX} ${CY})`}
           />
         )}
       </svg>

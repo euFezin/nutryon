@@ -1,5 +1,6 @@
 import {
   calculateDailyStreakWithBaseline,
+  collectActiveStreakDates,
   composeDailyStreakSummary,
   evaluateDayStreakCriteria,
   type DailyStreakComputationResult,
@@ -29,6 +30,7 @@ export class StreakError extends Error {
 export interface DailyStreakWithRecordsResult extends DailyStreakComputationResult {
   mealLogs: DailyMealLog[];
   habitRecords: DailyHabitRecord[];
+  activeDates: ISODateString[];
 }
 
 /**
@@ -166,6 +168,12 @@ export class StreakService {
           ...recomputed,
           mealLogs,
           habitRecords,
+          activeDates: collectActiveStreakDates({
+            mealLogs,
+            habitRecords,
+            protectedDates,
+            today,
+          }),
         };
       }
     }
@@ -174,6 +182,12 @@ export class StreakService {
       ...result,
       mealLogs,
       habitRecords,
+      activeDates: collectActiveStreakDates({
+        mealLogs,
+        habitRecords,
+        protectedDates,
+        today,
+      }),
     };
   }
 

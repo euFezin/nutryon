@@ -320,3 +320,20 @@ export function calculateDailyStreakWithBaseline(
 export function calculateDailyStreak(input: CalculateDailyStreakInput): DailyStreakSummary {
   return calculateDailyStreakWithBaseline(input).summary;
 }
+
+/**
+ * Lista todas as datas (`<= today`) em que a sequência foi cumprida ou protegida por escudo.
+ */
+export function collectActiveStreakDates(input: CalculateDailyStreakInput): ISODateString[] {
+  if (!isValidISODate(input.today)) {
+    return [];
+  }
+  const byDate = collectValidActivityByDate(input);
+  const active: ISODateString[] = [];
+  for (const [date, acc] of byDate.entries()) {
+    if (acc.meal || acc.protectedDay || acc.secondary.size >= MIN_SECONDARY_CATEGORIES_FOR_STREAK) {
+      active.push(date);
+    }
+  }
+  return active.sort((a, b) => a.localeCompare(b));
+}

@@ -95,21 +95,25 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     const strengthOption = within(logDialog).getAllByRole('option')[0];
     fireEvent.click(strengthOption);
 
-    // Etapa 2: resumo no topo com Trocar, duração unificada e rodapé fixo com Salvar treino
+    // Etapa 2: hero imersivo sem '~', estrela de favorito, Fator MET e rodapé fixo com Registrar exercício
     fireEvent.click(within(logDialog).getByRole('button', { name: /^Trocar$/i }));
     expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
     fireEvent.click(within(logDialog).getAllByRole('option')[0]);
 
-    expect(within(logDialog).queryByText(/\bMET\b/)).not.toBeInTheDocument();
+    expect(within(logDialog).getByText(/Fator MET/i)).toBeInTheDocument();
+    expect(within(logDialog).getByText(/Batimento Est\./i)).toBeInTheDocument();
+    expect(within(logDialog).queryByText(/~/)).not.toBeInTheDocument();
     expect(within(logDialog).getByRole('radio', { name: 'Intensa' })).toBeInTheDocument();
     expect(within(logDialog).queryByRole('radio', { name: 'Vigorosa' })).not.toBeInTheDocument();
 
-    fireEvent.click(within(logDialog).getByRole('button', { name: '60 min' }));
+    fireEvent.change(within(logDialog).getByLabelText(/Duração personalizada/i), {
+      target: { value: '60' },
+    });
     fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Quadríceps' }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Posterior' }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Glúteos' }));
-    fireEvent.click(within(logDialog).getByRole('button', { name: 'Salvar treino' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: /Registrar exercício/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/1 de 5 treinos na semana/i)).toBeInTheDocument();
@@ -144,7 +148,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.change(within(runDialog).getByLabelText(/Distância percorrida/i), {
       target: { value: '5' },
     });
-    fireEvent.click(within(runDialog).getByRole('button', { name: 'Salvar treino' }));
+    fireEvent.click(within(runDialog).getByRole('button', { name: /Registrar exercício/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -168,12 +172,14 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     expect(await within(customDialog).findByText('Beach Tennis')).toBeInTheDocument();
 
-    fireEvent.click(within(customDialog).getByRole('button', { name: '60 min' }));
+    fireEvent.change(within(customDialog).getByLabelText(/Duração personalizada/i), {
+      target: { value: '60' },
+    });
     fireEvent.click(within(customDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
     fireEvent.change(within(customDialog).getByLabelText(/Calorias manuais \(opcional\)/i), {
       target: { value: '600' },
     });
-    fireEvent.click(within(customDialog).getByRole('button', { name: 'Salvar treino' }));
+    fireEvent.click(within(customDialog).getByRole('button', { name: /Registrar exercício/i }));
 
     // 6. Repete/duplica treino registrado e desfaz pelo toast
     const duplicateBtn = await screen.findByRole('button', {

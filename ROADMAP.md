@@ -8,6 +8,12 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.26.0` — Redesign Analítico do Modo Padrão, Score de Saúde, Streaks Imersiva e Selo Verificado
+- **Dashboard Analítica & Score de Saúde:** novo `DashboardSummaryCard` com anel `360°` (`Restantes` / `Excedidas`), métricas `Consumidas · Meta · Gastas`, mini-cards de macros e acordeão `Detalhes`; cálculo determinístico de **Score de Saúde (`0–100`)** e `% VD` de micronutrientes em `foodHealthScore.ts` integrados ao `AddFoodModal` (com rodapé `Listinha` + `Adicionar à refeição` no Tema Padrão e preservação do Modo Simplificado).
+- **Central de Streaks Imersiva (`/streaks`):** calendário mensal real (`collectActiveStreakDates`), glow radial dinâmico por chama, topo limpo com botão circular de saída e dropdown **`Ver detalhes`** para chamas e escudos.
+- **Detalhe de Alimentos, Porções e Exercícios:** listagem geral de alimentos unificada no visual *midnight* esmeralda, selo azul oficial (`verified-seal.png`) ao lado dos títulos verificados, deduplicação de variantes de intensidade no seletor (`getDeduplicatedPickerExercises`), métricas detalhadas sem `"~"` e intensidade dinâmica (`Leve · Moderada · Intensa`) colorindo hero/CTA no `LogExerciseModal`, `Porção Caseira` uniforme com multiplicadores esmeralda e stepper manual limpo (`40px`) sem presets fixos.
+- **Escala Visual Unificada:** tokens `--scale-*` compartilhados entre os modos Padrão e Simplificado e ocultação do botão redundante `Resumo` em `/evolucao`.
+
 ### `v1.25.2` — Navegação Limpa, Hub em Perfil, Resumo Noturno e Ajustes iOS/Mobile
 - **Cabeçalho unificado e `BottomNav`:** cápsula única `UnifiedStatusPill` no topo reunindo **Streak** (`/streaks`) e **NutryCoins** (`/loja`) sem avatar/menu suspenso nem botão avulso de resumo no cabeçalho; `BottomNav` mantendo personalização das abas anteriores com **`Perfil`** (`/perfil`) fixo no último slot no lugar de `"Mais"`.
 - **Ocultação de `/alimentos` e criação rápida inline:** rota `/alimentos` redirecionada para `/rastreador`, remoção do atalho de catálogo em `CalorieTrackerPage` e conversão dos atalhos internos do `AddFoodModal` para o `QuickCreateFoodForm` inline com pré-preenchimento.

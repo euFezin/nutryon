@@ -169,11 +169,13 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     renderApp(bundle, ['/dashboard']);
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
-    // Sugestão discreta de primeira refeição aparece após carregamento quando consumo de hoje ainda é 0
-    expect(
-      await screen.findByText(/Próximo passo sugerido: registre sua primeira refeição de hoje/i),
-    ).toBeInTheDocument();
-    // Guia de primeiros passos desaparece naturalmente quando perfil + plano estão ativos
+    // Painel já abre diretamente funcional sem guia inicial ou sugestão de 1ª refeição
+    expect(await screen.findByText(/Consumidas/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Meta$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Restantes$/i)).toBeInTheDocument();
     expect(screen.queryByText(/Primeiros passos/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Próximo passo sugerido: registre sua primeira refeição de hoje/i),
+    ).not.toBeInTheDocument();
   });
 });

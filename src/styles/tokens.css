@@ -72,6 +72,15 @@
   --navbar-height: 4.5rem;
   --bottom-nav-height: 3.85rem;
 
+  /* Standardized visual scale (shared between Padrão and Simplificado) */
+  --scale-title-page: 31px;
+  --scale-title-section: 1.24rem;
+  --scale-card-radius: 1.15rem;
+  --scale-card-padding: 1.05rem;
+  --scale-control-min-h: 48px;
+  --scale-body-text: 0.96rem;
+  --scale-label-text: 0.84rem;
+
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-base: 220ms ease;

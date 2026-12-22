@@ -86,7 +86,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(
       (await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i }))[0],
     );
-    fireEvent.click(within(dialog).getByRole('button', { name: '100 g' }));
+    fireEvent.change(within(dialog).getByLabelText(/Quantidade consumida/i), {
+      target: { value: '100' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
     expect(await screen.findByText('Arroz integral cozido (100 g)')).toBeInTheDocument();

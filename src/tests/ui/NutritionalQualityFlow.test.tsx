@@ -73,16 +73,11 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
     )[0];
     fireEvent.click(paoOption);
 
-    // Acordeão de detalhes do alimento começa fechado
-    const detailsToggle = within(dialog).getByRole('button', { name: /Exibir mais detalhes/i });
-    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(within(dialog).queryByText(/^Fibras$/i)).not.toBeInTheDocument();
-
-    // Ao expandir, exibe Fibras e Sódio proporcionais e NÃO exibe Açúcares totais (ausente na TACO)
-    fireEvent.click(detailsToggle);
-    expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(within(dialog).getByText(/^Fibras$/i)).toBeInTheDocument();
+    // Novo detalhe do AddFoodModal exibe Score de saúde, Fibras, Gordura Sat., Sódio e fallback '—' em Açúcares para TACO/TBCA
+    expect(within(dialog).getByText(/Score de saúde/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Fibra$/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/^Sódio$/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Açúcares$/i)).toBeInTheDocument();
     expect(within(dialog).queryByText(/Açúcares totais/i)).not.toBeInTheDocument();
   });
 
@@ -116,9 +111,7 @@ describe('Fluxo Qualidade Nutricional e Refinamento do Rastreador (v1.14.0 — E
     fireEvent.click(addButtons[0]);
 
     const addDialog = await screen.findByRole('dialog');
-    fireEvent.change(within(addDialog).getByLabelText(/^Lista$/i), {
-      target: { value: 'custom' },
-    });
+    fireEvent.click(within(addDialog).getByRole('button', { name: /^Meus alimentos$/i }));
     const shoyuOption = await within(addDialog).findByRole('option', {
       name: /Molho shoyu adocicado/i,
     });
