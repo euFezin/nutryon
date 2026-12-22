@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Scale,
   Sparkles,
   Trash2,
   Utensils,
@@ -122,6 +123,7 @@ export function SimplifiedTrackerView({
     mealId: string;
     itemId: string;
     grams: string;
+    portionMode: 'household' | 'manual';
     measureId: string | null;
     multiplier: number;
   } | null>(null);
@@ -429,6 +431,11 @@ export function SimplifiedTrackerView({
                           const activeMeasure = isEditing
                             ? (inlineMeasures.find((m) => m.id === editing.measureId) ?? null)
                             : null;
+                          const showHouseholdControls =
+                            isEditing &&
+                            editing !== null &&
+                            inlineMeasures.length > 0 &&
+                            editing.portionMode === 'household';
 
                           return (
                             <li key={item.id} className={styles.itemRow}>
@@ -446,19 +453,29 @@ export function SimplifiedTrackerView({
                                     type="button"
                                     className={styles.iconActionBtn}
                                     aria-label={`Editar gramas de ${display.primaryName}`}
-                                    onClick={() =>
-                                      setEditing(
-                                        isEditing
-                                          ? null
-                                          : {
-                                              mealId: meal.id,
-                                              itemId: item.id,
-                                              grams: String(item.grams),
-                                              measureId: null,
-                                              multiplier: 1,
-                                            },
-                                      )
-                                    }
+                                    onClick={() => {
+                                      if (isEditing) {
+                                        setEditing(null);
+                                        return;
+                                      }
+                                      const initialMeasures = suggestHouseholdMeasures({
+                                        name: item.foodName,
+                                        source: item.foodSource ?? 'taco',
+                                        unit,
+                                      });
+                                      const matched =
+                                        initialMeasures.find((m) => m.amount === item.grams) ??
+                                        null;
+                                      setEditing({
+                                        mealId: meal.id,
+                                        itemId: item.id,
+                                        grams: String(item.grams),
+                                        portionMode:
+                                          initialMeasures.length > 0 ? 'household' : 'manual',
+                                        measureId: matched?.id ?? null,
+                                        multiplier: 1,
+                                      });
+                                    }}
                                   >
                                     <Pencil size={15} aria-hidden="true" />
                                   </button>
@@ -476,114 +493,186 @@ export function SimplifiedTrackerView({
                               {isEditing && editing && (
                                 <div className={styles.inlineEditor}>
                                   {inlineMeasures.length > 0 && (
-                                    <div className={styles.inlineMeasureChips}>
-                                      {inlineMeasures.map((m) => (
+                                    <div className={styles.inlineModeToggleRow}>
+                                      <div
+                                        className={styles.inlineModeSwitch}
+                                        role="group"
+                                        aria-label={`Modo de porção para ${display.primaryName}`}
+                                      >
                                         <button
-                                          key={m.id}
                                           type="button"
-                                          className={`${styles.inlineChip} ${
-                                            editing.measureId === m.id ? styles.inlineChipActive : ''
+                                          aria-pressed={editing.portionMode === 'household'}
+                                          className={`${styles.inlineModeBtn} ${
+                                            editing.portionMode === 'household'
+                                              ? styles.inlineModeBtnActive
+                                              : ''
+                                          }`}
+                                          onClick={() => {
+                                            const targetMeasure =
+                                              activeMeasure ?? inlineMeasures[0];
+                                            setEditing({
+                                              ...editing,
+                                              portionMode: 'household',
+                                              measureId: targetMeasure?.id ?? null,
+                                              multiplier: 1,
+                                              grams: targetMeasure
+                                                ? String(targetMeasure.amount)
+                                                : editing.grams,
+                                            });
+                                          }}
+                                        >
+                                          <Scale size={13} aria-hidden="true" />
+                                          <span>Porção caseira</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          aria-pressed={editing.portionMode === 'manual'}
+                                          className={`${styles.inlineModeBtn} ${
+                                            editing.portionMode === 'manual'
+                                              ? styles.inlineModeBtnActive
+                                              : ''
                                           }`}
                                           onClick={() =>
                                             setEditing({
                                               ...editing,
-                                              grams: String(m.amount),
-                                              measureId: m.id,
-                                              multiplier: 1,
+                                              portionMode: 'manual',
                                             })
                                           }
                                         >
-                                          <span className={styles.inlineChipLabel}>{m.label}</span>
-                                          <span className={styles.inlineChipAmt}>
-                                            {m.amount} {m.unit}
-                                          </span>
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {activeMeasure && (
-                                    <div className={styles.inlineStepperRow}>
-                                      <span className={styles.inlineStepperLabel}>Quantidade:</span>
-                                      <div className={styles.inlineStepper}>
-                                        <button
-                                          type="button"
-                                          className={styles.inlineStepBtn}
-                                          aria-label="Diminuir porções"
-                                          disabled={editing.multiplier <= 0.5}
-                                          onClick={() => {
-                                            const next = Math.max(
-                                              0.5,
-                                              Math.round(
-                                                (editing.multiplier <= 1
-                                                  ? editing.multiplier - 0.5
-                                                  : editing.multiplier - 1) * 10,
-                                              ) / 10,
-                                            );
-                                            setEditing({
-                                              ...editing,
-                                              multiplier: next,
-                                              grams: String(
-                                                Math.max(1, Math.round(activeMeasure.amount * next)),
-                                              ),
-                                            });
-                                          }}
-                                        >
-                                          −
-                                        </button>
-                                        <span className={styles.inlineStepValue}>
-                                          {editing.multiplier}×
-                                        </span>
-                                        <button
-                                          type="button"
-                                          className={styles.inlineStepBtn}
-                                          aria-label="Aumentar porções"
-                                          disabled={editing.multiplier >= 20}
-                                          onClick={() => {
-                                            const next = Math.min(
-                                              20,
-                                              Math.round(
-                                                (editing.multiplier < 1
-                                                  ? editing.multiplier + 0.5
-                                                  : editing.multiplier + 1) * 10,
-                                              ) / 10,
-                                            );
-                                            setEditing({
-                                              ...editing,
-                                              multiplier: next,
-                                              grams: String(
-                                                Math.max(1, Math.round(activeMeasure.amount * next)),
-                                              ),
-                                            });
-                                          }}
-                                        >
-                                          +
+                                          <span>{unit}</span>
                                         </button>
                                       </div>
                                     </div>
                                   )}
 
+                                  {showHouseholdControls && (
+                                    <>
+                                      <div className={styles.inlineMeasureChips}>
+                                        {inlineMeasures.map((m) => (
+                                          <button
+                                            key={m.id}
+                                            type="button"
+                                            className={`${styles.inlineChip} ${
+                                              editing.measureId === m.id
+                                                ? styles.inlineChipActive
+                                                : ''
+                                            }`}
+                                            onClick={() =>
+                                              setEditing({
+                                                ...editing,
+                                                portionMode: 'household',
+                                                grams: String(m.amount),
+                                                measureId: m.id,
+                                                multiplier: 1,
+                                              })
+                                            }
+                                          >
+                                            <span className={styles.inlineChipLabel}>{m.label}</span>
+                                            <span className={styles.inlineChipAmt}>
+                                              {m.amount} {m.unit}
+                                            </span>
+                                          </button>
+                                        ))}
+                                      </div>
+
+                                      {activeMeasure && (
+                                        <div className={styles.inlineStepperRow}>
+                                          <span className={styles.inlineStepperLabel}>
+                                            Quantidade:
+                                          </span>
+                                          <div className={styles.inlineStepper}>
+                                            <button
+                                              type="button"
+                                              className={styles.inlineStepBtn}
+                                              aria-label="Diminuir porções"
+                                              disabled={editing.multiplier <= 0.5}
+                                              onClick={() => {
+                                                const next = Math.max(
+                                                  0.5,
+                                                  Math.round(
+                                                    (editing.multiplier <= 1
+                                                      ? editing.multiplier - 0.5
+                                                      : editing.multiplier - 1) * 10,
+                                                  ) / 10,
+                                                );
+                                                setEditing({
+                                                  ...editing,
+                                                  multiplier: next,
+                                                  grams: String(
+                                                    Math.max(
+                                                      1,
+                                                      Math.round(activeMeasure.amount * next),
+                                                    ),
+                                                  ),
+                                                });
+                                              }}
+                                            >
+                                              −
+                                            </button>
+                                            <span className={styles.inlineStepValue}>
+                                              {editing.multiplier}×
+                                            </span>
+                                            <button
+                                              type="button"
+                                              className={styles.inlineStepBtn}
+                                              aria-label="Aumentar porções"
+                                              disabled={editing.multiplier >= 20}
+                                              onClick={() => {
+                                                const next = Math.min(
+                                                  20,
+                                                  Math.round(
+                                                    (editing.multiplier < 1
+                                                      ? editing.multiplier + 0.5
+                                                      : editing.multiplier + 1) * 10,
+                                                  ) / 10,
+                                                );
+                                                setEditing({
+                                                  ...editing,
+                                                  multiplier: next,
+                                                  grams: String(
+                                                    Math.max(
+                                                      1,
+                                                      Math.round(activeMeasure.amount * next),
+                                                    ),
+                                                  ),
+                                                });
+                                              }}
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
+
                                   <div className={styles.inlineEditControls}>
-                                    <div className={styles.inlineInputBox}>
-                                      <input
-                                        type="number"
-                                        min={1}
-                                        max={5000}
-                                        step="1"
-                                        aria-label={`Nova gramagem para ${display.primaryName}`}
-                                        className={styles.inlineGramsInput}
-                                        value={editing.grams}
-                                        onChange={(e) =>
-                                          setEditing({
-                                            ...editing,
-                                            grams: e.target.value,
-                                            measureId: null,
-                                            multiplier: 1,
-                                          })
-                                        }
-                                      />
-                                      <span className={styles.inlineUnitLabel}>{unit}</span>
-                                    </div>
+                                    {showHouseholdControls ? (
+                                      <span className={styles.inlineEstimateText}>
+                                        Total: <strong>{editing.grams} {unit}</strong>
+                                      </span>
+                                    ) : (
+                                      <div className={styles.inlineInputBox}>
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={5000}
+                                          step="1"
+                                          aria-label={`Nova gramagem para ${display.primaryName}`}
+                                          className={styles.inlineGramsInput}
+                                          value={editing.grams}
+                                          onChange={(e) =>
+                                            setEditing({
+                                              ...editing,
+                                              grams: e.target.value,
+                                              measureId: null,
+                                              multiplier: 1,
+                                            })
+                                          }
+                                        />
+                                        <span className={styles.inlineUnitLabel}>{unit}</span>
+                                      </div>
+                                    )}
                                     <div className={styles.inlineEditActions}>
                                       <Button
                                         type="button"

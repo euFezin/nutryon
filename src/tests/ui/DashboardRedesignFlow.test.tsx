@@ -160,6 +160,7 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     fireEvent.click(
       (await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i }))[0],
     );
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     // Modal fecha, prévia limpa aparece na linha do Almoço e Streak sobe para 1 dia

@@ -102,6 +102,7 @@ describe('Fluxo Alimentos Personalizados (/alimentos -> /rastreador)', () => {
     )[0];
     fireEvent.click(option);
     fireEvent.click(within(dialog).getByRole('button', { name: /1 scoop \(30 g\)/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     expect(await screen.findByText(/Whey Concentrado Baunilha \(30 g\)/i)).toBeInTheDocument();

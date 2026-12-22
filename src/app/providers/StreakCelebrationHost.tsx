@@ -15,6 +15,7 @@ import {
 } from '@/hooks/useCurrentStreak';
 import { useLocalDate } from '@/hooks/useLocalDate';
 import { triggerHaptic } from '@/shared/haptics';
+import { hasBlockingOverlayOpen, subscribeOverlayPresence } from '@/shared/modalPresence';
 
 /**
  * Escuta atualizações de streak em rotas autenticadas e exibe a tela comemorativa
@@ -37,6 +38,8 @@ export function StreakCelebrationHost() {
 
   const [celebratedSummary, setCelebratedSummary] = useState<DailyStreakSummary | null>(null);
   const shownForDateRef = useRef<string | null>(null);
+  const queuedSummaryRef = useRef<DailyStreakSummary | null>(null);
+  const flushTimerRef = useRef<number | null>(null);
 
   const streakService = useMemo(
     () => new StreakService(repositories.mealLogs, repositories.dailyHabits),
@@ -51,14 +54,40 @@ export function StreakCelebrationHost() {
     location.pathname !== '/onboarding' &&
     isAuthInternalRoute(location.pathname);
 
+  const clearScheduledFlush = useCallback(() => {
+    if (flushTimerRef.current !== null) {
+      window.clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+  }, []);
+
   const evaluateCandidate = useCallback(
     (summary: DailyStreakSummary | null | undefined) => {
-      if (!isEligibleRoute || !user || !summary) return;
-      if (!summary.isTodayCompleted || summary.evaluatedDate !== today) return;
-      if (lastStreakPopupDate === today) return;
+      if (!summary) return;
+      if (!summary.isTodayCompleted || summary.evaluatedDate !== today) {
+        if (queuedSummaryRef.current?.evaluatedDate === today) {
+          queuedSummaryRef.current = null;
+        }
+        return;
+      }
+      if (!isEligibleRoute || !user) return;
+      if (lastStreakPopupDate === today) {
+        queuedSummaryRef.current = null;
+        return;
+      }
 
       const dedupeKey = `${user.id}:${today}`;
-      if (shownForDateRef.current === dedupeKey) return;
+      if (shownForDateRef.current === dedupeKey) {
+        queuedSummaryRef.current = null;
+        return;
+      }
+
+      if (hasBlockingOverlayOpen()) {
+        queuedSummaryRef.current = summary;
+        return;
+      }
+
+      queuedSummaryRef.current = null;
       shownForDateRef.current = dedupeKey;
 
       triggerHaptic('celebration');
@@ -67,6 +96,37 @@ export function StreakCelebrationHost() {
     },
     [isEligibleRoute, lastStreakPopupDate, today, updateUiPreferences, user],
   );
+
+  const scheduleQueuedFlush = useCallback(() => {
+    clearScheduledFlush();
+    if (!isEligibleRoute || !queuedSummaryRef.current || hasBlockingOverlayOpen()) {
+      return;
+    }
+    flushTimerRef.current = window.setTimeout(() => {
+      flushTimerRef.current = null;
+      const queued = queuedSummaryRef.current;
+      if (!queued || hasBlockingOverlayOpen()) return;
+      evaluateCandidate(queued);
+    }, 180);
+  }, [clearScheduledFlush, evaluateCandidate, isEligibleRoute]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeOverlayPresence(() => {
+      if (hasBlockingOverlayOpen()) {
+        clearScheduledFlush();
+      } else {
+        scheduleQueuedFlush();
+      }
+    });
+    return () => {
+      unsubscribe();
+      clearScheduledFlush();
+    };
+  }, [clearScheduledFlush, scheduleQueuedFlush]);
+
+  useEffect(() => {
+    scheduleQueuedFlush();
+  }, [location.pathname, scheduleQueuedFlush]);
 
   useEffect(() => {
     if (!isEligibleRoute || !user) return;

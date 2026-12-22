@@ -125,7 +125,10 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + var(--space-3));
+    bottom: calc(
+      var(--bottom-nav-height) + max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px)) +
+        var(--space-3)
+    );
     width: calc(100vw - 1.5rem);
     max-width: 420px;
     align-items: center;

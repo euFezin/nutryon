@@ -14,13 +14,17 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   HelpCircle,
+  Pencil,
   Plus,
   PlusCircle,
   RotateCcw,
   Scale,
   Search,
+  ShoppingBasket,
   Star,
+  Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -57,7 +61,7 @@ import {
   formatNutrientValue,
   resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
-import type { CatalogFood, CustomFood, FoodSource, MealSection } from '@/domain/types';
+import type { CatalogFood, CustomFood, FoodSource, FoodUnit, MealSection } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { QuickCreateFoodForm } from './QuickCreateFoodForm';
 import styles from './AddFoodModal.module.css';
@@ -73,6 +77,26 @@ const ptBrCollator = new Intl.Collator('pt-BR');
 
 type CollectionFilterValue = 'all' | 'recent' | 'favorites' | 'custom';
 type MobileStep = 'browse' | 'confirm';
+
+export interface AddFoodBatchItem {
+  foodId: string;
+  grams: number;
+  foodSource: FoodSource;
+  food: CatalogFood;
+}
+
+interface AddFoodDraftItem {
+  draftId: string;
+  food: CatalogFood;
+  grams: number;
+  unit: FoodUnit;
+}
+
+interface DraftKeySummary {
+  count: number;
+  totalGrams: number;
+  unit: FoodUnit;
+}
 
 export interface AddFoodModalProps {
   userId: string;
@@ -92,6 +116,8 @@ export interface AddFoodModalProps {
     food: CatalogFood,
     targetMealId?: string,
   ) => Promise<void>;
+  /** Gravação em lote dos itens da listinha antes de fechar a modal. */
+  onConfirmBatch?: (items: AddFoodBatchItem[], targetMealId?: string) => Promise<void>;
   onClose: () => void;
 }
 
@@ -116,8 +142,10 @@ interface FoodResultRowProps {
   selected: boolean;
   isFavorite: boolean;
   recentGrams?: number;
+  draftSummary?: DraftKeySummary;
   simplified?: boolean;
   onSelect: (food: CatalogFood) => void;
+  onQuickAdd?: (food: CatalogFood) => void;
   onToggleFavorite?: (food: CatalogFood) => void;
 }
 
@@ -126,8 +154,10 @@ const FoodResultRow = memo(function FoodResultRow({
   selected,
   isFavorite,
   recentGrams,
+  draftSummary,
   simplified = false,
   onSelect,
+  onQuickAdd,
   onToggleFavorite,
 }: FoodResultRowProps) {
   const energy = resolveFoodEnergy(food);
@@ -152,7 +182,7 @@ const FoodResultRow = memo(function FoodResultRow({
       <div
         className={`${styles.resultItemSimplified} ${
           selected ? styles.resultItemSimplifiedSelected : ''
-        }`}
+        } ${draftSummary ? styles.resultItemSimplifiedInList : ''}`}
       >
         <button
           type="button"
@@ -164,6 +194,11 @@ const FoodResultRow = memo(function FoodResultRow({
           <div className={styles.resultSimpleLeft}>
             <span className={styles.resultSimpleName}>{display.primaryName}</span>
             <span className={styles.resultSimpleSub}>{shortSubtitle}</span>
+            {draftSummary && (
+              <span className={styles.inListBadgeSimple}>
+                Na lista · {formatNutrientValue(draftSummary.totalGrams, draftSummary.unit)}
+              </span>
+            )}
           </div>
 
           <div className={styles.resultSimpleRight}>
@@ -171,22 +206,37 @@ const FoodResultRow = memo(function FoodResultRow({
               <strong className={styles.resultSimpleKcal}>{simpleKcal}</strong>
               <span className={styles.resultSimpleUnit}>/ 100{foodUnit}</span>
             </div>
-            <span
-              className={`${styles.resultSimpleIndicator} ${
-                selected ? styles.resultSimpleIndicatorActive : ''
-              }`}
-              aria-hidden="true"
-            >
-              {selected ? <Check size={15} /> : <Plus size={16} />}
-            </span>
           </div>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.resultSimpleIndicator} ${styles.resultSimpleQuickAddBtn} ${
+            draftSummary ? styles.resultSimpleIndicatorActive : ''
+          }`}
+          aria-label={`Incluir ${display.primaryName} na listinha`}
+          title="Incluir na listinha em 1 toque"
+          onClick={(event) => {
+            event.stopPropagation();
+            (onQuickAdd ?? onSelect)(food);
+          }}
+        >
+          {draftSummary ? (
+            <span className={styles.quickAddCount}>{draftSummary.count}</span>
+          ) : (
+            <Plus size={16} aria-hidden="true" />
+          )}
         </button>
       </div>
     );
   }
 
   return (
-    <div className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''}`}>
+    <div
+      className={`${styles.resultItem} ${selected ? styles.resultItemSelected : ''} ${
+        draftSummary ? styles.resultItemInList : ''
+      }`}
+    >
       <button
         type="button"
         role="option"
@@ -220,6 +270,11 @@ const FoodResultRow = memo(function FoodResultRow({
                 <span className={styles.resultPrepText}>{prepText}</span>
               </>
             ))}
+          {draftSummary && (
+            <span className={styles.inListBadge}>
+              Na listinha · {formatNutrientValue(draftSummary.totalGrams, draftSummary.unit)}
+            </span>
+          )}
           {recentGrams !== undefined && (
             <span className={styles.recentGramsHint}>
               Última: {formatNutrientValue(recentGrams, foodUnit)}
@@ -268,12 +323,18 @@ const FoodResultRow = memo(function FoodResultRow({
 
         <button
           type="button"
-          className={styles.quickSelectCircleBtn}
-          aria-label={`Selecionar ${display.primaryName}`}
-          title="Selecionar alimento"
-          onClick={() => onSelect(food)}
+          className={`${styles.quickSelectCircleBtn} ${
+            draftSummary ? styles.quickSelectCircleBtnActive : ''
+          }`}
+          aria-label={`Incluir ${display.primaryName} na listinha`}
+          title="Incluir na listinha"
+          onClick={() => (onQuickAdd ?? onSelect)(food)}
         >
-          <Plus size={15} aria-hidden="true" />
+          {draftSummary ? (
+            <span className={styles.quickAddCount}>{draftSummary.count}</span>
+          ) : (
+            <Plus size={15} aria-hidden="true" />
+          )}
         </button>
       </div>
     </div>
@@ -287,6 +348,7 @@ interface FoodResultsListProps {
   favoriteKeys: ReadonlySet<string>;
   totalFavoritesCount: number;
   recentGramsByKey: ReadonlyMap<string, number>;
+  draftSummaryByKey: ReadonlyMap<string, DraftKeySummary>;
   totalRecentCount: number;
   searching: boolean;
   simplified?: boolean;
@@ -296,6 +358,7 @@ interface FoodResultsListProps {
   category: string;
   supplementGuidance: SupplementGuidanceInfo | null;
   onSelectFood: (food: CatalogFood) => void;
+  onQuickAddFood: (food: CatalogFood) => void;
   onToggleFavorite?: (food: CatalogFood) => void;
   onExploreCatalog: () => void;
   onLoadMore: () => void;
@@ -312,6 +375,7 @@ const FoodResultsList = memo(function FoodResultsList({
   favoriteKeys,
   totalFavoritesCount,
   recentGramsByKey,
+  draftSummaryByKey,
   totalRecentCount,
   searching,
   simplified = false,
@@ -321,6 +385,7 @@ const FoodResultsList = memo(function FoodResultsList({
   category,
   supplementGuidance,
   onSelectFood,
+  onQuickAddFood,
   onToggleFavorite,
   onExploreCatalog,
   onLoadMore,
@@ -413,14 +478,16 @@ const FoodResultsList = memo(function FoodResultsList({
           {items.map((food) => {
             const key = buildFoodFavoriteKey(food.source, food.id);
             return (
-              <FoodResultRow
+                <FoodResultRow
                 key={`${food.source}:${food.id}`}
                 food={food}
                 selected={selectedFoodId === food.id}
                 isFavorite={favoriteKeys.has(key)}
                 recentGrams={sourceFilter === 'recent' ? recentGramsByKey.get(key) : undefined}
+                draftSummary={draftSummaryByKey.get(key)}
                 simplified={simplified}
                 onSelect={onSelectFood}
+                onQuickAdd={onQuickAddFood}
                 onToggleFavorite={onToggleFavorite}
               />
             );
@@ -449,6 +516,7 @@ export function AddFoodModal({
   onSelectMealId,
   onCreateMeal,
   onConfirm,
+  onConfirmBatch,
   onClose,
 }: AddFoodModalProps) {
   const isMobileLayout = useMediaQuery('(max-width: 820px)');
@@ -507,9 +575,14 @@ export function AddFoodModal({
   });
   const [searching, setSearching] = useState(true);
   const [selectedFood, setSelectedFood] = useState<CatalogFood | null>(null);
+  const [draftItems, setDraftItems] = useState<AddFoodDraftItem[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [reviewListOpen, setReviewListOpen] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [showFoodDetails, setShowFoodDetails] = useState(false);
   const [gramsInput, setGramsInput] = useState('100');
   const gramsTouchedRef = useRef(false);
+  const preserveGramsOnNextSelectRef = useRef(false);
 
   const [activeMealId, setActiveMealId] = useState<string | undefined>(selectedMealId);
   const [showCreateMeal, setShowCreateMeal] = useState(false);
@@ -534,10 +607,21 @@ export function AddFoodModal({
     }
   }, [isMobileLayout]);
 
+  const handleRequestClose = useCallback(() => {
+    if (saving) return;
+    if (draftItems.length > 0) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    onClose();
+  }, [draftItems.length, onClose, saving]);
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        if (showCreateMeal) {
+        if (discardConfirmOpen) {
+          setDiscardConfirmOpen(false);
+        } else if (showCreateMeal) {
           setShowCreateMeal(false);
           setMealError(null);
         } else if (showQuickCreate) {
@@ -545,13 +629,20 @@ export function AddFoodModal({
         } else if (isMobileLayout && mobileStep === 'confirm') {
           setMobileStep('browse');
         } else {
-          onClose();
+          handleRequestClose();
         }
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileLayout, mobileStep, onClose, showCreateMeal, showQuickCreate]);
+  }, [
+    discardConfirmOpen,
+    handleRequestClose,
+    isMobileLayout,
+    mobileStep,
+    showCreateMeal,
+    showQuickCreate,
+  ]);
 
   const favoriteKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -946,10 +1037,101 @@ export function AddFoodModal({
   const handleToggleHouseholdMode = useCallback(() => {
     setHouseholdEnabled((prev) => {
       const next = !prev;
-      void updateUiPreferences({ householdMeasuresEnabled: next });
+      void updateUiPreferences(
+        useSimplifiedModalRef.current
+          ? { simplifiedHouseholdMeasuresEnabled: next }
+          : { householdMeasuresEnabled: next },
+      );
       return next;
     });
   }, [updateUiPreferences]);
+
+  const draftSummaryByKey = useMemo(() => {
+    const map = new Map<string, DraftKeySummary>();
+    for (const item of draftItems) {
+      const key = buildFoodFavoriteKey(item.food.source, item.food.id);
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.totalGrams += item.grams;
+      } else {
+        map.set(key, { count: 1, totalGrams: item.grams, unit: item.unit });
+      }
+    }
+    return map;
+  }, [draftItems]);
+
+  const draftTotals = useMemo(() => {
+    let totalKcal = 0;
+    for (const item of draftItems) {
+      const calc = calculatePortionNutrients(item.food, item.grams);
+      if (typeof calc.nutrients.kcal === 'number') {
+        totalKcal += calc.nutrients.kcal;
+      }
+    }
+    return {
+      count: draftItems.length,
+      totalKcal: Math.round(totalKcal),
+    };
+  }, [draftItems]);
+
+  const resolveInitialGramsForFood = useCallback((food: CatalogFood): number => {
+    if (sourceFilterRef.current === 'recent') {
+      const lastGrams = recentGramsByKeyRef.current.get(
+        buildFoodFavoriteKey(food.source, food.id),
+      );
+      if (lastGrams !== undefined && lastGrams > 0) {
+        return lastGrams;
+      }
+    }
+    if (food.servingGrams !== null && food.servingGrams > 0) {
+      return food.servingGrams;
+    }
+    const measures = suggestHouseholdMeasures(food);
+    if (householdEnabled && measures.length > 0) {
+      return measures[0].amount;
+    }
+    return 100;
+  }, [householdEnabled]);
+
+  const upsertDraftItem = useCallback(
+    (food: CatalogFood, grams: number, targetDraftId: string | null = null): string | null => {
+      if (grams <= 0) return null;
+      const portionCheck = calculatePortionNutrients(food, grams);
+      if (!portionCheck.isLoggable) return null;
+      const unit = resolveFoodUnit(food);
+
+      if (targetDraftId) {
+        setDraftItems((prev) =>
+          prev.map((entry) =>
+            entry.draftId === targetDraftId ? { ...entry, food, grams, unit } : entry,
+          ),
+        );
+        return targetDraftId;
+      }
+
+      const nextDraftId = crypto.randomUUID();
+      setDraftItems((prev) => [...prev, { draftId: nextDraftId, food, grams, unit }]);
+      setDiscardConfirmOpen(false);
+      return nextDraftId;
+    },
+    [],
+  );
+
+  const handleRemoveDraftItem = useCallback(
+    (draftId: string) => {
+      setDraftItems((prev) => {
+        const next = prev.filter((item) => item.draftId !== draftId);
+        if (next.length === 0) {
+          setReviewListOpen(false);
+          setDiscardConfirmOpen(false);
+        }
+        return next;
+      });
+      setEditingDraftId((prevId) => (prevId === draftId ? null : prevId));
+    },
+    [],
+  );
 
   const handleFocusSearch = useCallback(() => {
     setShowQuickCreate(false);
@@ -972,10 +1154,11 @@ export function AddFoodModal({
       setSelectedMeasureId(null);
       setMeasureMultiplier(1);
       setMultiplierInput('1');
-      setGramsInput(created.servingGrams !== null ? String(created.servingGrams) : '100');
+      const initialGrams = created.servingGrams !== null ? created.servingGrams : 100;
+      setGramsInput(String(initialGrams));
       gramsTouchedRef.current = false;
       setError(null);
-      if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
+      if (!useSimplifiedModalRef.current && isMobileLayoutRef.current) {
         setHasVisitedConfirmStep(true);
         setMobileStep('confirm');
       }
@@ -984,48 +1167,96 @@ export function AddFoodModal({
     [trackerService, userId],
   );
 
-  const handleSelectFood = useCallback((food: CatalogFood) => {
-    if (useSimplifiedModalRef.current) {
-      let deselected = false;
-      setSelectedFood((prev) => {
-        if (prev && prev.id === food.id && prev.source === food.source) {
-          deselected = true;
-          return null;
+  const handleSelectFood = useCallback(
+    (food: CatalogFood) => {
+      if (useSimplifiedModalRef.current) {
+        let deselected = false;
+        setSelectedFood((prev) => {
+          if (prev && prev.id === food.id && prev.source === food.source) {
+            deselected = true;
+            return null;
+          }
+          return food;
+        });
+        setEditingDraftId(null);
+        setDrawerDragOffsetY(0);
+        if (deselected) {
+          setError(null);
+          return;
         }
-        return food;
-      });
-      setDrawerDragOffsetY(0);
-      if (deselected) {
+        setSelectedMeasureId(null);
+        setMeasureMultiplier(1);
+        setMultiplierInput('1');
         setError(null);
+        const initialGrams = resolveInitialGramsForFood(food);
+        setGramsInput(String(initialGrams));
+        gramsTouchedRef.current = false;
         return;
       }
-    } else {
+
       setSelectedFood(food);
-    }
-    setSelectedMeasureId(null);
-    setMeasureMultiplier(1);
-    setMultiplierInput('1');
-    setError(null);
-    if (sourceFilterRef.current === 'recent') {
-      const lastGrams = recentGramsByKeyRef.current.get(
-        buildFoodFavoriteKey(food.source, food.id),
-      );
-      setGramsInput(
-        lastGrams !== undefined
-          ? String(lastGrams)
-          : food.servingGrams !== null
-            ? String(food.servingGrams)
-            : '100',
-      );
-      gramsTouchedRef.current = false;
-    } else if (!gramsTouchedRef.current) {
-      setGramsInput(food.servingGrams !== null ? String(food.servingGrams) : '100');
-    }
-    if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
-      setHasVisitedConfirmStep(true);
-      setMobileStep('confirm');
-    }
-  }, []);
+      setEditingDraftId(null);
+      setSelectedMeasureId(null);
+      setMeasureMultiplier(1);
+      setMultiplierInput('1');
+      setError(null);
+
+      let resolvedGrams = resolveInitialGramsForFood(food);
+      if (preserveGramsOnNextSelectRef.current) {
+        const currentParsed = Number(gramsInput.replace(',', '.'));
+        if (Number.isFinite(currentParsed) && currentParsed > 0) {
+          resolvedGrams = currentParsed;
+        }
+        preserveGramsOnNextSelectRef.current = false;
+      } else {
+        gramsTouchedRef.current = false;
+      }
+
+      setGramsInput(String(resolvedGrams));
+      if (isMobileLayoutRef.current) {
+        setHasVisitedConfirmStep(true);
+        setMobileStep('confirm');
+      }
+    },
+    [gramsInput, resolveInitialGramsForFood],
+  );
+
+  const handleQuickAddFood = useCallback(
+    (food: CatalogFood) => {
+      const grams = resolveInitialGramsForFood(food);
+      const check = calculatePortionNutrients(food, grams);
+      if (!check.isLoggable) {
+        handleSelectFood(food);
+        return;
+      }
+      const addedId = upsertDraftItem(food, grams);
+      setError(null);
+      if (!useSimplifiedModalRef.current) {
+        setSelectedFood(food);
+        setGramsInput(String(grams));
+        setEditingDraftId(addedId);
+      }
+    },
+    [handleSelectFood, resolveInitialGramsForFood, upsertDraftItem],
+  );
+
+  const handleEditDraftItem = useCallback(
+    (item: AddFoodDraftItem) => {
+      setSelectedFood(item.food);
+      setEditingDraftId(item.draftId);
+      setSelectedMeasureId(null);
+      setMeasureMultiplier(1);
+      setMultiplierInput('1');
+      setGramsInput(String(item.grams));
+      gramsTouchedRef.current = true;
+      setReviewListOpen(false);
+      setError(null);
+      if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
+        setMobileStep('confirm');
+      }
+    },
+    [],
+  );
 
   const handleChangeSource = useCallback((nextSource: CollectionFilterValue) => {
     if (nextSource === 'recent') {
@@ -1176,6 +1407,34 @@ export function AddFoodModal({
     }
   }
 
+  async function handleCommitBatch() {
+    if (draftItems.length === 0) {
+      setError('Selecione ao menos um alimento para adicionar à refeição.');
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      const payload: AddFoodBatchItem[] = draftItems.map((entry) => ({
+        foodId: entry.food.id,
+        grams: entry.grams,
+        foodSource: entry.food.source,
+        food: entry.food,
+      }));
+      if (onConfirmBatch) {
+        await onConfirmBatch(payload, activeMealId);
+      } else {
+        for (const item of payload) {
+          await onConfirm(item.foodId, item.grams, item.foodSource, item.food, activeMealId);
+        }
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao adicionar alimentos.');
+      setSaving(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedFood) {
@@ -1195,13 +1454,19 @@ export function AddFoodModal({
     }
 
     setError(null);
-    setSaving(true);
-    try {
-      await onConfirm(selectedFood.id, validGrams, selectedFood.source, selectedFood, activeMealId);
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao adicionar alimento.');
-      setSaving(false);
+
+    if (useSimplifiedModal) {
+      upsertDraftItem(selectedFood, validGrams, editingDraftId);
+      setSelectedFood(null);
+      setEditingDraftId(null);
+      return;
+    }
+
+    upsertDraftItem(selectedFood, validGrams, editingDraftId);
+    setEditingDraftId(null);
+
+    if (isMobileLayout && mobileStep === 'confirm') {
+      setMobileStep('browse');
     }
   }
 
@@ -1213,6 +1478,7 @@ export function AddFoodModal({
       .join(' ')
       .replace(/\bde vaca\b/i, 'vaca')
       .trim();
+    preserveGramsOnNextSelectRef.current = gramsTouchedRef.current;
     setSourceFilter('all');
     setCategory('');
     setQuery(rootTerm);
@@ -1254,6 +1520,34 @@ export function AddFoodModal({
     setMultiplierInput('1');
     setGramsInput(String(defaultMeasure.amount));
   }, [isExclusiveHousehold, householdMeasures, selectedMeasureId]);
+
+  useEffect(() => {
+    if (useSimplifiedModal || !editingDraftId || !selectedFood || validGrams <= 0) return;
+    const portionCheck = calculatePortionNutrients(selectedFood, validGrams);
+    if (!portionCheck.isLoggable) return;
+    setDraftItems((prev) => {
+      let changed = false;
+      const next = prev.map((entry) => {
+        if (
+          entry.draftId !== editingDraftId ||
+          entry.food.id !== selectedFood.id ||
+          entry.food.source !== selectedFood.source
+        ) {
+          return entry;
+        }
+        if (entry.grams === validGrams) {
+          return entry;
+        }
+        changed = true;
+        return {
+          ...entry,
+          grams: validGrams,
+          unit: resolveFoodUnit(selectedFood),
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, [editingDraftId, selectedFood, useSimplifiedModal, validGrams]);
 
   function applyMeasureMultiplier(nextRaw: number) {
     if (!activeHouseholdMeasure) return;
@@ -1369,7 +1663,7 @@ export function AddFoodModal({
       mobileMode="fullscreen"
       closeOnEscape={false}
       className={`${styles.modalDialog} ${useSimplifiedModal ? styles.modalDialogSimplified : ''}`}
-      onClose={onClose}
+      onClose={handleRequestClose}
     >
       <div
         className={`${styles.modalInner} ${
@@ -1380,6 +1674,27 @@ export function AddFoodModal({
               : ''
         }`}
       >
+        {discardConfirmOpen && (
+          <div className={styles.discardConfirmBanner} role="alertdialog" aria-label="Confirmar descarte da listinha">
+            <span className={styles.discardConfirmText}>
+              Você tem {draftItems.length}{' '}
+              {draftItems.length === 1 ? 'item' : 'itens'} na listinha. Deseja descartar sem salvar?
+            </span>
+            <div className={styles.discardConfirmActions}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setDiscardConfirmOpen(false)}
+              >
+                Continuar editando
+              </Button>
+              <Button type="button" size="sm" variant="danger" onClick={onClose}>
+                Descartar e sair
+              </Button>
+            </div>
+          </div>
+        )}
         {!useSimplifiedModal && isMobileLayout && mobileStep === 'confirm' && (
           <div className={styles.mobileStepBar}>
             <Button
@@ -1668,6 +1983,7 @@ export function AddFoodModal({
                 favoriteKeys={favoriteKeys}
                 totalFavoritesCount={favoriteFoods.length}
                 recentGramsByKey={recentGramsByKey}
+                draftSummaryByKey={draftSummaryByKey}
                 totalRecentCount={recentItems.length}
                 searching={searching}
                 simplified={useSimplifiedModal}
@@ -1677,12 +1993,13 @@ export function AddFoodModal({
                 category={category}
                 supplementGuidance={supplementGuidance}
                 onSelectFood={handleSelectFood}
+                onQuickAddFood={handleQuickAddFood}
                 onToggleFavorite={favoriteService ? handleToggleFavorite : undefined}
                 onExploreCatalog={handleExploreCatalog}
                 onLoadMore={handleLoadMore}
                 onClearFilters={handleClearFilters}
                 onOpenQuickCreate={canCreateCustom ? () => setShowQuickCreate(true) : undefined}
-                onClose={onClose}
+                onClose={handleRequestClose}
                 onKeyDown={handleResultsKeyDown}
               />
 
@@ -1690,18 +2007,24 @@ export function AddFoodModal({
                 isMobileLayout &&
                 hasVisitedConfirmStep &&
                 selectedFood &&
-                selectedDisplay && (
+                selectedDisplay &&
+                !draftSummaryByKey.has(buildFoodFavoriteKey(selectedFood.source, selectedFood.id)) &&
+                !(preview && !preview.isLoggable) && (
                 <div className={styles.mobileSelectedBar}>
                   <div className={styles.mobileSelectedInfo}>
                     <span className={styles.mobileSelectedHint}>Selecionado</span>
                     <strong className={styles.mobileSelectedName}>
-                      {selectedDisplay.primaryName}
+                      {selectedDisplay.primaryName} · {formatNutrientValue(validGrams, selectedUnit)}
                     </strong>
                   </div>
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => setMobileStep('confirm')}
+                    variant="secondary"
+                    onClick={() => {
+                      setHasVisitedConfirmStep(true);
+                      setMobileStep('confirm');
+                    }}
                   >
                     Ajustar porção
                     <ArrowRight size={15} aria-hidden="true" />
@@ -2207,17 +2530,54 @@ export function AddFoodModal({
                   </div>
 
                   <div className={styles.footer}>
-                    <Button type="button" variant="secondary" onClick={onClose}>
-                      Cancelar
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={
-                        saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)
-                      }
-                    >
-                      {saving ? 'Adicionando...' : 'Adicionar à refeição'}
-                    </Button>
+                    {isMobileLayout && mobileStep === 'confirm' ? (
+                      <>
+                        {editingDraftId && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => {
+                              handleRemoveDraftItem(editingDraftId);
+                              setMobileStep('browse');
+                            }}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            Remover
+                          </Button>
+                        )}
+                        <Button
+                          type="submit"
+                          disabled={validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          {editingDraftId ? 'Atualizar na listinha' : 'Incluir na listinha'}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        {editingDraftId ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => handleRemoveDraftItem(editingDraftId)}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            Remover da listinha
+                          </Button>
+                        ) : (
+                          <Button type="button" variant="secondary" onClick={handleRequestClose}>
+                            Cancelar
+                          </Button>
+                        )}
+                        <Button
+                          type="submit"
+                          disabled={validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
+                        >
+                          <Plus size={15} aria-hidden="true" />
+                          {editingDraftId ? 'Atualizar na listinha' : 'Incluir na listinha'}
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </form>
               ) : (
@@ -2325,6 +2685,22 @@ export function AddFoodModal({
                         }
                         aria-hidden="true"
                       />
+                    </button>
+                  )}
+                  {householdMeasures.length > 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={householdEnabled}
+                      className={`${styles.simplifiedModeQuickBtn} ${
+                        householdEnabled ? styles.simplifiedModeQuickBtnActive : ''
+                      }`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleToggleHouseholdMode();
+                      }}
+                    >
+                      <Scale size={13} aria-hidden="true" />
+                      <span>{householdEnabled ? 'Caseira' : selectedUnit}</span>
                     </button>
                   )}
                   {isExclusiveHousehold && (
@@ -2560,9 +2936,102 @@ export function AddFoodModal({
               disabled={saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
             >
               <CheckCircle2 size={19} aria-hidden="true" />
-              <span>{saving ? 'Adicionando...' : 'Confirmar e adicionar'}</span>
+              <span>{editingDraftId ? 'Atualizar na listinha' : 'Incluir na listinha'}</span>
             </button>
           </form>
+        )}
+
+        {!showQuickCreate && draftItems.length > 0 && !(useSimplifiedModal && selectedFood) && (
+          <div className={styles.batchDock} aria-label="Listinha de alimentos selecionados">
+            {reviewListOpen && (
+              <div className={styles.batchReviewDrawer}>
+                <div className={styles.batchReviewHeader}>
+                  <strong>Itens na listinha ({draftTotals.count})</strong>
+                  <button
+                    type="button"
+                    className={styles.batchClearBtn}
+                    onClick={() => {
+                      setDraftItems([]);
+                      setEditingDraftId(null);
+                      setReviewListOpen(false);
+                    }}
+                  >
+                    Limpar tudo
+                  </button>
+                </div>
+
+                <ul className={styles.batchReviewList}>
+                  {draftItems.map((entry) => {
+                    const itemDisplay = formatFoodDisplay(entry.food);
+                    const itemNutrients = calculatePortionNutrients(entry.food, entry.grams);
+                    const itemKcal =
+                      typeof itemNutrients.nutrients.kcal === 'number'
+                        ? Math.round(itemNutrients.nutrients.kcal)
+                        : 0;
+                    return (
+                      <li key={entry.draftId} className={styles.batchReviewItem}>
+                        <div className={styles.batchReviewInfo}>
+                          <strong className={styles.batchReviewName}>
+                            {itemDisplay.primaryName}
+                          </strong>
+                          <span className={styles.batchReviewMeta}>
+                            {formatNutrientValue(entry.grams, entry.unit)} · {itemKcal} kcal
+                          </span>
+                        </div>
+                        <div className={styles.batchReviewActions}>
+                          <button
+                            type="button"
+                            className={styles.batchItemIconBtn}
+                            aria-label={`Editar porção de ${itemDisplay.primaryName}`}
+                            onClick={() => handleEditDraftItem(entry)}
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.batchItemIconBtnDanger}
+                            aria-label={`Remover ${itemDisplay.primaryName} da listinha`}
+                            onClick={() => handleRemoveDraftItem(entry.draftId)}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div className={styles.batchBar}>
+              <button
+                type="button"
+                className={styles.batchSummaryBtn}
+                aria-expanded={reviewListOpen}
+                onClick={() => setReviewListOpen((open) => !open)}
+              >
+                <ShoppingBasket size={16} aria-hidden="true" className={styles.batchBasketIcon} />
+                <span>
+                  {draftTotals.count} {draftTotals.count === 1 ? 'item' : 'itens'} ·{' '}
+                  {draftTotals.totalKcal.toLocaleString('pt-BR')} kcal
+                </span>
+                {reviewListOpen ? (
+                  <ChevronDown size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronUp size={15} aria-hidden="true" />
+                )}
+              </button>
+
+              <Button
+                type="button"
+                className={styles.batchConfirmBtn}
+                disabled={saving || draftItems.length === 0}
+                onClick={() => void handleCommitBatch()}
+              >
+                {saving ? 'Adicionando...' : 'Adicionar à refeição'}
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     </Modal>

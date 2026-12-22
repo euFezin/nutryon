@@ -266,6 +266,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     ).not.toBeInTheDocument();
 
     const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    expect(bottomNav.closest('.app-shell')).toBeNull();
     expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
     expect(within(bottomNav).queryByRole('link', { name: /^Refeições$/i })).not.toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();

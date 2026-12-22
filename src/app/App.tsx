@@ -211,9 +211,9 @@ function AppShellRoutes() {
         </Routes>
       </main>
         {!hideFooter && <Footer />}
-        {!isOnboardingRoute && <BottomNav />}
-        <StreakCelebrationHost />
       </div>
+      {!isOnboardingRoute && <BottomNav />}
+      <StreakCelebrationHost />
     </ToastProvider>
   );
 }

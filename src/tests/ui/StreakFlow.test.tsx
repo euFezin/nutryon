@@ -89,6 +89,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     fireEvent.click(
       (await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i }))[0],
     );
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
     expect(await screen.findByText(/Arroz integral cozido \(100 g\)/i)).toBeInTheDocument();
 

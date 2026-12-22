@@ -66,11 +66,11 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     expect(unavailableMilk).not.toHaveTextContent(/TACO #458/i);
     fireEvent.click(unavailableMilk);
 
-    // Exibe alerta explícito e desabilita confirmação para não registrar 0 kcal
+    // Exibe alerta explícito e desabilita inclusão para não registrar 0 kcal
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
       /Dados nutricionais indisponíveis na fonte oficial/i,
     );
-    expect(within(dialog).getByRole('button', { name: /Adicionar à refeição/i })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /Incluir na listinha/i })).toBeDisabled();
 
     // 2. Define gramagem manual (180) e aciona atalho "Buscar equivalente na TBCA/USP"
     const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
@@ -90,7 +90,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
     ).toBe('180');
     expect(
-      within(dialog).getByRole('button', { name: /Adicionar à refeição/i }),
+      within(dialog).getByRole('button', { name: /Incluir na listinha/i }),
     ).not.toBeDisabled();
   });
 
@@ -254,14 +254,17 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       );
       fireEvent.click(riceOption);
 
-      // Etapa 2 (confirm): exibe "Voltar aos resultados", input de gramas e CTA de confirmação
+      // Etapa 2 (confirm): seleciona antes de entrar na listinha, exibe "Voltar aos resultados", input de gramas e CTA "Incluir na listinha"
+      expect(
+        within(dialog).queryByRole('button', { name: /1 item ·/i }),
+      ).not.toBeInTheDocument();
       expect(
         within(dialog).getByRole('button', { name: /Voltar aos resultados/i }),
       ).toBeInTheDocument();
       const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
       fireEvent.change(gramsInput, { target: { value: '180' } });
 
-      // Volta para Etapa 1 -> busca preservada e atalho "Ajustar porção" disponível
+      // Volta para Etapa 1 -> busca preservada e atalho "Ajustar porção" disponível antes mesmo de incluir na listinha
       fireEvent.click(within(dialog).getByRole('button', { name: /Voltar aos resultados/i }));
       expect(
         (within(dialog).getByLabelText(/Pesquisar alimento/i) as HTMLInputElement).value,
@@ -271,10 +274,25 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       expect(
         (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
       ).toBe('180');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
 
+      // Volta para lista com o item na listinha (180 g), oculta barra redundante "Ajustar porção" e permite expandir e confirmar pela barra fixa inferior
+      expect(within(dialog).getByText(/Na listinha · 180 g/i)).toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole('button', { name: /Ajustar porção/i }),
+      ).not.toBeInTheDocument();
+      const batchSummaryBtn = within(dialog).getByRole('button', { name: /1 item ·/i });
+      fireEvent.click(batchSummaryBtn);
+      expect(batchSummaryBtn).toHaveAttribute('aria-expanded', 'true');
       fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
       await waitFor(() => {
-        expect(onConfirm).toHaveBeenCalledTimes(1);
+        expect(onConfirm).toHaveBeenCalledWith(
+          expect.any(String),
+          180,
+          expect.any(String),
+          expect.any(Object),
+          undefined,
+        );
       });
     } finally {
       Object.defineProperty(window, 'matchMedia', {
@@ -574,16 +592,17 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       expect(options[1]).toHaveTextContent(/Última: 70 g/i);
     });
 
-    // Primeiro recente selecionado já pré-preenche 180 g
+    // Primeiro recente selecionado já pré-preenche 180 g e entra na listinha
     const gramsInput = within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement;
     expect(gramsInput.value).toBe('180');
 
-    // Ao clicar no segundo recente (Pão francês — 70 g), atualiza automaticamente para 70 g
+    // Ao clicar no segundo recente (Pão francês — 70 g), pré-preenche 70 g antes de incluir na listinha
     const secondOption = within(listbox).getAllByRole('option')[1];
     fireEvent.click(secondOption);
     expect(gramsInput.value).toBe('70');
 
-    // Confirma adição em 1 clique com os 70 g pré-preenchidos
+    // Inclui na listinha e confirma adição com os 70 g pré-preenchidos
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
     await waitFor(() => {
       expect(onConfirm).toHaveBeenCalledWith(
@@ -594,6 +613,85 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
         undefined,
       );
     });
+  });
+
+  it('suporta listinha em lote no AddFoodModal: adiciona múltiplos itens sem fechar, permite editar/remover, confirma descarte e grava em lote no final', async () => {
+    const trackerService = new CalorieTrackerService(
+      bundle.repositories.mealLogs,
+      bundle.repositories.foodCatalog,
+      bundle.repositories.customFoods,
+      bundle.repositories.tbcaCatalog,
+    );
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    const onConfirmBatch = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <AddFoodModal
+          userId={userId}
+          mealName="Almoço"
+          trackerService={trackerService}
+          onConfirm={onConfirm}
+          onConfirmBatch={onConfirmBatch}
+          onClose={onClose}
+        />
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const searchInput = within(dialog).getByLabelText(/Pesquisar alimento/i);
+
+    fireEvent.change(searchInput, { target: { value: 'arroz integral cozido' } });
+    const riceOption = (
+      await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i })
+    )[0];
+    fireEvent.click(riceOption);
+    // Ainda não entra na listinha antes de informar o peso e confirmar Incluir na listinha
+    expect(within(dialog).queryByRole('button', { name: /1 item ·/i })).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/Quantidade consumida/i), {
+      target: { value: '150' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
+
+    // Modal permanece aberta após primeiro item e exibe badge + barra fixa
+    expect(onClose).not.toHaveBeenCalled();
+    expect(within(dialog).getByText(/Na listinha · 150 g/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /1 item ·/i })).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'feijao carioca cozido' } });
+    const beanOption = (
+      await within(dialog).findAllByRole('option', { name: /Feijão.*carioca.*cozido/i })
+    )[0];
+    fireEvent.click(beanOption);
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
+
+    // 2 itens acumulados na barra inferior
+    expect(within(dialog).getByRole('button', { name: /2 itens ·/i })).toBeInTheDocument();
+
+    // Tentar fechar com itens pendentes exibe confirmação de descarte
+    fireEvent.click(within(dialog).getByRole('button', { name: /Fechar seleção de alimentos/i }));
+    expect(
+      within(dialog).getByRole('alertdialog', { name: /Confirmar descarte da listinha/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Continuar editando/i }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Confirma gravação única em lote e fecha modal
+    fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
+    await waitFor(() => {
+      expect(onConfirmBatch).toHaveBeenCalledTimes(1);
+    });
+    expect(onConfirmBatch).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ grams: 150 }),
+        expect.objectContaining({ grams: 100 }),
+      ],
+      undefined,
+    );
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('oferece medidas caseiras calibradas com multiplicador 2x, guia visual, exclusão de suplementos e criação rápida inline no AddFoodModal', async () => {

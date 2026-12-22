@@ -157,7 +157,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
     fireEvent.click(riceSimpleOption);
 
-    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas, botão de favoritar e CTA laranja "Confirmar e adicionar"
+    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas, toggle rápido Caseira/g, botão de favoritar e CTA "Incluir na listinha"
     expect(within(addDialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
     expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
     const favBtn = within(addDialog).getByRole('button', { name: /Adicionar .* aos favoritos/i });
@@ -165,14 +165,19 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(
       await within(addDialog).findByRole('button', { name: /Remover .* dos favoritos/i }),
     ).toBeInTheDocument();
-    fireEvent.click(within(addDialog).getByRole('button', { name: /Confirmar e adicionar/i }));
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
+
+    // Gaveta fecha, modal permanece aberta com barra fixa inferior e só fecha ao confirmar lote
+    expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /1 item ·/i })).toBeInTheDocument();
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // Navega para Hábitos (/habitos) no Modo Simplificado: botões amplos, sem accordions e steppers livres de horas e minutos no sono
+    // Navega para Hábitos (/habitos) no Modo Simplificado: título curto "Hábitos", botões amplos e steppers livres
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Hábitos$/i }));
-    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ajustes avançados/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /\+ 1\.000 passos/i }));
     expect(await screen.findByText(/~40 kcal gastas/i)).toBeInTheDocument();
@@ -302,8 +307,33 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     )[0];
     fireEvent.click(riceOption);
 
-    // Com porções caseiras desligadas, a gaveta exibe entrada direta em gramas (e sem guia de porções)
+    // Com porções caseiras desligadas, a gaveta exibe entrada direta em gramas (e sem guia de porções) e permite religar em 1 toque
     expect(within(addDialog).getByLabelText(/Quantidade/i)).toBeInTheDocument();
     expect(within(addDialog).queryByRole('button', { name: /Guia de porções/i })).not.toBeInTheDocument();
+    fireEvent.click(within(addDialog).getByRole('button', { name: /^g$/i }));
+    expect(within(addDialog).getByRole('button', { name: /Guia de porções/i })).toBeInTheDocument();
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Em /rastreador (SimplifiedTrackerView), editar item oferece alternância rápida 1-toque entre Porção caseira e g/ml
+    fireEvent.click(within(bottomNav).getByRole('link', { name: /^Refeições$/i }));
+    const editBtn = await screen.findByRole('button', { name: /Editar gramas de Arroz cozido/i });
+    fireEvent.click(editBtn);
+
+    const modeGroup = screen.getByRole('group', { name: /Modo de porção para Arroz cozido/i });
+    const householdModeBtn = within(modeGroup).getByRole('button', { name: /Porção caseira/i });
+    const manualModeBtn = within(modeGroup).getByRole('button', { name: /^g$/i });
+    expect(householdModeBtn).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(manualModeBtn);
+    expect(manualModeBtn).toHaveAttribute('aria-pressed', 'true');
+    const inlineInput = screen.getByLabelText(/Nova gramagem para Arroz cozido/i);
+    fireEvent.change(inlineInput, { target: { value: '140' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Salvar$/i }));
+
+    expect(await screen.findByText(/·\s*140 g/i)).toBeInTheDocument();
   });
 });

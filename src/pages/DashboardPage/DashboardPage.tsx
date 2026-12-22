@@ -39,6 +39,7 @@ import { estimateStepsCalories } from '@/domain/habits/stepCalories';
 import { resolveDailyNutritionPlan } from '@/domain/metabolic/weeklyCalorieBank';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
+import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
   calculateDailyBalance,
   calculateDailyQualityTotals,
@@ -60,7 +61,10 @@ import type {
 } from '@/domain/types';
 import { useLocalDate } from '@/hooks/useLocalDate';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { AddFoodModal } from '@/pages/CalorieTrackerPage/AddFoodModal';
+import {
+  AddFoodModal,
+  type AddFoodBatchItem,
+} from '@/pages/CalorieTrackerPage/AddFoodModal';
 import { DashboardHabitsBodySection } from './DashboardHabitsBodySection';
 import { DashboardNutritionSection } from './DashboardNutritionSection';
 import { DashboardSummaryCard } from './DashboardSummaryCard';
@@ -471,6 +475,51 @@ export function DashboardPage() {
     });
   }
 
+  async function handleAddFoodBatchFromDashboard(
+    items: AddFoodBatchItem[],
+    targetMealId?: string,
+  ) {
+    if (!user || items.length === 0) return;
+    const mealId = targetMealId ?? addingToMealId;
+    if (!mealId) return;
+    const targetDate = selectedDate;
+    let updated: DailyMealLog | null = null;
+    for (const item of items) {
+      updated = await trackerService.addFoodToMeal(
+        user.id,
+        targetDate,
+        mealId,
+        item.foodId,
+        item.grams,
+        item.foodSource,
+      );
+    }
+    if (!updated) return;
+    setDayLog(updated);
+    if (targetDate === today) {
+      setTodayLogForStreak(updated);
+    }
+    const mealName = updated.meals.find((m) => m.id === mealId)?.name ?? 'refeição';
+    setAddingToMealId(null);
+    if (items.length === 1) {
+      const only = items[0];
+      const displayName = formatFoodDisplay({
+        name: only.food.name,
+        source: only.food.source,
+      }).primaryName;
+      const unit = resolveFoodUnit(only.food);
+      showToast({
+        message: `${displayName} (${only.grams} ${unit}) adicionado em ${mealName}.`,
+        tone: 'success',
+      });
+    } else {
+      showToast({
+        message: `${items.length} alimentos adicionados em ${mealName}.`,
+        tone: 'success',
+      });
+    }
+  }
+
   async function handleCreateMealFromDashboard(mealName: string): Promise<MealSection> {
     if (!user) {
       throw new Error('Sessão inválida.');
@@ -788,6 +837,7 @@ export function DashboardPage() {
           onSelectMealId={setAddingToMealId}
           onCreateMeal={handleCreateMealFromDashboard}
           onConfirm={handleAddFoodFromDashboard}
+          onConfirmBatch={handleAddFoodBatchFromDashboard}
           onClose={() => setAddingToMealId(null)}
         />
       )}

@@ -139,7 +139,7 @@ export function SimplifiedHabitsView({
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Hábitos Diários" streakRefreshKey={record?.updatedAt} />
+        <InternalPageHeader title="Hábitos" streakRefreshKey={record?.updatedAt} />
 
         <div className={styles.subHeaderRow}>
           <nav className={styles.dateNav} aria-label="Selecionar data dos hábitos">

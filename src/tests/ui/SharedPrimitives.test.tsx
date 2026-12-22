@@ -91,7 +91,7 @@ describe('Primitivos compartilhados da Onda 1 (Modal, DateNavigator e buttonClas
     });
     expect(onChange).toHaveBeenLastCalledWith('2026-12-01');
 
-    // Quando value !== today, botão Hoje deve aparecer e restaurar today
+    // Sem atalho redundante "Hoje" mesmo quando value !== today
     rerender(
       <DateNavigator
         value="2026-12-01"
@@ -102,8 +102,7 @@ describe('Primitivos compartilhados da Onda 1 (Modal, DateNavigator e buttonClas
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-    expect(onChange).toHaveBeenLastCalledWith('2026-12-08');
+    expect(screen.queryByRole('button', { name: 'Hoje' })).not.toBeInTheDocument();
   });
 
   it('buttonClassName compõe variantes e tamanhos de forma consistente', () => {

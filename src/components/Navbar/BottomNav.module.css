@@ -1,8 +1,24 @@
+.bottomSafeScrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--bottom-nav-height) * 0.62 + max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px)));
+  background: linear-gradient(
+    to top,
+    rgba(15, 23, 42, 0.96) 52%,
+    rgba(15, 23, 42, 0.68) 78%,
+    rgba(15, 23, 42, 0) 100%
+  );
+  pointer-events: none;
+  z-index: calc(var(--z-navbar) - 1);
+}
+
 .bar {
   position: fixed;
   left: max(0.75rem, env(safe-area-inset-left, 0px));
   right: max(0.75rem, env(safe-area-inset-right, 0px));
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px));
   max-width: 460px;
   margin: 0 auto;
   z-index: var(--z-navbar);
@@ -102,7 +118,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-sheet);
-  padding: 0 12px calc(var(--bottom-nav-height) + 14px + env(safe-area-inset-bottom, 0px) * 0.55);
+  padding: 0 12px calc(var(--bottom-nav-height) + 12px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px)));
   background: rgba(2, 6, 23, 0.76);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);

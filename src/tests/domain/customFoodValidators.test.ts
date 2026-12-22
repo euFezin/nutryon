@@ -28,6 +28,7 @@ describe('customFoodValidators', () => {
       category: 'Industrializados e suplementos',
       servingLabel: '1 scoop',
       servingGrams: 30,
+      unit: 'g',
       per100g: {
         kcal: 400,
         proteinG: 80,
@@ -35,6 +36,7 @@ describe('customFoodValidators', () => {
         fatG: 5,
         fiberG: 0,
         sodiumMg: 200,
+        sugarG: null,
       },
     });
   });

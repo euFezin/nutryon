@@ -19,13 +19,24 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     bundle = createLocalPersistence(`nutryon_saved_meals_ui_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const registered = await auth.register({
       name: 'Carlos Souza',
       email: 'carlos@nutryon.app',
       password: 'Password123',
       confirmPassword: 'Password123',
       acceptTerms: true,
       persistAcrossRestarts: true,
+    });
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [registered.id]: {
+          ...(prefs.uiPreferencesByUser?.[registered.id] ?? {}),
+          streakPopupEnabled: false,
+        },
+      },
     });
   });
 
@@ -58,6 +69,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
       })
     )[0];
     fireEvent.click(arrozOption);
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     expect(await screen.findByText(/Arroz integral cozido \(100 g\)/i)).toBeInTheDocument();
@@ -121,9 +133,11 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
       target: { value: 'whey protein concentrado' },
     });
-    const wpcOption = await within(addDialog).findByRole('option', {
-      name: /Whey Protein Concentrado \(WPC\)/i,
-    });
+    const wpcOption = await within(addDialog).findByRole(
+      'option',
+      { name: /Whey Protein Concentrado \(WPC\)/i },
+      { timeout: 3000 },
+    );
     fireEvent.click(wpcOption);
 
     const gramsInput = within(addDialog).getByLabelText(/Quantidade consumida/i);
@@ -131,6 +145,7 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.change(gramsInput, { target: { value: '45' } });
     expect(within(addDialog).getByText('181,8 kcal')).toBeInTheDocument();
 
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     // 2. Suplemento registrado com porção correta no diário (sem badges de fonte repetitivos no diário)

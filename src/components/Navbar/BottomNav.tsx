@@ -31,6 +31,7 @@ import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
 import { triggerHaptic } from '@/shared/haptics';
+import { registerBlockingOverlay } from '@/shared/modalPresence';
 import styles from './BottomNav.module.css';
 
 interface BottomNavTabConfig {
@@ -114,6 +115,7 @@ export function BottomNav() {
 
   useEffect(() => {
     if (!moreOpen) return;
+    const unregisterOverlay = registerBlockingOverlay();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -123,7 +125,10 @@ export function BottomNav() {
     }
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      unregisterOverlay();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [moreOpen]);
 
   if (isLoading || !user || !isMobile) {
@@ -352,6 +357,7 @@ export function BottomNav() {
         </div>
       )}
 
+      <div className={styles.bottomSafeScrim} aria-hidden="true" />
       <nav
         className={`${styles.bar} ${isSimplified ? styles.barSimplified : ''}`}
         aria-label="Navegação móvel"

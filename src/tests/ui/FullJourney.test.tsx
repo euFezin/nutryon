@@ -86,12 +86,13 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
       (await within(dialog).findAllByRole('option', { name: /Arroz integral cozido/i }))[0],
     );
     fireEvent.click(within(dialog).getByRole('button', { name: '100 g' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
     expect(await screen.findByText('Arroz integral cozido (100 g)')).toBeInTheDocument();
 
     // 4. Hábitos diários (água e passos)
     fireEvent.click(screen.getByRole('link', { name: /^Hábitos$/i }));
-    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /\+ Garrafa \(500 ml\)/i }));
     fireEvent.click(screen.getByRole('button', { name: /\+ 2\.500 passos/i }));
     expect(await screen.findByText('500 ml')).toBeInTheDocument();

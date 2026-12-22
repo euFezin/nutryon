@@ -4,6 +4,29 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.25.1] - 2026-12-21 — Listinha em Lote, Streak Adiável, Treinos em 2 Etapas e Fixes iOS/PWA
+
+### Adicionado
+- **Adição em lote ("listinha") no `AddFoodModal`:**
+  - Suporte a múltiplos alimentos selecionados antes de gravar no diário (`onConfirmBatch` em `CalorieTrackerPage`, `DashboardPage` e `SavedMealsSection`), com seleção de gramas/ml ou medida caseira antes de entrar na listinha no Modo Padrão (`Incluir na listinha`).
+  - Barra fixa inferior com contador (`N itens · X kcal`), painel expansível para revisar/editar/remover itens e ação única **`Adicionar à refeição`**, visível diretamente na tela inicial mobile sem ser coberta pela barra redundante `Ajustar porção` para itens já incluídos.
+  - Faixa inline de confirmação de descarte ao tentar fechar o modal com itens pendentes na listinha.
+- **Alternância rápida de porção caseira no Modo Simplificado:**
+  - Toggle `Porção caseira` | `g`/`ml` em 1 toque na edição rápida de `SimplifiedTrackerView` e na gaveta inferior do `AddFoodModal` (quando o alimento possui medidas caseiras).
+
+### Alterado / Corrigido
+- **Adiamento inteligente do pop-up de streak (`src/shared/modalPresence.ts`):**
+  - `Modal`, `BottomNav` (sheet *Mais opções*) e `StreakCelebrationHost` coordenam presença de modais abertos via `modalPresence`, adiando a exibição de `StreakCelebrationModal` até o encerramento de modais/ações em curso sem duplicar disparos.
+- **Refatoração em 2 etapas do `LogExerciseModal` e limpeza de `/exercicios`:**
+  - Remoção dos cards selecionáveis redundantes em `ExercisesPage`.
+  - Novo fluxo em 2 etapas no `LogExerciseModal`: Etapa 1 com busca, filtros deslizáveis e cards *midnight* alinhados ao padrão do `AddFoodModal`; Etapa 2 com cabeçalho compacto (`Trocar`), pílulas `15 · 30 · 45 · 60 min`, stepper amplo `−` / `+` abaixo (sem card em volta), seção `Mais opções (opcional)` recolhida e rodapé fixo (`~kcal` + **`Salvar treino`**).
+- **Cabeçalho de `/habitos` e `BottomNav` no iOS/PWA:**
+  - Título principal de `HabitsPage` e `SimplifiedHabitsView` encurtado para **`Hábitos`** (linha única no mobile).
+  - `<BottomNav />` e `<StreakCelebrationHost />` movidos para fora de `.app-shell` em `App.tsx`, evitando bugs de `position: fixed` sob transforms/animações no iOS standalone, acompanhado de ajustes em `BottomNav.module.css`, `ToastViewport.module.css`, `layout.css` e `reset.css` (`100dvh`).
+
+### Testes
+- Atualizados `ExerciseFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `CalorieTrackerFlow.test.tsx`, `SimplifiedModeFlow.test.tsx`, `StreaksCenterFlow.test.tsx`, `HabitsFlow.test.tsx`, `NavigationResponsive.test.tsx`, `CustomFoodsFlow.test.tsx`, `DashboardRedesignFlow.test.tsx`, `FullJourney.test.tsx` e `StreakFlow.test.tsx`, validados com `tsc --noEmit`, `eslint .`, `vitest run` e `vite build`.
+
 ## [1.25.0] - 2026-12-21 — Lojinha de Streaks & VIX, Dias Flexíveis, Sugestor de Refeição e Refinamentos Desktop/Mobile
 
 ### Adicionado

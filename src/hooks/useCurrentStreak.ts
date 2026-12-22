@@ -61,9 +61,7 @@ export function useCurrentStreak({
         const next = await streakService.getSummary(user!.id, today);
         if (mounted) {
           setSummary(next);
-          if (next.isTodayCompleted) {
-            notifyStreakEvaluated(next);
-          }
+          notifyStreakEvaluated(next);
         }
       } catch {
         // Falha silenciosa para nunca bloquear o cabeçalho

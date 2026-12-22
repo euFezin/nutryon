@@ -79,7 +79,7 @@ import type {
 } from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSetupStatus } from '@/hooks/useSetupStatus';
-import { AddFoodModal } from './AddFoodModal';
+import { AddFoodModal, type AddFoodBatchItem } from './AddFoodModal';
 import { CopyMealModal } from './CopyMealModal';
 import { ApplySavedMealModal, SaveMealTemplateModal } from './SavedMealModals';
 import { SavedMealsSection } from './SavedMealsSection';
@@ -529,6 +529,35 @@ export function CalorieTrackerPage() {
       message: `Alimento adicionado em ${targetMeal?.name ?? 'sua refeição'}.`,
       tone: 'success',
     });
+  }
+
+  async function handleAddFoodBatch(items: AddFoodBatchItem[], targetMealId?: string) {
+    if (!user || items.length === 0) return;
+    const mealId = targetMealId ?? addingToMeal?.id;
+    if (!mealId) return;
+    let latestLog: DailyMealLog | null = null;
+    for (const item of items) {
+      latestLog = await trackerService.addFoodToMeal(
+        user.id,
+        selectedDate,
+        mealId,
+        item.foodId,
+        item.grams,
+        item.foodSource,
+      );
+    }
+    if (latestLog) {
+      setDailyLog(latestLog);
+      const targetMeal = latestLog.meals.find((m) => m.id === mealId);
+      const targetName = targetMeal?.name ?? 'sua refeição';
+      showToast({
+        message:
+          items.length === 1
+            ? `Alimento adicionado em ${targetName}.`
+            : `${items.length} alimentos adicionados em ${targetName}.`,
+        tone: 'success',
+      });
+    }
   }
 
   async function handleCreateMealFromModal(mealName: string): Promise<MealSection> {
@@ -1696,6 +1725,7 @@ export function CalorieTrackerPage() {
           trackerService={trackerService}
           favoriteService={favoriteService}
           onConfirm={handleAddFood}
+          onConfirmBatch={handleAddFoodBatch}
           onClose={() => setAddingToMeal(null)}
         />
       )}

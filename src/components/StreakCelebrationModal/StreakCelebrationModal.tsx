@@ -51,6 +51,7 @@ export function StreakCelebrationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="streak-celebration-heading"
+      data-streak-celebration="true"
     >
       <div className={styles.spacerTop} />
 

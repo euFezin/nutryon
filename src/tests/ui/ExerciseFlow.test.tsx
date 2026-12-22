@@ -73,6 +73,8 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     expect(screen.queryByText(/\bMET\b/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Compendium/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Registrar treino/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Musculação$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Corrida$/i })).not.toBeInTheDocument();
 
     // 2. Toca no card semanal do topo para ajustar meta semanal (4x -> 5x)
     const rhythmCardBtn = screen.getByRole('button', {
@@ -83,9 +85,21 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(within(goalModal).getByRole('button', { name: '5x/sem' }));
     expect(await screen.findByText(/0 de 5 treinos na semana/i)).toBeInTheDocument();
 
-    // 3. Usa atalho rápido Musculação -> abre modal guiado, expande Mais opções e registra grupos musculares
-    fireEvent.click(screen.getByRole('button', { name: 'Musculação' }));
+    // 3. Etapa 1 (Qual foi o treino?): filtra Musculação, seleciona na lista compacta para ir à Etapa 2 e valida Trocar
+    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
     const logDialog = await screen.findByRole('dialog');
+    expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
+    expect(within(logDialog).queryByText(/Tempo personalizado/i)).not.toBeInTheDocument();
+
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Musculação' }));
+    const strengthOption = within(logDialog).getAllByRole('option')[0];
+    fireEvent.click(strengthOption);
+
+    // Etapa 2: resumo no topo com Trocar, duração unificada e rodapé fixo com Salvar treino
+    fireEvent.click(within(logDialog).getByRole('button', { name: /^Trocar$/i }));
+    expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
+    fireEvent.click(within(logDialog).getAllByRole('option')[0]);
+
     expect(within(logDialog).queryByText(/\bMET\b/)).not.toBeInTheDocument();
     expect(within(logDialog).getByRole('radio', { name: 'Intensa' })).toBeInTheDocument();
     expect(within(logDialog).queryByRole('radio', { name: 'Vigorosa' })).not.toBeInTheDocument();
@@ -111,10 +125,21 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     expect(muscleToggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('3/10 grupos estimulados')).toBeInTheDocument();
 
-    // 4. Atalho Corrida -> cria/registra com distância (30 min / 5 km) e sem MET exposto
-    fireEvent.click(screen.getByRole('button', { name: 'Corrida' }));
+    // 4. Registra Corrida via Etapa 1 -> Etapa 2 com duração unificada e distância (30 min / 5 km)
+    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
     const runDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(runDialog).getByRole('button', { name: '30 min' }));
+    fireEvent.click(within(runDialog).getByRole('button', { name: 'Corrida' }));
+    fireEvent.click(within(runDialog).getAllByRole('option')[0]);
+
+    const durationInput = within(runDialog).getByLabelText(/Duração personalizada/i) as HTMLInputElement;
+    expect(durationInput.value).toBe('45');
+    fireEvent.click(within(runDialog).getByRole('button', { name: 'Aumentar duração' }));
+    expect(durationInput.value).toBe('50');
+    fireEvent.click(within(runDialog).getByRole('button', { name: 'Diminuir duração' }));
+    expect(durationInput.value).toBe('45');
+    fireEvent.change(durationInput, {
+      target: { value: '30' },
+    });
     fireEvent.click(within(runDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
     fireEvent.change(within(runDialog).getByLabelText(/Distância percorrida/i), {
       target: { value: '5' },
@@ -141,7 +166,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(within(customDialog).getByRole('button', { name: 'Intensa' }));
     fireEvent.click(within(customDialog).getByRole('button', { name: 'Usar este treino' }));
 
-    expect(await within(customDialog).findByRole('option', { name: /Beach Tennis/i })).toBeInTheDocument();
+    expect(await within(customDialog).findByText('Beach Tennis')).toBeInTheDocument();
 
     fireEvent.click(within(customDialog).getByRole('button', { name: '60 min' }));
     fireEvent.click(within(customDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));

@@ -20,7 +20,7 @@ import type {
   SavedMeal,
 } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
-import { AddFoodModal } from './AddFoodModal';
+import { AddFoodModal, type AddFoodBatchItem } from './AddFoodModal';
 import styles from './SavedMealsSection.module.css';
 
 interface DraftItem {
@@ -128,6 +128,20 @@ export function SavedMealsSection({
     scrollToElement(formCardRef.current, 'start');
     const nameInput = formCardRef.current?.querySelector<HTMLInputElement>('input');
     nameInput?.focus({ preventScroll: true });
+  }
+
+  async function handleAppendBatchToDraft(items: AddFoodBatchItem[]) {
+    setDraftItems((prev) => [
+      ...prev,
+      ...items.map((item) => ({
+        localId: crypto.randomUUID(),
+        foodId: item.foodId,
+        foodSource: item.foodSource,
+        foodName: item.food.name,
+        gramsInput: String(item.grams),
+        snapshotPer100g: catalogFoodToSnapshotPer100g(item.food),
+      })),
+    ]);
   }
 
   async function handleAppendFoodToDraft(
@@ -573,6 +587,7 @@ export function SavedMealsSection({
           trackerService={trackerService}
           favoriteService={favoriteService}
           onConfirm={handleAppendFoodToDraft}
+          onConfirmBatch={handleAppendBatchToDraft}
           onClose={() => setShowAddFoodModal(false)}
         />
       )}

@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { registerBlockingOverlay } from '@/shared/modalPresence';
 import styles from './Modal.module.css';
 
 export type ModalSize = 'sm' | 'md' | 'xl' | 'wide';
@@ -47,8 +48,10 @@ export function Modal({
       document.body.style.overflow = 'hidden';
     }
     activeModalLocks += 1;
+    const unregisterOverlay = registerBlockingOverlay();
 
     return () => {
+      unregisterOverlay();
       activeModalLocks = Math.max(0, activeModalLocks - 1);
       if (activeModalLocks === 0) {
         document.body.style.overflow = previousBodyOverflow;

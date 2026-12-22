@@ -64,6 +64,7 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
     )[0];
     fireEvent.click(option);
     fireEvent.click(within(dialog).getByRole('button', { name: '200 g' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     expect(await screen.findByText('Arroz integral cozido (200 g)')).toBeInTheDocument();
@@ -163,7 +164,8 @@ describe('Fluxo Rastreador de Calorias + Tabela TACO', () => {
       (within(dialog).getByLabelText(/Quantidade consumida/i) as HTMLInputElement).value,
     ).toBe('250');
 
-    // Confirma adição diretamente à refeição "Pré-treino"
+    // Inclui na listinha e confirma adição diretamente à refeição "Pré-treino"
+    fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Adicionar à refeição/i }));
 
     expect(await screen.findByRole('heading', { name: 'Pré-treino' })).toBeInTheDocument();

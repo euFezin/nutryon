@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
@@ -184,5 +184,53 @@ describe('Central de Streaks e Pop-up diário (v1.24.0)', () => {
       const updated = await bundle.repositories.preferences.getPreferences();
       expect(updated.uiPreferencesByUser?.[userId]?.streakPopupEnabled).toBe(false);
     });
+  });
+
+  it('adia o pop-up de streak enquanto houver modal aberto e exibe apenas uma vez após fechar (v1.25.1)', async () => {
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          onboardingCompleted: true,
+          lastStreakPopupDate: null,
+          streakPopupEnabled: true,
+        },
+      },
+    });
+
+    renderApp('/rastreador');
+
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const addDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(addDialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz integral cozido' },
+    });
+    const riceOption = (
+      await within(addDialog).findAllByRole('option', { name: /Arroz integral cozido/i })
+    )[0];
+    fireEvent.click(riceOption);
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
+
+    // Enquanto o AddFoodModal estiver aberto, nenhum pop-up de streak deve interromper
+    expect(screen.queryByText(/Chama acesa hoje!/i)).not.toBeInTheDocument();
+
+    // Fecha modal gravando em lote -> ao concluir e fechar, pop-up aparece após flush sem duplicar
+    fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
+
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Chama acesa hoje!/i)).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getAllByText(/Chama acesa hoje!/i)).toHaveLength(1);
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+    });
+    expect(screen.getAllByText(/Chama acesa hoje!/i)).toHaveLength(1);
   });
 });

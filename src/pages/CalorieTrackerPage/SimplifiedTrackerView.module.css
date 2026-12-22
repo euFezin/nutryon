@@ -500,6 +500,55 @@
   border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
+.inlineModeToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.inlineModeSwitch {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: #101929;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  gap: 3px;
+}
+
+.inlineModeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 2rem !important;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.inlineModeBtnActive {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+}
+
+.inlineEstimateText {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.inlineEstimateText strong {
+  color: var(--color-text-primary);
+}
+
 .inlineMeasureChips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

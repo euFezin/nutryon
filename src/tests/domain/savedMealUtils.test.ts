@@ -49,6 +49,9 @@ describe('savedMealUtils', () => {
       proteinG: 80,
       carbsG: 10,
       fatG: 5,
+      fiberG: null,
+      sodiumMg: null,
+      sugarG: null,
     });
   });
 

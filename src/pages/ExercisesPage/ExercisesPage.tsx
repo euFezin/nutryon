@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  Bike,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
-  Flame,
-  Footprints,
   Plus,
-  Shield,
-  Sparkles,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
@@ -58,19 +53,6 @@ import { triggerHaptic } from '@/shared/haptics';
 import styles from './ExercisesPage.module.css';
 
 const WEEKLY_GOAL_PRESETS = [1, 2, 3, 4, 5, 6, 7] as const;
-
-const SHORTCUT_CATEGORIES: ReadonlyArray<{
-  key: QuickFilterKey;
-  label: string;
-  icon: typeof Dumbbell;
-}> = [
-  { key: 'strength', label: 'Musculação', icon: Dumbbell },
-  { key: 'running', label: 'Corrida', icon: Flame },
-  { key: 'martial_arts', label: 'Luta', icon: Shield },
-  { key: 'walking', label: 'Caminhada', icon: Footprints },
-  { key: 'cycling', label: 'Ciclismo', icon: Bike },
-  { key: 'other', label: 'Outros', icon: Sparkles },
-];
 
 const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
@@ -547,29 +529,12 @@ export function ExercisesPage() {
           onEditWeeklyGoal={() => setGoalModalOpen(true)}
         />
 
-        <section className={styles.actionsBlock} aria-label="Atalhos para registrar treino">
+        <section className={styles.actionsBlock} aria-label="Registrar treino">
           <div className={styles.primaryCtaRow}>
             <Button type="button" onClick={() => openNewLogModal('all')}>
               <Plus size={16} aria-hidden="true" />
               Registrar treino
             </Button>
-          </div>
-
-          <div className={styles.shortcutRow}>
-            {SHORTCUT_CATEGORIES.map((shortcut) => {
-              const Icon = shortcut.icon;
-              return (
-                <button
-                  key={shortcut.key}
-                  type="button"
-                  className={styles.shortcutChip}
-                  onClick={() => openNewLogModal(shortcut.key)}
-                >
-                  <Icon size={14} aria-hidden="true" />
-                  {shortcut.label}
-                </button>
-              );
-            })}
           </div>
         </section>
 

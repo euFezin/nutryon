@@ -70,7 +70,7 @@
 @media (max-width: 768px) {
   .app-shell-authenticated {
     padding-bottom: calc(
-      var(--bottom-nav-height) + 18px + env(safe-area-inset-bottom, 0px)
+      var(--bottom-nav-height) + 14px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px))
     );
   }
 

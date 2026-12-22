@@ -59,7 +59,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     expect(screen.getByText(/^Hoje$/)).toBeInTheDocument();
 
     // Água: + Copo (250 ml), + Garrafa (500 ml) -> 750 ml -> Desfazer reverte apenas 500 ml -> 250 ml
@@ -142,7 +142,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
       </PersistenceProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     expect(screen.getByText(/^Hoje$/)).toBeInTheDocument();
 
     // Abre Ajustes avançados de Água (primeiro botão) e valida origem 35 ml/kg
@@ -205,7 +205,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
 
     // Navega para /habitos e desfaz os 3 incrementos feitos na Dashboard
     fireEvent.click(screen.getAllByRole('link', { name: /^Hábitos$/i })[0]);
-    expect(await screen.findByRole('heading', { name: /Hábitos Diários/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     expect((await screen.findAllByText('250 ml')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/^2\.500 passos$/i)).toBeInTheDocument();
     expect(screen.getAllByText('7h').length).toBeGreaterThanOrEqual(1);
