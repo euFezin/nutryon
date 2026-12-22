@@ -10,12 +10,12 @@
 }
 
 .ambientTopGlow {
-  position: absolute;
-  top: calc(-1 * var(--space-10) - env(safe-area-inset-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100vw;
-  height: 440px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 460px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(

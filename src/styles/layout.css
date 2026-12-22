@@ -21,11 +21,9 @@
 @keyframes nutryonRouteEnter {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -72,6 +70,10 @@
     padding-bottom: calc(
       var(--bottom-nav-height) + 12px + max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.55))
     );
+  }
+
+  .app-shell-no-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }
 
   .app-shell-authenticated .app-main {

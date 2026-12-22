@@ -1,8 +1,40 @@
 .modalDialog {
+  position: relative;
   height: min(90dvh, 880px);
   max-height: min(90dvh, 880px);
   background: linear-gradient(180deg, #090f1b 0%, #060a12 100%);
   border-color: rgba(148, 163, 184, 0.16);
+}
+
+.modalDialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 90% 72% at 50% 0%,
+    rgba(34, 197, 94, 0.13) 0%,
+    rgba(34, 197, 94, 0.04) 48%,
+    transparent 82%
+  );
+}
+
+.modalDialogSimplified::before {
+  background: radial-gradient(
+    ellipse 90% 72% at 50% 0%,
+    rgba(249, 115, 22, 0.12) 0%,
+    rgba(249, 115, 22, 0.04) 48%,
+    transparent 82%
+  );
+}
+
+.modalDialog > header {
+  position: relative;
+  z-index: 1;
 }
 
 .modalDialog > header button {
@@ -33,6 +65,8 @@
 }
 
 .modalInner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -964,14 +998,59 @@
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
 }
 
+.detailPaneFullscreen {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(16, 24, 39, 0.98) 0%, #0b1220 100%);
+  animation: nutryonDetailSlideUp 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nutryonDetailSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailPaneFullscreen {
+    animation: none;
+  }
+}
+
+.detailGlowBackdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 330px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 95% 80% at 50% 10%,
+    rgba(var(--health-glow-rgb, 34, 197, 94), 0.34) 0%,
+    rgba(var(--health-glow-rgb, 34, 197, 94), 0.12) 48%,
+    transparent 82%
+  );
+}
+
 .detailPaneFullscreen .healthHero {
   padding-top: max(1.1rem, calc(env(safe-area-inset-top, 0px) + 0.65rem));
+  background: transparent;
 }
 
 .detailPaneFullscreen .selectedPanel {
+  position: relative;
+  z-index: 1;
   border-radius: 0;
   border: none;
   box-shadow: none;
+  background: transparent;
 }
 
 .healthHeroTopBar {
@@ -2650,28 +2729,38 @@
     inset: 0;
     width: 100%;
     max-width: 100%;
+    height: 100vh;
     height: 100dvh;
+    max-height: 100vh;
     max-height: 100dvh;
     border-radius: 0;
     border: none;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
     z-index: calc(var(--z-modal) + 20);
+  }
+
+  .modalDialog > header,
+  .modalDialog .simplifiedTopControls,
+  .modalDialog .resultsPane,
+  .modalDialog .modalInner > form {
+    padding-left: max(1.1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .modalDialog .discardConfirmBanner {
+    margin-left: max(1.1rem, env(safe-area-inset-left, 0px));
+    margin-right: max(1.1rem, env(safe-area-inset-right, 0px));
   }
 
   .modalDialogSimplified {
     padding: max(1.45rem, calc(env(safe-area-inset-top, 0px) + 1rem)) 0 0 0 !important;
   }
 
-  .modalDialogSimplified > header,
-  .modalDialogSimplified .simplifiedTopControls {
-    padding-inline: 1.1rem;
-  }
-
-  .modalDialogSimplified form {
-    padding-inline: 1.1rem;
-  }
-
   .modalDialogSimplified .simplifiedDrawer {
-    padding-inline: 1.15rem;
+    padding-left: max(1.15rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.15rem, env(safe-area-inset-right, 0px));
   }
 
   .dropdownFiltersRow {
@@ -2814,8 +2903,8 @@
   flex-shrink: 0;
   width: 100%;
   margin-top: auto;
-  border-top: 1px solid rgba(148, 163, 184, 0.16);
-  background: #090f1b;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 15, 27, 0.98);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;
@@ -2823,8 +2912,9 @@
 }
 
 .batchReviewDrawer {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 0.75rem max(1.1rem, env(safe-area-inset-right, 0px)) 0.75rem max(1.1rem, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 15, 27, 0.98);
   max-height: 32dvh;
   overflow-y: auto;
   display: flex;
@@ -2868,8 +2958,8 @@
   gap: 0.6rem;
   padding: 0.45rem 0.65rem;
   border-radius: 0.75rem;
-  background: rgba(17, 26, 44, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: #0b1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .batchReviewInfo {
@@ -2929,7 +3019,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  padding: 0.72rem 1rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding: 0.72rem max(1.1rem, env(safe-area-inset-right, 0px)) max(0.75rem, env(safe-area-inset-bottom, 0px)) max(1.1rem, env(safe-area-inset-left, 0px));
+}
+
+@media (min-width: 769px) {
+  .batchBar {
+    padding: 0.75rem 0 0;
+  }
+
+  .batchReviewDrawer {
+    padding-inline: 0;
+  }
 }
 
 .batchSummaryBtn {
@@ -2940,9 +3040,9 @@
   flex-shrink: 0;
   white-space: nowrap;
   min-height: 2.4rem !important;
-  padding: 0.4rem 0.65rem;
+  padding: 0.4rem 0.7rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   background: #0b1220;
   color: var(--color-text-primary);
   font-size: 0.82rem;
@@ -2957,6 +3057,7 @@
 
 .batchConfirmBtn {
   flex-shrink: 0;
+  box-shadow: none !important;
 }
 
 .batchConfirmFullText {
@@ -2969,7 +3070,7 @@
 
 @media (max-width: 480px) {
   .batchBar {
-    padding: 0.68rem 0.75rem max(0.72rem, env(safe-area-inset-bottom, 0px));
+    padding: 0.68rem max(1.1rem, env(safe-area-inset-right, 0px)) max(0.72rem, env(safe-area-inset-bottom, 0px)) max(1.1rem, env(safe-area-inset-left, 0px));
     gap: 0.5rem;
   }
 
@@ -3004,11 +3105,11 @@
 }
 
 .modalInnerSimplified .batchDock {
-  border-top-color: rgba(249, 115, 22, 0.3);
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .modalInnerSimplified .batchReviewDrawer {
-  border-bottom-color: rgba(249, 115, 22, 0.22);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .modalInnerSimplified .batchReviewHeader strong {
@@ -3016,13 +3117,13 @@
 }
 
 .modalInnerSimplified .batchReviewItem {
-  border-color: rgba(249, 115, 22, 0.28);
-  background: rgba(249, 115, 22, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #0b1220;
 }
 
 .modalInnerSimplified .batchSummaryBtn {
-  border-color: rgba(249, 115, 22, 0.48);
-  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.42);
+  background: #0b1220;
   color: #fed7aa;
 }
 
@@ -3034,7 +3135,7 @@
   border-color: transparent;
   background: linear-gradient(90deg, #ff7a18 0%, #f97316 100%);
   color: #ffffff;
-  box-shadow: 0 8px 22px rgba(249, 115, 22, 0.34);
+  box-shadow: none !important;
 }
 
 .modalInnerSimplified .batchConfirmBtn:hover:not(:disabled) {

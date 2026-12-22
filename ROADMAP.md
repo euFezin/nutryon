@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.26.1` — Polimento iOS/Android, Pilha de Voltar nos Modais, Cards Midnight e Telas Imersivas
+- **Modais fullscreen, `slideUp` e listinha alinhada:** altura `100dvh` (`100vh`) sem duplicação de `env(safe-area-inset-bottom)`, animação `slideUp` em *Detalhes do Alimento* e *Detalhes do Exercício* (`prefers-reduced-motion`), camada contínua de glow atrás da status bar (`#090a14`) e `.batchDock` alinhada no visual *midnight* sem glow extra no botão `Adicionar`.
+- **Pilha de histórico mobile (`useModalBackHistory`):** botão/gesto Voltar desfoca input ativo primeiro e fecha apenas a sub-etapa/modal mais recente sem perder a listinha nem voltar direto para a Dashboard.
+- **Dashboard *midnight* & telas imersivas:** tokens `--surface-card-midnight` unificados em toda a Dashboard Padrão; `BottomNav` oculta em `/streaks` e `/loja`, e Lojinha com cabeçalho limpo sem pílula duplicada.
+
 ### `v1.26.0` — Redesign Analítico do Modo Padrão, Score de Saúde, Streaks Imersiva e Selo Verificado
 - **Dashboard Analítica & Score de Saúde:** novo `DashboardSummaryCard` com anel `360°` (`Restantes` / `Excedidas`), métricas `Consumidas · Meta · Gastas`, mini-cards de macros e acordeão `Detalhes`; cálculo determinístico de **Score de Saúde (`0–100`)** e `% VD` de micronutrientes em `foodHealthScore.ts` integrados ao `AddFoodModal` (com rodapé `Listinha` + `Adicionar à refeição` no Tema Padrão e preservação do Modo Simplificado).
 - **Central de Streaks Imersiva (`/streaks`):** calendário mensal real (`collectActiveStreakDates`), glow radial dinâmico por chama, topo limpo com botão circular de saída e dropdown **`Ver detalhes`** para chamas e escudos.

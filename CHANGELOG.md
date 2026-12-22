@@ -4,6 +4,29 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.26.1] - 2026-12-22 — Polimento iOS/Android, Pilha de Voltar nos Modais, Cards Midnight e Telas Imersivas
+
+### Corrigido
+- **Espaçamento inferior e `height: 100dvh` em modais fullscreen no iOS (`Modal.module.css`, `AddFoodModal.module.css`, `LogExerciseModal.module.css`):**
+  - Aplicados `position: fixed; inset: 0; height: 100vh; height: 100dvh;` nos containers raiz fullscreen com `padding-bottom: 0` no wrapper externo e `env(safe-area-inset-bottom)` aplicado uma única vez nos rodapés fixos (`.batchBar`, `.detailFooter`, `.immersiveFooter`, `.stickyFooter`, `.simplifiedDrawer`), eliminando a faixa vazia duplicada no iOS/PWA.
+- **Pilha de histórico e gesto "Voltar" no mobile (`useModalBackHistory.ts`, `Modal.tsx`, `AddFoodModal.tsx`, `LogExerciseModal.tsx`):**
+  - Criado `useModalBackHistory` (pilha LIFO via `pushState` / `popstate`) para desfocar inputs ativos antes de fechar e recuar exatamente uma sub-etapa por vez (*Detalhes do Alimento* → *Adicionar Alimento* preservando a listinha; *Criar Alimento* → busca; *Banner de descarte* → *Adicionar Alimento*; *Detalhes do Exercício* → *Escolher Exercício*).
+- **Glow até a status bar e `theme-color` (`index.html`, `vite.config.ts`, `layout.css`, `StreaksPage.module.css`, `AddFoodModal`, `LogExerciseModal`):**
+  - Sincronizado `#090a14` em `index.html` e `vite.config.ts`, removida a transformação em `nutryonRouteEnter` que recortava camadas `fixed`, e posicionadas camadas dedicadas de `radial-gradient` em `top: 0; left: 0; right: 0;` atrás de `env(safe-area-inset-top)` em `/streaks`, `AddFoodModal` e `LogExerciseModal`.
+- **Barra inferior da listinha (`AddFoodModal.module.css`):**
+  - Alinhamento horizontal consistente com os cards da busca (`.batchDock` em largura total no mobile e `.batchBar` alinhada em `1.1rem`), superfície *midnight* unificada (`rgba(9, 15, 27, 0.98)` / `#0b1220`), borda `1px solid rgba(255, 255, 255, 0.08)` e remoção do glow sob `.batchConfirmBtn`.
+
+### Alterado / Polimento Visual
+- **Padronização *midnight* na Dashboard Padrão (`tokens.css`, `DashboardSummaryCard`, `DashboardNutritionSection`, `DashboardHabitsBodySection`, `DashboardPage`):**
+  - Extraídos tokens `--surface-card-midnight`, `--border-card-midnight` e `--shadow-card-midnight` aplicados uniformemente em todos os cards da Dashboard no Modo Padrão, mantendo a Dashboard Simplificada intacta.
+- **Animação `slideUp` nos detalhes (`AddFoodModal.module.css`, `LogExerciseModal.module.css`):**
+  - Transição `translateY(100%) -> translateY(0)` (`260ms cubic-bezier(0.22, 1, 0.36, 1)`) ao abrir **Detalhes do Alimento** (`.detailPaneFullscreen`) e **Detalhes do Exercício** (`.detailsStage`), respeitando `prefers-reduced-motion`.
+- **Experiência imersiva sem `BottomNav` em `/streaks` e `/loja` (`App.tsx`, `BottomNav.tsx`, `layout.css`, `ShopPage.tsx`):**
+  - Ocultada a `BottomNav` (e seu padding no container) nas rotas `/streaks` e `/loja`; na **Lojinha**, removida a pílula superior de Streak/NutryCoins e adicionado botão circular transparente de retorno (`ArrowLeft`) alinhado a `/streaks`.
+
+### Testes
+- Adicionados cenários em `FoodSelectionUx.test.tsx`, `ExerciseFlow.test.tsx` e `NavigationResponsive.test.tsx` cobrindo navegação `popstate` em sub-etapas/teclado e ocultação da `BottomNav` e pílula superior em `/streaks` e `/loja`.
+
 ## [1.26.0] - 2026-12-22 — Redesign Analítico do Modo Padrão, Score de Saúde, Streaks Imersiva e Padronização Visual
 
 ### Adicionado

@@ -338,4 +338,37 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('navigation', { name: /Navegação principal/i })).not.toBeInTheDocument();
   });
+
+  it('Mobile (390px): oculta BottomNav em /streaks e /loja, e /loja exibe Voltar sem pílula superior duplicada', async () => {
+    createViewportController(390);
+
+    const streaksView = render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/streaks']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /^Streaks$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+    streaksView.unmount();
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/loja']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /^Lojinha$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Voltar$/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Sequência atual:/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+  });
 });

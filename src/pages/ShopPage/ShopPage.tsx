@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, Check } from 'lucide-react';
+import { ArrowLeft, Award, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { ShopError, ShopService, type ShopSummary } from '@/application/ShopService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { useToast } from '@/components/ui';
 import {
   NUTRYCOIN_IMAGE_PATH,
@@ -23,6 +23,7 @@ export function ShopPage() {
   const { user } = useAuth();
   const repositories = useRepositories();
   const today = useLocalDate();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { selectedVixAvatarId, selectedStreakFlameTier, updateUiPreferences } = useUiPreferences();
 
@@ -110,10 +111,17 @@ export function ShopPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader
-          title="Lojinha"
-          streakRefreshKey={summary?.streakSummary.currentStreak}
-        />
+        <div className={styles.topHeaderBar}>
+          <h1 className={styles.pageTitle}>Lojinha</h1>
+          <button
+            type="button"
+            className={styles.circleExitBtn}
+            aria-label="Voltar"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+        </div>
 
         <section className={styles.walletStrip} aria-label="Carteira e escudos">
           <div className={styles.walletLeft}>

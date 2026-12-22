@@ -32,11 +32,11 @@
 }
 
 .card {
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: var(--scale-card-radius, 1.15rem);
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  border-radius: var(--scale-card-radius, 1.2rem);
   padding: var(--space-2) var(--scale-card-padding, 1.05rem);
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.34);
+  box-shadow: var(--shadow-card-midnight);
   flex: 1;
 }
 

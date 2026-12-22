@@ -100,6 +100,11 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
     fireEvent.click(within(logDialog).getAllByRole('option')[0]);
 
+    // Voltar pelo histórico do dispositivo (popstate) recua para a escolha do treino sem fechar o modal
+    fireEvent(window, new PopStateEvent('popstate'));
+    expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
+    fireEvent.click(within(logDialog).getAllByRole('option')[0]);
+
     expect(within(logDialog).getByText(/Fator MET/i)).toBeInTheDocument();
     expect(within(logDialog).getByText(/Batimento Est\./i)).toBeInTheDocument();
     expect(within(logDialog).queryByText(/~/)).not.toBeInTheDocument();

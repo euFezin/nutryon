@@ -44,6 +44,8 @@ function AppShellRoutes() {
   const isAuthenticated = !isLoading && Boolean(user);
   const isOnboardingRoute = location.pathname === '/onboarding';
   const isDashboardRoute = location.pathname === '/dashboard';
+  const isImmersiveSubRoute =
+    location.pathname.startsWith('/streaks') || location.pathname.startsWith('/loja');
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
   const isGuestMobileLanding =
     !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
@@ -63,7 +65,7 @@ function AppShellRoutes() {
               : ''
         } ${
           !isOnboardingRoute && isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
-        }`}
+        } ${!isOnboardingRoute && isAuthenticated && isImmersiveSubRoute ? 'app-shell-no-bottom-nav' : ''}`}
       >
         {!isOnboardingRoute && !isGuestMobileLanding && <Navbar />}
         <main className="app-main">
@@ -207,7 +209,7 @@ function AppShellRoutes() {
       </main>
         {!hideFooter && <Footer />}
       </div>
-      {!isOnboardingRoute && <BottomNav />}
+      {!isOnboardingRoute && !isImmersiveSubRoute && <BottomNav />}
       <StreakCelebrationHost />
     </ToastProvider>
   );

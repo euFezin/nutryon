@@ -177,13 +177,15 @@
     inset: 0;
     width: 100%;
     max-width: 100%;
+    height: 100vh;
     height: 100dvh;
+    max-height: 100vh;
     max-height: 100dvh;
     border-radius: 0;
     border: none;
     padding: max(1.45rem, calc(env(safe-area-inset-top, 0px) + 1rem))
       max(1.1rem, env(safe-area-inset-right, 0px))
-      max(0.85rem, env(safe-area-inset-bottom, 0px))
+      0
       max(1.1rem, env(safe-area-inset-left, 0px));
     gap: 0.85rem;
   }
@@ -198,7 +200,7 @@
   }
 
   .dialogHeaderless.dialogFullscreen {
-    padding: 0 0 max(0px, env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 0 !important;
     gap: 0;
   }
 }

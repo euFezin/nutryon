@@ -42,6 +42,7 @@ import {
   resolveMicronutrientDailyValues,
 } from '@/domain/food/foodHealthScore';
 import { isRawFoodItem, suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
+import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import {
   customFoodToCatalogFood,
   type CustomFoodDraftInput,
@@ -470,14 +471,38 @@ export function AddFoodModal({
     }
   }, [isMobileLayout]);
 
-  const handleRequestClose = useCallback(() => {
-    if (saving) return;
+  const handleRequestClose = useCallback((): boolean | void => {
+    if (saving) return false;
     if (draftItems.length > 0) {
       setDiscardConfirmOpen(true);
-      return;
+      return false;
     }
     onClose();
+    return true;
   }, [draftItems.length, onClose, saving]);
+
+  useModalBackHistory({
+    active: !useSimplifiedModal && isMobileLayout && mobileStep === 'confirm' && Boolean(selectedFood) && !showQuickCreate,
+    onBack: () => setMobileStep('browse'),
+  });
+
+  useModalBackHistory({
+    active: Boolean(useSimplifiedModal && !showQuickCreate && selectedFood),
+    onBack: () => setSelectedFood(null),
+  });
+
+  useModalBackHistory({
+    active: showQuickCreate,
+    onBack: () => {
+      setShowQuickCreate(false);
+      setQuickCreatePrefill(null);
+    },
+  });
+
+  useModalBackHistory({
+    active: discardConfirmOpen,
+    onBack: () => setDiscardConfirmOpen(false),
+  });
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -1786,6 +1811,9 @@ export function AddFoodModal({
                   : undefined
               }
             >
+              {isImmersiveMobileDetail && healthScore && (
+                <div className={styles.detailGlowBackdrop} aria-hidden="true" />
+              )}
               {selectedFood && selectedDisplay ? (
                 <form className={styles.selectedPanel} onSubmit={handleSubmit} noValidate>
                   <div className={styles.selectedScrollBody}>

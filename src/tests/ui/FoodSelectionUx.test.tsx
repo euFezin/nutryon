@@ -812,4 +812,102 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       expect(within(dialog).getByRole('heading', { name: /Bolo fit de banana/i })).toBeInTheDocument();
     });
   });
+
+  it('mobile: popstate desfoca input focado primeiro e recua de Detalhes do Alimento para listagem preservando a listinha', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: query.includes('max-width: 768px') || query.includes('max-width: 820px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      const trackerService = new CalorieTrackerService(
+        bundle.repositories.mealLogs,
+        bundle.repositories.foodCatalog,
+        bundle.repositories.customFoods,
+        bundle.repositories.tbcaCatalog,
+      );
+      const onClose = vi.fn();
+
+      render(
+        <MemoryRouter>
+          <AddFoodModal
+            userId={userId}
+            mealName="Almoço"
+            trackerService={trackerService}
+            onConfirm={vi.fn().mockResolvedValue(undefined)}
+            onConfirmBatch={vi.fn().mockResolvedValue(undefined)}
+            onClose={onClose}
+          />
+        </MemoryRouter>,
+      );
+
+      const dialog = await screen.findByRole('dialog');
+      const searchInput = within(dialog).getByLabelText(/Pesquisar alimento/i) as HTMLInputElement;
+      searchInput.focus();
+      expect(document.activeElement).toBe(searchInput);
+
+      // 1º popstate com teclado/input focado: faz blur primeiro sem fechar o modal
+      fireEvent(window, new PopStateEvent('popstate'));
+      expect(document.activeElement).not.toBe(searchInput);
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Busca arroz e adiciona rapidamente à listinha; depois entra em Detalhes do Alimento
+      fireEvent.change(searchInput, { target: { value: 'arroz branco' } });
+      const riceOption = (
+        await within(dialog).findAllByRole(
+          'option',
+          { name: /Arroz.*Cozido/i },
+          { timeout: 3000 },
+        )
+      )[0];
+      const quickAddBtn = within(dialog).getAllByRole('button', {
+        name: /Incluir .* na listinha/i,
+      })[0];
+      fireEvent.click(quickAddBtn);
+      expect(await within(dialog).findByText(/1 item ·/i)).toBeInTheDocument();
+
+      fireEvent.click(riceOption);
+      expect(await within(dialog).findByRole('button', { name: /Voltar aos resultados/i })).toBeInTheDocument();
+
+      // popstate em Detalhes do Alimento -> volta apenas para a busca preservando a listinha
+      fireEvent(window, new PopStateEvent('popstate'));
+      await waitFor(() => {
+        expect(within(dialog).getByLabelText(/Pesquisar alimento/i)).toBeInTheDocument();
+      });
+      expect(within(dialog).getByText(/1 item ·/i)).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      // popstate com listinha preenchida abre confirmação inline e novo popstate apenas fecha o banner
+      fireEvent(window, new PopStateEvent('popstate'));
+      expect(
+        await within(dialog).findByRole('alertdialog', { name: /Confirmar descarte da listinha/i }),
+      ).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent(window, new PopStateEvent('popstate'));
+      await waitFor(() => {
+        expect(
+          within(dialog).queryByRole('alertdialog', { name: /Confirmar descarte da listinha/i }),
+        ).not.toBeInTheDocument();
+      });
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });

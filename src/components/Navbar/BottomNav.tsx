@@ -57,8 +57,10 @@ export function BottomNav() {
   const location = useLocation();
 
   const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
+  const isImmersiveSubRoute =
+    location.pathname.startsWith('/streaks') || location.pathname.startsWith('/loja');
 
-  if (isLoading || !user || !isMobile) {
+  if (isLoading || !user || !isMobile || isImmersiveSubRoute) {
     return null;
   }
 

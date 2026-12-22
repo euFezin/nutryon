@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Button, Input, Modal, Select } from '@/components/ui';
+import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import {
   estimateExerciseDetailMetrics,
   EXERCISE_CATEGORIES,
@@ -251,6 +252,19 @@ export function LogExerciseModal({
 
   // Mini-formulário inline para criar atividade personalizada sem jargão técnico
   const [customOpen, setCustomOpen] = useState(false);
+
+  useModalBackHistory({
+    active: !isEditing && step === 'pick' && customOpen,
+    onBack: () => setCustomOpen(false),
+  });
+
+  useModalBackHistory({
+    active: !isEditing && step === 'details',
+    onBack: () => {
+      setCustomOpen(false);
+      setStep('pick');
+    },
+  });
   const [customName, setCustomName] = useState('');
   const [customCategory, setCustomCategory] = useState<ExerciseCategory>(
     initialFilter !== 'all' && initialFilter !== 'other' ? initialFilter : 'sports',
@@ -612,7 +626,8 @@ export function LogExerciseModal({
             )}
           </div>
         ) : (
-          <>
+          <div className={styles.detailsStage}>
+            <div className={styles.exerciseHeroGlow} aria-hidden="true" />
             <div className={styles.detailsScroll}>
               <div className={styles.exerciseHero}>
                 <div className={styles.heroTopBar}>
@@ -993,7 +1008,7 @@ export function LogExerciseModal({
                 </strong>
               </button>
             </div>
-          </>
+          </div>
         )}
       </form>
     </Modal>

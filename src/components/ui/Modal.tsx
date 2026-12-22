@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import { registerBlockingOverlay } from '@/shared/modalPresence';
 import styles from './Modal.module.css';
 
@@ -17,7 +18,7 @@ export interface ModalProps {
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   className?: string;
-  onClose: () => void;
+  onClose: () => boolean | void;
   children: ReactNode;
 }
 
@@ -40,6 +41,11 @@ export function Modal({
 }: ModalProps) {
   const generatedTitleId = useId();
   const resolvedTitleId = titleId ?? generatedTitleId;
+
+  useModalBackHistory({
+    active: true,
+    onBack: onClose,
+  });
 
   useEffect(() => {
     const previouslyFocused =
