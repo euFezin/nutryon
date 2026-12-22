@@ -52,17 +52,6 @@ export function DashboardNutritionSection({
 
   return (
     <section aria-label="Nutrição" className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>Nutrição</h2>
-        <Link
-          to={trackerUrl}
-          className={styles.headerLink}
-          aria-label="Abrir diário completo em Refeições"
-        >
-          Ver tudo
-        </Link>
-      </div>
-
       <div className={styles.card}>
         {loading ? (
           <p className={styles.loadingText}>Carregando refeições...</p>
@@ -176,6 +165,16 @@ export function DashboardNutritionSection({
             })}
           </div>
         )}
+
+        <div className={styles.cardFooter}>
+          <Link
+            to={trackerUrl}
+            className={styles.headerLink}
+            aria-label="Abrir diário completo em Refeições"
+          >
+            Ver tudo
+          </Link>
+        </div>
       </div>
     </section>
   );

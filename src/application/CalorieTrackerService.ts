@@ -779,6 +779,12 @@ export class CalorieTrackerService {
     const hasQuery = parsedQuery.meaningfulTokens.length > 0;
     const category = options.category?.trim() || '';
 
+    const perSourceLimit = hasQuery
+      ? Number.MAX_SAFE_INTEGER
+      : limit < Number.MAX_SAFE_INTEGER
+        ? Math.max(limit * 2, 120)
+        : Number.MAX_SAFE_INTEGER;
+
     const [customAll, tacoRes, tbcaRes] = await Promise.all([
       source === 'all' || source === 'custom'
         ? options.preloadedCustomFoods !== undefined
@@ -791,7 +797,7 @@ export class CalorieTrackerService {
         ? this.foodCatalog.searchWithCount({
             query: options.query,
             category: category || undefined,
-            limit: Number.MAX_SAFE_INTEGER,
+            limit: perSourceLimit,
             skipSort: true,
           })
         : Promise.resolve({ items: [], totalMatches: 0 }),
@@ -799,7 +805,7 @@ export class CalorieTrackerService {
         ? this.tbcaCatalog.searchWithCount({
             query: options.query,
             category: category || undefined,
-            limit: Number.MAX_SAFE_INTEGER,
+            limit: perSourceLimit,
             skipSort: true,
           })
         : Promise.resolve({ items: [], totalMatches: 0 }),
@@ -813,14 +819,17 @@ export class CalorieTrackerService {
     }> = [];
 
     const favoriteKeys = options.favoriteKeys;
+    const seenResultKeys = new Set<string>();
     let customMatches = 0;
     for (const food of customAll) {
       if (category && food.category !== category) continue;
       const entry = indexCustomFood(food);
       if (hasQuery && !matchesFoodSearchEntry(entry, parsedQuery)) continue;
       customMatches += 1;
+      const catalogFood = customFoodToCatalogFood(food);
+      seenResultKeys.add(`custom:${catalogFood.id}`);
       combinedScored.push({
-        food: customFoodToCatalogFood(food),
+        food: catalogFood,
         entry,
         score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
       });
@@ -833,8 +842,10 @@ export class CalorieTrackerService {
         const entry = indexGenericSupplement(supplement);
         if (hasQuery && !matchesFoodSearchEntry(entry, parsedQuery)) continue;
         supplementMatches += 1;
+        const catalogFood = genericSupplementToCatalogFood(supplement);
+        seenResultKeys.add(`supplement:${catalogFood.id}`);
         combinedScored.push({
-          food: genericSupplementToCatalogFood(supplement),
+          food: catalogFood,
           entry,
           score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
         });
@@ -843,6 +854,7 @@ export class CalorieTrackerService {
 
     for (const tacoFood of tacoRes.items) {
       const food = tacoFoodToCatalogFood(tacoFood);
+      seenResultKeys.add(`taco:${food.id}`);
       const entry = getCatalogFoodIndexEntry(food);
       combinedScored.push({
         food,
@@ -853,6 +865,7 @@ export class CalorieTrackerService {
 
     for (const tbcaFood of tbcaRes.items) {
       const food = tbcaFoodToCatalogFood(tbcaFood);
+      seenResultKeys.add(`tbca:${food.id}`);
       const entry = getCatalogFoodIndexEntry(food);
       combinedScored.push({
         food,
@@ -861,9 +874,52 @@ export class CalorieTrackerService {
       });
     }
 
+    // Garante que favoritos além do recorte inicial apareçam no topo mesmo sem query digitada
+    if (!hasQuery && perSourceLimit < Number.MAX_SAFE_INTEGER && favoriteKeys && favoriteKeys.size > 0) {
+      const missingLookups: Promise<CatalogFood | null>[] = [];
+      for (const favKey of favoriteKeys) {
+        const sep = favKey.indexOf(':');
+        if (sep <= 0) continue;
+        const favSource = favKey.slice(0, sep);
+        const favId = favKey.slice(sep + 1);
+        if (seenResultKeys.has(`${favSource}:${favId}`)) continue;
+        if (favSource === 'taco' && (source === 'all' || source === 'taco')) {
+          missingLookups.push(
+            this.foodCatalog.getById(favId).then((item) => (item ? tacoFoodToCatalogFood(item) : null)),
+          );
+        } else if (
+          favSource === 'tbca' &&
+          this.tbcaCatalog &&
+          (source === 'all' || source === 'tbca')
+        ) {
+          missingLookups.push(
+            this.tbcaCatalog.getById(favId).then((item) => (item ? tbcaFoodToCatalogFood(item) : null)),
+          );
+        }
+      }
+      if (missingLookups.length > 0) {
+        const resolvedFavs = await Promise.all(missingLookups);
+        for (const favFood of resolvedFavs) {
+          if (!favFood) continue;
+          if (category && favFood.category !== category) continue;
+          const dedupeKey = `${favFood.source}:${favFood.id}`;
+          if (seenResultKeys.has(dedupeKey)) continue;
+          seenResultKeys.add(dedupeKey);
+          const entry = getCatalogFoodIndexEntry(favFood);
+          combinedScored.push({
+            food: favFood,
+            entry,
+            score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
+          });
+        }
+      }
+    }
+
     combinedScored.sort((a, b) => compareScoredFoodEntries(a, b, hasQuery));
 
-    const totalMatches = combinedScored.length;
+    const totalMatches = hasQuery
+      ? combinedScored.length
+      : customMatches + supplementMatches + tacoRes.totalMatches + tbcaRes.totalMatches;
     const sliced = combinedScored.slice(0, limit).map((row) => row.food);
 
     return {

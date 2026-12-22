@@ -1,4 +1,11 @@
+import { isValidMuscleGroupKey } from '@/domain/exercises/muscleGroups';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
+import type {
+  MuscleGroup,
+  WeekdayIndex,
+  WeeklyExerciseDayPlan,
+  WeeklyExerciseRoutine,
+} from './exercise';
 import type { ISODateString } from './habit';
 import type { SelectableStreakFlameTier } from './streak';
 
@@ -70,6 +77,46 @@ export function sanitizeFavoriteExerciseIds(raw: unknown): string[] {
     }
   }
   return Array.from(deduped);
+}
+
+export function sanitizeWeeklyExerciseRoutine(raw: unknown): WeeklyExerciseRoutine {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const record = raw as Record<string, unknown>;
+  const clean: WeeklyExerciseRoutine = {};
+
+  for (let day = 0; day <= 6; day += 1) {
+    const dayKey = String(day);
+    const entry = record[dayKey];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    if (item.kind === 'rest') {
+      clean[day as WeekdayIndex] = { kind: 'rest' };
+      continue;
+    }
+    if (item.kind === 'workout') {
+      const muscles: MuscleGroup[] = [];
+      const seen = new Set<MuscleGroup>();
+      if (Array.isArray(item.muscles)) {
+        for (const m of item.muscles) {
+          if (isValidMuscleGroupKey(m) && !seen.has(m)) {
+            seen.add(m);
+            muscles.push(m);
+          }
+        }
+      }
+      if (muscles.length === 0) continue;
+      const label =
+        typeof item.label === 'string' && item.label.trim().length > 0
+          ? item.label.trim().slice(0, 60)
+          : undefined;
+      const dayPlan: WeeklyExerciseDayPlan = label
+        ? { kind: 'workout', muscles, label }
+        : { kind: 'workout', muscles };
+      clean[day as WeekdayIndex] = dayPlan;
+    }
+  }
+
+  return clean;
 }
 
 export const VALID_PURCHASABLE_SHOP_ITEM_IDS = [
@@ -221,6 +268,7 @@ export interface UserUiPreferences {
   purchasedShopItems?: string[];
   protectedStreakDates?: ISODateString[];
   favoriteExerciseIds?: string[];
+  weeklyExerciseRoutine?: WeeklyExerciseRoutine;
 }
 
 export interface ResolvedUserUiPreferences {
@@ -247,6 +295,7 @@ export interface ResolvedUserUiPreferences {
   purchasedShopItems: string[];
   protectedStreakDates: ISODateString[];
   favoriteExerciseIds: string[];
+  weeklyExerciseRoutine: WeeklyExerciseRoutine;
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -273,6 +322,7 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   purchasedShopItems: [],
   protectedStreakDates: [],
   favoriteExerciseIds: [],
+  weeklyExerciseRoutine: {},
 };
 
 export function resolveUserUiPreferences(
@@ -347,5 +397,6 @@ export function resolveUserUiPreferences(
     purchasedShopItems: sanitizePurchasedShopItems(raw?.purchasedShopItems),
     protectedStreakDates: sanitizeProtectedStreakDates(raw?.protectedStreakDates),
     favoriteExerciseIds: sanitizeFavoriteExerciseIds(raw?.favoriteExerciseIds),
+    weeklyExerciseRoutine: sanitizeWeeklyExerciseRoutine(raw?.weeklyExerciseRoutine),
   };
 }

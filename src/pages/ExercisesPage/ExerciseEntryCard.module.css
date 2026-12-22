@@ -96,13 +96,3 @@
     align-self: flex-end;
   }
 }
-
-:global(html[data-ui-mode='simplified']) .entryRow {
-  background: var(--semantic-exercise-inner-bg);
-  border-color: var(--semantic-exercise-inner-border);
-}
-
-:global(html[data-ui-mode='simplified']) .iconBtn {
-  background: rgba(15, 23, 42, 0.72);
-  border-color: var(--semantic-exercise-inner-border);
-}

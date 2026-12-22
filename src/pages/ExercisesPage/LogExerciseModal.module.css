@@ -590,6 +590,43 @@
   gap: 8px;
 }
 
+.muscleClustersStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.muscleCluster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.muscleClusterTitle {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fatigueNotice {
+  margin: 0.35rem 0 0;
+  padding: 0.58rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  background: rgba(249, 115, 22, 0.1);
+  color: #fed7aa;
+  font-size: 0.79rem;
+  line-height: 1.4;
+}
+
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.45rem;
+}
+
 .customScrollBody {
   flex: 1;
   min-height: 0;

@@ -4,6 +4,28 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.27.0] - 2026-12-22 — Nova Aba Exercícios Midnight, Rotina Semanal Recorrente, Radar/Heatmap e Otimizações de Performance
+
+### Adicionado
+- **Domínio muscular expandido e rotina semanal (`muscleGroups.ts`, `exerciseSuggestion.ts`, `uiPreferences.ts`, `backupValidators.ts`):**
+  - Mapeamento com **21 subgrupos anatômicos** (`DetailedMuscleGroup`, Modo Padrão), **6 categorias-mãe** (`LegacyMuscleGroup`, Modo Simplificado) e preservação integral de `'quads'` legado no IndexedDB `v5`.
+  - **Rotina Semanal Recorrente (`weeklyExerciseRoutine`):** configuração única Seg–Dom por dia da semana com divisão muscular ou **`Descanso programado`**, persistida em `UserUiPreferences` sem migração do IndexedDB `v5`.
+  - **Motor de sugestão diária (`buildDailyExerciseSuggestion`):** prioriza grupo muscular recuperado há mais tempo e exercícios favoritados (`favoriteExerciseIds`), com fallback neutro para iniciantes ou usuários apenas de cardio.
+- **Novos cards de `/exercicios` no tema *midnight* (ambos os modos):**
+  - **`SuggestionCard` (`Sugestão`):** foco recomendado, ponte com gasto calórico diário no Modo Padrão, barra de meta semanal editável (`1x–7x/sem`), 3 indicadores compactos (`Treinos`, `Minutos`, `Kcal`) e botão `+ Registrar exercício`.
+  - **`TodayWorkoutCard` (`Seu treino de hoje`):** 4 estados completos (treino programado pendente com botão **`Registrar agora`** pré-selecionando músculos, treino concluído, descanso programado e estado neutro sem rotina).
+  - **`MemoriesCard` (`Memórias`):** grade compacta de **14 dias** + modal **`Ver tudo >`** mensal, diferenciando **Treinado** (escala por intensidade no Padrão / marcador simples no Simplificado), **Descanso programado** e **Perdido** discreto, com detalhes do dia selecionado abaixo.
+  - **`PerformanceCard` (`Performance`):** **gráfico de radar** (6 regiões-mãe) com toggle **`Atividade | Recuperação`** + barras dos **21 subgrupos** no Modo Padrão (ou resumo cardiovascular quando houver apenas cardio), e versão enxuta apenas com **`Atividade`** nas **6 categorias-mãe** no Modo Simplificado.
+
+### Alterado / Corrigido
+- **Tema *midnight* no Modo Simplificado de `/exercicios`:** removidas as sobrescritas coral/rosa (`--semantic-exercise-*`) em `ExercisesPage.module.css` e `ExerciseEntryCard.module.css`.
+- **`LogExerciseModal`:** suporte a `initialMuscleGroups` e `initialActivityId`, 21 subgrupos + aviso compacto de **impacto na recuperação** (`< 24h`) no Modo Padrão, 6 categorias-mãe sem aviso de fadiga no Modo Simplificado, debounce (`160ms`), pré-normalização e paginação (`35` por lote).
+- **Alinhamento horizontal do Dashboard Desktop (`DashboardNutritionSection.tsx`):** removido o título `"Nutrição"` acima do card de refeições e movido o atalho `Ver tudo` para dentro do card para alinhar a faixa superior `.topBand` em `1280px+`.
+- **Performance em `AddFoodModal` e `CalorieTrackerService`:** substituído `limit: Number.MAX_SAFE_INTEGER` por `limit: visibleCount`, pré-ordenação de TACO/TBCA no carregamento único, cache isolado de categorias, separação do efeito de coleções locais (`Recentes`/`Favoritos`), estabilização dos callbacks para preservar `React.memo` e debounce em `180ms`.
+
+### Testes
+- Adicionados `muscleGroups.test.ts` e `exerciseSuggestion.test.ts`; atualizados `muscleRecovery.test.ts`, `backupValidators.test.ts` e `ExerciseFlow.test.tsx`.
+
 ## [1.26.1] - 2026-12-22 — Polimento iOS/Android, Pilha de Voltar nos Modais, Cards Midnight e Telas Imersivas
 
 ### Corrigido

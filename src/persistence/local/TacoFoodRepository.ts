@@ -26,6 +26,8 @@ interface CatalogCache {
 
 let cachePromise: Promise<CatalogCache> | null = null;
 
+const ptBrCollator = new Intl.Collator('pt-BR');
+
 async function loadCatalog(): Promise<CatalogCache> {
   if (!cachePromise) {
     cachePromise = import('@/data/taco/taco-foods.json').then((mod) => {
@@ -34,6 +36,11 @@ async function loadCatalog(): Promise<CatalogCache> {
         food,
         index: indexTacoFood(food),
       }));
+
+      indexed.sort((a, b) =>
+        ptBrCollator.compare(a.index.sortName, b.index.sortName) ||
+        a.food.tacoCode - b.food.tacoCode,
+      );
 
       const byId = new Map<string, TacoFood>(allFoods.map((food) => [food.id, food]));
       const categories = Array.from(new Set(allFoods.map((food) => food.category)));

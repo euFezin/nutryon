@@ -106,11 +106,9 @@ async function loadCatalog(): Promise<TbcaCatalogCache> {
         byId.set(food.id, food);
       }
 
-      // Pré-calcula ordem alfabética pt-BR uma única vez para desempate O(1) nas buscas
-      const alphaOrder = [...indexed].sort((a, b) =>
-        ptBrCollator.compare(a.index.sortName, b.index.sortName),
-      );
-      alphaOrder.forEach((entry, rankIndex) => {
+      // Pré-calcula ordem alfabética pt-BR uma única vez para desempate e listagem inicial O(1)
+      indexed.sort((a, b) => ptBrCollator.compare(a.index.sortName, b.index.sortName));
+      indexed.forEach((entry, rankIndex) => {
         entry.alphaRank = rankIndex;
       });
 

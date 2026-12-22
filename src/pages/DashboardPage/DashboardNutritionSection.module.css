@@ -37,7 +37,17 @@
   border-radius: var(--scale-card-radius, 1.2rem);
   padding: var(--space-2) var(--scale-card-padding, 1.05rem);
   box-shadow: var(--shadow-card-midnight);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   flex: 1;
+}
+
+.cardFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-2);
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .loadingText {
@@ -202,7 +212,7 @@
     padding: var(--space-3) var(--space-5);
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
   }
 
   .mealRow {

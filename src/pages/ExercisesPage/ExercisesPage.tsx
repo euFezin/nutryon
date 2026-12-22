@@ -1,13 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import {
-  Calendar,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Dumbbell,
-  Plus,
-} from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   ExerciseService,
@@ -18,96 +9,53 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { Button, Modal, useToast } from '@/components/ui';
-import {
-  DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL,
-  formatExercisePace,
-  formatExerciseSpeedKmh,
-  getExerciseCategoryLabel,
-} from '@/domain/exercises/exerciseCalculator';
-import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
-import {
-  formatPtBrDisplayDate,
-  isValidISODate,
-  shiftISODate,
-  toLocalISODate,
-} from '@/domain/tracker/dateUtils';
+import { Modal, useToast } from '@/components/ui';
+import { DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL } from '@/domain/exercises/exerciseCalculator';
+import { buildDailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
+import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type {
   CustomExercise,
-  ExerciseCategory,
   ExerciseEntry,
   ExerciseMetricsSummary,
   ISODateString,
+  MuscleGroup,
   ResolvedExerciseWeight,
+  WeekdayIndex,
+  WeeklyExerciseRoutine,
 } from '@/domain/types';
-import { ExerciseEntryCard } from './ExerciseEntryCard';
 import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
-import { ExerciseRhythmCard } from './ExerciseRhythmCard';
+import { triggerHaptic } from '@/shared/haptics';
+import { useSearchParams } from 'react-router-dom';
 import {
   LogExerciseModal,
   type CreateCustomActivityPayload,
   type LogExerciseSavePayload,
   type QuickFilterKey,
 } from './LogExerciseModal';
-import { MuscleBalanceCard } from './MuscleBalanceCard';
-import { triggerHaptic } from '@/shared/haptics';
+import { MemoriesCard } from './MemoriesCard';
+import { PerformanceCard } from './PerformanceCard';
+import { SuggestionCard } from './SuggestionCard';
+import { TodayWorkoutCard } from './TodayWorkoutCard';
+import { WeeklyRoutineModal } from './WeeklyRoutineModal';
 import styles from './ExercisesPage.module.css';
 
 const WEEKLY_GOAL_PRESETS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
-
-function getShortWeekday(isoDate: ISODateString): string {
+function getWeekdayIndex(isoDate: ISODateString): WeekdayIndex {
   const [y, m, d] = isoDate.split('-').map(Number);
-  return WEEKDAY_SHORT[new Date(y, m - 1, d).getDay()] ?? '';
-}
-
-function formatDayMonth(isoDate: ISODateString): string {
-  const [, m, d] = isoDate.split('-');
-  return `${d}/${m}`;
-}
-
-function formatCompactDateLabel(selectedDate: ISODateString, today: ISODateString): string {
-  if (selectedDate === today) return 'Hoje';
-  if (selectedDate === shiftISODate(today, -1)) return 'Ontem';
-  const [year, month, day] = selectedDate.split('-').map(Number);
-  const shortDate = new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-  })
-    .format(new Date(year, month - 1, day))
-    .replace(/\.$/, '');
-  return shortDate.replace(/\b([a-z])/, (m) => m.toUpperCase());
-}
-
-function formatHistoryDateHeading(date: ISODateString, today: ISODateString): string {
-  const label = formatCompactDateLabel(date, today);
-  if (label === 'Hoje' || label === 'Ontem') {
-    return `${label} · ${formatDayMonth(date)}`;
-  }
-  return `${getShortWeekday(date)} · ${formatDayMonth(date)}`;
-}
-
-function getCardioPerformanceBadge(
-  category: ExerciseCategory,
-  durationMinutes: number,
-  distanceKm: number | null,
-): string | null {
-  if (category === 'running' || category === 'walking') {
-    return formatExercisePace(durationMinutes, distanceKm);
-  }
-  if (category === 'cycling') {
-    return formatExerciseSpeedKmh(durationMinutes, distanceKm);
-  }
-  return null;
+  return new Date(y, m - 1, d).getDay() as WeekdayIndex;
 }
 
 export function ExercisesPage() {
   const { user } = useAuth();
-  const { isSimplifiedActive } = useUiPreferences();
+  const {
+    isSimplifiedActive,
+    favoriteExerciseIds,
+    weeklyExerciseRoutine,
+    updateUiPreferences,
+  } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
-  const muscleContentId = useId();
 
   const exerciseService = useMemo(
     () =>
@@ -158,18 +106,18 @@ export function ExercisesPage() {
 
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [logInitialFilter, setLogInitialFilter] = useState<QuickFilterKey>('all');
+  const [logInitialMuscles, setLogInitialMuscles] = useState<MuscleGroup[]>([]);
+  const [logInitialActivityId, setLogInitialActivityId] = useState<string | null>(null);
+  const [logTargetDate, setLogTargetDate] = useState<ISODateString>(selectedDate);
   const [editingEntry, setEditingEntry] = useState<ExerciseEntry | null>(null);
   const [savingLog, setSavingLog] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const [goalModalOpen, setGoalModalOpen] = useState(false);
-  const [muscleOpen, setMuscleOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [routineModalOpen, setRoutineModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const historyContentId = useId();
-
-  const dateInputRef = useRef<HTMLInputElement | null>(null);
+  const memoriesAnchorRef = useRef<HTMLDivElement | null>(null);
   const loadSeqRef = useRef(0);
 
   const loadData = useCallback(async () => {
@@ -200,58 +148,62 @@ export function ExercisesPage() {
     void loadData();
   }, [loadData]);
 
-  const last7DaysStrip = useMemo(() => {
-    const entriesByDate = new Map<ISODateString, ExerciseEntry[]>();
-    for (const entry of allEntries) {
-      const list = entriesByDate.get(entry.date);
-      if (list) list.push(entry);
-      else entriesByDate.set(entry.date, [entry]);
-    }
+  const todayWeekday = getWeekdayIndex(today);
+  const todayRoutinePlan = weeklyExerciseRoutine[todayWeekday] ?? null;
 
-    return Array.from({ length: 7 }, (_, idx) => {
-      const date = shiftISODate(today, -(6 - idx));
-      const dayEntries = entriesByDate.get(date) ?? [];
-      const totalMin = dayEntries.reduce((sum, item) => sum + item.durationMinutes, 0);
-      return {
-        date,
-        weekday: getShortWeekday(date),
-        dayMonth: formatDayMonth(date),
-        hasWorkout: dayEntries.length > 0,
-        totalMin,
-        label: dayEntries[0] ? getExerciseCategoryLabel(dayEntries[0].category) : null,
-      };
-    });
-  }, [allEntries, today]);
+  const todayEntries = useMemo(
+    () => allEntries.filter((entry) => entry.date === today),
+    [allEntries, today],
+  );
 
-  const groupedRecentOtherDays = useMemo(() => {
-    const grouped = new Map<ISODateString, ExerciseEntry[]>();
-    for (const entry of allEntries) {
-      if (entry.date === selectedDate) continue;
-      const existing = grouped.get(entry.date);
-      if (existing) existing.push(entry);
-      else grouped.set(entry.date, [entry]);
-    }
+  const todayEstimatedKcal = useMemo(
+    () => todayEntries.reduce((sum, item) => sum + (item.estimatedKcal ?? 0), 0),
+    [todayEntries],
+  );
 
-    return Array.from(grouped.entries())
-      .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
-      .slice(0, 7)
-      .map(([date, entries]) => ({
-        date,
-        entries,
-        totalMin: entries.reduce((sum, e) => sum + e.durationMinutes, 0),
-        totalKcal: entries.reduce((sum, e) => sum + (e.estimatedKcal ?? 0), 0),
-      }));
-  }, [allEntries, selectedDate]);
+  const suggestion = useMemo(
+    () =>
+      buildDailyExerciseSuggestion({
+        entries: allEntries,
+        customExercises,
+        compendiumCatalog,
+        favoriteExerciseIds,
+        todayIso: today,
+        routineDayPlan: todayRoutinePlan,
+        simplifiedMode: isSimplifiedActive,
+      }),
+    [
+      allEntries,
+      compendiumCatalog,
+      customExercises,
+      favoriteExerciseIds,
+      isSimplifiedActive,
+      today,
+      todayRoutinePlan,
+    ],
+  );
 
-  function openNewLogModal(filter: QuickFilterKey = 'all') {
+  function openNewLogModal(options?: {
+    filter?: QuickFilterKey;
+    muscles?: MuscleGroup[];
+    activityId?: string | null;
+    targetDate?: ISODateString;
+  }) {
     setEditingEntry(null);
-    setLogInitialFilter(filter);
+    setLogInitialFilter(options?.filter ?? 'all');
+    setLogInitialMuscles(options?.muscles ?? []);
+    setLogInitialActivityId(options?.activityId ?? null);
+    setLogTargetDate(options?.targetDate ?? selectedDate);
     setModalError(null);
     setLogModalOpen(true);
   }
 
   function openEditLogModal(entry: ExerciseEntry) {
     setEditingEntry(entry);
+    setLogInitialFilter('all');
+    setLogInitialMuscles([]);
+    setLogInitialActivityId(null);
+    setLogTargetDate(entry.date);
     setModalError(null);
     setLogModalOpen(true);
   }
@@ -313,7 +265,7 @@ export function ExercisesPage() {
       if (payload.mode === 'create_compendium' && payload.compendiumCode) {
         const entry = await exerciseService.logCompendiumExercise({
           userId: user.id,
-          date: selectedDate,
+          date: logTargetDate,
           compendiumCode: payload.compendiumCode,
           durationMinutes: payload.durationMinutes,
           intensityOverride: payload.intensity,
@@ -336,7 +288,7 @@ export function ExercisesPage() {
       if (payload.mode === 'create_custom' && payload.customExerciseId) {
         const entry = await exerciseService.logCustomExercise({
           userId: user.id,
-          date: selectedDate,
+          date: logTargetDate,
           customExerciseId: payload.customExerciseId,
           durationMinutes: payload.durationMinutes,
           intensityOverride: payload.intensity,
@@ -441,84 +393,22 @@ export function ExercisesPage() {
     }
   }
 
+  async function handleSaveRoutine(nextRoutine: WeeklyExerciseRoutine) {
+    await updateUiPreferences({ weeklyExerciseRoutine: nextRoutine });
+    showToast({ message: 'Rotina semanal salva!', tone: 'success' });
+  }
+
   const weekActiveDays = week7Metrics?.activeDays ?? 0;
   const weekMinutes = week7Metrics?.totalDurationMinutes ?? 0;
   const weekEstimatedKcal = week7Metrics?.totalEstimatedKcal ?? 0;
-  const compactDateLabel = formatCompactDateLabel(selectedDate, today);
-  const fullDateLabel = formatPtBrDisplayDate(selectedDate);
 
   return (
     <div className="container">
-      <div className={styles.wrapper}>
+      <div className={styles.wrapper} data-selected-day-count={daySummary?.sessionsCount ?? 0}>
         <InternalPageHeader
           title="Exercícios"
           streakRefreshKey={allEntries.length}
         />
-
-        <div className={styles.subHeaderRow}>
-          <nav className={styles.dateNav} aria-label="Selecionar data dos treinos">
-            <button
-              type="button"
-              className={styles.dateNavBtn}
-              aria-label="Dia anterior"
-              onClick={() => setSelectedDate((prev) => shiftISODate(prev, -1))}
-            >
-              <ChevronLeft size={19} aria-hidden="true" />
-            </button>
-
-            <div className={styles.dateCenter}>
-              <span className={styles.dateLabel} title={fullDateLabel}>
-                {compactDateLabel}
-              </span>
-              <button
-                type="button"
-                className={styles.calendarBtn}
-                aria-label={`Selecionar data (${fullDateLabel})`}
-                title={fullDateLabel}
-                onClick={() => {
-                  const input = dateInputRef.current;
-                  if (!input) return;
-                  if (typeof input.showPicker === 'function') {
-                    input.showPicker();
-                  } else {
-                    input.focus();
-                    input.click();
-                  }
-                }}
-              >
-                <Calendar size={15} aria-hidden="true" />
-              </button>
-              <input
-                ref={dateInputRef}
-                type="date"
-                className={styles.hiddenDateInput}
-                aria-label="Data dos treinos"
-                max={today}
-                value={selectedDate}
-                onChange={(e) => {
-                  if (isValidISODate(e.target.value) && e.target.value <= today) {
-                    setSelectedDate(e.target.value);
-                  }
-                }}
-              />
-            </div>
-
-            <button
-              type="button"
-              className={styles.dateNavBtn}
-              aria-label="Próximo dia"
-              disabled={selectedDate >= today}
-              onClick={() =>
-                setSelectedDate((prev) => {
-                  const next = shiftISODate(prev, 1);
-                  return next <= today ? next : today;
-                })
-              }
-            >
-              <ChevronRight size={19} aria-hidden="true" />
-            </button>
-          </nav>
-        </div>
 
         {error && (
           <div className={styles.alertError} role="alert">
@@ -526,148 +416,73 @@ export function ExercisesPage() {
           </div>
         )}
 
-        <ExerciseRhythmCard
-          weekActiveDays={weekActiveDays}
-          weeklyDaysGoal={weeklyDaysGoal}
-          weekMinutes={weekMinutes}
-          weekEstimatedKcal={weekEstimatedKcal}
-          selectedDate={selectedDate}
-          last7DaysStrip={last7DaysStrip}
-          showDailyMinutes={!isSimplifiedActive}
-          onEditWeeklyGoal={() => setGoalModalOpen(true)}
-        />
+        <div className={styles.cardsGrid}>
+          <div className={styles.leftColumn}>
+            <SuggestionCard
+              suggestion={suggestion}
+              weekActiveDays={weekActiveDays}
+              weeklyDaysGoal={weeklyDaysGoal}
+              weekMinutes={weekMinutes}
+              weekEstimatedKcal={weekEstimatedKcal}
+              todayEstimatedKcal={todayEstimatedKcal}
+              simplifiedMode={isSimplifiedActive}
+              onEditWeeklyGoal={() => setGoalModalOpen(true)}
+              onRegisterSuggested={(filter, muscles, activityId) =>
+                openNewLogModal({
+                  filter,
+                  muscles,
+                  activityId,
+                  targetDate: selectedDate,
+                })
+              }
+            />
 
-        <section className={styles.actionsBlock} aria-label="Registrar treino">
-          <div className={styles.primaryCtaRow}>
-            <Button type="button" onClick={() => openNewLogModal('all')}>
-              <Plus size={16} aria-hidden="true" />
-              Registrar treino
-            </Button>
+            <TodayWorkoutCard
+              todayPlan={todayRoutinePlan}
+              todayEntries={todayEntries}
+              simplifiedMode={isSimplifiedActive}
+              onStartTodayWorkout={(muscles) =>
+                openNewLogModal({
+                  filter: 'strength',
+                  muscles,
+                  targetDate: today,
+                })
+              }
+              onRegisterNeutral={() =>
+                openNewLogModal({
+                  filter: 'all',
+                  muscles: [],
+                  targetDate: today,
+                })
+              }
+              onOpenRoutine={() => setRoutineModalOpen(true)}
+              onInspectTodayEntries={() => {
+                setSelectedDate(today);
+                memoriesAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }}
+            />
           </div>
-        </section>
 
-        <div className={styles.muscleAccordion}>
-          <button
-            type="button"
-            className={styles.muscleToggle}
-            aria-expanded={muscleOpen}
-            aria-controls={muscleContentId}
-            onClick={() => setMuscleOpen((prev) => !prev)}
-          >
-            <span>Ver equilíbrio muscular (7 dias)</span>
-            <ChevronDown
-              size={16}
-              aria-hidden="true"
-              className={`${styles.muscleChevron} ${muscleOpen ? styles.muscleChevronOpen : ''}`}
+          <div className={styles.rightColumn} ref={memoriesAnchorRef}>
+            <MemoriesCard
+              entries={allEntries}
+              today={today}
+              selectedDate={selectedDate}
+              routine={weeklyExerciseRoutine}
+              simplifiedMode={isSimplifiedActive}
+              onSelectDate={setSelectedDate}
+              onOpenNewLog={() => openNewLogModal({ targetDate: selectedDate })}
+              onEditEntry={openEditLogModal}
+              onDuplicateEntry={(item) => void handleDuplicateEntry(item)}
+              onDeleteEntry={(item) => void handleDeleteEntry(item)}
             />
-          </button>
 
-          {muscleOpen && (
-            <div id={muscleContentId} className={styles.muscleBody}>
-              <MuscleBalanceCard entries={allEntries} today={today} />
-            </div>
-          )}
-        </div>
-
-        <div className={styles.muscleAccordion}>
-          <button
-            type="button"
-            className={styles.muscleToggle}
-            aria-expanded={historyOpen}
-            aria-controls={historyContentId}
-            onClick={() => setHistoryOpen((prev) => !prev)}
-          >
-            <span>Ver histórico de treinos</span>
-            <ChevronDown
-              size={16}
-              aria-hidden="true"
-              className={`${styles.muscleChevron} ${historyOpen ? styles.muscleChevronOpen : ''}`}
+            <PerformanceCard
+              entries={allEntries}
+              today={today}
+              simplifiedMode={isSimplifiedActive}
             />
-          </button>
-
-          {historyOpen && (
-            <div id={historyContentId} className={styles.muscleBody}>
-              <section className={styles.historySection} aria-label="Histórico de treinos">
-                <div className={styles.dayCard}>
-                  <div className={styles.dayHeader}>
-                    <h3 className={styles.dayTitle}>
-                      {formatHistoryDateHeading(selectedDate, today)}
-                    </h3>
-                    {daySummary && daySummary.sessionsCount > 0 && (
-                      <span className={styles.daySubtotal}>
-                        {formatExerciseDuration(daySummary.totalDurationMinutes)}
-                        {daySummary.totalEstimatedKcal > 0
-                          ? ` · ~${daySummary.totalEstimatedKcal.toLocaleString('pt-BR')} kcal`
-                          : ''}
-                      </span>
-                    )}
-                  </div>
-
-                  {!daySummary || daySummary.entries.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <span className={styles.emptyIcon} aria-hidden="true">
-                        <Dumbbell size={20} />
-                      </span>
-                      <p className={styles.emptyText}>Nenhum treino registrado neste dia.</p>
-                      <Button type="button" size="sm" onClick={() => openNewLogModal('all')}>
-                        <Plus size={14} aria-hidden="true" />
-                        Adicionar treino
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className={styles.entriesList}>
-                      {daySummary.entries.map((entry) => (
-                        <ExerciseEntryCard
-                          key={entry.id}
-                          entry={entry}
-                          performanceBadge={getCardioPerformanceBadge(
-                            entry.category,
-                            entry.durationMinutes,
-                            entry.distanceKm,
-                          )}
-                          onEdit={openEditLogModal}
-                          onDuplicate={(item) => void handleDuplicateEntry(item)}
-                          onDelete={(item) => void handleDeleteEntry(item)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {groupedRecentOtherDays.map((group) => (
-                  <div key={group.date} className={styles.dayCard}>
-                    <div className={styles.dayHeader}>
-                      <h3 className={styles.dayTitle}>
-                        {formatHistoryDateHeading(group.date, today)}
-                      </h3>
-                      <span className={styles.daySubtotal}>
-                        {formatExerciseDuration(group.totalMin)}
-                        {group.totalKcal > 0
-                          ? ` · ~${group.totalKcal.toLocaleString('pt-BR')} kcal`
-                          : ''}
-                      </span>
-                    </div>
-                    <div className={styles.entriesList}>
-                      {group.entries.map((entry) => (
-                        <ExerciseEntryCard
-                          key={entry.id}
-                          entry={entry}
-                          performanceBadge={getCardioPerformanceBadge(
-                            entry.category,
-                            entry.durationMinutes,
-                            entry.distanceKm,
-                          )}
-                          onEdit={openEditLogModal}
-                          onDuplicate={(item) => void handleDuplicateEntry(item)}
-                          onDelete={(item) => void handleDeleteEntry(item)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </section>
-            </div>
-          )}
+          </div>
         </div>
 
         {logModalOpen && (
@@ -676,6 +491,8 @@ export function ExercisesPage() {
             customExercises={customExercises}
             resolvedWeightKg={resolvedWeight.weightKg}
             initialFilter={logInitialFilter}
+            initialMuscleGroups={logInitialMuscles}
+            initialActivityId={logInitialActivityId}
             editingEntry={editingEntry}
             saving={savingLog}
             error={modalError}
@@ -717,6 +534,16 @@ export function ExercisesPage() {
               ))}
             </div>
           </Modal>
+        )}
+
+        {routineModalOpen && (
+          <WeeklyRoutineModal
+            routine={weeklyExerciseRoutine}
+            initialDay={todayWeekday}
+            simplifiedMode={isSimplifiedActive}
+            onSave={handleSaveRoutine}
+            onClose={() => setRoutineModalOpen(false)}
+          />
         )}
       </div>
     </div>

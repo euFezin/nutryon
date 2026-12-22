@@ -1,16 +1,33 @@
-import { MUSCLE_GROUPS, normalizeMuscleGroups } from '@/domain/exercises/exerciseCalculator';
+import { normalizeMuscleGroups } from '@/domain/exercises/exerciseCalculator';
+import {
+  DETAILED_MUSCLE_GROUPS,
+  DETAILED_TO_LEGACY,
+  LEGACY_MUSCLE_GROUPS,
+  MUSCLE_LABELS,
+  collapseMuscleGroupsToLegacy,
+  expandMuscleGroupsToDetailed,
+} from '@/domain/exercises/muscleGroups';
 import { diffISODays, shiftISODate } from '@/domain/tracker/dateUtils';
 import type {
+  DetailedMuscleGroup,
   ExerciseEntry,
+  ExerciseIntensity,
   ISODateString,
+  LegacyMuscleGroup,
   MuscleBalanceSummary,
   MuscleGroup,
   MuscleGroupBalanceItem,
   MuscleRecoveryStatus,
 } from '@/domain/types';
 
+const FATIGUE_WINDOW_HOURS = 24;
 const RECOVERY_WINDOW_HOURS = 48;
-const READY_MAX_HOURS = 168; // 7 dias
+
+const INTENSITY_RANK: Readonly<Record<ExerciseIntensity, number>> = {
+  light: 1,
+  moderate: 2,
+  vigorous: 3,
+};
 
 function stripAccents(value: string): string {
   return value
@@ -20,7 +37,10 @@ function stripAccents(value: string): string {
 }
 
 const LEGACY_NOTE_PATTERNS: ReadonlyArray<{ pattern: RegExp; groups: readonly MuscleGroup[] }> = [
-  { pattern: /\bfull\s*body\b/i, groups: ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'abs'] },
+  {
+    pattern: /\bfull\s*body\b/i,
+    groups: ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'abs'],
+  },
   { pattern: /\bupper\b/i, groups: ['chest', 'back', 'shoulders', 'biceps', 'triceps'] },
   { pattern: /\blower\b/i, groups: ['quads', 'hamstrings', 'glutes', 'calves'] },
   { pattern: /\bpernas?\b/i, groups: ['quads', 'hamstrings', 'glutes', 'calves'] },
@@ -36,12 +56,62 @@ const LEGACY_NOTE_PATTERNS: ReadonlyArray<{ pattern: RegExp; groups: readonly Mu
   { pattern: /\babdomen\b|\babdominal\b|\bcore\b/i, groups: ['abs'] },
 ];
 
+export interface DetailedMusclePerformanceItem {
+  group: DetailedMuscleGroup;
+  legacyRegion: LegacyMuscleGroup;
+  label: string;
+  sessionsLast7Days: number;
+  activityIntensity: ExerciseIntensity | null;
+  lastTrainedDate: ISODateString | null;
+  hoursSinceLastTrained: number | null;
+  recoveryStatus: MuscleRecoveryStatus;
+  statusLabel: string;
+}
+
+export interface LegacyMusclePerformanceItem {
+  group: LegacyMuscleGroup;
+  label: string;
+  sessionsLast7Days: number;
+  activityIntensity: ExerciseIntensity | null;
+  activityScore: number;
+  lastTrainedDate: ISODateString | null;
+  hoursSinceLastTrained: number | null;
+  recoveryStatus: MuscleRecoveryStatus;
+  recoveryScore: number;
+  statusLabel: string;
+}
+
+export interface MusclePerformanceSummary {
+  windowStart: ISODateString;
+  windowEnd: ISODateString;
+  totalDetailedGroups: number;
+  detailedTrainedLast7Days: number;
+  totalLegacyGroups: number;
+  legacyTrainedLast7Days: number;
+  totalStrengthSessionsLast7Days: number;
+  fatiguedCount: number;
+  recoveringCount: number;
+  readyCount: number;
+  untrainedCount: number;
+  hasMuscularData7d: boolean;
+  hasAnyMuscularHistory: boolean;
+  cardioSummary7d: {
+    sessionsCount: number;
+    totalMinutes: number;
+    totalKcal: number;
+  };
+  detailedItems: DetailedMusclePerformanceItem[];
+  legacyItems: LegacyMusclePerformanceItem[];
+}
+
 /**
  * Resolve os grupos musculares de uma sessão:
- * 1) Usa `entry.muscleGroups` quando presente (v1.16.0+).
+ * 1) Usa `entry.muscleGroups` quando presente (suportando os 21 subgrupos, 6 regiões-mãe e 'quads' legado).
  * 2) Faz leitura retroativa segura de tags antigas em `entry.notes` (ex.: "Peito / Tríceps", "Pernas", "Upper").
  */
-export function resolveEntryMuscleGroups(entry: Pick<ExerciseEntry, 'muscleGroups' | 'notes'>): MuscleGroup[] {
+export function resolveEntryMuscleGroups(
+  entry: Pick<ExerciseEntry, 'muscleGroups'> & { notes?: string },
+): MuscleGroup[] {
   const explicit = normalizeMuscleGroups(entry.muscleGroups);
   if (explicit.length > 0) {
     return explicit;
@@ -92,131 +162,265 @@ function estimateHoursSinceSession(
   return { hours: daysAgo * 24, exactHours: false };
 }
 
-function buildStatusLabel(
-  status: MuscleRecoveryStatus,
-  hours: number | null,
-  exactHours: boolean,
-  lastTrainedDate: ISODateString | null,
-): string {
-  if (status === 'neglected') {
-    return lastTrainedDate ? 'Sem estímulo há +7 dias' : 'Sem estímulo nos últimos 7 dias';
+function classifyRecovery(
+  latest: ExerciseEntry | null,
+  todayIso: ISODateString,
+  nowMs: number,
+): {
+  status: MuscleRecoveryStatus;
+  hours: number | null;
+  statusLabel: string;
+} {
+  if (!latest) {
+    return {
+      status: 'untrained',
+      hours: null,
+      statusLabel: 'Sem registro',
+    };
   }
 
-  if (status === 'recovering') {
-    if (hours === null || hours < 1) {
-      return 'Treinado hoje · Em recuperação';
-    }
-    if (exactHours) {
-      return `Treinado há ${hours}h · Em recuperação`;
-    }
-    return hours < 24 ? 'Treinado hoje · Em recuperação' : 'Treinado ontem · Em recuperação';
+  const { hours, exactHours } = estimateHoursSinceSession(latest, todayIso, nowMs);
+
+  if (hours < FATIGUE_WINDOW_HOURS) {
+    const prefix = exactHours && hours >= 1 ? `Há ${hours}h` : 'Treinado hoje';
+    return {
+      status: 'fatigued',
+      hours,
+      statusLabel: `${prefix} · Fadiga recente`,
+    };
   }
 
-  const days = Math.max(2, Math.round((hours ?? 48) / 24));
-  return `Há ${days} dias · Pronto para treinar`;
+  if (hours <= RECOVERY_WINDOW_HOURS) {
+    const prefix = exactHours ? `Há ${hours}h` : hours < 36 ? 'Treinado ontem' : 'Há ~2 dias';
+    return {
+      status: 'recovering',
+      hours,
+      statusLabel: `${prefix} · Em recuperação`,
+    };
+  }
+
+  const days = Math.max(2, Math.round(hours / 24));
+  return {
+    status: 'ready',
+    hours,
+    statusLabel: `Há ${days} dias · Recuperado`,
+  };
+}
+
+function pickHigherIntensity(
+  current: ExerciseIntensity | null,
+  candidate: ExerciseIntensity,
+): ExerciseIntensity {
+  if (!current) return candidate;
+  return INTENSITY_RANK[candidate] > INTENSITY_RANK[current] ? candidate : current;
+}
+
+function computeActivityScore(sessionsLast7Days: number, maxIntensity: ExerciseIntensity | null): number {
+  if (sessionsLast7Days <= 0 || !maxIntensity) return 0;
+  const freqBase = Math.min(3, sessionsLast7Days) * 26; // até 78
+  const intensityBonus = maxIntensity === 'vigorous' ? 22 : maxIntensity === 'moderate' ? 14 : 8;
+  return Math.min(100, freqBase + intensityBonus);
+}
+
+function computeRecoveryScore(status: MuscleRecoveryStatus): number {
+  if (status === 'ready') return 100;
+  if (status === 'recovering') return 58;
+  if (status === 'fatigued') return 25;
+  return 0;
 }
 
 /**
- * Calcula o equilíbrio muscular dos últimos 7 dias e o status de recuperação de cada grupo
- * a partir do histórico de treinos do usuário (ignorando registros de datas futuras).
+ * Calcula métricas completas dos 21 subgrupos anatômicos e das 6 regiões-mãe
+ * para o card Performance (Radar + Barras) e aviso de fadiga.
  */
-export function buildMuscleBalanceSummary(
+export function buildMusclePerformanceSummary(
   entries: readonly ExerciseEntry[],
   todayIso: ISODateString,
   nowMs: number = Date.now(),
-): MuscleBalanceSummary {
+): MusclePerformanceSummary {
   const windowStart = shiftISODate(todayIso, -6);
 
-  const sessionsCountByGroup = new Map<MuscleGroup, number>();
-  const latestByGroup = new Map<MuscleGroup, ExerciseEntry>();
+  const detailedSessions7d = new Map<DetailedMuscleGroup, number>();
+  const detailedIntensity7d = new Map<DetailedMuscleGroup, ExerciseIntensity>();
+  const detailedLatest = new Map<DetailedMuscleGroup, ExerciseEntry>();
+
+  const legacySessions7d = new Map<LegacyMuscleGroup, number>();
+  const legacyIntensity7d = new Map<LegacyMuscleGroup, ExerciseIntensity>();
+  const legacyLatest = new Map<LegacyMuscleGroup, ExerciseEntry>();
+
   let totalStrengthSessionsLast7Days = 0;
+  let hasAnyMuscularHistory = false;
+  let cardioSessions7d = 0;
+  let cardioMinutes7d = 0;
+  let cardioKcal7d = 0;
 
   for (const entry of entries) {
     if (entry.date > todayIso) continue;
 
-    const groups = resolveEntryMuscleGroups(entry);
+    const resolvedRaw = resolveEntryMuscleGroups(entry);
+    const detailed = expandMuscleGroupsToDetailed(resolvedRaw);
+    const legacy = collapseMuscleGroupsToLegacy(resolvedRaw);
     const inWindow = entry.date >= windowStart && entry.date <= todayIso;
 
-    if (inWindow && (entry.category === 'strength' || groups.length > 0)) {
-      totalStrengthSessionsLast7Days += 1;
+    if (detailed.length > 0) {
+      hasAnyMuscularHistory = true;
     }
 
-    if (groups.length === 0) continue;
-
-    for (const group of groups) {
-      if (inWindow) {
-        sessionsCountByGroup.set(group, (sessionsCountByGroup.get(group) ?? 0) + 1);
+    if (inWindow) {
+      if (entry.category === 'strength' || detailed.length > 0) {
+        totalStrengthSessionsLast7Days += 1;
       }
+      if (entry.category !== 'strength') {
+        cardioSessions7d += 1;
+        cardioMinutes7d += entry.durationMinutes;
+        cardioKcal7d += entry.estimatedKcal ?? 0;
+      }
+    }
 
-      const prevLatest = latestByGroup.get(group);
-      if (
-        !prevLatest ||
-        entry.date > prevLatest.date ||
-        (entry.date === prevLatest.date && entry.createdAt > prevLatest.createdAt)
-      ) {
-        latestByGroup.set(group, entry);
+    const isLaterEntry = (prev: ExerciseEntry | undefined): boolean =>
+      !prev ||
+      entry.date > prev.date ||
+      (entry.date === prev.date && entry.createdAt > prev.createdAt);
+
+    for (const sub of detailed) {
+      if (inWindow) {
+        detailedSessions7d.set(sub, (detailedSessions7d.get(sub) ?? 0) + 1);
+        detailedIntensity7d.set(sub, pickHigherIntensity(detailedIntensity7d.get(sub) ?? null, entry.intensity));
+      }
+      if (isLaterEntry(detailedLatest.get(sub))) {
+        detailedLatest.set(sub, entry);
+      }
+    }
+
+    for (const region of legacy) {
+      if (inWindow) {
+        legacySessions7d.set(region, (legacySessions7d.get(region) ?? 0) + 1);
+        legacyIntensity7d.set(region, pickHigherIntensity(legacyIntensity7d.get(region) ?? null, entry.intensity));
+      }
+      if (isLaterEntry(legacyLatest.get(region))) {
+        legacyLatest.set(region, entry);
       }
     }
   }
 
-  let groupsTrainedLast7Days = 0;
+  let detailedTrainedLast7Days = 0;
+  let fatiguedCount = 0;
   let recoveringCount = 0;
   let readyCount = 0;
-  let neglectedCount = 0;
+  let untrainedCount = 0;
 
-  const items: MuscleGroupBalanceItem[] = MUSCLE_GROUPS.map(({ key, label }) => {
-    const sessionsLast7Days = sessionsCountByGroup.get(key) ?? 0;
+  const detailedItems: DetailedMusclePerformanceItem[] = DETAILED_MUSCLE_GROUPS.map((group) => {
+    const sessionsLast7Days = detailedSessions7d.get(group) ?? 0;
     if (sessionsLast7Days > 0) {
-      groupsTrainedLast7Days += 1;
+      detailedTrainedLast7Days += 1;
     }
+    const activityIntensity = detailedIntensity7d.get(group) ?? null;
+    const latest = detailedLatest.get(group) ?? null;
+    const recovery = classifyRecovery(latest, todayIso, nowMs);
 
-    const latest = latestByGroup.get(key) ?? null;
-    if (!latest) {
-      neglectedCount += 1;
-      return {
-        group: key,
-        label,
-        sessionsLast7Days,
-        lastTrainedDate: null,
-        hoursSinceLastTrained: null,
-        status: 'neglected',
-        statusLabel: buildStatusLabel('neglected', null, false, null),
-      };
-    }
-
-    const { hours, exactHours } = estimateHoursSinceSession(latest, todayIso, nowMs);
-    let status: MuscleRecoveryStatus;
-    if (hours < RECOVERY_WINDOW_HOURS) {
-      status = 'recovering';
-      recoveringCount += 1;
-    } else if (hours <= READY_MAX_HOURS) {
-      status = 'ready';
-      readyCount += 1;
-    } else {
-      status = 'neglected';
-      neglectedCount += 1;
-    }
+    if (recovery.status === 'fatigued') fatiguedCount += 1;
+    else if (recovery.status === 'recovering') recoveringCount += 1;
+    else if (recovery.status === 'ready') readyCount += 1;
+    else untrainedCount += 1;
 
     return {
-      group: key,
-      label,
+      group,
+      legacyRegion: DETAILED_TO_LEGACY[group],
+      label: MUSCLE_LABELS[group],
       sessionsLast7Days,
-      lastTrainedDate: latest.date,
-      hoursSinceLastTrained: hours,
-      status,
-      statusLabel: buildStatusLabel(status, hours, exactHours, latest.date),
+      activityIntensity,
+      lastTrainedDate: latest?.date ?? null,
+      hoursSinceLastTrained: recovery.hours,
+      recoveryStatus: recovery.status,
+      statusLabel: recovery.statusLabel,
+    };
+  });
+
+  let legacyTrainedLast7Days = 0;
+  const legacyItems: LegacyMusclePerformanceItem[] = LEGACY_MUSCLE_GROUPS.map((group) => {
+    const sessionsLast7Days = legacySessions7d.get(group) ?? 0;
+    if (sessionsLast7Days > 0) {
+      legacyTrainedLast7Days += 1;
+    }
+    const activityIntensity = legacyIntensity7d.get(group) ?? null;
+    const latest = legacyLatest.get(group) ?? null;
+    const recovery = classifyRecovery(latest, todayIso, nowMs);
+
+    return {
+      group,
+      label: MUSCLE_LABELS[group],
+      sessionsLast7Days,
+      activityIntensity,
+      activityScore: computeActivityScore(sessionsLast7Days, activityIntensity),
+      lastTrainedDate: latest?.date ?? null,
+      hoursSinceLastTrained: recovery.hours,
+      recoveryStatus: recovery.status,
+      recoveryScore: computeRecoveryScore(recovery.status),
+      statusLabel: recovery.statusLabel,
     };
   });
 
   return {
     windowStart,
     windowEnd: todayIso,
-    totalGroups: MUSCLE_GROUPS.length,
-    groupsTrainedLast7Days,
+    totalDetailedGroups: DETAILED_MUSCLE_GROUPS.length,
+    detailedTrainedLast7Days,
+    totalLegacyGroups: LEGACY_MUSCLE_GROUPS.length,
+    legacyTrainedLast7Days,
     totalStrengthSessionsLast7Days,
+    fatiguedCount,
     recoveringCount,
     readyCount,
-    neglectedCount,
+    untrainedCount,
+    hasMuscularData7d: legacyTrainedLast7Days > 0,
+    hasAnyMuscularHistory,
+    cardioSummary7d: {
+      sessionsCount: cardioSessions7d,
+      totalMinutes: cardioMinutes7d,
+      totalKcal: Math.round(cardioKcal7d),
+    },
+    detailedItems,
+    legacyItems,
+  };
+}
+
+/**
+ * Resumo compatível com `MuscleBalanceSummary` baseado nos 21 subgrupos anatômicos.
+ */
+export function buildMuscleBalanceSummary(
+  entries: readonly ExerciseEntry[],
+  todayIso: ISODateString,
+  nowMs: number = Date.now(),
+): MuscleBalanceSummary {
+  const perf = buildMusclePerformanceSummary(entries, todayIso, nowMs);
+  const items: MuscleGroupBalanceItem[] = perf.detailedItems.map((item) => ({
+    group: item.group,
+    label: item.label,
+    sessionsLast7Days: item.sessionsLast7Days,
+    lastTrainedDate: item.lastTrainedDate,
+    hoursSinceLastTrained: item.hoursSinceLastTrained,
+    status: item.recoveryStatus,
+    statusLabel: item.statusLabel,
+  }));
+
+  return {
+    windowStart: perf.windowStart,
+    windowEnd: perf.windowEnd,
+    totalGroups: perf.totalDetailedGroups,
+    groupsTrainedLast7Days: perf.detailedTrainedLast7Days,
+    totalStrengthSessionsLast7Days: perf.totalStrengthSessionsLast7Days,
+    recoveringCount: perf.recoveringCount + perf.fatiguedCount,
+    readyCount: perf.readyCount,
+    neglectedCount: perf.untrainedCount,
     items,
   };
+}
+
+/**
+ * Retorna os rótulos dos subgrupos que entrarão em fadiga recente (< 24h)
+ * após registrar o treino com os músculos selecionados no Modo Padrão.
+ */
+export function estimateRecoveryImpactLabels(selectedMuscles: readonly MuscleGroup[]): string[] {
+  const detailed = expandMuscleGroupsToDetailed(selectedMuscles);
+  return detailed.map((group) => MUSCLE_LABELS[group]);
 }

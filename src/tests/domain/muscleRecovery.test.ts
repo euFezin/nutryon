@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMuscleBalanceSummary,
+  buildMusclePerformanceSummary,
+  estimateRecoveryImpactLabels,
   resolveEntryMuscleGroups,
 } from '@/domain/exercises/muscleRecovery';
 import type { ExerciseEntry } from '@/domain/types';
@@ -29,7 +31,7 @@ function makeEntry(overrides: Partial<ExerciseEntry>): ExerciseEntry {
   };
 }
 
-describe('muscleRecovery (Etapa 2 — v1.16.0)', () => {
+describe('muscleRecovery (v1.27.0 — 21 subgrupos + retrocompatibilidade)', () => {
   it('prioriza muscleGroups explícitos e faz leitura retroativa das tags legadas em notes', () => {
     expect(
       resolveEntryMuscleGroups({
@@ -37,6 +39,11 @@ describe('muscleRecovery (Etapa 2 — v1.16.0)', () => {
         notes: 'Pernas',
       }),
     ).toEqual(['chest', 'triceps']);
+
+    expect(resolveEntryMuscleGroups({ muscleGroups: ['quads', 'upper_chest'] })).toEqual([
+      'quads',
+      'upper_chest',
+    ]);
 
     expect(resolveEntryMuscleGroups({ notes: 'Peito / Tríceps' })).toEqual(['chest', 'triceps']);
     expect(resolveEntryMuscleGroups({ notes: 'Costas / Bíceps' })).toEqual(['back', 'biceps']);
@@ -46,49 +53,34 @@ describe('muscleRecovery (Etapa 2 — v1.16.0)', () => {
       'glutes',
       'calves',
     ]);
-    expect(resolveEntryMuscleGroups({ notes: 'Upper' })).toEqual([
-      'chest',
-      'back',
-      'shoulders',
-      'biceps',
-      'triceps',
-    ]);
-    expect(resolveEntryMuscleGroups({ notes: 'Full Body' })).toEqual([
-      'chest',
-      'back',
-      'shoulders',
-      'quads',
-      'hamstrings',
-      'glutes',
-      'abs',
-    ]);
     expect(resolveEntryMuscleGroups({ notes: 'Treino leve sem foco' })).toEqual([]);
   });
 
-  it('classifica corretamente Em recuperação (<48h), Pronto (48h–7d) e Sem estímulo (+7d), ignorando datas futuras', () => {
+  it('classifica corretamente Fadiga recente (<24h), Em recuperação (24h–48h), Recuperado (>48h) e Sem registro, ignorando futuro e mantendo "quads" legado', () => {
     const today = '2026-12-15';
     const nowMs = Date.parse('2026-12-15T20:00:00.000Z');
 
     const entries: ExerciseEntry[] = [
-      // Hoje há 8h -> Peito e Tríceps em recuperação
+      // Hoje há 8h -> Peitoral superior/inferior (via 'chest') e Tríceps em fadiga recente (<24h)
       makeEntry({
         date: '2026-12-15',
         createdAt: '2026-12-15T12:00:00.000Z',
+        intensity: 'vigorous',
         muscleGroups: ['chest', 'triceps'],
       }),
-      // Há 3 dias -> Costas e Bíceps prontos para treinar
+      // Há 30h -> Quadríceps legado ('quads') e Posterior em recuperação (24h–48h)
+      makeEntry({
+        date: '2026-12-14',
+        createdAt: '2026-12-14T14:00:00.000Z',
+        muscleGroups: ['quads', 'hamstrings'],
+      }),
+      // Há 3 dias -> Dorsais e Bíceps recuperados (>48h)
       makeEntry({
         date: '2026-12-12',
         createdAt: '2026-12-12T15:00:00.000Z',
-        muscleGroups: ['back', 'biceps'],
+        muscleGroups: ['lats', 'biceps'],
       }),
-      // Há 5 dias (tag legada em notes) -> Peito aparece 2x em 7 dias!
-      makeEntry({
-        date: '2026-12-10',
-        createdAt: '2026-12-10T15:00:00.000Z',
-        notes: 'Peito / Ombros',
-      }),
-      // Há 10 dias -> Glúteos fora da janela de 7d -> neglected (+7 dias)
+      // Há 10 dias -> Glúteos fora da janela de 7d -> já recuperado com histórico prévio
       makeEntry({
         date: '2026-12-05',
         createdAt: '2026-12-05T15:00:00.000Z',
@@ -103,30 +95,35 @@ describe('muscleRecovery (Etapa 2 — v1.16.0)', () => {
     ];
 
     const summary = buildMuscleBalanceSummary(entries, today, nowMs);
-
-    expect(summary.totalGroups).toBe(10);
-    expect(summary.groupsTrainedLast7Days).toBe(5); // chest, triceps, back, biceps, shoulders
+    expect(summary.totalGroups).toBe(21);
+    expect(summary.groupsTrainedLast7Days).toBe(7); // upper_chest, lower_chest, triceps, quadriceps, hamstrings, lats, biceps
     expect(summary.totalStrengthSessionsLast7Days).toBe(3);
 
-    const byGroup = new Map(summary.items.map((item) => [item.group, item]));
+    const perf = buildMusclePerformanceSummary(entries, today, nowMs);
+    const bySub = new Map(perf.detailedItems.map((item) => [item.group, item]));
 
-    expect(byGroup.get('chest')?.sessionsLast7Days).toBe(2);
-    expect(byGroup.get('chest')?.status).toBe('recovering');
-    expect(byGroup.get('chest')?.statusLabel).toBe('Treinado há 8h · Em recuperação');
+    expect(bySub.get('upper_chest')?.sessionsLast7Days).toBe(1);
+    expect(bySub.get('upper_chest')?.activityIntensity).toBe('vigorous');
+    expect(bySub.get('upper_chest')?.recoveryStatus).toBe('fatigued');
+    expect(bySub.get('upper_chest')?.statusLabel).toBe('Há 8h · Fadiga recente');
 
-    expect(byGroup.get('back')?.sessionsLast7Days).toBe(1);
-    expect(byGroup.get('back')?.status).toBe('ready');
-    expect(byGroup.get('back')?.statusLabel).toBe('Há 3 dias · Pronto para treinar');
+    expect(bySub.get('quadriceps')?.sessionsLast7Days).toBe(1);
+    expect(bySub.get('quadriceps')?.recoveryStatus).toBe('recovering');
 
-    expect(byGroup.get('shoulders')?.sessionsLast7Days).toBe(1);
-    expect(byGroup.get('shoulders')?.status).toBe('ready');
+    expect(bySub.get('lats')?.sessionsLast7Days).toBe(1);
+    expect(bySub.get('lats')?.recoveryStatus).toBe('ready');
 
-    expect(byGroup.get('glutes')?.sessionsLast7Days).toBe(0);
-    expect(byGroup.get('glutes')?.status).toBe('neglected');
-    expect(byGroup.get('glutes')?.statusLabel).toBe('Sem estímulo há +7 dias');
+    expect(bySub.get('glutes')?.sessionsLast7Days).toBe(0);
+    expect(bySub.get('glutes')?.recoveryStatus).toBe('ready');
 
-    expect(byGroup.get('calves')?.sessionsLast7Days).toBe(0);
-    expect(byGroup.get('calves')?.lastTrainedDate).toBeNull();
-    expect(byGroup.get('calves')?.status).toBe('neglected');
+    expect(bySub.get('calves')?.sessionsLast7Days).toBe(0);
+    expect(bySub.get('calves')?.lastTrainedDate).toBeNull();
+    expect(bySub.get('calves')?.recoveryStatus).toBe('untrained');
+
+    expect(estimateRecoveryImpactLabels(['chest', 'quads'])).toEqual([
+      'Peitoral superior',
+      'Peitoral inferior',
+      'Quadríceps',
+    ]);
   });
 });

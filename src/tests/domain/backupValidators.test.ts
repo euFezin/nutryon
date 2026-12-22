@@ -272,6 +272,10 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       purchasedShopItems: ['vix_natalino', 'flame_silver', 'invalido'],
       protectedStreakDates: ['2026-12-18'],
       favoriteExerciseIds: ['comp-12020', 'comp-12020', 'custom-1'],
+      weeklyExerciseRoutine: {
+        1: { kind: 'workout', muscles: ['upper_chest', 'triceps'], label: 'Push' },
+        3: { kind: 'rest' },
+      },
     };
 
     const parsed = parseAndValidateBackup(JSON.stringify(withUiPrefs));
@@ -290,6 +294,10 @@ describe('backupValidators (Etapa 1 — v1.11.0)', () => {
       purchasedShopItems: ['flame_silver', 'vix_natalino'],
       protectedStreakDates: ['2026-12-18'],
       favoriteExerciseIds: ['comp-12020', 'custom-1'],
+      weeklyExerciseRoutine: {
+        1: { kind: 'workout', muscles: ['upper_chest', 'triceps'], label: 'Push' },
+        3: { kind: 'rest' },
+      },
     });
 
     const invalidDuration = makeValidBackup();

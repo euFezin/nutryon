@@ -37,6 +37,7 @@ import {
   sanitizeProtectedStreakDates,
   sanitizePurchasedShopItems,
   sanitizeStreakGoalDays,
+  sanitizeWeeklyExerciseRoutine,
   sanitizeWeeklyFlexBonusKcal,
   sanitizeWeeklyFlexDays,
   type ActivityLevel,
@@ -1011,6 +1012,7 @@ function validatePreferences(
     const rawPurchasedShopItems = raw.uiPreferences.purchasedShopItems;
     const rawProtectedStreakDates = raw.uiPreferences.protectedStreakDates;
     const rawFavoriteExerciseIds = raw.uiPreferences.favoriteExerciseIds;
+    const rawWeeklyExerciseRoutine = raw.uiPreferences.weeklyExerciseRoutine;
 
     if (
       (rawToast !== undefined &&
@@ -1042,7 +1044,8 @@ function validatePreferences(
       (rawReinforcedShieldCount !== undefined && typeof rawReinforcedShieldCount !== 'number') ||
       (rawPurchasedShopItems !== undefined && !Array.isArray(rawPurchasedShopItems)) ||
       (rawProtectedStreakDates !== undefined && !Array.isArray(rawProtectedStreakDates)) ||
-      (rawFavoriteExerciseIds !== undefined && !Array.isArray(rawFavoriteExerciseIds))
+      (rawFavoriteExerciseIds !== undefined && !Array.isArray(rawFavoriteExerciseIds)) ||
+      (rawWeeklyExerciseRoutine !== undefined && !isRecord(rawWeeklyExerciseRoutine))
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1149,6 +1152,9 @@ function validatePreferences(
         : {}),
       ...(rawFavoriteExerciseIds !== undefined
         ? { favoriteExerciseIds: sanitizeFavoriteExerciseIds(rawFavoriteExerciseIds) }
+        : {}),
+      ...(rawWeeklyExerciseRoutine !== undefined
+        ? { weeklyExerciseRoutine: sanitizeWeeklyExerciseRoutine(rawWeeklyExerciseRoutine) }
         : {}),
     };
   }

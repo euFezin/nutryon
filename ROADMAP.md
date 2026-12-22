@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.27.0` — Nova Aba Exercícios Midnight, Rotina Semanal Recorrente, Radar/Heatmap e Otimizações
+- **Exercícios *midnight* em Padrão e Simplificado:** substituição de `ExerciseRhythmCard` e `MuscleBalanceCard` por **`SuggestionCard`**, **`TodayWorkoutCard`**, **`MemoriesCard`** (14d + modal mensal) e **`PerformanceCard`** (gráfico radar + 21 subgrupos e `Atividade | Recuperação` no Padrão; 6 categorias-mãe apenas em `Atividade` no Simplificado), sem mapas SVG anatômicos.
+- **Domínio muscular expandido & Rotina Semanal Recorrente:** mapeamento bidirecional entre `21` subgrupos (`DetailedMuscleGroup`), `6` categorias-mãe (`LegacyMuscleGroup`) e `'quads'` legado sem migração do IndexedDB `v5`; rotina recorrente Seg–Dom persistida em `UserUiPreferences` com pré-seleção automática ao iniciar *"Seu treino de hoje"* e aviso de impacto na recuperação (`< 24h`) no Modo Padrão.
+- **Dashboard Desktop & Performance de Modais:** remoção do cabeçalho `"Nutrição"` que desalinhava `.topBand` no desktop (`1280px+`) e eliminação dos gargalos de busca/re-renderização em `AddFoodModal`, `CalorieTrackerService` e `LogExerciseModal` (debounce, pré-ordenação de catálogos, paginação e `React.memo` estável).
+
 ### `v1.26.1` — Polimento iOS/Android, Pilha de Voltar nos Modais, Cards Midnight e Telas Imersivas
 - **Modais fullscreen, `slideUp` e listinha alinhada:** altura `100dvh` (`100vh`) sem duplicação de `env(safe-area-inset-bottom)`, animação `slideUp` em *Detalhes do Alimento* e *Detalhes do Exercício* (`prefers-reduced-motion`), camada contínua de glow atrás da status bar (`#090a14`) e `.batchDock` alinhada no visual *midnight* sem glow extra no botão `Adicionar`.
 - **Pilha de histórico mobile (`useModalBackHistory`):** botão/gesto Voltar desfoca input ativo primeiro e fecha apenas a sub-etapa/modal mais recente sem perder a listinha nem voltar direto para a Dashboard.

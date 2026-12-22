@@ -1,0 +1,312 @@
+import { useState } from 'react';
+import { Button, Input, Modal } from '@/components/ui';
+import {
+  DETAILED_MUSCLE_CLUSTERS,
+  LEGACY_MUSCLE_GROUPS,
+  MUSCLE_LABELS,
+  collapseMuscleGroupsToLegacy,
+  expandMuscleGroupsToDetailed,
+} from '@/domain/exercises/muscleGroups';
+import type {
+  MuscleGroup,
+  WeekdayIndex,
+  WeeklyExerciseDayPlan,
+  WeeklyExerciseRoutine,
+} from '@/domain/types';
+import styles from './WeeklyRoutineModal.module.css';
+
+const WEEKDAY_ITEMS: ReadonlyArray<{ day: WeekdayIndex; short: string; full: string }> = [
+  { day: 1, short: 'Seg', full: 'Segunda-feira' },
+  { day: 2, short: 'Ter', full: 'Terça-feira' },
+  { day: 3, short: 'Qua', full: 'Quarta-feira' },
+  { day: 4, short: 'Qui', full: 'Quinta-feira' },
+  { day: 5, short: 'Sex', full: 'Sexta-feira' },
+  { day: 6, short: 'Sáb', full: 'Sábado' },
+  { day: 0, short: 'Dom', full: 'Domingo' },
+] as const;
+
+export interface WeeklyRoutineModalProps {
+  routine: WeeklyExerciseRoutine;
+  initialDay?: WeekdayIndex;
+  simplifiedMode: boolean;
+  onSave: (routine: WeeklyExerciseRoutine) => Promise<void> | void;
+  onClose: () => void;
+}
+
+export function WeeklyRoutineModal({
+  routine,
+  initialDay = 1,
+  simplifiedMode,
+  onSave,
+  onClose,
+}: WeeklyRoutineModalProps) {
+  const [draft, setDraft] = useState<WeeklyExerciseRoutine>(() => ({ ...routine }));
+  const [selectedDay, setSelectedDay] = useState<WeekdayIndex>(initialDay);
+  const [saving, setSaving] = useState(false);
+
+  const activePlan: WeeklyExerciseDayPlan | undefined = draft[selectedDay];
+  const dayMode: 'none' | 'rest' | 'workout' =
+    activePlan?.kind === 'rest'
+      ? 'rest'
+      : activePlan?.kind === 'workout'
+        ? 'workout'
+        : 'none';
+
+  const selectedMuscles: MuscleGroup[] =
+    activePlan?.kind === 'workout'
+      ? simplifiedMode
+        ? collapseMuscleGroupsToLegacy(activePlan.muscles)
+        : expandMuscleGroupsToDetailed(activePlan.muscles)
+      : [];
+
+  function setDayMode(mode: 'none' | 'rest' | 'workout') {
+    setDraft((prev) => {
+      const next = { ...prev };
+      if (mode === 'none') {
+        delete next[selectedDay];
+        return next;
+      }
+      if (mode === 'rest') {
+        next[selectedDay] = { kind: 'rest' };
+        return next;
+      }
+      const existing = prev[selectedDay];
+      if (existing?.kind === 'workout' && existing.muscles.length > 0) {
+        return next;
+      }
+      next[selectedDay] = {
+        kind: 'workout',
+        muscles: simplifiedMode ? ['chest'] : ['upper_chest', 'lower_chest'],
+      };
+      return next;
+    });
+  }
+
+  function toggleMuscle(muscle: MuscleGroup) {
+    setDraft((prev) => {
+      const current = prev[selectedDay];
+      const baseList: MuscleGroup[] =
+        current?.kind === 'workout'
+          ? simplifiedMode
+            ? collapseMuscleGroupsToLegacy(current.muscles)
+            : expandMuscleGroupsToDetailed(current.muscles)
+          : [];
+
+      const exists = baseList.includes(muscle);
+      const nextMuscles = exists
+        ? baseList.filter((m) => m !== muscle)
+        : [...baseList, muscle];
+
+      if (nextMuscles.length === 0) {
+        const next = { ...prev };
+        delete next[selectedDay];
+        return next;
+      }
+
+      return {
+        ...prev,
+        [selectedDay]: {
+          kind: 'workout',
+          muscles: nextMuscles,
+          ...(current?.kind === 'workout' && current.label ? { label: current.label } : {}),
+        },
+      };
+    });
+  }
+
+  function setDayLabel(label: string) {
+    setDraft((prev) => {
+      const current = prev[selectedDay];
+      if (current?.kind !== 'workout') return prev;
+      return {
+        ...prev,
+        [selectedDay]: {
+          ...current,
+          label: label.slice(0, 60),
+        },
+      };
+    });
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      const cleaned: WeeklyExerciseRoutine = {};
+      for (const item of WEEKDAY_ITEMS) {
+        const plan = draft[item.day];
+        if (!plan) continue;
+        if (plan.kind === 'rest') {
+          cleaned[item.day] = { kind: 'rest' };
+        } else if (plan.muscles.length > 0) {
+          const cleanLabel = plan.label?.trim();
+          cleaned[item.day] = cleanLabel
+            ? { kind: 'workout', muscles: plan.muscles, label: cleanLabel }
+            : { kind: 'workout', muscles: plan.muscles };
+        }
+      }
+      await onSave(cleaned);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const activeDayMeta = WEEKDAY_ITEMS.find((d) => d.day === selectedDay) ?? WEEKDAY_ITEMS[0];
+
+  return (
+    <Modal
+      title="Rotina semanal recorrente"
+      subtitle="Configure uma única vez; ela se repete automaticamente toda semana."
+      titleId="weekly-routine-modal-title"
+      closeLabel="Fechar rotina semanal"
+      size="md"
+      mobileMode="fullscreen"
+      onClose={onClose}
+    >
+      <div className={styles.container}>
+        <div className={styles.weekdayTabs} role="tablist" aria-label="Dias da semana">
+          {WEEKDAY_ITEMS.map((item) => {
+            const plan = draft[item.day];
+            const hasWorkout = plan?.kind === 'workout';
+            const isRest = plan?.kind === 'rest';
+            const isSelected = selectedDay === item.day;
+            return (
+              <button
+                key={item.day}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`${styles.weekdayTab} ${isSelected ? styles.weekdayTabSelected : ''}`}
+                onClick={() => setSelectedDay(item.day)}
+              >
+                <span>{item.short}</span>
+                <span
+                  className={`${styles.weekdayDot} ${
+                    hasWorkout
+                      ? styles.weekdayDotWorkout
+                      : isRest
+                        ? styles.weekdayDotRest
+                        : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={styles.scrollBody}>
+          <div className={styles.daySectionHeader}>
+            <strong className={styles.dayTitle}>{activeDayMeta.full}</strong>
+          </div>
+
+          <div className={styles.modeGrid} role="group" aria-label="Tipo do dia">
+            <button
+              type="button"
+              aria-pressed={dayMode === 'workout'}
+              className={`${styles.modeBtn} ${dayMode === 'workout' ? styles.modeBtnActive : ''}`}
+              onClick={() => setDayMode('workout')}
+            >
+              Treino
+            </button>
+            <button
+              type="button"
+              aria-pressed={dayMode === 'rest'}
+              className={`${styles.modeBtn} ${dayMode === 'rest' ? styles.modeBtnRest : ''}`}
+              onClick={() => setDayMode('rest')}
+            >
+              Descanso
+            </button>
+            <button
+              type="button"
+              aria-pressed={dayMode === 'none'}
+              className={`${styles.modeBtn} ${dayMode === 'none' ? styles.modeBtnNeutral : ''}`}
+              onClick={() => setDayMode('none')}
+            >
+              Sem plano
+            </button>
+          </div>
+
+          {dayMode === 'workout' && (
+            <div className={styles.workoutConfig}>
+              <Input
+                label="Nome da divisão (opcional)"
+                placeholder="Ex.: Push, Costas e Bíceps, Pernas..."
+                maxLength={60}
+                value={activePlan?.kind === 'workout' ? (activePlan.label ?? '') : ''}
+                onChange={(e) => setDayLabel(e.target.value)}
+              />
+
+              {simplifiedMode ? (
+                <div className={styles.groupBlock}>
+                  <span className={styles.groupLabel}>Regiões do treino</span>
+                  <div className={styles.chipWrap}>
+                    {LEGACY_MUSCLE_GROUPS.map((group) => {
+                      const active = selectedMuscles.includes(group);
+                      return (
+                        <button
+                          key={group}
+                          type="button"
+                          aria-pressed={active}
+                          className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
+                          onClick={() => toggleMuscle(group)}
+                        >
+                          {MUSCLE_LABELS[group]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.clustersStack}>
+                  {DETAILED_MUSCLE_CLUSTERS.map((cluster) => (
+                    <div key={cluster.region} className={styles.groupBlock}>
+                      <span className={styles.groupLabel}>{cluster.label}</span>
+                      <div className={styles.chipWrap}>
+                        {cluster.subgroups.map((sub) => {
+                          const active = selectedMuscles.includes(sub);
+                          return (
+                            <button
+                              key={sub}
+                              type="button"
+                              aria-pressed={active}
+                              className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
+                              onClick={() => toggleMuscle(sub)}
+                            >
+                              {MUSCLE_LABELS[sub]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {dayMode === 'rest' && (
+            <p className={styles.modeNote}>
+              Este dia aparecerá como descanso programado no seu card e em Memórias.
+            </p>
+          )}
+
+          {dayMode === 'none' && (
+            <p className={styles.modeNote}>
+              Nenhum treino obrigatório previsto para este dia da semana.
+            </p>
+          )}
+        </div>
+
+        <div className={styles.footer}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+            Cancelar
+          </Button>
+          <Button type="button" onClick={() => void handleSave()} disabled={saving}>
+            {saving ? 'Salvando...' : 'Salvar rotina'}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

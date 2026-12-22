@@ -1,9 +1,11 @@
 import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Badge, ConfirmInline } from '@/components/ui';
 import {
   getExerciseIntensityLabel,
   getMuscleGroupLabel,
 } from '@/domain/exercises/exerciseCalculator';
+import { collapseMuscleGroupsToLegacy } from '@/domain/exercises/muscleGroups';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
 import type { ExerciseEntry } from '@/domain/types';
@@ -27,7 +29,9 @@ export function ExerciseEntryCard({
   onDuplicate,
   onDelete,
 }: ExerciseEntryCardProps) {
-  const resolvedGroups = resolveEntryMuscleGroups(entry);
+  const { isSimplifiedActive } = useUiPreferences();
+  const rawGroups = resolveEntryMuscleGroups(entry);
+  const resolvedGroups = isSimplifiedActive ? collapseMuscleGroupsToLegacy(rawGroups) : rawGroups;
 
   return (
     <div className={styles.entryRow}>

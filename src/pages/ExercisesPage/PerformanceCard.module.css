@@ -1,0 +1,269 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.05rem;
+  border-radius: var(--scale-card-radius, 1.2rem);
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+  min-width: 0;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.titleCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.headerIcon {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--scale-title-section, 1.15rem);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.segmentedBar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: rgba(9, 15, 27, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.segTab {
+  min-height: 2.25rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.segTabActive {
+  background: #38bdf8;
+  color: #082f49;
+}
+
+.segTabRecoveryActive {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.radarWrap {
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+
+.radarSvg {
+  width: 100%;
+  max-width: 268px;
+  height: auto;
+  overflow: visible;
+}
+
+.radarGridRing {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.18);
+  stroke-width: 1;
+}
+
+.radarAxis {
+  stroke: rgba(148, 163, 184, 0.16);
+  stroke-width: 1;
+}
+
+.radarAreaActivity {
+  fill: rgba(56, 189, 248, 0.22);
+  stroke: #38bdf8;
+  stroke-width: 2;
+}
+
+.radarAreaRecovery {
+  fill: rgba(34, 197, 94, 0.22);
+  stroke: #22c55e;
+  stroke-width: 2;
+}
+
+.radarDotActivity {
+  fill: #38bdf8;
+}
+
+.radarDotRecovery {
+  fill: #22c55e;
+}
+
+.radarAxisLabel {
+  fill: var(--color-text-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.emptyRadarNote {
+  margin: 0;
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.subgroupsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.75rem;
+}
+
+.subgroupRow,
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.subgroupTop,
+.barMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.subgroupName,
+.barLabel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subgroupValue,
+.barCount {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.barsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.barTrack {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 220ms ease;
+}
+
+.fillCyan {
+  background: #38bdf8;
+}
+
+.fillGreen {
+  background: #22c55e;
+}
+
+.fillAmber {
+  background: #f59e0b;
+}
+
+.fillOrange {
+  background: #f97316;
+}
+
+.fillMuted {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+.cardioSummaryBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.cardioSummaryLead {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.cardioMiniGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.cardioMiniTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0.72rem;
+  border-radius: 12px;
+  background: rgba(11, 18, 32, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.cardioMiniLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.cardioMiniValue {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 420px) {
+  .subgroupsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

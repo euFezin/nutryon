@@ -76,7 +76,7 @@ const MEASURE_MULTIPLIERS = [1, 2, 3] as const;
 const MIN_MEASURE_MULTIPLIER = 0.5;
 const MAX_MEASURE_MULTIPLIER = 20;
 const PAGE_SIZE = 50;
-const SEARCH_DEBOUNCE_MS = 120;
+const SEARCH_DEBOUNCE_MS = 180;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
 type CollectionFilterValue = 'all' | 'recent' | 'favorites' | 'custom';
@@ -445,6 +445,8 @@ export function AddFoodModal({
   const [reviewListOpen, setReviewListOpen] = useState(false);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [gramsInput, setGramsInput] = useState('100');
+  const gramsInputRef = useRef(gramsInput);
+  gramsInputRef.current = gramsInput;
   const gramsTouchedRef = useRef(false);
   const preserveGramsOnNextSelectRef = useRef(false);
 
@@ -673,7 +675,30 @@ export function AddFoodModal({
     };
   }, [favoriteFoods, category, debouncedQuery]);
 
-  // Busca unificada + sincronização de categorias em um único fluxo sem cascatas duplicadas
+  // Cache de categorias por fonte para evitar re-escanear catálogos inteiros a cada tecla digitada
+  const [catalogCategories, setCatalogCategories] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (sourceFilter === 'recent' || sourceFilter === 'favorites') {
+      setCatalogCategories(null);
+      return;
+    }
+    if ((sourceFilter === 'all' || sourceFilter === 'custom') && preloadedCustomFoods === null) {
+      return;
+    }
+    let mounted = true;
+    void trackerService
+      .listCategoriesBySource(userId, sourceFilter, preloadedCustomFoods ?? undefined)
+      .then((cats) => {
+        if (mounted) {
+          setCatalogCategories(cats);
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [trackerService, userId, sourceFilter, preloadedCustomFoods]);
+
+  // Coleções locais (Recentes e Favoritos) sincronizam imediatamente sem buscar TACO/TBCA
   useEffect(() => {
     if (sourceFilter === 'recent') {
       if (!recentReady) return;
@@ -727,8 +752,12 @@ export function AddFoodModal({
         }
         return next;
       });
-      return;
     }
+  }, [sourceFilter, recentReady, recentView, favoritesReady, favoritesView, category]);
+
+  // Busca paginada no catálogo geral (TACO + TBCA + Suplementos + Personalizados) isolada de favoritos/recentes
+  useEffect(() => {
+    if (sourceFilter === 'recent' || sourceFilter === 'favorites') return;
 
     const needsCustomFoods = sourceFilter === 'all' || sourceFilter === 'custom';
     if ((needsCustomFoods && preloadedCustomFoods === null) || !favoritesReady) return;
@@ -739,40 +768,18 @@ export function AddFoodModal({
     const favoriteKeysArg = favoriteKeysRef.current;
     const catalogSource: 'all' | FoodSource = sourceFilter;
 
-    async function runSearchAndCategories() {
-      let availableCategories: string[];
-      let effectiveCategory = category;
-      let res: UnifiedCatalogSearchResult;
+    async function runSearch() {
+      const effectiveCategory =
+        category && catalogCategories ? (catalogCategories.includes(category) ? category : '') : category;
 
-      if (!category) {
-        [availableCategories, res] = await Promise.all([
-          trackerService.listCategoriesBySource(userId, catalogSource, customFoodsArg),
-          trackerService.searchCatalogWithMeta(userId, {
-            query: debouncedQuery,
-            source: catalogSource,
-            limit: Number.MAX_SAFE_INTEGER,
-            preloadedCustomFoods: customFoodsArg,
-            favoriteKeys: favoriteKeysArg,
-          }),
-        ]);
-      } else {
-        availableCategories = await trackerService.listCategoriesBySource(
-          userId,
-          catalogSource,
-          customFoodsArg,
-        );
-        if (!mounted || seq !== searchSeqRef.current) return;
-
-        effectiveCategory = availableCategories.includes(category) ? category : '';
-        res = await trackerService.searchCatalogWithMeta(userId, {
-          query: debouncedQuery,
-          category: effectiveCategory || undefined,
-          source: catalogSource,
-          limit: Number.MAX_SAFE_INTEGER,
-          preloadedCustomFoods: customFoodsArg,
-          favoriteKeys: favoriteKeysArg,
-        });
-      }
+      const res = await trackerService.searchCatalogWithMeta(userId, {
+        query: debouncedQuery,
+        category: effectiveCategory || undefined,
+        source: catalogSource,
+        limit: visibleCount,
+        preloadedCustomFoods: customFoodsArg,
+        favoriteKeys: favoriteKeysArg,
+      });
 
       if (!mounted || seq !== searchSeqRef.current) return;
 
@@ -796,7 +803,7 @@ export function AddFoodModal({
       });
     }
 
-    void runSearchAndCategories();
+    void runSearch();
     return () => {
       mounted = false;
     };
@@ -805,12 +812,11 @@ export function AddFoodModal({
     userId,
     debouncedQuery,
     category,
+    catalogCategories,
     sourceFilter,
     preloadedCustomFoods,
     favoritesReady,
-    favoritesView,
-    recentReady,
-    recentView,
+    visibleCount,
   ]);
 
   const activeItemsPool =
@@ -1026,7 +1032,7 @@ export function AddFoodModal({
 
       let resolvedGrams = resolveInitialGramsForFood(food);
       if (preserveGramsOnNextSelectRef.current) {
-        const currentParsed = Number(gramsInput.replace(',', '.'));
+        const currentParsed = Number(gramsInputRef.current.replace(',', '.'));
         if (Number.isFinite(currentParsed) && currentParsed > 0) {
           resolvedGrams = currentParsed;
         }
@@ -1041,7 +1047,7 @@ export function AddFoodModal({
         setMobileStep('confirm');
       }
     },
-    [gramsInput, resolveInitialGramsForFood],
+    [resolveInitialGramsForFood],
   );
 
   const handleQuickAddFood = useCallback(
@@ -1150,16 +1156,23 @@ export function AddFoodModal({
     setVisibleCount((prev) => prev + PAGE_SIZE);
   }, []);
 
+  const visibleItemsRef = useRef(visibleItems);
+  visibleItemsRef.current = visibleItems;
+  const selectedFoodRef = useRef(selectedFood);
+  selectedFoodRef.current = selectedFood;
+
   const handleResultsKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (visibleItems.length === 0) return;
-      const currentIndex = selectedFood
-        ? visibleItems.findIndex((f) => f.id === selectedFood.id)
+      const currentItems = visibleItemsRef.current;
+      if (currentItems.length === 0) return;
+      const currentSelected = selectedFoodRef.current;
+      const currentIndex = currentSelected
+        ? currentItems.findIndex((f) => f.id === currentSelected.id)
         : -1;
 
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        const next = visibleItems[Math.min(visibleItems.length - 1, currentIndex + 1)];
+        const next = currentItems[Math.min(currentItems.length - 1, currentIndex + 1)];
         if (next) {
           setSelectedFood(next);
           setError(null);
@@ -1181,7 +1194,7 @@ export function AddFoodModal({
         }
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        const prev = visibleItems[Math.max(0, currentIndex - 1)];
+        const prev = currentItems[Math.max(0, currentIndex - 1)];
         if (prev) {
           setSelectedFood(prev);
           setError(null);
@@ -1203,7 +1216,7 @@ export function AddFoodModal({
         }
       }
     },
-    [visibleItems, selectedFood],
+    [],
   );
 
   async function handleCreateMealInline() {

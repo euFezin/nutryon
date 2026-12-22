@@ -17,24 +17,56 @@ export type ExerciseSource = 'compendium_2024' | 'custom';
 
 export type ExerciseWeightSource = 'weight_log' | 'profile' | 'manual' | 'missing';
 
-export type MuscleGroup =
-  | 'chest'
-  | 'back'
-  | 'shoulders'
+export type LegacyMuscleGroup = 'chest' | 'back' | 'shoulders' | 'arms' | 'core' | 'legs';
+
+export type DetailedMuscleGroup =
+  | 'neck_traps'
+  | 'anterior_deltoids'
+  | 'upper_chest'
+  | 'lower_chest'
   | 'biceps'
+  | 'forearms'
+  | 'abs'
+  | 'obliques'
+  | 'adductors'
+  | 'abductors'
+  | 'quadriceps'
+  | 'tibialis'
+  | 'trapezius'
+  | 'posterior_deltoids'
+  | 'upper_back'
+  | 'lats'
+  | 'lower_back'
   | 'triceps'
-  | 'quads'
-  | 'hamstrings'
   | 'glutes'
-  | 'calves'
-  | 'abs';
+  | 'hamstrings'
+  | 'calves';
+
+/** Preserva compatibilidade estrita com registros v1.16.0–v1.26.1 salvos no IndexedDB v5. */
+export type HistoricalMuscleGroupId = 'quads';
+
+export type MuscleGroup = DetailedMuscleGroup | LegacyMuscleGroup | HistoricalMuscleGroupId;
+
+export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export type WeeklyExerciseDayPlan =
+  | {
+      kind: 'workout';
+      muscles: MuscleGroup[];
+      label?: string;
+    }
+  | {
+      kind: 'rest';
+    };
+
+export type WeeklyExerciseRoutine = Partial<Record<WeekdayIndex, WeeklyExerciseDayPlan>>;
 
 export interface MuscleGroupMeta {
   key: MuscleGroup;
   label: string;
 }
 
-export type MuscleRecoveryStatus = 'recovering' | 'ready' | 'neglected';
+export type MuscleRecoveryStatus = 'fatigued' | 'recovering' | 'ready' | 'untrained';
 
 export interface MuscleGroupBalanceItem {
   group: MuscleGroup;

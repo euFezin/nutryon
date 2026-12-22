@@ -1,4 +1,11 @@
 import rawCompendium from '@/data/exercises/exercise-compendium.json';
+import {
+  ALL_VALID_MUSCLE_GROUP_SET,
+  LEGACY_MUSCLE_GROUPS,
+  MUSCLE_LABELS,
+  getMuscleDisplayLabel,
+  isValidMuscleGroupKey,
+} from '@/domain/exercises/muscleGroups';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import type {
   CompendiumExerciseItem,
@@ -63,29 +70,15 @@ export const EXERCISE_ESTIMATE_DISCLAIMER =
 
 export const DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL = 4;
 
-export const MUSCLE_GROUPS: readonly MuscleGroupMeta[] = [
-  { key: 'chest', label: 'Peito' },
-  { key: 'back', label: 'Costas' },
-  { key: 'shoulders', label: 'Ombros' },
-  { key: 'biceps', label: 'Bíceps' },
-  { key: 'triceps', label: 'Tríceps' },
-  { key: 'quads', label: 'Quadríceps' },
-  { key: 'hamstrings', label: 'Posterior' },
-  { key: 'glutes', label: 'Glúteos' },
-  { key: 'calves', label: 'Panturrilha' },
-  { key: 'abs', label: 'Abdômen' },
-] as const;
+export const MUSCLE_GROUPS: readonly MuscleGroupMeta[] = LEGACY_MUSCLE_GROUPS.map((key) => ({
+  key,
+  label: MUSCLE_LABELS[key],
+}));
 
-export const MUSCLE_GROUP_SET: ReadonlySet<MuscleGroup> = new Set(
-  MUSCLE_GROUPS.map((group) => group.key),
-);
-
-const MUSCLE_GROUP_LABELS: ReadonlyMap<MuscleGroup, string> = new Map(
-  MUSCLE_GROUPS.map((group) => [group.key, group.label]),
-);
+export const MUSCLE_GROUP_SET: ReadonlySet<MuscleGroup> = ALL_VALID_MUSCLE_GROUP_SET;
 
 export function getMuscleGroupLabel(group: MuscleGroup): string {
-  return MUSCLE_GROUP_LABELS.get(group) ?? group;
+  return getMuscleDisplayLabel(group);
 }
 
 export function normalizeMuscleGroups(groups?: readonly MuscleGroup[] | null): MuscleGroup[] {
@@ -93,7 +86,7 @@ export function normalizeMuscleGroups(groups?: readonly MuscleGroup[] | null): M
   const unique: MuscleGroup[] = [];
   const seen = new Set<MuscleGroup>();
   for (const item of groups) {
-    if (MUSCLE_GROUP_SET.has(item) && !seen.has(item)) {
+    if (isValidMuscleGroupKey(item) && !seen.has(item)) {
       seen.add(item);
       unique.push(item);
     }
@@ -107,7 +100,7 @@ export function validateMuscleGroups(groups?: readonly unknown[] | null): string
     return 'Lista de grupos musculares inválida.';
   }
   for (const item of groups) {
-    if (typeof item !== 'string' || !MUSCLE_GROUP_SET.has(item as MuscleGroup)) {
+    if (!isValidMuscleGroupKey(item)) {
       return 'Um ou mais grupos musculares informados são inválidos.';
     }
   }

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
@@ -69,24 +69,26 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(burnedLink);
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sugestão' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Seu treino de hoje' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Memórias' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Performance' })).toBeInTheDocument();
     expect(screen.queryByText(/Ref\. OMS: ≥ 150 min\/sem/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\bMET\b/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Compendium/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Registrar treino/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Musculação$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Corrida$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Registrar exercício/i })).toBeInTheDocument();
 
-    // 2. Toca no card semanal do topo para ajustar meta semanal (4x -> 5x)
-    const rhythmCardBtn = screen.getByRole('button', {
-      name: /Resumo semanal: 0 de 4 treinos na semana/i,
+    // 2. Toca na meta semanal em Sugestão (4x -> 5x)
+    const goalBtn = screen.getByRole('button', {
+      name: /Meta semanal: 0 de 4 treinos na semana/i,
     });
-    fireEvent.click(rhythmCardBtn);
+    fireEvent.click(goalBtn);
     const goalModal = await screen.findByRole('dialog');
     fireEvent.click(within(goalModal).getByRole('button', { name: '5x/sem' }));
-    expect(await screen.findByText(/0 de 5 treinos na semana/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Meta: 5x\/sem/i)).toBeInTheDocument();
 
-    // 3. Etapa 1 (Qual foi o treino?): filtra Musculação, seleciona na lista compacta para ir à Etapa 2 e valida Trocar
-    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
+    // 3. Etapa 1 (Qual foi o treino?): filtra Musculação, seleciona na lista compacta para ir à Etapa 2 e valida Trocar + popstate
+    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
     const logDialog = await screen.findByRole('dialog');
     expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
     expect(within(logDialog).queryByText(/Tempo personalizado/i)).not.toBeInTheDocument();
@@ -116,26 +118,25 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     });
     fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Quadríceps' }));
-    fireEvent.click(within(logDialog).getByRole('button', { name: 'Posterior' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Post. de coxa' }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Glúteos' }));
+    expect(within(logDialog).getByRole('status')).toHaveTextContent(/fadiga recente/i);
     fireEvent.click(within(logDialog).getByRole('button', { name: /Registrar exercício/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/1 de 5 treinos na semana/i)).toBeInTheDocument();
+      expect(screen.getByText(/1 de 5 dias/i)).toBeInTheDocument();
       expect(screen.queryByText('#02054')).not.toBeInTheDocument();
     });
 
-    // Equilíbrio Muscular fica recolhido em acordeão discreto abaixo do histórico
-    const muscleToggle = screen.getByRole('button', {
-      name: /Ver equilíbrio muscular \(7 dias\)/i,
-    });
-    expect(muscleToggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(muscleToggle);
-    expect(muscleToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('3/10 grupos estimulados')).toBeInTheDocument();
+    // Performance exibe radar + 21 subgrupos e alterna Atividade | Recuperação
+    expect(screen.getByText('3/21 subgrupos')).toBeInTheDocument();
+    const recoveryTab = screen.getByRole('tab', { name: 'Recuperação' });
+    fireEvent.click(recoveryTab);
+    expect(recoveryTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByText('Fadiga').length).toBeGreaterThanOrEqual(3);
 
     // 4. Registra Corrida via Etapa 1 -> Etapa 2 com duração unificada e distância (30 min / 5 km)
-    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
     const runDialog = await screen.findByRole('dialog');
     fireEvent.click(within(runDialog).getByRole('button', { name: 'Corrida' }));
     fireEvent.click(within(runDialog).getAllByRole('option')[0]);
@@ -158,15 +159,14 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // Histórico fica recolhido no menu suspenso "Ver histórico de treinos"
-    const historyToggle = screen.getByRole('button', { name: /Ver histórico de treinos/i });
-    expect(historyToggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(historyToggle);
-    expect(historyToggle).toHaveAttribute('aria-expanded', 'true');
+    // Memórias já exibe os detalhes do dia selecionado abaixo do grid de 14 dias e abre modal mensal em "Ver tudo"
     expect(await screen.findByText('6:00 min/km')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Ver tudo/i }));
+    expect(await screen.findByRole('heading', { name: /Memórias do mês/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar calendário mensal/i }));
 
     // 5. Cria treino personalizado sem informar MET e registra com kcal manual opcional (600 kcal)
-    fireEvent.click(screen.getByRole('button', { name: /Registrar treino/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
     const customDialog = await screen.findByRole('dialog');
     fireEvent.click(within(customDialog).getByRole('button', { name: /Criar novo/i }));
     fireEvent.change(within(customDialog).getByLabelText('Nome do treino'), {
@@ -286,5 +286,91 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     // Confirma que a meta alimentar permanece intacta
     const planAfter = await profileService.getActivePlan(userId);
     expect(planAfter?.targetCalories).toBe(planBefore.targetCalories);
+  });
+
+  it('configura rotina semanal recorrente, pré-seleciona músculos em "Seu treino de hoje" e respeita o Modo Simplificado sem aba Recuperação', async () => {
+    const today = toLocalISODate();
+    const [year, month, day] = today.split('-').map(Number);
+    const todayDow = new Date(year, month - 1, day).getDay();
+
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          onboardingCompleted: true,
+          interfaceMode: 'standard',
+          weeklyExerciseRoutine: {
+            [todayDow]: {
+              kind: 'workout',
+              muscles: ['upper_chest', 'triceps'],
+              label: 'Push do dia',
+            },
+          },
+        },
+      },
+    });
+
+    const standardView = renderApp('/exercicios');
+    expect((await screen.findAllByText('Push do dia')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Peitoral superior').length).toBeGreaterThanOrEqual(1);
+
+    // Tocar em "Registrar agora" abre o modal e pré-seleciona os subgrupos programados com aviso de fadiga
+    fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
+    const logDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(logDialog).getAllByRole('option')[0]);
+    fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
+    expect(within(logDialog).getByRole('button', { name: 'Peitoral superior' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(logDialog).getByRole('status')).toHaveTextContent(/fadiga recente/i);
+    fireEvent.click(within(logDialog).getByRole('button', { name: /Registrar exercício/i }));
+
+    expect(await screen.findByText('Treino de hoje concluído')).toBeInTheDocument();
+    standardView.unmount();
+
+    // Agora ativa Modo Simplificado em viewport mobile (<= 768px)
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: query.includes('max-width: 768px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      const updatedPrefs = await bundle.repositories.preferences.getPreferences();
+      await bundle.repositories.preferences.savePreferences({
+        ...updatedPrefs,
+        uiPreferencesByUser: {
+          ...(updatedPrefs.uiPreferencesByUser ?? {}),
+          [userId]: {
+            ...(updatedPrefs.uiPreferencesByUser?.[userId] ?? {}),
+            interfaceMode: 'simplified',
+          },
+        },
+      });
+
+      renderApp('/exercicios');
+      expect(await screen.findByText(/\/6 regiões/i)).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Recuperação' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Peitoral superior')).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -22,7 +22,16 @@ import {
   MUSCLE_GROUPS,
   resolveAdjustedExerciseMet,
 } from '@/domain/exercises/exerciseCalculator';
-import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
+import {
+  collapseMuscleGroupsToLegacy,
+  DETAILED_MUSCLE_CLUSTERS,
+  expandMuscleGroupsToDetailed,
+  MUSCLE_LABELS,
+} from '@/domain/exercises/muscleGroups';
+import {
+  estimateRecoveryImpactLabels,
+  resolveEntryMuscleGroups,
+} from '@/domain/exercises/muscleRecovery';
 import type {
   CompendiumExerciseItem,
   CustomExercise,
@@ -94,6 +103,9 @@ const OTHER_CATEGORY_SET = new Set<ExerciseCategory>([
   'daily_activities',
 ]);
 
+const VISIBLE_ACTIVITY_BATCH = 35;
+const EXERCISE_SEARCH_DEBOUNCE_MS = 160;
+
 type SelectedActivity =
   | {
       kind: 'compendium';
@@ -101,6 +113,8 @@ type SelectedActivity =
       code: string;
       name: string;
       category: ExerciseCategory;
+      categoryLabel: string;
+      searchNormalized: string;
       baseIntensity: ExerciseIntensity;
       baseMet: number;
       supportsDistance: boolean;
@@ -110,6 +124,8 @@ type SelectedActivity =
       id: string;
       name: string;
       category: ExerciseCategory;
+      categoryLabel: string;
+      searchNormalized: string;
       baseIntensity: ExerciseIntensity;
       baseMet: number | null;
       supportsDistance: boolean;
@@ -141,6 +157,8 @@ export interface LogExerciseModalProps {
   customExercises: readonly CustomExercise[];
   resolvedWeightKg: number | null;
   initialFilter?: QuickFilterKey;
+  initialMuscleGroups?: MuscleGroup[];
+  initialActivityId?: string | null;
   editingEntry?: ExerciseEntry | null;
   saving: boolean;
   error: string | null;
@@ -168,6 +186,8 @@ export function LogExerciseModal({
   customExercises,
   resolvedWeightKg,
   initialFilter = 'all',
+  initialMuscleGroups = [],
+  initialActivityId = null,
   editingEntry = null,
   saving,
   error,
@@ -177,30 +197,40 @@ export function LogExerciseModal({
 }: LogExerciseModalProps) {
   const isEditing = editingEntry !== null;
   const moreOptionsId = useId();
-  const { favoriteExerciseIds, birthDate, updateUiPreferences } = useUiPreferences();
+  const { isSimplifiedActive, favoriteExerciseIds, birthDate, updateUiPreferences } = useUiPreferences();
 
   const allActivities: SelectedActivity[] = useMemo(() => {
-    const customMapped: SelectedActivity[] = customExercises.map((item) => ({
-      kind: 'custom',
-      id: item.id,
-      name: item.name,
-      category: item.category,
-      baseIntensity: item.intensity,
-      baseMet: item.defaultMet,
-      supportsDistance: item.supportsDistance,
-    }));
+    const customMapped: SelectedActivity[] = customExercises.map((item) => {
+      const categoryLabel = getExerciseCategoryLabel(item.category);
+      return {
+        kind: 'custom',
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        categoryLabel,
+        searchNormalized: normalizeQuery(`${item.name} ${categoryLabel}`),
+        baseIntensity: item.intensity,
+        baseMet: item.defaultMet,
+        supportsDistance: item.supportsDistance,
+      };
+    });
 
     const pickerCatalog = getDeduplicatedPickerExercises(compendiumCatalog);
-    const compendiumMapped: SelectedActivity[] = pickerCatalog.map((item) => ({
-      kind: 'compendium',
-      id: `comp-${item.compendiumCode}`,
-      code: item.compendiumCode,
-      name: item.namePtBr,
-      category: item.category,
-      baseIntensity: item.intensity,
-      baseMet: item.met,
-      supportsDistance: item.supportsDistance,
-    }));
+    const compendiumMapped: SelectedActivity[] = pickerCatalog.map((item) => {
+      const categoryLabel = getExerciseCategoryLabel(item.category);
+      return {
+        kind: 'compendium',
+        id: `comp-${item.compendiumCode}`,
+        code: item.compendiumCode,
+        name: item.namePtBr,
+        category: item.category,
+        categoryLabel,
+        searchNormalized: normalizeQuery(`${item.namePtBr} ${categoryLabel}`),
+        baseIntensity: item.intensity,
+        baseMet: item.met,
+        supportsDistance: item.supportsDistance,
+      };
+    });
 
     return [...customMapped, ...compendiumMapped];
   }, [compendiumCatalog, customExercises]);
@@ -208,19 +238,45 @@ export function LogExerciseModal({
   const [step, setStep] = useState<'pick' | 'details'>(isEditing ? 'details' : 'pick');
   const [filterKey, setFilterKey] = useState<QuickFilterKey>(initialFilter);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(VISIBLE_ACTIVITY_BATCH);
+
+  useEffect(() => {
+    if (searchQuery.trim() === '') {
+      setDebouncedSearchQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, EXERCISE_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setVisibleLimit(VISIBLE_ACTIVITY_BATCH);
+  }, [filterKey, debouncedSearchQuery]);
 
   const filteredActivities = useMemo(() => {
-    const queryNorm = normalizeQuery(searchQuery);
+    if (isEditing || step !== 'pick') {
+      return [];
+    }
+    const queryNorm = normalizeQuery(debouncedSearchQuery);
     return allActivities.filter((item) => {
       if (!matchesQuickFilter(item.category, filterKey)) return false;
       if (!queryNorm) return true;
-      return normalizeQuery(`${item.name} ${getExerciseCategoryLabel(item.category)}`).includes(
-        queryNorm,
-      );
+      return item.searchNormalized.includes(queryNorm);
     });
-  }, [allActivities, filterKey, searchQuery]);
+  }, [allActivities, debouncedSearchQuery, filterKey, isEditing, step]);
+
+  const visibleActivities = useMemo(
+    () => filteredActivities.slice(0, visibleLimit),
+    [filteredActivities, visibleLimit],
+  );
 
   const [selectedActivityId, setSelectedActivityId] = useState<string>(() => {
+    if (initialActivityId && allActivities.some((item) => item.id === initialActivityId)) {
+      return initialActivityId;
+    }
     const initialMatch = allActivities.find((item) => matchesQuickFilter(item.category, initialFilter));
     return initialMatch?.id ?? allActivities[0]?.id ?? '';
   });
@@ -229,6 +285,7 @@ export function LogExerciseModal({
     () =>
       allActivities.find((item) => item.id === selectedActivityId) ??
       filteredActivities[0] ??
+      allActivities[0] ??
       null,
     [allActivities, filteredActivities, selectedActivityId],
   );
@@ -240,14 +297,27 @@ export function LogExerciseModal({
     editingEntry?.intensity ?? selectedActivity?.baseIntensity ?? 'moderate',
   );
 
+  const resolvedInitialMuscles = useMemo(() => {
+    if (editingEntry) {
+      const existing = resolveEntryMuscleGroups(editingEntry);
+      return isSimplifiedActive
+        ? collapseMuscleGroupsToLegacy(existing)
+        : expandMuscleGroupsToDetailed(existing);
+    }
+    if (initialMuscleGroups.length > 0) {
+      return isSimplifiedActive
+        ? collapseMuscleGroupsToLegacy(initialMuscleGroups)
+        : expandMuscleGroupsToDetailed(initialMuscleGroups);
+    }
+    return [];
+  }, [editingEntry, initialMuscleGroups, isSimplifiedActive]);
+
   const [moreOpen, setMoreOpen] = useState(false);
   const [distanceInput, setDistanceInput] = useState(
     editingEntry && editingEntry.distanceKm !== null ? String(editingEntry.distanceKm) : '',
   );
   const [manualKcalInput, setManualKcalInput] = useState('');
-  const [muscleGroups, setMuscleGroups] = useState<MuscleGroup[]>(
-    editingEntry ? resolveEntryMuscleGroups(editingEntry) : [],
-  );
+  const [muscleGroups, setMuscleGroups] = useState<MuscleGroup[]>(resolvedInitialMuscles);
   const [notesInput, setNotesInput] = useState(editingEntry?.notes ?? '');
 
   // Mini-formulário inline para criar atividade personalizada sem jargão técnico
@@ -334,20 +404,25 @@ export function LogExerciseModal({
     await updateUiPreferences({ favoriteExerciseIds: next });
   }
 
-  function handleSelectActivity(item: SelectedActivity) {
+  const handleSelectActivity = useCallback((item: SelectedActivity) => {
     setSelectedActivityId(item.id);
     setIntensity(item.baseIntensity);
     if (item.category !== 'strength') {
       setMuscleGroups([]);
     }
     setStep('details');
-  }
+  }, []);
 
-  function toggleMuscleGroup(group: MuscleGroup) {
+  const toggleMuscleGroup = useCallback((group: MuscleGroup) => {
     setMuscleGroups((prev) =>
       prev.includes(group) ? prev.filter((item) => item !== group) : [...prev, group],
     );
-  }
+  }, []);
+
+  const recoveryImpactLabels = useMemo(
+    () => (isSimplifiedActive ? [] : estimateRecoveryImpactLabels(muscleGroups)),
+    [isSimplifiedActive, muscleGroups],
+  );
 
   async function handleCreateCustom() {
     if (!customName.trim()) return;
@@ -590,36 +665,48 @@ export function LogExerciseModal({
                       Nenhum treino encontrado. Você pode tocar em &ldquo;Criar novo&rdquo; acima.
                     </p>
                   ) : (
-                    filteredActivities.map((item) => {
-                      const active = selectedActivity?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          className={`${styles.activityOption} ${
-                            active ? styles.activityOptionActive : ''
-                          }`}
-                          onClick={() => handleSelectActivity(item)}
-                        >
-                          <div className={styles.activityRowText}>
-                            <span className={styles.activityTitle}>{item.name}</span>
-                            <span className={styles.activityCat}>
-                              {getExerciseCategoryLabel(item.category)}
-                            </span>
-                          </div>
-                          <span
-                            className={`${styles.activityIndicator} ${
-                              active ? styles.activityIndicatorActive : ''
+                    <>
+                      {visibleActivities.map((item) => {
+                        const active = selectedActivity?.id === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            className={`${styles.activityOption} ${
+                              active ? styles.activityOptionActive : ''
                             }`}
-                            aria-hidden="true"
+                            onClick={() => handleSelectActivity(item)}
                           >
-                            <ChevronRight size={16} />
-                          </span>
-                        </button>
-                      );
-                    })
+                            <div className={styles.activityRowText}>
+                              <span className={styles.activityTitle}>{item.name}</span>
+                              <span className={styles.activityCat}>{item.categoryLabel}</span>
+                            </div>
+                            <span
+                              className={`${styles.activityIndicator} ${
+                                active ? styles.activityIndicatorActive : ''
+                              }`}
+                              aria-hidden="true"
+                            >
+                              <ChevronRight size={16} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {visibleActivities.length < filteredActivities.length && (
+                        <div className={styles.loadMoreRow}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setVisibleLimit((prev) => prev + VISIBLE_ACTIVITY_BATCH)}
+                          >
+                            Mostrar mais ({filteredActivities.length - visibleActivities.length} restantes)
+                          </Button>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </>
@@ -919,7 +1006,12 @@ export function LogExerciseModal({
                   aria-controls={moreOptionsId}
                   onClick={() => setMoreOpen((prev) => !prev)}
                 >
-                  <span>Mais opções (opcional)</span>
+                  <span>
+                    Mais opções (opcional)
+                    {activeCategory === 'strength' && muscleGroups.length > 0 && !moreOpen
+                      ? ` · ${muscleGroups.length} selecionado(s)`
+                      : ''}
+                  </span>
                   <ChevronDown
                     size={16}
                     aria-hidden="true"
@@ -932,22 +1024,58 @@ export function LogExerciseModal({
                     {activeCategory === 'strength' && (
                       <div className={styles.sectionBlock}>
                         <span className={styles.sectionLabel}>Grupos musculares trabalhados</span>
-                        <div className={styles.muscleWrap} role="group" aria-label="Grupos musculares">
-                          {MUSCLE_GROUPS.map((group) => {
-                            const active = muscleGroups.includes(group.key);
-                            return (
-                              <button
-                                key={group.key}
-                                type="button"
-                                aria-pressed={active}
-                                className={`${styles.chipPill} ${active ? styles.chipPillActive : ''}`}
-                                onClick={() => toggleMuscleGroup(group.key)}
-                              >
-                                {group.label}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        {isSimplifiedActive ? (
+                          <div className={styles.muscleWrap} role="group" aria-label="Grupos musculares">
+                            {MUSCLE_GROUPS.map((group) => {
+                              const active = muscleGroups.includes(group.key);
+                              return (
+                                <button
+                                  key={group.key}
+                                  type="button"
+                                  aria-pressed={active}
+                                  className={`${styles.chipPill} ${active ? styles.chipPillActive : ''}`}
+                                  onClick={() => toggleMuscleGroup(group.key)}
+                                >
+                                  {group.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <>
+                            <div className={styles.muscleClustersStack} role="group" aria-label="Grupos musculares">
+                              {DETAILED_MUSCLE_CLUSTERS.map((cluster) => (
+                                <div key={cluster.region} className={styles.muscleCluster}>
+                                  <span className={styles.muscleClusterTitle}>{cluster.label}</span>
+                                  <div className={styles.muscleWrap}>
+                                    {cluster.subgroups.map((sub) => {
+                                      const active = muscleGroups.includes(sub);
+                                      return (
+                                        <button
+                                          key={sub}
+                                          type="button"
+                                          aria-pressed={active}
+                                          className={`${styles.chipPill} ${active ? styles.chipPillActive : ''}`}
+                                          onClick={() => toggleMuscleGroup(sub)}
+                                        >
+                                          {MUSCLE_LABELS[sub]}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {recoveryImpactLabels.length > 0 && (
+                              <p className={styles.fatigueNotice} role="status">
+                                <strong>Impacto na recuperação:</strong>{' '}
+                                {recoveryImpactLabels.join(', ')}{' '}
+                                {recoveryImpactLabels.length === 1 ? 'entrará' : 'entrarão'} em fadiga recente (&lt; 24h).
+                              </p>
+                            )}
+                          </>
+                        )}
                       </div>
                     )}
 
