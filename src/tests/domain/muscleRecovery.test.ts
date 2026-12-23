@@ -95,7 +95,7 @@ describe('muscleRecovery (v1.27.0 — 21 subgrupos + retrocompatibilidade)', () 
     ];
 
     const summary = buildMuscleBalanceSummary(entries, today, nowMs);
-    expect(summary.totalGroups).toBe(19);
+    expect(summary.totalGroups).toBe(20);
     expect(summary.groupsTrainedLast7Days).toBe(7); // upper_chest, lower_chest, triceps, quadriceps, hamstrings, lats, biceps
     expect(summary.totalStrengthSessionsLast7Days).toBe(3);
 

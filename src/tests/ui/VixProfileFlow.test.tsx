@@ -86,11 +86,13 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     expect(within(moreSection).getByRole('button', { name: /Backup e dados/i })).toBeInTheDocument();
     expect(within(moreSection).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
 
-    // Abre Resumo diário/semanal direto pelo hub Perfil
-    fireEvent.click(within(moreSection).getByRole('button', { name: /Resumo diário\/semanal/i }));
+    // Abre Resumo diário direto pelo hub Perfil
+    fireEvent.click(within(moreSection).getByRole('button', { name: /Resumo diário/i }));
     const summaryDialog = await screen.findByRole('dialog');
-    expect(await within(summaryDialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
-    fireEvent.click(within(summaryDialog).getByRole('button', { name: /^Fechar$/i }));
+    expect(
+      await within(summaryDialog).findByRole('heading', { name: /Onde você mandou bem/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(summaryDialog).getByRole('button', { name: /^Fechar resumo$/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const vixButton = screen.getByRole('button', { name: /Interagir com VIX/i });

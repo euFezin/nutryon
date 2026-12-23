@@ -127,13 +127,13 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       expect(screen.queryByText('#02054')).not.toBeInTheDocument();
     });
 
-    // Performance exibe radar + resumo compacto de 6 grupos por padrão, expande os 19 grupos ao clicar e alterna Atividade | Recuperação
-    expect(screen.getByText('3/19 grupos')).toBeInTheDocument();
+    // Performance exibe radar + resumo compacto de 6 grupos por padrão, expande os 20 grupos ao clicar e alterna Atividade | Recuperação
+    expect(screen.getByText('3/20 grupos')).toBeInTheDocument();
     const subgroupsList = screen.getByRole('list', { name: /Principais grupos musculares/i });
     expect(within(subgroupsList).getAllByRole('listitem')).toHaveLength(6);
-    fireEvent.click(screen.getByRole('button', { name: /Ver todos os 19 grupos/i }));
-    const fullSubgroupsList = screen.getByRole('list', { name: /19 grupos musculares/i });
-    expect(within(fullSubgroupsList).getAllByRole('listitem')).toHaveLength(19);
+    fireEvent.click(screen.getByRole('button', { name: /Ver todos os 20 grupos/i }));
+    const fullSubgroupsList = screen.getByRole('list', { name: /20 grupos musculares/i });
+    expect(within(fullSubgroupsList).getAllByRole('listitem')).toHaveLength(20);
 
     const recoveryTab = screen.getByRole('tab', { name: 'Recuperação' });
     fireEvent.click(recoveryTab);

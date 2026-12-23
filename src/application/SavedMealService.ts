@@ -14,6 +14,7 @@ import {
   catalogFoodToSnapshotPer100g,
   deriveSnapshotPer100gFromMealItem,
   MAX_SAVED_MEAL_GRAMS,
+  resolveRecipeYieldServings,
   validateSavedMealDraft,
   type SavedMealDraftInput,
   type SavedMealItemDraft,
@@ -176,6 +177,10 @@ export class SavedMealService {
       userId,
       name: validated.value.name,
       notes: validated.value.notes,
+      ...(validated.value.kind ? { kind: validated.value.kind } : {}),
+      ...(validated.value.yieldServings !== undefined
+        ? { yieldServings: validated.value.yieldServings }
+        : {}),
       items,
       createdAt: now,
       updatedAt: now,
@@ -233,6 +238,10 @@ export class SavedMealService {
       ...existing,
       name: validated.value.name,
       notes: validated.value.notes,
+      ...(validated.value.kind !== undefined ? { kind: validated.value.kind } : {}),
+      ...(validated.value.yieldServings !== undefined
+        ? { yieldServings: validated.value.yieldServings }
+        : {}),
       items,
       updatedAt: new Date().toISOString(),
     };
@@ -349,5 +358,26 @@ export class SavedMealService {
     };
 
     return this.mealLogs.save(updatedLog);
+  }
+
+  async applyRecipeServingsToDailyMeal(
+    userId: string,
+    date: ISODateString,
+    mealId: string,
+    savedMealId: string,
+    servingsToLog: number = 1,
+  ): Promise<DailyMealLog> {
+    if (!Number.isFinite(servingsToLog) || servingsToLog <= 0) {
+      throw new SavedMealError('Informe uma quantidade válida de porções.');
+    }
+
+    const savedMeal = await this.savedMeals.getById(savedMealId);
+    if (!savedMeal || savedMeal.userId !== userId) {
+      throw new SavedMealError('Receita não encontrada para esta conta.');
+    }
+
+    const yieldServings = resolveRecipeYieldServings(savedMeal.yieldServings);
+    const scaleFactor = servingsToLog / yieldServings;
+    return this.applyToDailyMeal(userId, date, mealId, savedMealId, scaleFactor);
   }
 }

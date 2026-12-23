@@ -9,6 +9,10 @@
   padding: var(--space-4);
 }
 
+.backdropNested {
+  z-index: calc(var(--z-modal) + 40);
+}
+
 .dialog {
   width: 100%;
   max-height: min(90dvh, 760px);
@@ -169,6 +173,10 @@
     z-index: calc(var(--z-modal) + 20);
     align-items: stretch;
     padding: 0;
+  }
+
+  .backdropFullscreen.backdropNested {
+    z-index: calc(var(--z-modal) + 40);
   }
 
   .dialogFullscreen {

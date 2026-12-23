@@ -13,7 +13,7 @@ import {
   type LocalPersistenceBundle,
 } from '@/persistence/local/createLocalPersistence';
 
-describe('Modal de Resumo Diário e Semanal (v1.25.2 — janela 21:00–23:59 e hub Perfil)', () => {
+describe('Resumo Diário em 2 passos (banner do Painel e hub Perfil)', () => {
   let bundle: LocalPersistenceBundle;
   let userId: string;
 
@@ -52,7 +52,7 @@ describe('Modal de Resumo Diário e Semanal (v1.25.2 — janela 21:00–23:59 e 
     await bundle.dbClient.close();
   });
 
-  it('oculta card e atalho de Resumo no Dashboard fora da janela (14:00) e mantém acesso via Perfil', async () => {
+  it('oculta banner no Painel fora da janela (14:00) e abre fluxo em 2 passos via Perfil', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 22, 14, 0, 0));
 
@@ -84,27 +84,37 @@ describe('Modal de Resumo Diário e Semanal (v1.25.2 — janela 21:00–23:59 e 
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /Resumo noturno do dia/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Resumo$/i })).not.toBeInTheDocument();
 
-    // Acesso via tela de Perfil -> Resumo diário/semanal
+    // Acesso via tela de Perfil -> Resumo diário
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
-    const openSummaryBtn = await screen.findByRole('button', { name: /Resumo diário\/semanal/i });
+    const openSummaryBtn = await screen.findByRole('button', { name: /Resumo diário/i });
     fireEvent.click(openSummaryBtn);
 
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 refeição registrada hoje/i)).toBeInTheDocument();
-    expect(within(dialog).getByText('500 ml')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('heading', { name: /Onde você mandou bem/i }),
+    ).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Primeira refeição registrada/i),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Acompanhamento ativo/i)).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole('tab', { name: /^Semana$/i }));
-    expect(await within(dialog).findByText(/Dias ativos na semana/i)).toBeInTheDocument();
-    expect(within(dialog).getByText('1 / 7')).toBeInTheDocument();
+    // Sem aba de Semana e sem selos de IA
+    expect(within(dialog).queryByRole('tab', { name: /Semana/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Powered by AI/i)).not.toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Fechar$/i }));
+    // Avança para o passo 2 ("No que focar agora")
+    fireEvent.click(within(dialog).getByRole('button', { name: /Avançar para No que focar agora/i }));
+    expect(
+      await within(dialog).findByRole('heading', { name: /No que focar agora/i }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Completar hidratação:/i)).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Bora lá!$/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('exibe o card de Resumo no topo do Dashboard entre 21:00 e 23:59 e abre o modal', async () => {
+  it('exibe o banner "Seu resumo diário está pronto!" no Painel entre 21:00 e 23:59 e abre o modal', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 22, 21, 30, 0));
 
@@ -119,9 +129,13 @@ describe('Modal de Resumo Diário e Semanal (v1.25.2 — janela 21:00–23:59 e 
     );
 
     const nightlyCard = await screen.findByRole('region', { name: /Resumo noturno do dia/i });
-    fireEvent.click(within(nightlyCard).getByRole('button', { name: /Ver resumo/i }));
+    fireEvent.click(
+      within(nightlyCard).getByRole('button', { name: /Seu resumo diário está pronto!/i }),
+    );
 
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(/Destaques do dia/i)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('heading', { name: /Onde você mandou bem/i }),
+    ).toBeInTheDocument();
   });
 });

@@ -216,7 +216,7 @@
 
 .detailsTrigger:hover {
   background: rgba(30, 41, 59, 0.7);
-  border-color: rgba(52, 211, 153, 0.32);
+  border-color: var(--color-border-accent);
   color: var(--color-text-primary);
 }
 

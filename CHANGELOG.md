@@ -4,6 +4,27 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.28.0] - 2026-12-22 — Criação de Receitas, Menu de Criação, Resumo Diário em 2 Etapas e Deltoide Medial
+
+### Adicionado
+- **Criação e lançamento de Receitas (`RecipeBuilderModal`, `SavedMealService`, `savedMealUtils.ts`, `backupValidators.ts`):**
+  - Fluxo em 2 etapas em tela cheia (`Criar uma receita` com nome, stepper de rendimento em porções, preparo opcional e seleção aninhada de ingredientes via `AddFoodModal` `nested`, com edição inline de gramas/ml e remoção; Etapa 2 com prévia visual no formato de detalhe de alimento, Score de Saúde e alternância `1 porção` / `Receita inteira`), usando a store `saved_meals` sem migração do IndexedDB `v5`.
+  - Pílula **`Receitas`** no `AddFoodModal` para lançar receitas salvas com ajuste de porções direto na refeição e menu **`O que você deseja criar?`** ao tocar em `+ Criar Alimento` (`Alimento individual` ou `Nova receita`).
+- **Deltoide medial no Modo Padrão (`muscleGroups.ts`, `exercise.ts`):**
+  - Adicionado `lateral_deltoids` (`Deltoide medial`) totalizando **20 grupos musculares** no Modo Padrão, mantendo os **10 grupos** do Modo Simplificado (`Ombros` cobrindo os três deltoides).
+
+### Alterado / Corrigido
+- **Criação rápida de alimento em 2 etapas (`QuickCreateFoodForm`):**
+  - Refatoração para tela cheia em 2 passos (Etapa 1: nome e categoria; Etapa 2: unidade, porção/100g e macronutrientes), sem textos instrucionais redundantes ou referências a nomes de tabelas.
+- **Resumo Diário em 2 passos (`DailyWeeklySummaryModal`, `dailyWeeklySummary.ts`, `SummarySnapshotService`):**
+  - Remoção do Resumo Semanal para foco no **Resumo Diário**, com chamada *midnight* no Painel e modal em tela cheia (`100dvh`, glow de fundo, botão circular translúcido de saída e cards translúcidos com 4 pontos por etapa: `Onde você mandou bem` e `No que focar agora`).
+- **Dashboard Padrão (`DashboardNutritionSection`, `DashboardPage`, `CalorieArcGauge`, `DashboardSummaryCard`, `ProgressBar`):**
+  - Removidos o título `"Nutrição"` e o link `"Ver tudo"` do card de refeições na Dashboard; padronização dos tons de verde da Dashboard para `--color-brand-primary` / `--color-brand-primary-hover`.
+  - Correção de empilhamento (`Modal` `nested` com `z-index: calc(var(--z-modal) + 40)`) para que o seletor de ingredientes abra acima do `RecipeBuilderModal` no desktop e mobile.
+
+### Testes
+- Atualizados `SavedMealsFlow.test.tsx`, `SavedMealService.test.ts`, `savedMealUtils.test.ts`, `DailyWeeklySummaryFlow.test.tsx`, `dailyWeeklySummary.test.ts`, `CustomFoodsFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `DashboardRedesignFlow.test.tsx`, `muscleGroups.test.ts`, `muscleRecovery.test.ts`, `ExerciseFlow.test.tsx` e `VixProfileFlow.test.tsx`.
+
 ## [1.27.0] - 2026-12-22 — Nova Aba Exercícios Midnight, Rotina Semanal Recorrente, Radar/Heatmap e Otimizações de Performance
 
 ### Adicionado

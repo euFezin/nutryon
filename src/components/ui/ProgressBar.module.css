@@ -18,7 +18,7 @@
 }
 
 .brand {
-  background: linear-gradient(90deg, var(--color-brand-primary), var(--color-brand-emerald));
+  background: linear-gradient(90deg, var(--color-brand-primary), var(--color-brand-primary-hover));
 }
 
 .protein {

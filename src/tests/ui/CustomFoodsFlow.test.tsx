@@ -67,10 +67,15 @@ describe('Fluxo Alimentos Personalizados (criação inline no AddFoodModal -> /r
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 3000 });
     fireEvent.click(within(dialog).getByRole('button', { name: /Criar Alimento/i }));
 
+    // Abre o menu seletor "O que você deseja criar?" com apenas 2 opções
+    expect(await within(dialog).findByText(/O que você deseja criar\?/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Nova receita/i })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Alimento individual/i }));
+
     expect(
       await within(dialog).findByRole(
         'heading',
-        { name: /Criar alimento rápido/i },
+        { name: /Novo alimento/i },
         { timeout: 3000 },
       ),
     ).toBeInTheDocument();
@@ -78,9 +83,12 @@ describe('Fluxo Alimentos Personalizados (criação inline no AddFoodModal -> /r
     fireEvent.change(within(dialog).getByLabelText(/Nome do alimento/i), {
       target: { value: 'Whey Concentrado Baunilha' },
     });
-    fireEvent.change(within(dialog).getByLabelText(/Informar valores/i), {
-      target: { value: 'perServing' },
-    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Próximo$/i }));
+
+    expect(
+      await within(dialog).findByRole('heading', { name: /Valores nutricionais/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Por porção$/i }));
     fireEvent.change(within(dialog).getByLabelText(/Peso da porção/i), {
       target: { value: '30' },
     });

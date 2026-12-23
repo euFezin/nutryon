@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DATA_RESTORED_EVENT } from '@/application/BackupService';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
@@ -25,6 +25,7 @@ import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySu
 import { useToast } from '@/components/ui';
 import { isNightlySummaryWindow } from '@/domain/summary/summarySchedule';
 import { calculateEarnedNutryCoins, getAvailableCoins } from '@/domain/shop/streakShop';
+import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { notifyStreakEvaluated } from '@/hooks/useCurrentStreak';
 import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
 import { triggerHaptic } from '@/shared/haptics';
@@ -108,6 +109,7 @@ export function DashboardPage() {
     weeklyFlexDays,
     weeklyFlexBonusKcal,
     shopSpentCoins,
+    selectedVixAvatarId,
     updateUiPreferences,
   } = useUiPreferences();
   const repositories = useRepositories();
@@ -727,6 +729,7 @@ export function DashboardPage() {
           streakSummary={streakSummary}
           availableCoins={dashboardCoins}
           showNightlySummaryCard={nightlySummaryVisible}
+          vixImagePath={getVixAvatarById(selectedVixAvatarId).imagePath}
           onOpenSummary={() => {
             triggerHaptic('light');
             setSummaryModalOpen(true);
@@ -832,27 +835,27 @@ export function DashboardPage() {
         {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
 
         {nightlySummaryVisible && (
-          <section className={styles.nightlySummaryCard} aria-label="Resumo noturno do dia">
-            <div className={styles.nightlySummaryLead}>
-              <span className={styles.nightlySummaryIcon} aria-hidden="true">
-                <BarChart3 size={20} />
-              </span>
-              <div className={styles.nightlySummaryText}>
-                <strong className={styles.nightlySummaryTitle}>Resumo do dia disponível</strong>
-                <span className={styles.nightlySummaryDesc}>
-                  Confira seu balanço de hoje e dos últimos 7 dias.
-                </span>
-              </div>
-            </div>
+          <section className={styles.nightlySummarySection} aria-label="Resumo noturno do dia">
             <button
               type="button"
-              className={styles.nightlySummaryBtn}
+              className={styles.nightlySummaryCard}
               onClick={() => {
                 triggerHaptic('light');
                 setSummaryModalOpen(true);
               }}
             >
-              Ver resumo
+              <span className={styles.nightlySummaryIcon} aria-hidden="true">
+                <img
+                  src={getVixAvatarById(selectedVixAvatarId).imagePath}
+                  alt=""
+                  className={styles.nightlySummaryVixImg}
+                  draggable={false}
+                />
+              </span>
+              <strong className={styles.nightlySummaryTitle}>Seu resumo diário está pronto!</strong>
+              <span className={styles.nightlySummaryArrowCircle} aria-hidden="true">
+                <ArrowRight size={17} />
+              </span>
             </button>
           </section>
         )}

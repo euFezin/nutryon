@@ -4,9 +4,7 @@ import {
 } from '@/domain/exercises/exerciseCalculator';
 import {
   buildDailyHighlightSummary,
-  buildWeeklyHighlightSummary,
   type DailyHighlightSummary,
-  type WeeklyHighlightSummary,
 } from '@/domain/summary/dailyWeeklySummary';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString } from '@/domain/types';
@@ -32,11 +30,10 @@ export interface SummarySnapshotRepositories {
 
 export interface SummarySnapshot {
   daily: DailyHighlightSummary;
-  weekly: WeeklyHighlightSummary;
 }
 
 /**
- * Consolida os dados reais de hoje e dos últimos 7 dias para o modal de Resumo Diário e Semanal.
+ * Consolida os dados reais do dia selecionado para o modal de Resumo Diário em 2 passos.
  */
 export class SummarySnapshotService {
   private readonly repos: SummarySnapshotRepositories;
@@ -62,7 +59,6 @@ export class SummarySnapshotService {
       mealLogs,
       habitRecords,
       exercises,
-      weightEntries,
       activePlan,
       goals,
       prefs,
@@ -71,7 +67,6 @@ export class SummarySnapshotService {
       this.repos.mealLogs.listByUser(userId),
       this.repos.dailyHabits.listByUser(userId),
       this.repos.exerciseEntries.listByUser(userId),
-      this.repos.weightEntries.listByUser(userId),
       this.repos.profilePlans.getActivePlanByUserId(userId),
       this.habitMetrics.getReferenceGoals(userId),
       this.repos.preferences.getPreferences(),
@@ -95,22 +90,11 @@ export class SummarySnapshotService {
       waterGoalMl: goals.water.ml,
       stepsGoal: goals.steps.steps,
       sleepGoalHours: goals.sleep.hours,
-      exercises,
-      streakSummary,
-    });
-
-    const weekly = buildWeeklyHighlightSummary({
-      endDate: targetDate,
-      mealLogs,
-      habitRecords,
-      exercises,
-      weightEntries,
-      activePlan,
-      waterGoalMl: goals.water.ml,
       exerciseWeeklyDaysGoal,
+      exercises,
       streakSummary,
     });
 
-    return { daily, weekly };
+    return { daily };
   }
 }

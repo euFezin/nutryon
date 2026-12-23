@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
 import { Button, Input, Select } from '@/components/ui';
 import {
+  CUSTOM_FOOD_BOUNDS,
   CUSTOM_FOOD_CATEGORIES,
   type CustomFoodDraftInput,
   type CustomFoodEntryMode,
@@ -28,16 +30,6 @@ const CATEGORY_OPTIONS = CUSTOM_FOOD_CATEGORIES.map((category) => ({
   label: category,
 }));
 
-const UNIT_OPTIONS = [
-  { value: 'g', label: 'Gramas (g)' },
-  { value: 'ml', label: 'Mililitros (ml)' },
-];
-
-const MODE_OPTIONS = [
-  { value: 'per100g', label: 'Por 100 g / ml' },
-  { value: 'perServing', label: 'Por porção do rótulo' },
-];
-
 function parseDecimalInput(raw: string): number {
   const normalized = raw.trim().replace(',', '.');
   if (!normalized) return Number.NaN;
@@ -50,6 +42,7 @@ export function QuickCreateFoodForm({
   onCreate,
   onCancel,
 }: QuickCreateFoodFormProps) {
+  const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState(initialPrefill?.name ?? initialName);
   const [category, setCategory] = useState<string>(
     initialPrefill?.category &&
@@ -72,10 +65,24 @@ export function QuickCreateFoodForm({
 
   const baseLabel = mode === 'perServing' ? 'na porção' : `por 100 ${unit}`;
 
+  function handleAdvanceStep() {
+    const cleanName = name.trim().replace(/\s+/g, ' ');
+    if (cleanName.length < CUSTOM_FOOD_BOUNDS.minNameLength) {
+      setError(`Informe um nome com pelo menos ${CUSTOM_FOOD_BOUNDS.minNameLength} caracteres.`);
+      return;
+    }
+    setError(null);
+    setStep(2);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
+    if (step === 1) {
+      handleAdvanceStep();
+      return;
+    }
 
+    setError(null);
     const parsedKcal = parseDecimalInput(kcal);
     const parsedProtein = parseDecimalInput(proteinG);
     const parsedCarbs = parseDecimalInput(carbsG);
@@ -106,134 +113,237 @@ export function QuickCreateFoodForm({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.header}>
-        <div>
-          <h3 className={styles.title}>Criar alimento rápido</h3>
-          <p className={styles.subtitle}>
-            Salva em &quot;Meus alimentos&quot; e já seleciona para adicionar na refeição.
-          </p>
-        </div>
-      </div>
+      <header className={styles.topBar}>
+        {step === 2 ? (
+          <button
+            type="button"
+            className={styles.circleBtn}
+            aria-label="Voltar para nome e categoria"
+            onClick={() => {
+              setError(null);
+              setStep(1);
+            }}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+          </button>
+        ) : (
+          <span className={styles.topBarSpacer} aria-hidden="true" />
+        )}
 
-      {error && (
-        <div className={styles.error} role="alert">
-          {error}
-        </div>
-      )}
-
-      <div className={styles.gridMain}>
-        <Input
-          label="Nome do alimento"
-          placeholder="Ex.: Pão integral da padaria, Whey marca X..."
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          autoFocus
-        />
-
-        <div className={styles.rowTwo}>
-          <Select
-            label="Unidade"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value === 'ml' ? 'ml' : 'g')}
-            options={UNIT_OPTIONS}
+        <div className={styles.progressTrack} role="group" aria-label="Etapas do cadastro de alimento">
+          <button
+            type="button"
+            className={`${styles.progressSeg} ${styles.progressSegActive}`}
+            aria-label="Etapa 1: Nome e categoria"
+            aria-current={step === 1 ? 'step' : undefined}
+            onClick={() => {
+              setError(null);
+              setStep(1);
+            }}
           />
-          <Select
-            label="Informar valores"
-            value={mode}
-            onChange={(e) =>
-              setMode(e.target.value === 'perServing' ? 'perServing' : 'per100g')
-            }
-            options={MODE_OPTIONS}
+          <button
+            type="button"
+            className={`${styles.progressSeg} ${step === 2 ? styles.progressSegActive : ''}`}
+            aria-label="Etapa 2: Unidade e valores"
+            aria-current={step === 2 ? 'step' : undefined}
+            onClick={handleAdvanceStep}
           />
         </div>
 
-        <Select
-          label="Categoria"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          options={CATEGORY_OPTIONS}
-        />
+        <button
+          type="button"
+          className={styles.circleBtn}
+          aria-label="Fechar criação de alimento"
+          onClick={onCancel}
+        >
+          <X size={17} aria-hidden="true" />
+        </button>
+      </header>
 
-        {mode === 'perServing' && (
-          <div className={styles.rowTwo}>
-            <Input
-              label={`Peso da porção (${unit})`}
-              type="number"
-              min={1}
-              max={2000}
-              step="0.5"
-              unit={unit}
-              placeholder="Ex.: 30"
-              value={servingGrams}
-              onChange={(e) => setServingGrams(e.target.value)}
-              required
-            />
-            <Input
-              label="Descrição da porção (opcional)"
-              placeholder="Ex.: 1 scoop, 2 fatias"
-              value={servingLabel}
-              onChange={(e) => setServingLabel(e.target.value)}
-            />
+      <div className={styles.scrollBody}>
+        <div className={styles.stepHeader}>
+          <h3 className={styles.title}>
+            {step === 1 ? 'Novo alimento' : 'Valores nutricionais'}
+          </h3>
+        </div>
+
+        {error && (
+          <div className={styles.error} role="alert">
+            {error}
           </div>
         )}
 
-        <div className={styles.macroGrid}>
-          <Input
-            label={`Calorias (${baseLabel})`}
-            type="number"
-            min={0}
-            step="0.1"
-            unit="kcal"
-            placeholder="0"
-            value={kcal}
-            onChange={(e) => setKcal(e.target.value)}
-            required
-          />
-          <Input
-            label={`Proteínas (${baseLabel})`}
-            type="number"
-            min={0}
-            step="0.1"
-            unit="g"
-            placeholder="0"
-            value={proteinG}
-            onChange={(e) => setProteinG(e.target.value)}
-            required
-          />
-          <Input
-            label={`Carboidratos (${baseLabel})`}
-            type="number"
-            min={0}
-            step="0.1"
-            unit="g"
-            placeholder="0"
-            value={carbsG}
-            onChange={(e) => setCarbsG(e.target.value)}
-            required
-          />
-          <Input
-            label={`Gorduras (${baseLabel})`}
-            type="number"
-            min={0}
-            step="0.1"
-            unit="g"
-            placeholder="0"
-            value={fatG}
-            onChange={(e) => setFatG(e.target.value)}
-            required
-          />
-        </div>
+        {step === 1 ? (
+          <div className={styles.stepBody}>
+            <Input
+              label="Nome do alimento"
+              placeholder="Ex.: Pão integral da padaria, Whey..."
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+
+            <Select
+              label="Categoria"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              options={CATEGORY_OPTIONS}
+            />
+          </div>
+        ) : (
+          <div className={styles.stepBody}>
+            <div className={styles.segmentedSection}>
+              <span className={styles.fieldLabel}>Unidade</span>
+              <div className={styles.segmentedGrid} role="group" aria-label="Unidade">
+                <button
+                  type="button"
+                  aria-pressed={unit === 'g'}
+                  className={`${styles.segBtn} ${unit === 'g' ? styles.segBtnActive : ''}`}
+                  onClick={() => setUnit('g')}
+                >
+                  Gramas (g)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={unit === 'ml'}
+                  className={`${styles.segBtn} ${unit === 'ml' ? styles.segBtnActive : ''}`}
+                  onClick={() => setUnit('ml')}
+                >
+                  Mililitros (ml)
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.segmentedSection}>
+              <span className={styles.fieldLabel}>Informar valores</span>
+              <div className={styles.segmentedGrid} role="group" aria-label="Informar valores">
+                <button
+                  type="button"
+                  aria-pressed={mode === 'per100g'}
+                  className={`${styles.segBtn} ${mode === 'per100g' ? styles.segBtnActive : ''}`}
+                  onClick={() => setMode('per100g')}
+                >
+                  Por 100 {unit}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === 'perServing'}
+                  className={`${styles.segBtn} ${mode === 'perServing' ? styles.segBtnActive : ''}`}
+                  onClick={() => setMode('perServing')}
+                >
+                  Por porção
+                </button>
+              </div>
+            </div>
+
+            {mode === 'perServing' && (
+              <div className={styles.rowTwo}>
+                <Input
+                  label={`Peso da porção (${unit})`}
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  max={2000}
+                  step="0.5"
+                  unit={unit}
+                  placeholder="Ex.: 30"
+                  value={servingGrams}
+                  onChange={(e) => setServingGrams(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Descrição da porção (opcional)"
+                  placeholder="Ex.: 1 scoop, 2 fatias"
+                  value={servingLabel}
+                  onChange={(e) => setServingLabel(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className={styles.macroGrid}>
+              <Input
+                label={`Calorias (${baseLabel})`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.1"
+                unit="kcal"
+                placeholder="0"
+                value={kcal}
+                onChange={(e) => setKcal(e.target.value)}
+                required
+              />
+              <Input
+                label={`Proteínas (${baseLabel})`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.1"
+                unit="g"
+                placeholder="0"
+                value={proteinG}
+                onChange={(e) => setProteinG(e.target.value)}
+                required
+              />
+              <Input
+                label={`Carboidratos (${baseLabel})`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.1"
+                unit="g"
+                placeholder="0"
+                value={carbsG}
+                onChange={(e) => setCarbsG(e.target.value)}
+                required
+              />
+              <Input
+                label={`Gorduras (${baseLabel})`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.1"
+                unit="g"
+                placeholder="0"
+                value={fatG}
+                onChange={(e) => setFatG(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className={styles.actions}>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
-          Voltar à busca
-        </Button>
-        <Button type="submit" size="sm" disabled={saving}>
-          {saving ? 'Salvando...' : 'Salvar e selecionar'}
-        </Button>
-      </div>
+      <footer className={styles.actions}>
+        {step === 1 ? (
+          <>
+            <Button type="button" variant="secondary" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handleAdvanceStep}>
+              Próximo
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={saving}
+              onClick={() => {
+                setError(null);
+                setStep(1);
+              }}
+            >
+              Voltar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Salvando...' : 'Salvar e selecionar'}
+            </Button>
+          </>
+        )}
+      </footer>
     </form>
   );
 }

@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.28.0` — Criação de Receitas, Menu de Criação em 2 Etapas, Resumo Diário e Deltoide Medial
+- **Receitas e Criação em Tela Cheia (`RecipeBuilderModal`, `QuickCreateFoodForm`, `AddFoodModal`):** fluxo de criação em 2 etapas para alimentos individuais e receitas com rendimento em porções (`saved_meals` sem migração do IndexedDB `v5`), pílula **`Receitas`** no seletor de alimentos, menu **`O que você deseja criar?`** e empilhamento `nested` corrigido ao adicionar ingredientes.
+- **Resumo Diário em 2 Etapas (`DailyWeeklySummaryModal`):** banner *midnight* no Painel e fluxo tela cheia focado no dia (4 destaques positivos + 4 pontos de foco) com glow radial e visual translúcido.
+- **Dashboard & Exercícios (`DashboardNutritionSection`, `muscleGroups.ts`):** adição de `lateral_deltoids` (`Deltoide medial`, 20 grupos no Modo Padrão), padronização dos tons de verde na Dashboard Padrão e card de refeições limpo sem título ou `"Ver tudo"`.
+
 ### `v1.27.0` — Nova Aba Exercícios Midnight, Rotina Semanal Recorrente, Radar/Heatmap e Otimizações
 - **Exercícios *midnight* em Padrão e Simplificado:** substituição de `ExerciseRhythmCard` e `MuscleBalanceCard` por **`SuggestionCard`**, **`TodayWorkoutCard`**, **`MemoriesCard`** (14d + modal mensal) e **`PerformanceCard`** (gráfico radar + 21 subgrupos e `Atividade | Recuperação` no Padrão; 6 categorias-mãe apenas em `Atividade` no Simplificado), sem mapas SVG anatômicos.
 - **Domínio muscular expandido & Rotina Semanal Recorrente:** mapeamento bidirecional entre `21` subgrupos (`DetailedMuscleGroup`), `6` categorias-mãe (`LegacyMuscleGroup`) e `'quads'` legado sem migração do IndexedDB `v5`; rotina recorrente Seg–Dom persistida em `UserUiPreferences` com pré-seleção automática ao iniciar *"Seu treino de hoje"* e aviso de impacto na recuperação (`< 24h`) no Modo Padrão.

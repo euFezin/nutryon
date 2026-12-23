@@ -426,12 +426,16 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.click(labelBtn);
 
     expect(
-      await within(dialog).findByRole('heading', { name: /Criar alimento rápido/i }),
+      await within(dialog).findByRole('heading', { name: /Novo alimento/i }),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
     expect(within(dialog).getByLabelText(/^Categoria$/i)).toHaveValue(
       'Industrializados e suplementos',
     );
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Próximo$/i }));
+    expect(
+      await within(dialog).findByRole('heading', { name: /Valores nutricionais/i }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
     expect(within(dialog).getByLabelText(/Peso da porção/i)).toHaveValue(30);
     expect(within(dialog).getByLabelText(/Calorias/i)).toHaveValue(null);
@@ -797,11 +801,12 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.click(reselectedRice);
     fireEvent.click(within(dialog).getByRole('button', { name: /^Manual$/i }));
 
-    // Criar Alimento inline salva e já seleciona para adicionar à refeição
+    // Criar Alimento inline salva e já seleciona para adicionar à refeição (sem PersistenceProvider abre formulário direto)
     fireEvent.click(within(dialog).getByRole('button', { name: /Criar Alimento/i }));
     fireEvent.change(within(dialog).getByLabelText(/Nome do alimento/i), {
       target: { value: 'Bolo fit de banana' },
     });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Próximo$/i }));
     fireEvent.change(within(dialog).getByLabelText(/Calorias/i), { target: { value: '210' } });
     fireEvent.change(within(dialog).getByLabelText(/Proteínas/i), { target: { value: '12' } });
     fireEvent.change(within(dialog).getByLabelText(/Carboidratos/i), { target: { value: '28' } });

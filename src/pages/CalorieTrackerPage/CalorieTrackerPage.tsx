@@ -969,8 +969,8 @@ export function CalorieTrackerPage() {
             savedMealService={savedMealService}
             favoriteService={favoriteService}
             onSavedMealsChanged={loadSavedMeals}
-            onApplyToDay={(savedMealId, targetMealId) =>
-              handleApplyTemplateToMeal(savedMealId, targetMealId, 1)
+            onApplyToDay={(savedMealId, targetMealId, scaleFactor = 1) =>
+              handleApplyTemplateToMeal(savedMealId, targetMealId, scaleFactor)
             }
           />
         ) : (
@@ -1709,6 +1709,9 @@ export function CalorieTrackerPage() {
           onCreateMeal={handleCreateMealFromModal}
           trackerService={trackerService}
           favoriteService={favoriteService}
+          savedMealService={savedMealService}
+          savedMeals={savedMeals}
+          onSavedMealsChanged={loadSavedMeals}
           onConfirm={handleAddFood}
           onConfirmBatch={handleAddFoodBatch}
           onClose={() => setAddingToMeal(null)}

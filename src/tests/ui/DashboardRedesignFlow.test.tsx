@@ -142,6 +142,8 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     renderDashboard();
 
     const nutritionSection = await screen.findByRole('region', { name: /^Nutrição$/i });
+    expect(within(nutritionSection).queryByRole('heading', { name: /^Nutrição$/i })).not.toBeInTheDocument();
+    expect(within(nutritionSection).queryByRole('link', { name: /Ver tudo/i })).not.toBeInTheDocument();
     expect(await within(nutritionSection).findByText('Café da manhã')).toBeInTheDocument();
     expect(within(nutritionSection).getByText('Almoço')).toBeInTheDocument();
     expect(within(nutritionSection).getByText('Jantar')).toBeInTheDocument();

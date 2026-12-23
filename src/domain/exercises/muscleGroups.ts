@@ -32,6 +32,7 @@ export const DETAILED_MUSCLE_GROUPS: readonly DetailedMuscleGroup[] = [
   'lower_chest',
   'upper_chest',
   'anterior_deltoids',
+  'lateral_deltoids',
   'posterior_deltoids',
   'lats',
   'lower_back',
@@ -66,6 +67,7 @@ export const DETAILED_TO_LEGACY: Readonly<Record<DetailedMuscleGroup, LegacyMusc
   lats: 'back',
   lower_back: 'back',
   anterior_deltoids: 'shoulders',
+  lateral_deltoids: 'shoulders',
   posterior_deltoids: 'shoulders',
   biceps: 'arms',
   triceps: 'arms',
@@ -83,7 +85,7 @@ export const DETAILED_TO_LEGACY: Readonly<Record<DetailedMuscleGroup, LegacyMusc
 export const LEGACY_TO_DETAILED: Readonly<Record<LegacyMuscleGroup, readonly DetailedMuscleGroup[]>> = {
   chest: ['upper_chest', 'lower_chest'],
   back: ['lats', 'upper_back', 'trapezius', 'lower_back'],
-  shoulders: ['anterior_deltoids', 'posterior_deltoids'],
+  shoulders: ['anterior_deltoids', 'lateral_deltoids', 'posterior_deltoids'],
   arms: ['biceps', 'triceps', 'forearms'],
   core: ['abs', 'obliques'],
   legs: ['quadriceps', 'hamstrings', 'glutes', 'calves'],
@@ -93,6 +95,7 @@ const DETAILED_TO_SIMPLIFIED: Readonly<Record<DetailedMuscleGroup, SimplifiedMus
   lower_chest: 'chest',
   upper_chest: 'chest',
   anterior_deltoids: 'shoulders',
+  lateral_deltoids: 'shoulders',
   posterior_deltoids: 'shoulders',
   lats: 'back',
   lower_back: 'back',
@@ -114,7 +117,7 @@ const DETAILED_TO_SIMPLIFIED: Readonly<Record<DetailedMuscleGroup, SimplifiedMus
 const SIMPLIFIED_TO_DETAILED: Readonly<Record<SimplifiedMuscleGroup, readonly DetailedMuscleGroup[]>> = {
   chest: ['upper_chest', 'lower_chest'],
   back: ['lats', 'upper_back', 'trapezius', 'lower_back'],
-  shoulders: ['anterior_deltoids', 'posterior_deltoids'],
+  shoulders: ['anterior_deltoids', 'lateral_deltoids', 'posterior_deltoids'],
   biceps: ['biceps'],
   triceps: ['triceps'],
   forearms: ['forearms'],
@@ -158,10 +161,11 @@ export const MUSCLE_LABELS: Readonly<Record<MuscleGroup, string>> = {
   quads: 'Quadríceps',
   tibialis: 'Panturrilha',
   neck_traps: 'Trapézio',
-  // 19 grupos do Modo Padrão
+  // 20 grupos do Modo Padrão
   lower_chest: 'Peitoral inferior',
   upper_chest: 'Peitoral médio e superior',
   anterior_deltoids: 'Deltoide anterior',
+  lateral_deltoids: 'Deltoide medial',
   posterior_deltoids: 'Deltoide posterior',
   lats: 'Dorsais',
   lower_back: 'Lombar',
@@ -199,7 +203,7 @@ export const DETAILED_MUSCLE_CLUSTERS: readonly DetailedRegionCluster[] = [
   {
     region: 'shoulders',
     label: MUSCLE_LABELS.shoulders,
-    subgroups: ['anterior_deltoids', 'posterior_deltoids'],
+    subgroups: ['anterior_deltoids', 'lateral_deltoids', 'posterior_deltoids'],
   },
   {
     region: 'back',
@@ -248,8 +252,8 @@ export function isLegacyMuscleGroup(value: MuscleGroup): value is LegacyMuscleGr
 }
 
 /**
- * Expande qualquer lista de grupos (19 padrão, 10 simplificados ou IDs legados)
- * para a lista deduplicada dos 19 grupos detalhados.
+ * Expande qualquer lista de grupos (20 padrão, 10 simplificados ou IDs legados)
+ * para a lista deduplicada dos 20 grupos detalhados.
  */
 export function expandMuscleGroupsToDetailed(
   groups?: readonly MuscleGroup[] | null,

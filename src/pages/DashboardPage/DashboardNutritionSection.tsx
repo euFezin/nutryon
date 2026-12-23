@@ -165,16 +165,6 @@ export function DashboardNutritionSection({
             })}
           </div>
         )}
-
-        <div className={styles.cardFooter}>
-          <Link
-            to={trackerUrl}
-            className={styles.headerLink}
-            aria-label="Abrir diário completo em Refeições"
-          >
-            Ver tudo
-          </Link>
-        </div>
       </div>
     </section>
   );

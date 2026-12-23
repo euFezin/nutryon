@@ -1,6 +1,7 @@
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -10,10 +11,12 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
+  Apple,
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
+  ChefHat,
   ChevronDown,
   ChevronUp,
   Flame,
@@ -35,6 +38,8 @@ import {
   type UnifiedCatalogSearchResult,
 } from '@/application/CalorieTrackerService';
 import { FavoriteFoodError, type FavoriteFoodService } from '@/application/FavoriteFoodService';
+import { SavedMealService } from '@/application/SavedMealService';
+import { PersistenceContext } from '@/app/providers/persistenceContext';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Button, Input, Modal, Select } from '@/components/ui';
 import {
@@ -63,13 +68,29 @@ import {
   type SupplementLabelPrefill,
 } from '@/domain/tracker/supplementGuidance';
 import {
+  buildScaledSavedMealItems,
+  calculateRecipeBreakdown,
+  MAX_RECIPE_YIELD_SERVINGS,
+  resolveRecipeYieldServings,
+} from '@/domain/tracker/savedMealUtils';
+import {
   calculatePortionNutrients,
   formatNutrientValue,
+  normalizeSearchText,
   resolveFoodEnergy,
 } from '@/domain/tracker/tacoCalculator';
-import type { CatalogFood, CustomFood, FoodSource, FoodUnit, MealSection } from '@/domain/types';
+import type {
+  CatalogFood,
+  CustomFood,
+  FoodSource,
+  FoodUnit,
+  MealSection,
+  SavedMeal,
+  SavedMealItem,
+} from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { QuickCreateFoodForm, type QuickCreateFoodPrefill } from './QuickCreateFoodForm';
+import { RecipeBuilderModal } from './RecipeBuilderModal';
 import styles from './AddFoodModal.module.css';
 
 const MEASURE_MULTIPLIERS = [1, 2, 3] as const;
@@ -79,8 +100,9 @@ const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 180;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
-type CollectionFilterValue = 'all' | 'recent' | 'favorites' | 'custom';
+type CollectionFilterValue = 'all' | 'recent' | 'favorites' | 'custom' | 'recipes';
 type MobileStep = 'browse' | 'confirm';
+type CreateStep = 'none' | 'choose' | 'food' | 'recipe';
 
 export interface AddFoodBatchItem {
   foodId: string;
@@ -108,6 +130,16 @@ export interface AddFoodModalProps {
   trackerService: CalorieTrackerService;
   /** Serviço opcional de favoritos por usuário (pré-carregado 1x na abertura do modal). */
   favoriteService?: FavoriteFoodService;
+  /** Lista opcional de receitas/refeições salvas pré-carregada; quando omitida, tenta carregar do contexto local. */
+  savedMeals?: SavedMeal[];
+  /** Serviço opcional de receitas/refeições salvas; quando omitido, usa fallback via PersistenceContext. */
+  savedMealService?: SavedMealService;
+  /** Callback disparado após salvar uma nova receita pelo menu de criação. */
+  onSavedMealsChanged?: () => Promise<void> | void;
+  /** Oculta a pílula "Receitas" quando o modal está sendo usado como seletor de ingredientes de uma receita. */
+  hideRecipesFilter?: boolean;
+  /** Eleva o empilhamento do modal quando aberto por cima de outra sobreposição (ex.: RecipeBuilderModal). */
+  nested?: boolean;
   /** Quando informados (modo diário), permite trocar a refeição de destino e criar novas refeições inline. */
   meals?: MealSection[];
   selectedMealId?: string;
@@ -431,11 +463,45 @@ const FoodSearchField = memo(function FoodSearchField({
   );
 });
 
+function savedMealItemToCatalogFood(item: SavedMealItem): CatalogFood {
+  return {
+    id: item.foodId,
+    source: item.foodSource,
+    tacoCode: null,
+    tbcaCode: null,
+    name: item.foodName,
+    category: 'Receita salva',
+    ...(item.unit ? { unit: item.unit } : {}),
+    preparation: null,
+    brandOrNotes: null,
+    servingLabel: null,
+    servingGrams: null,
+    per100g: {
+      kcal: item.snapshotPer100g.kcal,
+      proteinG: item.snapshotPer100g.proteinG,
+      carbsG: item.snapshotPer100g.carbsG,
+      fatG: item.snapshotPer100g.fatG,
+      fiberG: item.snapshotPer100g.fiberG ?? null,
+      calciumMg: null,
+      ironMg: null,
+      sodiumMg: item.snapshotPer100g.sodiumMg ?? null,
+      cholesterolMg: null,
+      saturatedFatG: null,
+      sugarG: item.snapshotPer100g.sugarG ?? null,
+    },
+  };
+}
+
 export function AddFoodModal({
   userId,
   mealName,
   trackerService,
   favoriteService,
+  savedMeals: savedMealsProp,
+  savedMealService: savedMealServiceProp,
+  onSavedMealsChanged,
+  hideRecipesFilter = false,
+  nested = false,
   meals,
   selectedMealId,
   onSelectMealId,
@@ -444,6 +510,7 @@ export function AddFoodModal({
   onConfirmBatch,
   onClose,
 }: AddFoodModalProps) {
+  const persistenceCtx = useContext(PersistenceContext);
   const isMobileLayout = useMediaQuery('(max-width: 820px)');
   const isMobileLayoutRef = useRef(isMobileLayout);
   isMobileLayoutRef.current = isMobileLayout;
@@ -461,7 +528,10 @@ export function AddFoodModal({
   const [householdEnabled, setHouseholdEnabled] = useState<boolean>(
     useSimplifiedModal ? simplifiedHouseholdMeasuresEnabled : householdMeasuresEnabled,
   );
-  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [createStep, setCreateStep] = useState<CreateStep>('none');
+  const createStepRef = useRef<CreateStep>(createStep);
+  createStepRef.current = createStep;
+  const showQuickCreate = createStep === 'food';
   const [quickCreatePrefill, setQuickCreatePrefill] = useState<QuickCreateFoodPrefill | null>(null);
   const [selectedMeasureId, setSelectedMeasureId] = useState<string | null>(null);
   const [measureMultiplier, setMeasureMultiplier] = useState<number>(1);
@@ -528,9 +598,24 @@ export function AddFoodModal({
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadedSavedMeals, setLoadedSavedMeals] = useState<SavedMeal[]>(savedMealsProp ?? []);
+  const [recipeServingsById, setRecipeServingsById] = useState<Record<string, number>>({});
+  const [applyingRecipeId, setApplyingRecipeId] = useState<string | null>(null);
   const searchSeqRef = useRef(0);
   const drawerTouchStartYRef = useRef<number | null>(null);
   const [drawerDragOffsetY, setDrawerDragOffsetY] = useState(0);
+
+  const resolvedSavedMealService = useMemo(() => {
+    if (savedMealServiceProp) return savedMealServiceProp;
+    if (!persistenceCtx) return null;
+    return new SavedMealService(
+      persistenceCtx.savedMeals,
+      persistenceCtx.foodCatalog,
+      persistenceCtx.customFoods,
+      persistenceCtx.mealLogs,
+      persistenceCtx.tbcaCatalog,
+    );
+  }, [persistenceCtx, savedMealServiceProp]);
 
   useEffect(() => {
     setActiveMealId(selectedMealId);
@@ -563,9 +648,14 @@ export function AddFoodModal({
   });
 
   useModalBackHistory({
+    active: createStep === 'choose',
+    onBack: () => setCreateStep('none'),
+  });
+
+  useModalBackHistory({
     active: showQuickCreate,
     onBack: () => {
-      setShowQuickCreate(false);
+      setCreateStep('none');
       setQuickCreatePrefill(null);
     },
   });
@@ -578,13 +668,17 @@ export function AddFoodModal({
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        if (createStep === 'recipe') {
+          return;
+        }
         if (discardConfirmOpen) {
           setDiscardConfirmOpen(false);
         } else if (showCreateMeal) {
           setShowCreateMeal(false);
           setMealError(null);
-        } else if (showQuickCreate) {
-          setShowQuickCreate(false);
+        } else if (createStep === 'food' || createStep === 'choose') {
+          setCreateStep('none');
+          setQuickCreatePrefill(null);
         } else if (isMobileLayout && mobileStep === 'confirm') {
           setMobileStep('browse');
         } else {
@@ -595,12 +689,12 @@ export function AddFoodModal({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    createStep,
     discardConfirmOpen,
     handleRequestClose,
     isMobileLayout,
     mobileStep,
     showCreateMeal,
-    showQuickCreate,
   ]);
 
   const favoriteKeys = useMemo(() => {
@@ -638,11 +732,16 @@ export function AddFoodModal({
         return [...prev.filter((item) => !existingIds.has(item.id)), ...customList];
       });
 
-      const [favResult, recentResult] = await Promise.all([
+      const [favResult, recentResult, savedList] = await Promise.all([
         favoriteService
           ? favoriteService.listFavoriteCatalogFoods(userId, customList).catch(() => [])
           : Promise.resolve<CatalogFood[]>([]),
         trackerService.listRecentCatalogFoods(userId, 20, customList).catch(() => []),
+        savedMealsProp !== undefined
+          ? Promise.resolve(savedMealsProp)
+          : persistenceCtx?.savedMeals
+            ? persistenceCtx.savedMeals.listByUser(userId).catch(() => [])
+            : Promise.resolve<SavedMeal[]>([]),
       ]);
 
       if (!mounted) return;
@@ -650,12 +749,13 @@ export function AddFoodModal({
       setFavoritesReady(true);
       setRecentItems(recentResult);
       setRecentReady(true);
+      setLoadedSavedMeals(savedList);
     }
     void loadPreloadedData();
     return () => {
       mounted = false;
     };
-  }, [trackerService, favoriteService, userId]);
+  }, [trackerService, favoriteService, persistenceCtx, savedMealsProp, userId]);
 
   // Visão dedicada da aba Recentes (síncrona em memória, ordem mais recente quando sem busca)
   const recentView = useMemo(() => {
@@ -793,9 +893,11 @@ export function AddFoodModal({
     }
   }, [sourceFilter, recentReady, recentView, favoritesReady, favoritesView, category]);
 
-  // Busca paginada no catálogo geral (TACO + TBCA + Suplementos + Personalizados) isolada de favoritos/recentes
+  // Busca paginada no catálogo geral (TACO + TBCA + Suplementos + Personalizados) isolada de favoritos/recentes/receitas
   useEffect(() => {
-    if (sourceFilter === 'recent' || sourceFilter === 'favorites') return;
+    if (sourceFilter === 'recent' || sourceFilter === 'favorites' || sourceFilter === 'recipes') {
+      return;
+    }
 
     const needsCustomFoods = sourceFilter === 'all' || sourceFilter === 'custom';
     if ((needsCustomFoods && preloadedCustomFoods === null) || !favoritesReady) return;
@@ -804,7 +906,7 @@ export function AddFoodModal({
     const seq = ++searchSeqRef.current;
     const customFoodsArg = preloadedCustomFoods ?? undefined;
     const favoriteKeysArg = favoriteKeysRef.current;
-    const catalogSource: 'all' | FoodSource = sourceFilter;
+    const catalogSource: 'all' | FoodSource = sourceFilter === 'custom' ? 'custom' : 'all';
 
     async function runSearch() {
       const res = await trackerService.searchCatalogWithMeta(userId, {
@@ -820,19 +922,25 @@ export function AddFoodModal({
 
       setSearchResult(res);
       setSearching(false);
-      setSelectedFood((prev) => {
-        if (prev && (prev.source === 'custom' || res.items.some((f) => f.id === prev.id))) {
-          return prev;
-        }
-        if (useSimplifiedModalRef.current) {
-          return null;
-        }
-        const next = res.items[0] ?? null;
-        if (next && !gramsTouchedRef.current) {
-          setGramsInput(next.servingGrams !== null ? String(next.servingGrams) : '100');
-        }
-        return next;
-      });
+      if (createStepRef.current !== 'none') {
+        return;
+      }
+      const prevSelected = selectedFoodRef.current;
+      if (
+        prevSelected &&
+        (prevSelected.source === 'custom' || res.items.some((f) => f.id === prevSelected.id))
+      ) {
+        return;
+      }
+      if (useSimplifiedModalRef.current) {
+        setSelectedFood(null);
+        return;
+      }
+      const next = res.items[0] ?? null;
+      setSelectedFood(next);
+      if (next && !gramsTouchedRef.current) {
+        setGramsInput(next.servingGrams !== null ? String(next.servingGrams) : '100');
+      }
     }
 
     void runSearch();
@@ -1005,7 +1113,7 @@ export function AddFoodModal({
       const created = await trackerService.createCustomFood(userId, input);
       const catalogFood = customFoodToCatalogFood(created);
       setPreloadedCustomFoods((prev) => [created, ...(prev ?? [])]);
-      setShowQuickCreate(false);
+      setCreateStep('none');
       setSourceFilter('all');
       setCategory('');
       liveQueryRef.current = '';
@@ -1017,7 +1125,7 @@ export function AddFoodModal({
       setMultiplierInput('1');
       const initialGrams = created.servingGrams !== null ? created.servingGrams : 100;
       setGramsInput(String(initialGrams));
-      gramsTouchedRef.current = false;
+      gramsTouchedRef.current = created.servingGrams !== null;
       setError(null);
       if (!useSimplifiedModalRef.current && isMobileLayoutRef.current) {
         setHasVisitedConfirmStep(true);
@@ -1146,8 +1254,12 @@ export function AddFoodModal({
 
   const handleOpenQuickCreateEmpty = useCallback(() => {
     setQuickCreatePrefill(null);
-    setShowQuickCreate(true);
-  }, []);
+    if (hideRecipesFilter || !resolvedSavedMealService) {
+      setCreateStep('food');
+      return;
+    }
+    setCreateStep('choose');
+  }, [hideRecipesFilter, resolvedSavedMealService]);
 
   const handleOpenSupplementPrefill = useCallback(
     (prefill: SupplementLabelPrefill, nameOverride?: string) => {
@@ -1155,7 +1267,7 @@ export function AddFoodModal({
         ...prefill,
         name: (nameOverride?.trim() || prefill.name).slice(0, 120),
       });
-      setShowQuickCreate(true);
+      setCreateStep('food');
       setMobileStep('browse');
     },
     [],
@@ -1513,8 +1625,57 @@ export function AddFoodModal({
     }
     return null;
   }, [debouncedQuery, category]);
+  const allSavedRecipes = savedMealsProp ?? loadedSavedMeals;
+
+  const filteredSavedRecipes = useMemo(() => {
+    const normalized = normalizeSearchText(debouncedQuery);
+    const tokens = normalized ? normalized.split(/\s+/).filter(Boolean) : [];
+    const sorted = [...allSavedRecipes].sort((a, b) => {
+      const aRec = a.kind === 'recipe' ? 0 : 1;
+      const bRec = b.kind === 'recipe' ? 0 : 1;
+      if (aRec !== bRec) return aRec - bRec;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+    if (tokens.length === 0) return sorted;
+    return sorted.filter((meal) => {
+      const blob = normalizeSearchText(
+        `${meal.name} ${meal.notes ?? ''} ${meal.items.map((item) => item.foodName).join(' ')}`,
+      );
+      return tokens.every((token) => blob.includes(token));
+    });
+  }, [allSavedRecipes, debouncedQuery]);
+
+  async function handleApplySavedRecipe(recipe: SavedMeal) {
+    if (applyingRecipeId || saving) return;
+    const servingsCount = recipeServingsById[recipe.id] ?? 1;
+    const scaledItems = buildScaledSavedMealItems(recipe, servingsCount);
+    const payload: AddFoodBatchItem[] = scaledItems.map((item) => ({
+      foodId: item.foodId,
+      grams: item.scaledGrams,
+      foodSource: item.foodSource,
+      food: savedMealItemToCatalogFood(item),
+    }));
+
+    setError(null);
+    setApplyingRecipeId(recipe.id);
+    try {
+      if (onConfirmBatch) {
+        await onConfirmBatch(payload, activeMealId);
+      } else {
+        for (const entry of payload) {
+          await onConfirm(entry.foodId, entry.grams, entry.foodSource, entry.food, activeMealId);
+        }
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível adicionar a receita.');
+      setApplyingRecipeId(null);
+    }
+  }
+
   const showBrowseArea = useSimplifiedModal || !isMobileLayout || mobileStep === 'browse';
-  const showConfirmArea = !useSimplifiedModal && (!isMobileLayout || mobileStep === 'confirm');
+  const showConfirmArea =
+    !useSimplifiedModal && sourceFilter !== 'recipes' && (!isMobileLayout || mobileStep === 'confirm');
 
   const mealTargetSection =
     meals && onCreateMeal ? (
@@ -1596,23 +1757,28 @@ export function AddFoodModal({
       </div>
     ) : null;
 
+  const isCreateFullscreen = createStep === 'choose' || createStep === 'food';
   const isImmersiveMobileDetail =
     !useSimplifiedModal &&
     isMobileLayout &&
     mobileStep === 'confirm' &&
     Boolean(selectedFood) &&
-    !showQuickCreate;
+    createStep === 'none';
 
   return (
+    <>
     <Modal
       title={useSimplifiedModal ? `Adicionar no ${activeMealName}` : `Adicionar alimento em ${activeMealName}`}
       titleId="add-food-modal-title"
       closeLabel="Fechar seleção de alimentos"
       size="wide"
       mobileMode="fullscreen"
-      hideHeader={isImmersiveMobileDetail}
+      nested={nested}
+      hideHeader={isImmersiveMobileDetail || isCreateFullscreen}
       closeOnEscape={false}
-      className={`${styles.modalDialog} ${useSimplifiedModal ? styles.modalDialogSimplified : ''}`}
+      className={`${styles.modalDialog} ${useSimplifiedModal ? styles.modalDialogSimplified : ''} ${
+        isCreateFullscreen ? styles.modalDialogFullscreenCreate : ''
+      }`}
       onClose={handleRequestClose}
     >
       <div
@@ -1624,6 +1790,73 @@ export function AddFoodModal({
               : ''
         }`}
       >
+        {createStep === 'choose' ? (
+          <div className={styles.createMenuScreen} role="region" aria-label="O que você deseja criar?">
+            <div className={styles.createMenuTopBar}>
+              <button
+                type="button"
+                className={styles.createMenuCloseBtn}
+                aria-label="Fechar opções de criação"
+                onClick={() => setCreateStep('none')}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <h3 className={styles.createMenuTitle}>O que você deseja criar?</h3>
+
+            <div className={styles.createMenuCards}>
+              <button
+                type="button"
+                className={styles.createMenuCard}
+                onClick={() => {
+                  setQuickCreatePrefill(null);
+                  setCreateStep('food');
+                }}
+              >
+                <span className={`${styles.createMenuIconBox} ${styles.createMenuIconFood}`} aria-hidden="true">
+                  <Apple size={22} />
+                </span>
+                <span className={styles.createMenuText}>
+                  <strong className={styles.createMenuCardTitle}>Alimento individual</strong>
+                  <span className={styles.createMenuCardSub}>
+                    Cadastrar um item único com calorias e macros (ex.: Whey, pão artesanal)
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={styles.createMenuCard}
+                onClick={() => {
+                  setQuickCreatePrefill(null);
+                  setCreateStep('recipe');
+                }}
+              >
+                <span className={`${styles.createMenuIconBox} ${styles.createMenuIconRecipe}`} aria-hidden="true">
+                  <ChefHat size={22} />
+                </span>
+                <span className={styles.createMenuText}>
+                  <strong className={styles.createMenuCardTitle}>Nova receita</strong>
+                  <span className={styles.createMenuCardSub}>
+                    Combinar alimentos já existentes em um item reutilizável (ex.: panqueca, strogonoff)
+                  </span>
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : createStep === 'food' ? (
+          <QuickCreateFoodForm
+            initialName={quickCreatePrefill?.name ?? liveQueryRef.current.trim()}
+            initialPrefill={quickCreatePrefill}
+            onCreate={handleQuickCreateFood}
+            onCancel={() => {
+              setCreateStep('none');
+              setQuickCreatePrefill(null);
+            }}
+          />
+        ) : (
+        <>
         {discardConfirmOpen && (
           <div className={styles.discardConfirmBanner} role="alertdialog" aria-label="Confirmar descarte da listinha">
             <span className={styles.discardConfirmText}>
@@ -1675,7 +1908,7 @@ export function AddFoodModal({
                     : ''
                 }`}
                 onClick={() => {
-                  setShowQuickCreate(false);
+                  setCreateStep('none');
                   handleChangeSource('all');
                 }}
               >
@@ -1690,7 +1923,7 @@ export function AddFoodModal({
                     : ''
                 }`}
                 onClick={() => {
-                  setShowQuickCreate(false);
+                  setCreateStep('none');
                   handleChangeSource('recent');
                 }}
               >
@@ -1706,7 +1939,7 @@ export function AddFoodModal({
                       : ''
                   }`}
                   onClick={() => {
-                    setShowQuickCreate(false);
+                    setCreateStep('none');
                     handleChangeSource('favorites');
                   }}
                 >
@@ -1716,14 +1949,11 @@ export function AddFoodModal({
               {canCreateCustom && (
                 <button
                   type="button"
-                  aria-pressed={showQuickCreate}
+                  aria-pressed={createStep !== 'none'}
                   className={`${styles.simplifiedFilterPill} ${
-                    showQuickCreate ? styles.simplifiedFilterPillCreateActive : ''
+                    createStep !== 'none' ? styles.simplifiedFilterPillCreateActive : ''
                   }`}
-                  onClick={() => {
-                    setQuickCreatePrefill(null);
-                    setShowQuickCreate((prev) => !prev);
-                  }}
+                  onClick={handleOpenQuickCreateEmpty}
                 >
                   + Criar Alimento
                 </button>
@@ -1738,33 +1968,39 @@ export function AddFoodModal({
                       : ''
                   }`}
                   onClick={() => {
-                    setShowQuickCreate(false);
+                    setCreateStep('none');
                     handleChangeSource('custom');
                   }}
                 >
                   Meus alimentos
                 </button>
               )}
+              {!hideRecipesFilter && (
+                <button
+                  type="button"
+                  aria-pressed={!showQuickCreate && sourceFilter === 'recipes'}
+                  className={`${styles.simplifiedFilterPill} ${
+                    !showQuickCreate && sourceFilter === 'recipes'
+                      ? styles.simplifiedFilterPillActive
+                      : ''
+                  }`}
+                  onClick={() => {
+                    setCreateStep('none');
+                    handleChangeSource('recipes');
+                  }}
+                >
+                  {allSavedRecipes.length > 0 ? `Receitas (${allSavedRecipes.length})` : 'Receitas'}
+                </button>
+              )}
             </div>
           </div>
         )}
 
-        {showQuickCreate && showBrowseArea ? (
-          <QuickCreateFoodForm
-            initialName={quickCreatePrefill?.name ?? liveQueryRef.current.trim()}
-            initialPrefill={quickCreatePrefill}
-            onCreate={handleQuickCreateFood}
-            onCancel={() => {
-              setShowQuickCreate(false);
-              setQuickCreatePrefill(null);
-            }}
-          />
-        ) : (
         <div
           className={`${styles.body} ${
             useSimplifiedModal
               ? styles.bodySimplified
-              : isMobileLayout
+              : isMobileLayout || sourceFilter === 'recipes'
                 ? styles.bodySinglePane
                 : ''
           }`}
@@ -1781,30 +2017,183 @@ export function AddFoodModal({
                 </div>
               )}
 
-              <FoodResultsList
-                items={visibleItems}
-                totalMatches={activeTotalMatches}
-                selectedFoodId={selectedFood?.id ?? null}
-                totalFavoritesCount={favoriteFoods.length}
-                recentGramsByKey={recentGramsByKey}
-                draftSummaryByKey={draftSummaryByKey}
-                totalRecentCount={recentItems.length}
-                searching={searching}
-                simplified={useSimplifiedModal}
-                sourceFilter={sourceFilter}
-                hasActiveFilters={hasActiveFilters}
-                query={debouncedQuery}
-                category={category}
-                supplementGuidance={supplementGuidance}
-                onSelectFood={handleSelectFood}
-                onQuickAddFood={handleQuickAddFood}
-                onExploreCatalog={handleExploreCatalog}
-                onLoadMore={handleLoadMore}
-                onClearFilters={handleClearFilters}
-                onOpenQuickCreate={canCreateCustom ? handleOpenQuickCreateEmpty : undefined}
-                onOpenSupplementPrefill={canCreateCustom ? handleOpenSupplementPrefill : undefined}
-                onKeyDown={handleResultsKeyDown}
-              />
+              {sourceFilter === 'recipes' ? (
+                <div className={styles.recipesListPane} role="region" aria-label="Receitas salvas">
+                  {error && (
+                    <div className={styles.alertError} role="alert">
+                      {error}
+                    </div>
+                  )}
+                  {filteredSavedRecipes.length === 0 ? (
+                    <div className={styles.recipesEmptyState}>
+                      <ChefHat size={24} className={styles.recipesEmptyIcon} aria-hidden="true" />
+                      <strong>
+                        {allSavedRecipes.length === 0
+                          ? 'Nenhuma receita ou refeição salva ainda'
+                          : 'Nenhuma receita encontrada'}
+                      </strong>
+                      <p>
+                        {allSavedRecipes.length === 0
+                          ? 'Crie uma receita na aba Refeições salvas para lançar todos os ingredientes com 1 clique.'
+                          : 'Tente buscar outro nome ou ingrediente.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className={styles.recipesCardsList}>
+                      {filteredSavedRecipes.map((recipe) => {
+                        const isRecipe = recipe.kind === 'recipe';
+                        const yieldServings = resolveRecipeYieldServings(recipe.yieldServings);
+                        const breakdown = calculateRecipeBreakdown(recipe.items, yieldServings);
+                        const perUnit = isRecipe ? breakdown.perServing : breakdown.totals;
+                        const chosenServings = recipeServingsById[recipe.id] ?? 1;
+                        const isBusy = applyingRecipeId === recipe.id;
+
+                        return (
+                          <article key={recipe.id} className={styles.recipePickCard}>
+                            <div className={styles.recipePickHeader}>
+                              <div className={styles.recipePickTitleCol}>
+                                <strong className={styles.recipePickName}>{recipe.name}</strong>
+                                <span className={styles.recipePickBadge}>
+                                  {isRecipe
+                                    ? `Receita · ${yieldServings} ${
+                                        yieldServings === 1 ? 'porção' : 'porções'
+                                      }`
+                                    : `Modelo · ${recipe.items.length} ${
+                                        recipe.items.length === 1 ? 'item' : 'itens'
+                                      }`}
+                                </span>
+                              </div>
+                              <strong className={styles.recipePickKcal}>
+                                {Math.round(perUnit.kcal * (isRecipe ? chosenServings : 1))} kcal
+                              </strong>
+                            </div>
+
+                            <p className={styles.recipePickIngredients}>
+                              {recipe.items
+                                .map((item) => {
+                                  const name = formatFoodDisplay({
+                                    name: item.foodName,
+                                    source: item.foodSource,
+                                  }).primaryName;
+                                  return name;
+                                })
+                                .join(' · ')}
+                            </p>
+
+                            <div className={styles.recipePickMacros}>
+                              <span>
+                                P:{' '}
+                                {formatNutrientValue(
+                                  perUnit.proteinG * (isRecipe ? chosenServings : 1),
+                                  'g',
+                                )}
+                              </span>
+                              <span>
+                                C:{' '}
+                                {formatNutrientValue(
+                                  perUnit.carbsG * (isRecipe ? chosenServings : 1),
+                                  'g',
+                                )}
+                              </span>
+                              <span>
+                                G:{' '}
+                                {formatNutrientValue(
+                                  perUnit.fatG * (isRecipe ? chosenServings : 1),
+                                  'g',
+                                )}
+                              </span>
+                            </div>
+
+                            <div className={styles.recipePickFooter}>
+                              {isRecipe && yieldServings > 1 ? (
+                                <div
+                                  className={styles.recipePickStepper}
+                                  role="group"
+                                  aria-label={`Porções de ${recipe.name}`}
+                                >
+                                  <button
+                                    type="button"
+                                    className={styles.recipePickStepBtn}
+                                    aria-label={`Diminuir porções de ${recipe.name}`}
+                                    disabled={chosenServings <= 1 || isBusy}
+                                    onClick={() =>
+                                      setRecipeServingsById((prev) => ({
+                                        ...prev,
+                                        [recipe.id]: Math.max(1, (prev[recipe.id] ?? 1) - 1),
+                                      }))
+                                    }
+                                  >
+                                    <Minus size={13} aria-hidden="true" />
+                                  </button>
+                                  <span className={styles.recipePickStepVal}>
+                                    {chosenServings} {chosenServings === 1 ? 'porção' : 'porções'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className={styles.recipePickStepBtn}
+                                    aria-label={`Aumentar porções de ${recipe.name}`}
+                                    disabled={chosenServings >= MAX_RECIPE_YIELD_SERVINGS || isBusy}
+                                    onClick={() =>
+                                      setRecipeServingsById((prev) => ({
+                                        ...prev,
+                                        [recipe.id]: Math.min(
+                                          MAX_RECIPE_YIELD_SERVINGS,
+                                          (prev[recipe.id] ?? 1) + 1,
+                                        ),
+                                      }))
+                                    }
+                                  >
+                                    <Plus size={13} aria-hidden="true" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className={styles.recipePickWeightHint}>
+                                  {Math.round(breakdown.perServingGrams)} g
+                                </span>
+                              )}
+
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => void handleApplySavedRecipe(recipe)}
+                              >
+                                <Plus size={14} aria-hidden="true" />
+                                {isBusy ? 'Adicionando...' : 'Adicionar à refeição'}
+                              </Button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <FoodResultsList
+                  items={visibleItems}
+                  totalMatches={activeTotalMatches}
+                  selectedFoodId={selectedFood?.id ?? null}
+                  totalFavoritesCount={favoriteFoods.length}
+                  recentGramsByKey={recentGramsByKey}
+                  draftSummaryByKey={draftSummaryByKey}
+                  totalRecentCount={recentItems.length}
+                  searching={searching}
+                  simplified={useSimplifiedModal}
+                  sourceFilter={sourceFilter}
+                  hasActiveFilters={hasActiveFilters}
+                  query={debouncedQuery}
+                  category={category}
+                  supplementGuidance={supplementGuidance}
+                  onSelectFood={handleSelectFood}
+                  onQuickAddFood={handleQuickAddFood}
+                  onExploreCatalog={handleExploreCatalog}
+                  onLoadMore={handleLoadMore}
+                  onClearFilters={handleClearFilters}
+                  onOpenQuickCreate={canCreateCustom ? handleOpenQuickCreateEmpty : undefined}
+                  onOpenSupplementPrefill={canCreateCustom ? handleOpenSupplementPrefill : undefined}
+                  onKeyDown={handleResultsKeyDown}
+                />
+              )}
 
               {!useSimplifiedModal &&
                 isMobileLayout &&
@@ -2021,7 +2410,7 @@ export function AddFoodModal({
                                 variant="ghost"
                                 onClick={() => {
                                   setQuickCreatePrefill({ name: selectedFood.name });
-                                  setShowQuickCreate(true);
+                                  setCreateStep('food');
                                   setMobileStep('browse');
                                 }}
                               >
@@ -2450,7 +2839,7 @@ export function AddFoodModal({
                                   servingLabel: selectedFood.servingLabel ?? '1 porção',
                                   servingGrams: selectedFood.servingGrams ?? 30,
                                 });
-                                setShowQuickCreate(true);
+                                setCreateStep('food');
                                 setMobileStep('browse');
                               }}
                             >
@@ -2531,7 +2920,6 @@ export function AddFoodModal({
             </div>
           )}
         </div>
-        )}
 
         {useSimplifiedModal && !showQuickCreate && selectedFood && selectedDisplay && (
           <form
@@ -2986,7 +3374,33 @@ export function AddFoodModal({
             </div>
           </div>
         )}
+        </>
+        )}
       </div>
     </Modal>
+
+    {createStep === 'recipe' && resolvedSavedMealService && (
+      <RecipeBuilderModal
+        userId={userId}
+        trackerService={trackerService}
+        savedMealService={resolvedSavedMealService}
+        favoriteService={favoriteService}
+        onSaved={async (savedRecipe) => {
+          setLoadedSavedMeals((prev) => [
+            savedRecipe,
+            ...prev.filter((item) => item.id !== savedRecipe.id),
+          ]);
+          await onSavedMealsChanged?.();
+          liveQueryRef.current = '';
+          setSearchSyncState((prev) => ({ version: prev.version + 1, value: '' }));
+          setDebouncedQuery('');
+          setCategory('');
+          setSourceFilter('recipes');
+          setCreateStep('none');
+        }}
+        onClose={() => setCreateStep('none')}
+      />
+    )}
+    </>
   );
 }

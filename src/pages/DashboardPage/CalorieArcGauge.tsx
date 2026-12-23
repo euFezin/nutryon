@@ -64,9 +64,8 @@ export function CalorieArcGauge({
               </>
             ) : (
               <>
-                <stop offset="0%" stopColor="#4ADE80" />
-                <stop offset="55%" stopColor="#22C55E" />
-                <stop offset="100%" stopColor="#10B981" />
+                <stop offset="0%" stopColor="var(--color-brand-primary, #22c55e)" />
+                <stop offset="100%" stopColor="var(--color-brand-primary-hover, #16a34a)" />
               </>
             )}
           </linearGradient>

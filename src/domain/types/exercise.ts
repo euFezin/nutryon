@@ -35,6 +35,7 @@ export type DetailedMuscleGroup =
   | 'lower_chest'
   | 'upper_chest'
   | 'anterior_deltoids'
+  | 'lateral_deltoids'
   | 'posterior_deltoids'
   | 'lats'
   | 'lower_back'

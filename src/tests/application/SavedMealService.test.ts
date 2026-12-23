@@ -158,5 +158,23 @@ describe('SavedMealService', () => {
     );
     expect(clonedFromSection.items[0].foodSource).toBe('supplement');
     expect(clonedFromSection.items[0].foodId).toBe('supp-wpc');
+
+    // Cria uma receita que rende 4 porções e lança 1 porção (1/4 de cada ingrediente)
+    const recipe = await savedMealService.create('user-1', {
+      name: 'Aveia noturna',
+      kind: 'recipe',
+      yieldServings: 4,
+      items: [{ foodId: 'taco-1', foodSource: 'taco', grams: 200 }],
+    });
+    const recipeDay = await savedMealService.applyRecipeServingsToDailyMeal(
+      'user-1',
+      '2026-12-11',
+      'meal-breakfast',
+      recipe.id,
+      1,
+    );
+    const breakfast = recipeDay.meals.find((m) => m.id === 'meal-breakfast')!;
+    expect(breakfast.items[0].grams).toBe(50);
+    expect(breakfast.items[0].foodSource).toBe('taco');
   });
 });

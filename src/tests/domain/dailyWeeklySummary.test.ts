@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildDailyHighlightSummary,
-  buildWeeklyHighlightSummary,
-} from '@/domain/summary/dailyWeeklySummary';
+import { buildDailyHighlightSummary } from '@/domain/summary/dailyWeeklySummary';
 import type {
   DailyHabitRecord,
   DailyMealLog,
   DailyStreakSummary,
   ExerciseEntry,
-  WeightEntry,
 } from '@/domain/types';
 
 function makeStreak(overrides: Partial<DailyStreakSummary> = {}): DailyStreakSummary {
@@ -96,11 +92,11 @@ function makeExercise(date: string, durationMinutes: number, estimatedKcal = 250
   };
 }
 
-describe('dailyWeeklySummary (v1.24.0)', () => {
-  it('gera destaques e metas batidas no resumo diário', () => {
+describe('dailySummary (Resumo Diário em 2 passos)', () => {
+  it('gera exatamente 2 destaques positivos reais ("Onde você mandou bem") e reforço positivo quando metas estão em dia', () => {
     const summary = buildDailyHighlightSummary({
       date: '2026-12-21',
-      mealLog: makeMealLog('2026-12-21', 1650, 130),
+      mealLog: makeMealLog('2026-12-21', 1950, 152),
       activePlan: { targetCalories: 2000, proteinG: 150, carbsG: 200, fatG: 65 },
       habitRecord: makeHabit('2026-12-21', {
         waterMl: 2500,
@@ -114,70 +110,40 @@ describe('dailyWeeklySummary (v1.24.0)', () => {
       streakSummary: makeStreak(),
     });
 
-    expect(summary.consumedKcal).toBe(1650);
-    expect(summary.remainingKcal).toBe(350);
+    expect(summary.consumedKcal).toBe(1950);
     expect(summary.waterMet).toBe(true);
-    expect(summary.stepsMet).toBe(true);
-    expect(summary.sleepMet).toBe(true);
-    expect(summary.exerciseMinutes).toBe(45);
-    expect(summary.highlights).toContain('Sequência mantida em 5 dias');
-    expect(summary.highlights).toContain('Meta diária de água concluída');
-    expect(summary.highlights).toContain('45 min de exercício hoje');
+    expect(summary.wins).toHaveLength(4);
+    expect(summary.wins[0].title).toMatch(/Meta de proteína batida/i);
+    expect(summary.wins[1].title).toMatch(/Treino em dia/i);
+    expect(summary.improvements).toHaveLength(0);
+    expect(summary.focusItems).toHaveLength(4);
+    expect(summary.focusItems[0].title).toMatch(/Manter a mesma base/i);
   });
 
-  it('agrega janela semanal de 7 dias incluindo variação de peso e médias', () => {
-    const weights: WeightEntry[] = [
-      {
-        id: 'w1',
-        userId: 'u1',
-        date: '2026-12-16',
-        weightKg: 80.5,
-        notes: null,
-        createdAt: '2026-12-16T08:00:00.000Z',
-        updatedAt: '2026-12-16T08:00:00.000Z',
-      },
-      {
-        id: 'w2',
-        userId: 'u1',
-        date: '2026-12-21',
-        weightKg: 79.8,
-        notes: null,
-        createdAt: '2026-12-21T08:00:00.000Z',
-        updatedAt: '2026-12-21T08:00:00.000Z',
-      },
-    ];
-
-    const weekly = buildWeeklyHighlightSummary({
-      endDate: '2026-12-21',
-      mealLogs: [
-        makeMealLog('2026-12-14', 3000), // fora da janela [15..21]
-        makeMealLog('2026-12-19', 1800),
-        makeMealLog('2026-12-21', 2000),
-      ],
-      habitRecords: [
-        makeHabit('2026-12-18', { waterMl: 2100, sleepHours: 7, steps: 6000 }),
-        makeHabit('2026-12-21', { waterMl: 2200, sleepHours: 8, steps: 8000 }),
-      ],
-      exercises: [
-        makeExercise('2026-12-17', 40),
-        makeExercise('2026-12-21', 50),
-      ],
-      weightEntries: weights,
-      activePlan: { targetCalories: 2100 },
+  it('gera 4 focos práticos e humanos ("No que focar agora") quando há metas pendentes', () => {
+    const lowDay = buildDailyHighlightSummary({
+      date: '2026-12-21',
+      mealLog: makeMealLog('2026-12-21', 900, 40),
+      activePlan: { targetCalories: 2000, proteinG: 140, carbsG: 200, fatG: 65 },
+      habitRecord: makeHabit('2026-12-21', {
+        waterMl: 500,
+        steps: 2000,
+        sleepHours: 0,
+      }),
       waterGoalMl: 2000,
+      stepsGoal: 8000,
+      sleepGoalHours: 7,
       exerciseWeeklyDaysGoal: 4,
-      streakSummary: makeStreak({ currentStreak: 4, bestStreak: 10 }),
+      exercises: [],
+      streakSummary: makeStreak({ isTodayCompleted: false }),
     });
 
-    expect(weekly.startDate).toBe('2026-12-15');
-    expect(weekly.loggedMealDaysCount).toBe(2);
-    expect(weekly.averageDailyKcal).toBe(1900);
-    expect(weekly.waterGoalHitDays).toBe(2);
-    expect(weekly.exerciseDaysCount).toBe(2);
-    expect(weekly.exerciseTotalMinutes).toBe(90);
-    expect(weekly.averageSleepHours).toBe(7.5);
-    expect(weekly.averageSteps).toBe(7000);
-    expect(weekly.weightDeltaKg).toBe(-0.7);
-    expect(weekly.activeDaysCount).toBe(4);
+    expect(lowDay.wins).toHaveLength(4);
+    expect(lowDay.focusItems).toHaveLength(4);
+    expect(lowDay.focusItems.slice(0, 2).map((i) => i.title)).toEqual([
+      'Reforçar proteína',
+      'Completar hidratação',
+    ]);
+    expect(lowDay.focusItems[1].description).toContain('1.500 ml');
   });
 });

@@ -195,8 +195,8 @@ export function ProfilePage() {
                 <BarChart3 size={18} />
               </span>
               <span className={styles.moreText}>
-                <strong className={styles.moreTitle}>Resumo diário/semanal</strong>
-                <span className={styles.moreSub}>Balanço consolidado de hoje e dos últimos 7 dias</span>
+                <strong className={styles.moreTitle}>Resumo diário</strong>
+                <span className={styles.moreSub}>Veja onde você mandou bem e no que focar hoje</span>
               </span>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>

@@ -665,11 +665,28 @@ function validateSavedMeals(raw: unknown): { value: SavedMeal[]; error: string |
       });
     }
 
+    if (
+      meal.kind !== undefined &&
+      meal.kind !== 'meal' &&
+      meal.kind !== 'recipe'
+    ) {
+      return { value: [], error: `Tipo inválido na refeição salva "${meal.name}".` };
+    }
+    if (
+      meal.yieldServings !== undefined &&
+      meal.yieldServings !== null &&
+      (!isFiniteNumber(meal.yieldServings) || meal.yieldServings < 1 || meal.yieldServings > 30)
+    ) {
+      return { value: [], error: `Rendimento inválido na refeição salva "${meal.name}".` };
+    }
+
     meals.push({
       id: meal.id,
       userId: meal.userId,
       name: meal.name,
       notes: meal.notes,
+      ...(meal.kind !== undefined ? { kind: meal.kind } : {}),
+      ...(meal.yieldServings !== undefined ? { yieldServings: meal.yieldServings } : {}),
       items,
       createdAt: meal.createdAt,
       updatedAt: meal.updatedAt,

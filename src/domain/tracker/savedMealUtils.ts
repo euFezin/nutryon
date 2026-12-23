@@ -3,7 +3,9 @@ import type {
   FoodSource,
   MealFoodItem,
   NutrientSnapshotPer100g,
+  SavedMeal,
   SavedMealItem,
+  SavedMealKind,
   TacoNutrientValue,
 } from '@/domain/types';
 import { resolveFoodEnergy } from './tacoCalculator';
@@ -14,6 +16,7 @@ export const MAX_SAVED_MEAL_NAME_LENGTH = 80;
 export const MAX_SAVED_MEAL_NOTES_LENGTH = 160;
 export const MAX_SAVED_MEAL_ITEMS = 30;
 export const MAX_SAVED_MEAL_GRAMS = 5000;
+export const MAX_RECIPE_YIELD_SERVINGS = 30;
 
 export interface SavedMealItemDraft {
   foodId: string;
@@ -27,12 +30,16 @@ export interface SavedMealItemDraft {
 export interface SavedMealDraftInput {
   name: string;
   notes?: string | null;
+  kind?: SavedMealKind;
+  yieldServings?: number | null;
   items: SavedMealItemDraft[];
 }
 
 export interface ValidatedSavedMealDraft {
   name: string;
   notes: string | null;
+  kind?: SavedMealKind;
+  yieldServings?: number | null;
   items: SavedMealItemDraft[];
 }
 
@@ -149,6 +156,112 @@ export function calculateSavedMealTotals(
   };
 }
 
+export interface RecipeNutritionMetrics extends MacroTotals {
+  totalGrams: number;
+  fiberG: number | null;
+  sodiumMg: number | null;
+  sugarG: number | null;
+}
+
+export interface RecipeBreakdown {
+  yieldServings: number;
+  totalGrams: number;
+  perServingGrams: number;
+  totals: RecipeNutritionMetrics;
+  perServing: RecipeNutritionMetrics;
+}
+
+export function resolveRecipeYieldServings(yieldServings?: number | null): number {
+  if (typeof yieldServings === 'number' && Number.isFinite(yieldServings) && yieldServings >= 1) {
+    return Math.min(MAX_RECIPE_YIELD_SERVINGS, round1(yieldServings));
+  }
+  return 1;
+}
+
+function divideOptionalNutrient(value: number | null, divisor: number): number | null {
+  if (value === null) return null;
+  return round1(value / divisor);
+}
+
+export function calculateRecipePerServingTotals(
+  items: readonly Pick<SavedMealItem, 'grams' | 'snapshotPer100g'>[],
+  yieldServings?: number | null,
+): RecipeBreakdown {
+  const safeYield = resolveRecipeYieldServings(yieldServings);
+  const macroTotals = calculateSavedMealTotals(items);
+  const totalGrams = round1(items.reduce((sum, item) => sum + item.grams, 0));
+
+  let fiberSum = 0;
+  let hasFiber = false;
+  let sodiumSum = 0;
+  let hasSodium = false;
+  let sugarSum = 0;
+  let hasSugar = false;
+
+  for (const item of items) {
+    const quality = calculateSavedMealItemQuality(item);
+    if (quality.fiberG !== null) {
+      fiberSum += quality.fiberG;
+      hasFiber = true;
+    }
+    if (quality.sodiumMg !== null) {
+      sodiumSum += quality.sodiumMg;
+      hasSodium = true;
+    }
+    if (quality.sugarG !== null) {
+      sugarSum += quality.sugarG;
+      hasSugar = true;
+    }
+  }
+
+  const fiberTotal = hasFiber ? round1(fiberSum) : null;
+  const sodiumTotal = hasSodium ? round1(sodiumSum) : null;
+  const sugarTotal = hasSugar ? round1(sugarSum) : null;
+  const perServingGrams = round1(totalGrams / safeYield);
+
+  return {
+    yieldServings: safeYield,
+    totalGrams,
+    perServingGrams,
+    totals: {
+      ...macroTotals,
+      totalGrams,
+      fiberG: fiberTotal,
+      sodiumMg: sodiumTotal,
+      sugarG: sugarTotal,
+    },
+    perServing: {
+      kcal: round1(macroTotals.kcal / safeYield),
+      proteinG: round1(macroTotals.proteinG / safeYield),
+      carbsG: round1(macroTotals.carbsG / safeYield),
+      fatG: round1(macroTotals.fatG / safeYield),
+      totalGrams: perServingGrams,
+      fiberG: divideOptionalNutrient(fiberTotal, safeYield),
+      sodiumMg: divideOptionalNutrient(sodiumTotal, safeYield),
+      sugarG: divideOptionalNutrient(sugarTotal, safeYield),
+    },
+  };
+}
+
+export function calculateRecipeBreakdown(
+  items: readonly Pick<SavedMealItem, 'grams' | 'snapshotPer100g'>[],
+  yieldServings?: number | null,
+): RecipeBreakdown {
+  return calculateRecipePerServingTotals(items, yieldServings);
+}
+
+export function buildScaledSavedMealItems(
+  meal: Pick<SavedMeal, 'items' | 'yieldServings'>,
+  servingsCount: number = 1,
+): Array<SavedMealItem & { scaledGrams: number }> {
+  const safeYield = resolveRecipeYieldServings(meal.yieldServings);
+  const factor = Math.max(0.1, servingsCount) / safeYield;
+  return meal.items.map((item) => ({
+    ...item,
+    scaledGrams: Math.max(0.1, round1(item.grams * factor)),
+  }));
+}
+
 export function validateSavedMealDraft(
   input: SavedMealDraftInput,
 ): { value: ValidatedSavedMealDraft; error: null } | { value: null; error: string } {
@@ -209,10 +322,27 @@ export function validateSavedMealDraft(
     });
   }
 
+  let resolvedYield: number | null | undefined;
+  if (input.yieldServings !== undefined && input.yieldServings !== null) {
+    if (
+      !Number.isFinite(input.yieldServings) ||
+      input.yieldServings < 1 ||
+      input.yieldServings > MAX_RECIPE_YIELD_SERVINGS
+    ) {
+      return {
+        value: null,
+        error: `O rendimento deve ser entre 1 e ${MAX_RECIPE_YIELD_SERVINGS} porções.`,
+      };
+    }
+    resolvedYield = round1(input.yieldServings);
+  }
+
   return {
     value: {
       name,
       notes: rawNotes.length > 0 ? rawNotes : null,
+      ...(input.kind ? { kind: input.kind } : {}),
+      ...(resolvedYield !== undefined ? { yieldServings: resolvedYield } : {}),
       items: normalizedItems,
     },
     error: null,

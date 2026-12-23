@@ -17,6 +17,7 @@ export interface ModalProps {
   hideHeader?: boolean;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
+  nested?: boolean;
   className?: string;
   onClose: () => boolean | void;
   children: ReactNode;
@@ -35,6 +36,7 @@ export function Modal({
   hideHeader = false,
   closeOnEscape = true,
   closeOnBackdrop = true,
+  nested = false,
   className = '',
   onClose,
   children,
@@ -87,6 +89,7 @@ export function Modal({
     styles.backdrop,
     mobileMode === 'sheet' ? styles.backdropSheet : '',
     mobileMode === 'fullscreen' ? styles.backdropFullscreen : '',
+    nested ? styles.backdropNested : '',
   ]
     .filter(Boolean)
     .join(' ');

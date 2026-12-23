@@ -1,31 +1,57 @@
 import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Award,
+  Droplets,
+  Dumbbell,
+  Flame,
+  Footprints,
+  Moon,
+  Target,
+  Utensils,
+  X,
+} from 'lucide-react';
 import { SummarySnapshotService, type SummarySnapshot } from '@/application/SummarySnapshotService';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
-import { Button, Modal } from '@/components/ui';
-import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
-import { formatPtBrDisplayDate } from '@/domain/tracker/dateUtils';
-import { useLocalDate } from '@/hooks/useLocalDate';
+import type { DailyInsightIconKey } from '@/domain/summary/dailyWeeklySummary';
 import type { ISODateString } from '@/domain/types';
+import { useLocalDate } from '@/hooks/useLocalDate';
+import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import { triggerHaptic } from '@/shared/haptics';
+import { registerBlockingOverlay } from '@/shared/modalPresence';
 import styles from './DailyWeeklySummaryModal.module.css';
 
-export type SummaryModalPeriod = 'today' | 'week';
-
 export interface DailyWeeklySummaryModalProps {
-  initialPeriod?: SummaryModalPeriod;
   referenceDate?: ISODateString;
   onClose: () => void;
 }
 
-const intFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
-const decFormatter = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+function renderInsightIcon(icon: DailyInsightIconKey) {
+  switch (icon) {
+    case 'protein':
+      return <Award size={18} className={styles.iconProtein} aria-hidden="true" />;
+    case 'workout':
+      return <Dumbbell size={18} className={styles.iconWorkout} aria-hidden="true" />;
+    case 'calories':
+      return <Flame size={18} className={styles.iconCalories} aria-hidden="true" />;
+    case 'water':
+      return <Droplets size={18} className={styles.iconWater} aria-hidden="true" />;
+    case 'steps':
+      return <Footprints size={18} className={styles.iconSteps} aria-hidden="true" />;
+    case 'sleep':
+      return <Moon size={18} className={styles.iconSleep} aria-hidden="true" />;
+    case 'streak':
+      return <Flame size={18} className={styles.iconStreak} aria-hidden="true" />;
+    case 'meal':
+      return <Utensils size={18} className={styles.iconMeal} aria-hidden="true" />;
+    case 'focus':
+    default:
+      return <Target size={18} className={styles.iconFocus} aria-hidden="true" />;
+  }
+}
 
 export function DailyWeeklySummaryModal({
-  initialPeriod = 'today',
   referenceDate,
   onClose,
 }: DailyWeeklySummaryModalProps) {
@@ -34,9 +60,32 @@ export function DailyWeeklySummaryModal({
   const localToday = useLocalDate();
   const targetDate = referenceDate ?? localToday;
 
-  const [period, setPeriod] = useState<SummaryModalPeriod>(initialPeriod);
+  const [step, setStep] = useState<1 | 2>(1);
   const [snapshot, setSnapshot] = useState<SummarySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useModalBackHistory({
+    active: true,
+    onBack: () => {
+      if (step === 2) {
+        setStep(1);
+        return;
+      }
+      onClose();
+    },
+  });
+
+  useEffect(() => registerBlockingOverlay(), []);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     if (!user) return;
@@ -70,171 +119,105 @@ export function DailyWeeklySummaryModal({
     };
   }, [repositories, targetDate, user]);
 
-  function handleSwitchPeriod(next: SummaryModalPeriod) {
+  function handleNextStep() {
     triggerHaptic('light');
-    setPeriod(next);
+    setStep(2);
   }
 
+  function handleFinish() {
+    triggerHaptic('light');
+    onClose();
+  }
+
+  const items = snapshot ? (step === 1 ? snapshot.daily.wins : snapshot.daily.focusItems) : [];
+
   return (
-    <Modal title="Resumo" subtitle="Balanço prático do seu progresso" size="md" onClose={onClose}>
-      <div className={styles.wrap}>
-        <div className={styles.tabs} role="tablist" aria-label="Período do resumo">
+    <div
+      className={styles.overlay}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="summary-fullscreen-title"
+    >
+      <div className={styles.ambientGlow} aria-hidden="true" />
+
+      <div className={styles.sheet}>
+        <header className={styles.topBar}>
+          <div className={styles.progressTrack} role="group" aria-label="Progresso do resumo diário">
+            <button
+              type="button"
+              className={`${styles.progressSegment} ${styles.progressSegmentActive}`}
+              aria-label="Etapa 1: Onde você mandou bem"
+              aria-current={step === 1 ? 'step' : undefined}
+              onClick={() => setStep(1)}
+            />
+            <button
+              type="button"
+              className={`${styles.progressSegment} ${
+                step === 2 ? styles.progressSegmentActive : ''
+              }`}
+              aria-label="Etapa 2: No que focar agora"
+              aria-current={step === 2 ? 'step' : undefined}
+              onClick={() => setStep(2)}
+            />
+          </div>
+
           <button
             type="button"
-            role="tab"
-            aria-selected={period === 'today'}
-            className={`${styles.tabBtn} ${period === 'today' ? styles.tabBtnActive : ''}`}
-            onClick={() => handleSwitchPeriod('today')}
+            className={styles.circleExitBtn}
+            aria-label="Fechar resumo"
+            onClick={onClose}
           >
-            Hoje
+            <X size={18} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={period === 'week'}
-            className={`${styles.tabBtn} ${period === 'week' ? styles.tabBtnActive : ''}`}
-            onClick={() => handleSwitchPeriod('week')}
-          >
-            Semana
-          </button>
-        </div>
+        </header>
 
-        {loading || !snapshot ? (
-          <p className={styles.loadingText}>Carregando resumo...</p>
-        ) : period === 'today' ? (
-          <>
-            <p className={styles.periodLabel}>
-              Referência: {formatPtBrDisplayDate(snapshot.daily.date)}
-            </p>
-            <div className={styles.cardsGrid}>
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Calorias hoje</span>
-                <strong className={styles.metricValue}>
-                  {intFormatter.format(snapshot.daily.consumedKcal)} kcal
-                </strong>
-                <span className={styles.metricSub}>
-                  {snapshot.daily.targetKcal !== null
-                    ? `Meta: ${intFormatter.format(snapshot.daily.targetKcal)} kcal`
-                    : `${snapshot.daily.mealsLoggedCount} refeições`}
-                </span>
+        <div className={styles.body}>
+          <div className={styles.centerContent}>
+            <h2 id="summary-fullscreen-title" className={styles.stepTitle}>
+              {step === 1 ? 'Onde você mandou bem' : 'No que focar agora'}
+            </h2>
+
+            {loading || !snapshot ? (
+              <p className={styles.loadingText}>Carregando resumo...</p>
+            ) : (
+              <div className={styles.insightsCard}>
+                {items.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className={`${styles.insightRow} ${idx > 0 ? styles.insightRowDivided : ''}`}
+                  >
+                    <span className={styles.insightIconCircle} aria-hidden="true">
+                      {renderInsightIcon(item.icon)}
+                    </span>
+                    <p className={styles.insightText}>
+                      <strong>{item.title}:</strong> {item.description}
+                    </p>
+                  </div>
+                ))}
               </div>
+            )}
+          </div>
 
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Proteína</span>
-                <strong className={styles.metricValue}>
-                  {decFormatter.format(snapshot.daily.proteinG)} g
-                </strong>
-                <span className={styles.metricSub}>
-                  {snapshot.daily.proteinGoalG !== null
-                    ? `Meta: ${intFormatter.format(snapshot.daily.proteinGoalG)} g`
-                    : `C: ${intFormatter.format(snapshot.daily.carbsG)}g · G: ${intFormatter.format(snapshot.daily.fatG)}g`}
-                </span>
+          <footer className={styles.footer}>
+            {step === 1 ? (
+              <div className={styles.stepOneFooter}>
+                <button
+                  type="button"
+                  className={styles.nextCircleBtn}
+                  aria-label="Avançar para No que focar agora"
+                  onClick={handleNextStep}
+                >
+                  <ArrowRight size={28} aria-hidden="true" />
+                </button>
               </div>
-
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Água</span>
-                <strong className={styles.metricValue}>
-                  {intFormatter.format(snapshot.daily.waterMl)} ml
-                </strong>
-                <span className={styles.metricSub}>
-                  Meta: {intFormatter.format(snapshot.daily.waterGoalMl)} ml
-                </span>
-              </div>
-
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Movimento &amp; Sono</span>
-                <strong className={styles.metricValue}>
-                  {snapshot.daily.exerciseMinutes > 0
-                    ? `${snapshot.daily.exerciseMinutes} min`
-                    : snapshot.daily.steps > 0
-                      ? `${intFormatter.format(snapshot.daily.steps)} passos`
-                      : 'Sem treino hoje'}
-                </strong>
-                <span className={styles.metricSub}>
-                  Sono:{' '}
-                  {snapshot.daily.sleepHours > 0
-                    ? formatSleepDuration(snapshot.daily.sleepHours)
-                    : '—'}
-                </span>
-              </div>
-            </div>
-
-            <div className={styles.highlightsCard}>
-              <h3 className={styles.highlightsTitle}>Destaques do dia</h3>
-              {snapshot.daily.highlights.length > 0 ? (
-                <ul className={styles.highlightsList}>
-                  {snapshot.daily.highlights.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.emptyHighlights}>
-                  Registre sua primeira refeição ou hábito hoje para começar seu resumo.
-                </p>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            <p className={styles.periodLabel}>
-              Últimos 7 dias ({formatPtBrDisplayDate(snapshot.weekly.startDate)} –{' '}
-              {formatPtBrDisplayDate(snapshot.weekly.endDate)})
-            </p>
-            <div className={styles.cardsGrid}>
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Dias ativos na semana</span>
-                <strong className={styles.metricValue}>{snapshot.weekly.activeDaysCount} / 7</strong>
-                <span className={styles.metricSub}>
-                  Sequência atual: {snapshot.weekly.currentStreak}d
-                </span>
-              </div>
-
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Média calórica</span>
-                <strong className={styles.metricValue}>
-                  {snapshot.weekly.averageDailyKcal !== null
-                    ? `${intFormatter.format(snapshot.weekly.averageDailyKcal)} kcal`
-                    : '—'}
-                </strong>
-                <span className={styles.metricSub}>
-                  {snapshot.weekly.loggedMealDaysCount}{' '}
-                  {snapshot.weekly.loggedMealDaysCount === 1 ? 'dia registrado' : 'dias registrados'}
-                </span>
-              </div>
-
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Treinos na semana</span>
-                <strong className={styles.metricValue}>
-                  {snapshot.weekly.exerciseDaysCount} / {snapshot.weekly.exerciseWeeklyDaysGoal} dias
-                </strong>
-                <span className={styles.metricSub}>
-                  Total: {snapshot.weekly.exerciseTotalMinutes} min
-                </span>
-              </div>
-
-              <div className={styles.metricCard}>
-                <span className={styles.metricLabel}>Água &amp; Peso</span>
-                <strong className={styles.metricValue}>
-                  {snapshot.weekly.waterGoalHitDays} / 7 metas de água
-                </strong>
-                <span className={styles.metricSub}>
-                  {snapshot.weekly.weightDeltaKg !== null
-                    ? `Peso na semana: ${snapshot.weekly.weightDeltaKg > 0 ? '+' : ''}${decFormatter.format(snapshot.weekly.weightDeltaKg)} kg`
-                    : snapshot.weekly.latestWeightKg !== null
-                      ? `Último peso: ${decFormatter.format(snapshot.weekly.latestWeightKg)} kg`
-                      : 'Sem pesagens na semana'}
-                </span>
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className={styles.actionsRow}>
-          <Button type="button" onClick={onClose}>
-            Fechar
-          </Button>
+            ) : (
+              <button type="button" className={styles.donePrimaryBtn} onClick={handleFinish}>
+                Bora lá!
+              </button>
+            )}
+          </footer>
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

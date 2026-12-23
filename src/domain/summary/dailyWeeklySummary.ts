@@ -1,4 +1,4 @@
-import { shiftISODate } from '@/domain/tracker/dateUtils';
+import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
 import { calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import { roundNutrient } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -8,8 +8,25 @@ import type {
   ExerciseEntry,
   ISODateString,
   NutritionPlan,
-  WeightEntry,
 } from '@/domain/types';
+
+export type DailyInsightIconKey =
+  | 'protein'
+  | 'calories'
+  | 'workout'
+  | 'water'
+  | 'steps'
+  | 'sleep'
+  | 'streak'
+  | 'meal'
+  | 'focus';
+
+export interface DailyInsightItem {
+  id: string;
+  icon: DailyInsightIconKey;
+  title: string;
+  description: string;
+}
 
 export interface DailyHighlightSummary {
   date: ISODateString;
@@ -36,26 +53,9 @@ export interface DailyHighlightSummary {
   streakDays: number;
   streakActiveToday: boolean;
   highlights: string[];
-}
-
-export interface WeeklyHighlightSummary {
-  startDate: ISODateString;
-  endDate: ISODateString;
-  activeDaysCount: number;
-  loggedMealDaysCount: number;
-  averageDailyKcal: number | null;
-  targetKcal: number | null;
-  waterGoalHitDays: number;
-  averageWaterMl: number | null;
-  exerciseDaysCount: number;
-  exerciseTotalMinutes: number;
-  exerciseWeeklyDaysGoal: number;
-  averageSleepHours: number | null;
-  averageSteps: number | null;
-  weightDeltaKg: number | null;
-  latestWeightKg: number | null;
-  currentStreak: number;
-  bestStreak: number;
+  improvements: string[];
+  wins: DailyInsightItem[];
+  focusItems: DailyInsightItem[];
 }
 
 export interface BuildDailyHighlightInput {
@@ -66,21 +66,13 @@ export interface BuildDailyHighlightInput {
   waterGoalMl: number;
   stepsGoal: number;
   sleepGoalHours: number;
+  exerciseWeeklyDaysGoal?: number;
   exercises: readonly ExerciseEntry[];
   streakSummary: DailyStreakSummary | null;
 }
 
-export interface BuildWeeklyHighlightInput {
-  endDate: ISODateString;
-  mealLogs: readonly DailyMealLog[];
-  habitRecords: readonly DailyHabitRecord[];
-  exercises: readonly ExerciseEntry[];
-  weightEntries: readonly WeightEntry[];
-  activePlan: Pick<NutritionPlan, 'targetCalories'> | null;
-  waterGoalMl: number;
-  exerciseWeeklyDaysGoal: number;
-  streakSummary: DailyStreakSummary | null;
-}
+const intFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const numFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 export function buildDailyHighlightSummary(input: BuildDailyHighlightInput): DailyHighlightSummary {
   const meals = input.mealLog?.meals ?? [];
@@ -108,6 +100,9 @@ export function buildDailyHighlightSummary(input: BuildDailyHighlightInput): Dai
   const streakActiveToday = Boolean(
     input.streakSummary?.isTodayCompleted && input.streakSummary.evaluatedDate === input.date,
   );
+
+  const proteinGoalG = input.activePlan ? Math.round(input.activePlan.proteinG) : null;
+  const proteinG = roundNutrient(totals.proteinG, 1);
 
   const highlights: string[] = [];
   if (streakActiveToday && streakDays > 0) {
@@ -137,13 +132,295 @@ export function buildDailyHighlightSummary(input: BuildDailyHighlightInput): Dai
     highlights.push(`${exerciseMinutes} min de exercício hoje`);
   }
 
+  const wins: DailyInsightItem[] = [];
+
+  if (proteinGoalG !== null && proteinGoalG > 0 && proteinG >= proteinGoalG * 0.85) {
+    wins.push({
+      id: 'win-protein',
+      icon: 'protein',
+      title: proteinG >= proteinGoalG ? 'Meta de proteína batida' : 'Proteína consistente',
+      description: `Você chegou a ${numFmt.format(proteinG)} g de ${intFmt.format(proteinGoalG)} g hoje, apoiando saciedade e preservação muscular.`,
+    });
+  }
+
+  if (exerciseCount > 0) {
+    wins.push({
+      id: 'win-workout',
+      icon: 'workout',
+      title: 'Treino em dia',
+      description:
+        exerciseKcal > 0
+          ? `${exerciseMinutes} min de exercício registrados hoje (~${intFmt.format(exerciseKcal)} kcal), mantendo sua rotina ativa.`
+          : `${exerciseMinutes} min de treino registrados hoje, fortalecendo sua constância semanal.`,
+    });
+  }
+
+  if (
+    targetKcal !== null &&
+    targetKcal > 0 &&
+    mealsLoggedCount > 0 &&
+    totals.kcal >= targetKcal * 0.75 &&
+    totals.kcal <= targetKcal * 1.1
+  ) {
+    wins.push({
+      id: 'win-calories',
+      icon: 'calories',
+      title: 'Calorias bem equilibradas',
+      description: `Seu consumo de ${intFmt.format(Math.round(totals.kcal))} kcal ficou bem próximo da meta de ${intFmt.format(targetKcal)} kcal.`,
+    });
+  }
+
+  if (waterMet) {
+    wins.push({
+      id: 'win-water',
+      icon: 'water',
+      title: 'Hidratação concluída',
+      description: `Você bateu ${intFmt.format(waterMl)} ml de água hoje e cumpriu a meta diária de ${intFmt.format(input.waterGoalMl)} ml.`,
+    });
+  }
+
+  if (stepsMet) {
+    wins.push({
+      id: 'win-steps',
+      icon: 'steps',
+      title: 'Passos do dia batidos',
+      description: `${intFmt.format(steps)} passos acumulados hoje, somando movimento ao longo do dia.`,
+    });
+  }
+
+  if (sleepMet) {
+    wins.push({
+      id: 'win-sleep',
+      icon: 'sleep',
+      title: 'Sono reparador em dia',
+      description: `${formatSleepDuration(sleepHours)} de descanso hoje contribuem diretamente para recuperação e controle do apetite.`,
+    });
+  }
+
+  if (streakActiveToday && streakDays > 0) {
+    wins.push({
+      id: 'win-streak',
+      icon: 'streak',
+      title: streakDays === 1 ? 'Sequência iniciada hoje' : `Sequência firme em ${streakDays} dias`,
+      description: 'Você garantiu mais um dia válido no seu ritmo contínuo dentro do Nutryon.',
+    });
+  }
+
+  if (wins.length < 2 && mealsLoggedCount > 0) {
+    wins.push({
+      id: 'win-meals',
+      icon: 'meal',
+      title: mealsLoggedCount === 1 ? 'Primeira refeição registrada' : 'Diário alimentar ativo',
+      description:
+        mealsLoggedCount === 1
+          ? `Você já registrou 1 refeição (${intFmt.format(Math.round(totals.kcal))} kcal) para acompanhar o dia com clareza.`
+          : `${mealsLoggedCount} refeições lançadas hoje (${intFmt.format(Math.round(totals.kcal))} kcal) mantêm sua visão nutricional em dia.`,
+    });
+  }
+
+  if (wins.length < 2 && waterMl > 0) {
+    wins.push({
+      id: 'win-water-partial',
+      icon: 'water',
+      title: 'Hidratação em andamento',
+      description: `Você já somou ${intFmt.format(waterMl)} ml hoje — cada registro ajuda a fechar a meta.`,
+    });
+  }
+
+  if (wins.length < 2 && steps > 0) {
+    wins.push({
+      id: 'win-steps-partial',
+      icon: 'steps',
+      title: 'Movimento computado',
+      description: `${intFmt.format(steps)} passos registrados até aqui mantêm seu dia em movimento.`,
+    });
+  }
+
+  if (wins.length === 0) {
+    wins.push({
+      id: 'win-fresh-start',
+      icon: 'meal',
+      title: 'Dia pronto para começar',
+      description: 'Seus dados de hoje estão organizados para receber os primeiros registros.',
+    });
+  }
+
+  const fallbackWins: DailyInsightItem[] = [
+    {
+      id: 'win-consistency',
+      icon: 'streak',
+      title: 'Acompanhamento ativo',
+      description: 'Revisar seu resumo diário ajuda a enxergar o que funciona melhor na sua rotina.',
+    },
+    {
+      id: 'win-simplicity',
+      icon: 'calories',
+      title: 'Visão clara do dia',
+      description: 'Calorias, macros e hábitos reunidos no mesmo lugar evitam suposições.',
+    },
+    {
+      id: 'win-hydration-base',
+      icon: 'water',
+      title: 'Meta visível o tempo todo',
+      description: 'Manter água e refeições próximas facilita decisões leves ao longo do dia.',
+    },
+    {
+      id: 'win-steady-pace',
+      icon: 'workout',
+      title: 'Constância acima da perfeição',
+      description: 'Pequenos registros diários valem mais do que tentar compensar tudo depois.',
+    },
+  ];
+
+  for (const fallback of fallbackWins) {
+    if (wins.length >= 4) break;
+    if (!wins.some((item) => item.id === fallback.id)) {
+      wins.push(fallback);
+    }
+  }
+
+  const improvements: string[] = [];
+  const focusItems: DailyInsightItem[] = [];
+
+  if (proteinGoalG !== null && proteinGoalG > 0 && proteinG < proteinGoalG * 0.85) {
+    improvements.push(
+      `Proteína abaixo de 85% da meta (${numFmt.format(proteinG)} / ${intFmt.format(proteinGoalG)} g)`,
+    );
+    focusItems.push({
+      id: 'focus-protein',
+      icon: 'protein',
+      title: 'Reforçar proteína',
+      description: `Você fechou ${numFmt.format(proteinG)} g de ${intFmt.format(proteinGoalG)} g hoje; incluir ovos, iogurte ou frango na próxima refeição aproxima a meta.`,
+    });
+  }
+
+  if (input.waterGoalMl > 0 && !waterMet) {
+    const missingMl = Math.max(1, Math.round(input.waterGoalMl - waterMl));
+    improvements.push(
+      `Faltam ${intFmt.format(missingMl)} ml de água para atingir a meta`,
+    );
+    focusItems.push({
+      id: 'focus-water',
+      icon: 'water',
+      title: 'Completar hidratação',
+      description: `Faltam ${intFmt.format(missingMl)} ml para atingir sua meta de ${intFmt.format(input.waterGoalMl)} ml — manter uma garrafa por perto facilita.`,
+    });
+  }
+
+  if (targetKcal !== null && targetKcal > 0) {
+    if (totals.kcal > targetKcal * 1.15) {
+      improvements.push(
+        `Consumo calórico acima da faixa (+15% sobre ${intFmt.format(targetKcal)} kcal)`,
+      );
+      focusItems.push({
+        id: 'focus-kcal-over',
+        icon: 'calories',
+        title: 'Retomar o equilíbrio amanhã',
+        description: `Hoje passou um pouco da meta (${intFmt.format(Math.round(totals.kcal))} kcal); volte às suas porções normais na próxima refeição sem compensações.`,
+      });
+    } else if (mealsLoggedCount > 0 && totals.kcal < targetKcal * 0.65) {
+      improvements.push(
+        `Consumo calórico bem abaixo da meta diária (${intFmt.format(Math.round(totals.kcal))} / ${intFmt.format(targetKcal)} kcal)`,
+      );
+      focusItems.push({
+        id: 'focus-kcal-under',
+        icon: 'calories',
+        title: 'Completar energia do dia',
+        description: `Seu registro está em ${intFmt.format(Math.round(totals.kcal))} kcal de ${intFmt.format(targetKcal)} kcal — um lanche nutritivo ajuda a não perder ritmo.`,
+      });
+    }
+  }
+
+  if (input.sleepGoalHours > 0 && !sleepMet) {
+    improvements.push(
+      sleepHours <= 0
+        ? `Registre seu sono (meta: ${formatSleepDuration(input.sleepGoalHours)})`
+        : `Sono abaixo da meta de ${formatSleepDuration(input.sleepGoalHours)}`,
+    );
+    focusItems.push({
+      id: 'focus-sleep',
+      icon: 'sleep',
+      title: sleepHours <= 0 ? 'Registrar horas de sono' : 'Priorizar descanso',
+      description:
+        sleepHours <= 0
+          ? `Anote suas horas dormidas (meta de ${formatSleepDuration(input.sleepGoalHours)}) para acompanhar energia e recuperação.`
+          : `Buscar mais perto de ${formatSleepDuration(input.sleepGoalHours)} de sono ajuda no controle do apetite e disposição.`,
+    });
+  }
+
+  if (input.stepsGoal > 0 && !stepsMet) {
+    const missingSteps = Math.max(1, Math.round(input.stepsGoal - steps));
+    improvements.push(
+      `Faltam ${intFmt.format(missingSteps)} passos para bater a meta diária`,
+    );
+    focusItems.push({
+      id: 'focus-steps',
+      icon: 'steps',
+      title: 'Somar mais passos',
+      description: `Faltam ${intFmt.format(missingSteps)} passos para sua meta de ${intFmt.format(input.stepsGoal)} — pequenas caminhadas entre pausas resolvem rápido.`,
+    });
+  }
+
+  if ((input.exerciseWeeklyDaysGoal ?? 0) > 0 && exerciseCount === 0) {
+    improvements.push('Nenhum exercício registrado hoje');
+    focusItems.push({
+      id: 'focus-workout',
+      icon: 'workout',
+      title: 'Encaixar um treino leve',
+      description: 'Se ainda couber no seu dia ou amanhã cedo, uma sessão curta já conta para a meta semanal.',
+    });
+  }
+
+  if (focusItems.length === 0) {
+    focusItems.push({
+      id: 'focus-maintain',
+      icon: 'focus',
+      title: 'Manter a mesma base',
+      description: 'Você atingiu os pilares do dia! Repita as mesmas escolhas simples amanhã.',
+    });
+  }
+
+  const fallbackFocus: DailyInsightItem[] = [
+    {
+      id: 'focus-prep-tomorrow',
+      icon: 'meal',
+      title: 'Facilitar o próximo dia',
+      description: 'Deixar sua primeira refeição ou garrafa de água separada agiliza a rotina.',
+    },
+    {
+      id: 'focus-protein-rhythm',
+      icon: 'protein',
+      title: 'Distribuir proteínas ao longo do dia',
+      description: 'Espalhar fontes proteicas entre as refeições melhora saciedade e controle do apetite.',
+    },
+    {
+      id: 'focus-hydration-cue',
+      icon: 'water',
+      title: 'Manter hidratação contínua',
+      description: 'Tomar um copo de água ao acordar e antes das refeições mantém a meta no piloto automático.',
+    },
+    {
+      id: 'focus-sleep-routine',
+      icon: 'sleep',
+      title: 'Preservar o horário de descanso',
+      description: 'Dormir em horários parecidos estabiliza energia, treino e apetite no dia seguinte.',
+    },
+  ];
+
+  for (const fallback of fallbackFocus) {
+    if (focusItems.length >= 4) break;
+    if (!focusItems.some((item) => item.id === fallback.id)) {
+      focusItems.push(fallback);
+    }
+  }
+
   return {
     date: input.date,
     consumedKcal: Math.round(totals.kcal),
     targetKcal,
     remainingKcal,
-    proteinG: roundNutrient(totals.proteinG, 1),
-    proteinGoalG: input.activePlan ? Math.round(input.activePlan.proteinG) : null,
+    proteinG,
+    proteinGoalG,
     carbsG: roundNutrient(totals.carbsG, 1),
     fatG: roundNutrient(totals.fatG, 1),
     mealsLoggedCount,
@@ -162,107 +439,8 @@ export function buildDailyHighlightSummary(input: BuildDailyHighlightInput): Dai
     streakDays,
     streakActiveToday,
     highlights,
-  };
-}
-
-export function buildWeeklyHighlightSummary(
-  input: BuildWeeklyHighlightInput,
-): WeeklyHighlightSummary {
-  const startDate = shiftISODate(input.endDate, -6);
-  const inWindow = (date: ISODateString) => date >= startDate && date <= input.endDate;
-
-  const activeDaySet = new Set<ISODateString>();
-  const mealDayCalories = new Map<ISODateString, number>();
-
-  for (const log of input.mealLogs) {
-    if (!inWindow(log.date)) continue;
-    const itemCount = log.meals.reduce((acc, m) => acc + m.items.length, 0);
-    if (itemCount === 0) continue;
-    const totals = calculateDailyTotals(log.meals);
-    mealDayCalories.set(log.date, totals.kcal);
-    activeDaySet.add(log.date);
-  }
-
-  const loggedMealDaysCount = mealDayCalories.size;
-  const totalLoggedKcal = Array.from(mealDayCalories.values()).reduce((sum, val) => sum + val, 0);
-  const averageDailyKcal =
-    loggedMealDaysCount > 0 ? Math.round(totalLoggedKcal / loggedMealDaysCount) : null;
-
-  let waterGoalHitDays = 0;
-  let waterTotal = 0;
-  let waterDays = 0;
-  let sleepTotal = 0;
-  let sleepDays = 0;
-  let stepsTotal = 0;
-  let stepsDays = 0;
-
-  for (const habit of input.habitRecords) {
-    if (!inWindow(habit.date)) continue;
-    const sleep = habit.sleepHours ?? 0;
-    const hasHabitActivity = habit.waterMl > 0 || sleep > 0 || habit.steps > 0;
-    if (hasHabitActivity) {
-      activeDaySet.add(habit.date);
-    }
-    if (habit.waterMl > 0) {
-      waterTotal += habit.waterMl;
-      waterDays += 1;
-      if (input.waterGoalMl > 0 && habit.waterMl >= input.waterGoalMl) {
-        waterGoalHitDays += 1;
-      }
-    }
-    if (sleep > 0) {
-      sleepTotal += sleep;
-      sleepDays += 1;
-    }
-    if (habit.steps > 0) {
-      stepsTotal += habit.steps;
-      stepsDays += 1;
-    }
-  }
-
-  const exerciseDateSet = new Set<ISODateString>();
-  let exerciseTotalMinutes = 0;
-  for (const ex of input.exercises) {
-    if (!inWindow(ex.date)) continue;
-    exerciseDateSet.add(ex.date);
-    activeDaySet.add(ex.date);
-    exerciseTotalMinutes += ex.durationMinutes;
-  }
-
-  const windowWeights = input.weightEntries
-    .filter((entry) => inWindow(entry.date))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  const sortedAllWeights = [...input.weightEntries]
-    .filter((entry) => entry.date <= input.endDate)
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  const latestWeightKg = sortedAllWeights[0]?.weightKg ?? null;
-  const weightDeltaKg =
-    windowWeights.length >= 2
-      ? roundNutrient(
-          windowWeights[windowWeights.length - 1].weightKg - windowWeights[0].weightKg,
-          1,
-        )
-      : null;
-
-  return {
-    startDate,
-    endDate: input.endDate,
-    activeDaysCount: activeDaySet.size,
-    loggedMealDaysCount,
-    averageDailyKcal,
-    targetKcal: input.activePlan ? Math.round(input.activePlan.targetCalories) : null,
-    waterGoalHitDays,
-    averageWaterMl: waterDays > 0 ? Math.round(waterTotal / waterDays) : null,
-    exerciseDaysCount: exerciseDateSet.size,
-    exerciseTotalMinutes,
-    exerciseWeeklyDaysGoal: input.exerciseWeeklyDaysGoal,
-    averageSleepHours: sleepDays > 0 ? roundNutrient(sleepTotal / sleepDays, 1) : null,
-    averageSteps: stepsDays > 0 ? Math.round(stepsTotal / stepsDays) : null,
-    weightDeltaKg,
-    latestWeightKg,
-    currentStreak: input.streakSummary?.currentStreak ?? 0,
-    bestStreak: input.streakSummary?.bestStreak ?? 0,
+    improvements,
+    wins: wins.slice(0, 4),
+    focusItems: focusItems.slice(0, 4),
   };
 }

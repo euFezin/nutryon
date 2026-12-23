@@ -199,11 +199,17 @@ export interface SavedMealItem {
   snapshotPer100g: NutrientSnapshotPer100g;
 }
 
+export type SavedMealKind = 'meal' | 'recipe';
+
 export interface SavedMeal {
   id: string;
   userId: string;
   name: string;
   notes: string | null;
+  /** Opcional (v1.28.0): distingue modelo simples de receita com rendimento em porções. */
+  kind?: SavedMealKind;
+  /** Opcional (v1.28.0): rendimento total da receita em porções (padrão 1). */
+  yieldServings?: number | null;
   items: SavedMealItem[];
   createdAt: string;
   updatedAt: string;

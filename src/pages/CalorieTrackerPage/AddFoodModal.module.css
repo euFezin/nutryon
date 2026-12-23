@@ -23,6 +23,20 @@
   );
 }
 
+.modalDialogFullscreenCreate {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  border: none !important;
+  padding: 0 1.15rem !important;
+}
+
 .modalDialogSimplified::before {
   background: radial-gradient(
     ellipse 90% 72% at 50% 0%,
@@ -2745,9 +2759,15 @@
   .modalDialog > header,
   .modalDialog .simplifiedTopControls,
   .modalDialog .resultsPane,
-  .modalDialog .modalInner > form {
+  .modalDialog .modalInner > form,
+  .modalDialog .createMenuScreen {
     padding-left: max(1.1rem, env(safe-area-inset-left, 0px));
     padding-right: max(1.1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .modalDialog .createMenuScreen {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(1.2rem, env(safe-area-inset-bottom, 0px));
   }
 
   .modalDialog .discardConfirmBanner {
@@ -3139,4 +3159,319 @@
 
 .modalInnerSimplified .batchConfirmBtn:hover:not(:disabled) {
   filter: brightness(1.06);
+}
+
+/* ====== Aba Receitas dentro do AddFoodModal ====== */
+
+.recipesListPane {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 2px 4px 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.recipesEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 2.25rem 1.25rem;
+  border-radius: 16px;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px dashed rgba(148, 163, 184, 0.24);
+  color: var(--color-text-muted);
+}
+
+.recipesEmptyState strong {
+  color: var(--color-text-primary);
+  font-size: 0.94rem;
+}
+
+.recipesEmptyState p {
+  margin: 0;
+  font-size: 0.82rem;
+  max-width: 340px;
+  line-height: 1.45;
+}
+
+.recipesEmptyIcon {
+  color: #34d399;
+}
+
+.modalInnerSimplified .recipesEmptyIcon {
+  color: #fb923c;
+}
+
+.recipesCardsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.recipePickCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: #0b1220;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.recipePickHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.recipePickTitleCol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recipePickName {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.recipePickBadge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  color: #6ee7b7;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.modalInnerSimplified .recipePickBadge {
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.36);
+  color: #fdba74;
+}
+
+.recipePickKcal {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.recipePickIngredients {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.recipePickMacros {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.recipePickFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.recipePickStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.recipePickStepBtn {
+  width: 1.65rem;
+  height: 1.65rem;
+  min-height: 1.65rem !important;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(30, 41, 59, 0.75);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.recipePickStepBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.recipePickStepVal {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  padding-inline: 2px;
+}
+
+.recipePickWeightHint {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+/* ====== Menu seletor "O que você deseja criar?" ====== */
+
+.createMenuScreen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 0 max(1.2rem, env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  flex: 1;
+}
+
+.createMenuTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.createMenuCloseBtn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.createMenuCloseBtn:hover {
+  border-color: rgba(148, 163, 184, 0.5);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.createMenuTitle {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.38rem, 4.5vw, 1.65rem);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.createMenuCards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.createMenuCard {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 1.05rem 1.1rem;
+  border-radius: 16px;
+  background: #111b2c;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.createMenuCard:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: #152136;
+}
+
+.modalInnerSimplified .createMenuCard:hover {
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.createMenuCard:active {
+  transform: scale(0.99);
+}
+
+.createMenuIconBox {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.createMenuIconFood {
+  background: rgba(251, 146, 60, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.28);
+  color: #fb923c;
+}
+
+.createMenuIconRecipe {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: #34d399;
+}
+
+.modalInnerSimplified .createMenuIconRecipe {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.34);
+  color: #fb923c;
+}
+
+.createMenuText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.createMenuCardTitle {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.createMenuCardSub {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  line-height: 1.38;
 }

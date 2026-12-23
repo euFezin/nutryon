@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { BarChart3, Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
@@ -34,6 +34,7 @@ export interface SimplifiedDashboardViewProps {
   streakSummary: DailyStreakSummary | null;
   availableCoins?: number | null;
   showNightlySummaryCard?: boolean;
+  vixImagePath?: string;
   onOpenSummary?: () => void;
   selectedDate: ISODateString;
   today: ISODateString;
@@ -125,6 +126,7 @@ export function SimplifiedDashboardView({
   streakSummary,
   availableCoins,
   showNightlySummaryCard = false,
+  vixImagePath = '/assets/vix/VIX_Original.png',
   onOpenSummary,
   selectedDate,
   today,
@@ -402,18 +404,20 @@ export function SimplifiedDashboardView({
       </header>
 
       {showNightlySummaryCard && onOpenSummary && (
-        <section className={styles.nightlySummaryCard} aria-label="Resumo noturno do dia">
-          <div className={styles.nightlySummaryLead}>
+        <section className={styles.nightlySummarySection} aria-label="Resumo noturno do dia">
+          <button type="button" className={styles.nightlySummaryCard} onClick={onOpenSummary}>
             <span className={styles.nightlySummaryIcon} aria-hidden="true">
-              <BarChart3 size={20} />
+              <img
+                src={vixImagePath}
+                alt=""
+                className={styles.nightlySummaryVixImg}
+                draggable={false}
+              />
             </span>
-            <div className={styles.nightlySummaryText}>
-              <strong className={styles.nightlySummaryTitle}>Resumo do dia</strong>
-              <span className={styles.nightlySummaryDesc}>Veja seu balanço de hoje e semana</span>
-            </div>
-          </div>
-          <button type="button" className={styles.nightlySummaryBtn} onClick={onOpenSummary}>
-            Ver resumo
+            <strong className={styles.nightlySummaryTitle}>Seu resumo diário está pronto!</strong>
+            <span className={styles.nightlySummaryArrowCircle} aria-hidden="true">
+              <ArrowRight size={17} />
+            </span>
           </button>
         </section>
       )}

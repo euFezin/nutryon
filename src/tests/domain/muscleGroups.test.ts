@@ -14,10 +14,11 @@ import {
 } from '@/domain/exercises/muscleGroups';
 import { sanitizeWeeklyExerciseRoutine } from '@/domain/types';
 
-describe('muscleGroups (v1.27.0 — 19 padrão + 10 simplificado + retrocompatibilidade)', () => {
-  it('define exatamente 19 grupos no Modo Padrão e 10 grupos no Modo Simplificado com rótulos esperados', () => {
+describe('muscleGroups (v1.28.0 — 20 padrão + 10 simplificado + retrocompatibilidade)', () => {
+  it('define exatamente 20 grupos no Modo Padrão e 10 grupos no Modo Simplificado com rótulos esperados', () => {
     expect(LEGACY_MUSCLE_GROUPS).toEqual(['chest', 'back', 'shoulders', 'arms', 'core', 'legs']);
-    expect(DETAILED_MUSCLE_GROUPS).toHaveLength(19);
+    expect(DETAILED_MUSCLE_GROUPS).toHaveLength(20);
+    expect(DETAILED_MUSCLE_GROUPS).toContain('lateral_deltoids');
     expect(SIMPLIFIED_MUSCLE_GROUPS).toEqual([
       'chest',
       'back',
@@ -36,9 +37,23 @@ describe('muscleGroups (v1.27.0 — 19 padrão + 10 simplificado + retrocompatib
     expect(DETAILED_MUSCLE_GROUPS).not.toContain('neck_traps');
 
     expect(getMuscleDisplayLabel('upper_chest')).toBe('Peitoral médio e superior');
+    expect(getMuscleDisplayLabel('lateral_deltoids')).toBe('Deltoide medial');
     expect(getMuscleDisplayLabel('calves', false)).toBe('Panturrilha');
     expect(getMuscleDisplayLabel('calves', true)).toBe('Panturrilhas');
     expect(getMuscleDisplayLabel('posterior', true)).toBe('Posterior');
+
+    expect(expandMuscleGroupsToDetailed(['shoulders'])).toEqual([
+      'anterior_deltoids',
+      'lateral_deltoids',
+      'posterior_deltoids',
+    ]);
+    expect(
+      collapseMuscleGroupsToSimplified([
+        'anterior_deltoids',
+        'lateral_deltoids',
+        'posterior_deltoids',
+      ]),
+    ).toEqual(['shoulders']);
 
     for (const sub of DETAILED_MUSCLE_GROUPS) {
       expect(DETAILED_TO_LEGACY[sub]).toBeTruthy();

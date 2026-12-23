@@ -178,4 +178,83 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
       expect(allWpcRows).toHaveLength(2);
     });
   });
+
+  it('cria uma receita com rendimento em porções e lança diretamente pela pílula Receitas do AddFoodModal', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('tab', { name: /Refeições salvas/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Criar uma receita/i }));
+
+    const recipeDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(recipeDialog).getByLabelText(/Nome da receita/i), {
+      target: { value: 'Arroz proteico da semana' },
+    });
+    fireEvent.click(within(recipeDialog).getByRole('button', { name: /Aumentar rendimento/i }));
+    expect(
+      within(recipeDialog).getByRole('group', { name: /Rendimento em porções/i }),
+    ).toHaveTextContent(/2\s*porções/i);
+
+    fireEvent.click(within(recipeDialog).getByRole('button', { name: /Adicionar ingrediente/i }));
+    const dialogs = await screen.findAllByRole('dialog');
+    const pickerDialog = dialogs[dialogs.length - 1];
+    fireEvent.change(within(pickerDialog).getByLabelText(/Pesquisar alimento/i), {
+      target: { value: 'arroz integral cozido' },
+    });
+    const arrozOption = (
+      await within(pickerDialog).findAllByRole('option', {
+        name: /Arroz integral cozido/i,
+      })
+    )[0];
+    fireEvent.click(arrozOption);
+    fireEvent.change(within(pickerDialog).getByLabelText(/Quantidade consumida/i), {
+      target: { value: '200' },
+    });
+    fireEvent.click(within(pickerDialog).getByRole('button', { name: /Incluir na listinha/i }));
+    fireEvent.click(within(pickerDialog).getByRole('button', { name: /Adicionar à refeição/i }));
+
+    await waitFor(() => {
+      expect(pickerDialog).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(await within(recipeDialog).findByRole('button', { name: /^Próximo$/i }));
+    expect(await within(recipeDialog).findByText(/Prévia da receita/i)).toBeInTheDocument();
+    expect(await within(recipeDialog).findByText(/1 porção \(1\/2\)/i)).toBeInTheDocument();
+    fireEvent.click(within(recipeDialog).getByRole('button', { name: /Salvar receita/i }));
+
+    expect(await screen.findByText(/Receita · 2 porções/i)).toBeInTheDocument();
+    expect(screen.getByText('Arroz proteico da semana')).toBeInTheDocument();
+
+    // Volta ao diário e usa a pílula "Receitas" dentro do AddFoodModal no Almoço
+    fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[1]);
+
+    const addModal = await screen.findByRole('dialog');
+    fireEvent.click(within(addModal).getByRole('button', { name: /^Receitas/i }));
+    expect(await within(addModal).findByText('Arroz proteico da semana')).toBeInTheDocument();
+
+    fireEvent.click(within(addModal).getByRole('button', { name: /Adicionar à refeição/i }));
+
+    // 200g / 2 porções = 100g lançados no Almoço
+    expect(await screen.findByText(/Arroz integral cozido \(100 g\)/i)).toBeInTheDocument();
+
+    // Abre AddFoodModal -> + Criar Alimento -> "O que você deseja criar?" -> Nova receita
+    const addButtonsAgain = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtonsAgain[0]);
+    const secondModal = await screen.findByRole('dialog');
+    fireEvent.click(within(secondModal).getByRole('button', { name: /Criar Alimento/i }));
+    expect(await within(secondModal).findByText(/O que você deseja criar\?/i)).toBeInTheDocument();
+    fireEvent.click(within(secondModal).getByRole('button', { name: /Nova receita/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Criar uma receita/i }),
+    ).toBeInTheDocument();
+  });
 });

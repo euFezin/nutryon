@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { BookmarkPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, ChefHat, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import type { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
@@ -7,9 +7,12 @@ import { Badge, Button, Card, ConfirmInline, Input, Select, useToast } from '@/c
 import { formatFoodDisplay } from '@/domain/tracker/foodPresentation';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import {
+  calculateRecipeBreakdown,
   calculateSavedMealItemNutrients,
   calculateSavedMealTotals,
   catalogFoodToSnapshotPer100g,
+  MAX_RECIPE_YIELD_SERVINGS,
+  resolveRecipeYieldServings,
 } from '@/domain/tracker/savedMealUtils';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -21,6 +24,7 @@ import type {
 } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
 import { AddFoodModal, type AddFoodBatchItem } from './AddFoodModal';
+import { RecipeBuilderModal } from './RecipeBuilderModal';
 import styles from './SavedMealsSection.module.css';
 
 interface DraftItem {
@@ -41,7 +45,7 @@ export interface SavedMealsSectionProps {
   savedMealService: SavedMealService;
   favoriteService?: FavoriteFoodService;
   onSavedMealsChanged: () => Promise<void>;
-  onApplyToDay: (savedMealId: string, targetMealId: string) => Promise<void>;
+  onApplyToDay: (savedMealId: string, targetMealId: string, scaleFactor?: number) => Promise<void>;
 }
 
 export function SavedMealsSection({
@@ -62,9 +66,12 @@ export function SavedMealsSection({
   const [notes, setNotes] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
   const [showAddFoodModal, setShowAddFoodModal] = useState(false);
+  const [recipeModalOpen, setRecipeModalOpen] = useState(false);
+  const [editingRecipe, setEditingRecipe] = useState<SavedMeal | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [targetMealsBySavedId, setTargetMealsBySavedId] = useState<Record<string, string>>({});
+  const [servingsByRecipeId, setServingsByRecipeId] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
@@ -111,6 +118,11 @@ export function SavedMealsSection({
   }
 
   function startEdit(meal: SavedMeal) {
+    if (meal.kind === 'recipe') {
+      setEditingRecipe(meal);
+      setRecipeModalOpen(true);
+      return;
+    }
     setEditingId(meal.id);
     setName(meal.name);
     setNotes(meal.notes ?? '');
@@ -222,12 +234,16 @@ export function SavedMealsSection({
     }
   }
 
-  async function handleQuickApply(savedMealId: string) {
-    const targetMealId = targetMealsBySavedId[savedMealId] ?? defaultTargetMealId;
+  async function handleQuickApply(meal: SavedMeal) {
+    const targetMealId = targetMealsBySavedId[meal.id] ?? defaultTargetMealId;
+    const yieldServings = resolveRecipeYieldServings(meal.yieldServings);
+    const chosenServings = servingsByRecipeId[meal.id] ?? 1;
+    const scaleFactor = meal.kind === 'recipe' ? chosenServings / yieldServings : 1;
+
     setError(null);
-    setApplyingId(savedMealId);
+    setApplyingId(meal.id);
     try {
-      await onApplyToDay(savedMealId, targetMealId);
+      await onApplyToDay(meal.id, targetMealId, scaleFactor);
     } catch (err) {
       setError(err instanceof SavedMealError ? err.message : 'Erro ao aplicar refeição salva.');
     } finally {
@@ -244,16 +260,28 @@ export function SavedMealsSection({
             <h2 className={styles.sectionTitle}>
               {editingId ? 'Editar refeição salva' : 'Criar modelo de refeição'}
             </h2>
-            <p className={styles.sectionSubtitle}>
-              Combine alimentos da Tabela TACO, TBCA/USP e dos seus alimentos personalizados para
-              reutilizar com um clique.
-            </p>
           </div>
-          {editingId && (
-            <Button variant="ghost" size="sm" onClick={resetForm}>
-              Cancelar edição
-            </Button>
-          )}
+          <div className={styles.formHeaderActions}>
+            {!editingId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setEditingRecipe(null);
+                  setRecipeModalOpen(true);
+                }}
+              >
+                <ChefHat size={15} aria-hidden="true" />
+                Criar uma receita
+              </Button>
+            )}
+            {editingId && (
+              <Button variant="ghost" size="sm" onClick={resetForm}>
+                Cancelar edição
+              </Button>
+            )}
+          </div>
         </div>
 
         {error && (
@@ -458,7 +486,11 @@ export function SavedMealsSection({
         ) : (
           <div className={styles.mealsGrid}>
             {filteredMeals.map((meal) => {
-              const totals = calculateSavedMealTotals(meal.items);
+              const isRecipe = meal.kind === 'recipe';
+              const yieldServings = resolveRecipeYieldServings(meal.yieldServings);
+              const breakdown = calculateRecipeBreakdown(meal.items, yieldServings);
+              const displayMacros = isRecipe ? breakdown.perServing : breakdown.totals;
+              const selectedServings = servingsByRecipeId[meal.id] ?? 1;
               const selectedTarget = targetMealsBySavedId[meal.id] ?? defaultTargetMealId;
 
               return (
@@ -467,17 +499,25 @@ export function SavedMealsSection({
                     <div>
                       <div className={styles.savedCardTitleRow}>
                         <h3 className={styles.savedCardTitle}>{meal.name}</h3>
-                        <Badge variant="neutral">
-                          {meal.items.length} {meal.items.length === 1 ? 'item' : 'itens'}
-                        </Badge>
+                        {isRecipe ? (
+                          <Badge variant="brand">
+                            Receita · {yieldServings} {yieldServings === 1 ? 'porção' : 'porções'}
+                          </Badge>
+                        ) : (
+                          <Badge variant="neutral">
+                            Modelo de refeição · {meal.items.length}{' '}
+                            {meal.items.length === 1 ? 'item' : 'itens'}
+                          </Badge>
+                        )}
                       </div>
                       {meal.notes && <p className={styles.savedCardNotes}>{meal.notes}</p>}
                     </div>
                     <span className={styles.savedCardMacros}>
-                      {formatNutrientValue(totals.kcal, 'kcal')} · P:{' '}
-                      {formatNutrientValue(totals.proteinG, 'g')} · C:{' '}
-                      {formatNutrientValue(totals.carbsG, 'g')} · G:{' '}
-                      {formatNutrientValue(totals.fatG, 'g')}
+                      {isRecipe && yieldServings > 1 ? '1 porção: ' : ''}
+                      {formatNutrientValue(displayMacros.kcal, 'kcal')} · P:{' '}
+                      {formatNutrientValue(displayMacros.proteinG, 'g')} · C:{' '}
+                      {formatNutrientValue(displayMacros.carbsG, 'g')} · G:{' '}
+                      {formatNutrientValue(displayMacros.fatG, 'g')}
                     </span>
                   </div>
 
@@ -515,9 +555,6 @@ export function SavedMealsSection({
                                   Genérico · Estimativa
                                 </Badge>
                               )}
-                              {item.foodSource === 'tbca' && (
-                                <Badge variant="brand">TBCA/USP</Badge>
-                              )}
                             </span>
                             {display.secondaryDetails && (
                               <span className={styles.savedCardItemDetails}>
@@ -546,13 +583,51 @@ export function SavedMealsSection({
                           options={dayMealOptions}
                         />
                       </div>
+                      {isRecipe && yieldServings > 1 && (
+                        <div className={styles.recipePortionStepper} role="group" aria-label={`Porções de ${meal.name}`}>
+                          <button
+                            type="button"
+                            className={styles.recipePortionBtn}
+                            aria-label={`Diminuir porções de ${meal.name}`}
+                            disabled={selectedServings <= 1}
+                            onClick={() =>
+                              setServingsByRecipeId((prev) => ({
+                                ...prev,
+                                [meal.id]: Math.max(1, (prev[meal.id] ?? 1) - 1),
+                              }))
+                            }
+                          >
+                            <Minus size={13} aria-hidden="true" />
+                          </button>
+                          <span className={styles.recipePortionVal}>
+                            {selectedServings} {selectedServings === 1 ? 'porção' : 'porções'}
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.recipePortionBtn}
+                            aria-label={`Aumentar porções de ${meal.name}`}
+                            disabled={selectedServings >= MAX_RECIPE_YIELD_SERVINGS}
+                            onClick={() =>
+                              setServingsByRecipeId((prev) => ({
+                                ...prev,
+                                [meal.id]: Math.min(
+                                  MAX_RECIPE_YIELD_SERVINGS,
+                                  (prev[meal.id] ?? 1) + 1,
+                                ),
+                              }))
+                            }
+                          >
+                            <Plus size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
                       <Button
                         size="sm"
                         disabled={applyingId === meal.id}
-                        onClick={() => handleQuickApply(meal.id)}
+                        onClick={() => handleQuickApply(meal)}
                       >
                         <Plus size={15} aria-hidden="true" />
-                        {applyingId === meal.id ? 'Aplicando...' : 'Adicionar ao dia'}
+                        {applyingId === meal.id ? 'Aplicando...' : 'Adicionar à refeição'}
                       </Button>
                     </div>
 
@@ -586,9 +661,27 @@ export function SavedMealsSection({
           mealName={name.trim() || 'modelo de refeição'}
           trackerService={trackerService}
           favoriteService={favoriteService}
+          hideRecipesFilter
           onConfirm={handleAppendFoodToDraft}
           onConfirmBatch={handleAppendBatchToDraft}
           onClose={() => setShowAddFoodModal(false)}
+        />
+      )}
+
+      {recipeModalOpen && (
+        <RecipeBuilderModal
+          userId={userId}
+          initialRecipe={editingRecipe}
+          trackerService={trackerService}
+          savedMealService={savedMealService}
+          favoriteService={favoriteService}
+          onSaved={async () => {
+            await onSavedMealsChanged();
+          }}
+          onClose={() => {
+            setRecipeModalOpen(false);
+            setEditingRecipe(null);
+          }}
         />
       )}
     </div>
