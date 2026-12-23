@@ -23,6 +23,7 @@ import {
   type BottomNavRouteId,
   type NutritionPlan,
   type PhysicalProfile,
+  type ThemePreference,
   type ToastDuration,
 } from '@/domain/types';
 import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
@@ -40,9 +41,20 @@ type ActiveSheet =
   | 'exerciseGoal'
   | 'waterGoal'
   | 'stepsGoal'
+  | 'themePreference'
   | 'toastDuration'
   | 'bottomNav'
   | null;
+
+const THEME_PREFERENCE_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'dark', label: 'Escuro', hint: 'Tema midnight padrão em tons escuros.' },
+  { value: 'light', label: 'Claro', hint: 'Visual diurno suave com fundo cinza-azulado.' },
+  { value: 'system', label: 'Sistema', hint: 'Acompanha automaticamente o tema do dispositivo.' },
+];
 
 const TOAST_DURATION_OPTIONS: ReadonlyArray<{ value: ToastDuration; label: string; hint: string }> = [
   { value: 'off', label: 'Desativado', hint: 'Oculta confirmações; mantém apenas alertas de erro.' },
@@ -81,6 +93,7 @@ export function EditProfilePage() {
   const {
     toastDuration,
     interfaceMode,
+    themePreference,
     simplifiedHouseholdMeasuresEnabled,
     streakPopupEnabled,
     selectedVixAvatarId,
@@ -418,6 +431,13 @@ export function EditProfilePage() {
     }
   }
 
+  async function handleSelectThemePreference(value: ThemePreference) {
+    await updateUiPreferences({ themePreference: value });
+    setActiveSheet(null);
+    const label = THEME_PREFERENCE_OPTIONS.find((opt) => opt.value === value)?.label ?? value;
+    showToast({ message: `Tema alterado para ${label}.`, tone: 'success' });
+  }
+
   function toggleBottomNavRoute(id: BottomNavRouteId) {
     setSheetError(null);
     setNavDraft((prev) => {
@@ -457,6 +477,8 @@ export function EditProfilePage() {
 
   const toastDurationLabel =
     TOAST_DURATION_OPTIONS.find((o) => o.value === toastDuration)?.label ?? '2 segundos';
+  const themePreferenceLabel =
+    THEME_PREFERENCE_OPTIONS.find((o) => o.value === themePreference)?.label ?? 'Escuro';
 
   return (
     <div className="container">
@@ -600,6 +622,18 @@ export function EditProfilePage() {
               <span className={styles.rowLabel}>Meta de Passos</span>
               <span className={styles.rowRight}>
                 <span className={styles.rowValue}>{stepsGoal.toLocaleString('pt-BR')}</span>
+                <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.listRow}
+              onClick={() => openSheet('themePreference')}
+            >
+              <span className={styles.rowLabel}>Tema</span>
+              <span className={styles.rowRight}>
+                <span className={styles.rowValue}>{themePreferenceLabel}</span>
                 <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
               </span>
             </button>
@@ -1025,6 +1059,43 @@ export function EditProfilePage() {
                 </Button>
               </div>
             </form>
+          </Modal>
+        )}
+
+        {activeSheet === 'themePreference' && (
+          <Modal
+            title="Tema do aplicativo"
+            titleId="edit-theme-preference-title"
+            closeLabel="Fechar"
+            size="sm"
+            mobileMode="sheet"
+            onClose={() => setActiveSheet(null)}
+          >
+            <div
+              className={styles.choiceGroup}
+              role="radiogroup"
+              aria-label="Selecionar tema do aplicativo"
+            >
+              {THEME_PREFERENCE_OPTIONS.map((opt) => {
+                const selected = themePreference === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`${styles.choiceBtn} ${selected ? styles.choiceBtnActive : ''}`}
+                    onClick={() => void handleSelectThemePreference(opt.value)}
+                  >
+                    <span className={styles.choiceText}>
+                      <strong>{opt.label}</strong>
+                      <span>{opt.hint}</span>
+                    </span>
+                    {selected && <Check size={16} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
           </Modal>
         )}
 

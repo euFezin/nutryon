@@ -38,9 +38,9 @@
   min-height: 48px;
   padding: 8px 16px;
   border-radius: 13px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: #0c1422;
-  color: #cbd5e1;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--text-secondary);
   font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
@@ -52,9 +52,9 @@
 
 .modeBtn:hover,
 .modeBtnActive {
-  border-color: rgba(52, 211, 153, 0.55);
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.15);
+  border-color: var(--color-border-accent);
+  color: var(--color-brand-accent-text);
+  background: var(--color-brand-soft);
 }
 
 .grid2 {
@@ -72,8 +72,8 @@
 .previewBox {
   padding: 0.85rem 1rem;
   border-radius: 0.95rem;
-  background: #0c1422;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   font-size: 0.84rem;
   color: var(--color-text-secondary);
 }
@@ -85,9 +85,9 @@
 .warningBox {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fcd34d;
+  background: var(--color-warning-surface);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
   font-size: 0.82rem;
 }
 
@@ -131,8 +131,8 @@
 .itemCard {
   padding: 16px 17px;
   border-radius: 16px;
-  background: #0d1523;
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -151,7 +151,7 @@
 .itemName {
   font-weight: 700;
   font-size: 16.5px;
-  color: #f8fafc;
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 

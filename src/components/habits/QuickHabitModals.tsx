@@ -1,9 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Moon, Scale } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { FootprintsPairIcon } from '@/components/icons/NutryonIcons';
-import { Button, Input, Modal } from '@/components/ui';
-import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
+import { Minus, Plus } from 'lucide-react';
+import { Button, Modal } from '@/components/ui';
+import { triggerHaptic } from '@/shared/haptics';
 import styles from './QuickHabitModals.module.css';
 
 const SLEEP_SHORTCUTS = [
@@ -33,6 +31,12 @@ function splitSleepToInputs(hours: number | null): { hoursStr: string; minutesSt
   };
 }
 
+function parseLocalizedNumber(raw: string): number {
+  const normalized = raw.trim().replace(',', '.');
+  if (!normalized) return Number.NaN;
+  return Number(normalized);
+}
+
 export interface QuickSleepModalProps {
   sleepHours: number | null;
   sleepTargetHours: number;
@@ -50,7 +54,7 @@ export function QuickSleepModal({
   onClose,
   saving,
   error,
-  subtitle = 'Selecione um atalho ou informe horas e minutos.',
+  subtitle,
 }: QuickSleepModalProps) {
   const initial = splitSleepToInputs(sleepHours);
   const [hoursInput, setHoursInput] = useState(initial.hoursStr);
@@ -91,7 +95,7 @@ export function QuickSleepModal({
 
   return (
     <Modal
-      title="Registrar sono"
+      title="Sono"
       subtitle={subtitle}
       size="sm"
       mobileMode="sheet"
@@ -105,24 +109,52 @@ export function QuickSleepModal({
           </div>
         )}
 
-        <div className={styles.contextStrip}>
-          <div className={styles.contextLeft}>
-            <span className={`${styles.iconBadge} ${styles.iconSleep}`} aria-hidden="true">
-              <Moon size={19} />
-            </span>
-            <div className={styles.contextText}>
-              <span className={styles.contextCaption}>Registro atual</span>
-              <strong className={styles.contextValue}>
-                {sleepHours !== null ? formatSleepDuration(sleepHours) : 'Sem registro'}
-              </strong>
-            </div>
-          </div>
-          <span className={styles.goalPill}>
+        <div className={styles.heroCenterBlock}>
+          <span className={styles.heroGoalCaption}>
             Meta: {sleepTargetHours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}h
           </span>
+
+          <div className={styles.sleepHeroRow}>
+            <div className={styles.heroNumberUnitPair}>
+              <input
+                type="number"
+                aria-label="Horas"
+                inputMode="numeric"
+                min={0}
+                max={24}
+                step={1}
+                placeholder="7"
+                className={styles.sleepHeroInput}
+                value={hoursInput}
+                onChange={(e) => {
+                  setLocalError(null);
+                  setHoursInput(e.target.value);
+                }}
+              />
+              <span className={styles.heroUnit}>h</span>
+            </div>
+
+            <div className={styles.heroNumberUnitPair}>
+              <input
+                type="number"
+                aria-label="Minutos"
+                inputMode="numeric"
+                min={0}
+                max={59}
+                step={5}
+                placeholder="00"
+                className={styles.sleepHeroInput}
+                value={minutesInput}
+                onChange={(e) => {
+                  setLocalError(null);
+                  setMinutesInput(e.target.value);
+                }}
+              />
+              <span className={styles.heroUnit}>min</span>
+            </div>
+          </div>
         </div>
 
-        <span className={styles.sectionLabel}>Atalhos rápidos</span>
         <div className={styles.sleepPresetGrid} role="group" aria-label="Atalhos de sono">
           {SLEEP_SHORTCUTS.map((preset) => {
             const isActive =
@@ -133,7 +165,10 @@ export function QuickSleepModal({
                 type="button"
                 disabled={saving}
                 className={`${styles.presetPill} ${isActive ? styles.presetPillActive : ''}`}
-                onClick={() => void onSaveSleep(preset.hours)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  void onSaveSleep(preset.hours);
+                }}
               >
                 {preset.label}
               </button>
@@ -141,42 +176,7 @@ export function QuickSleepModal({
           })}
         </div>
 
-        <span className={styles.sectionLabel}>Duração exata</span>
-        <div className={styles.sleepDualGrid}>
-          <Input
-            label="Horas"
-            type="number"
-            min={0}
-            max={24}
-            step={1}
-            unit="h"
-            placeholder="7"
-            value={hoursInput}
-            onChange={(e) => {
-              setLocalError(null);
-              setHoursInput(e.target.value);
-            }}
-          />
-          <Input
-            label="Minutos"
-            type="number"
-            min={0}
-            max={59}
-            step={5}
-            unit="min"
-            placeholder="30"
-            value={minutesInput}
-            onChange={(e) => {
-              setLocalError(null);
-              setMinutesInput(e.target.value);
-            }}
-          />
-        </div>
-
         <div className={styles.footer}>
-          <Link to="/habitos#sono" className={styles.footerLink}>
-            Abrir página de Hábitos →
-          </Link>
           <div className={styles.footerActions}>
             {sleepHours !== null && (
               <Button
@@ -222,11 +222,19 @@ export function QuickStepsModal({
   onClose,
   saving,
   error,
-  subtitle = 'Some rapidamente ou defina o total do dia.',
+  subtitle,
 }: QuickStepsModalProps) {
+  function stepBy(delta: number) {
+    triggerHaptic('light');
+    const parsed = parseLocalizedNumber(stepsInput);
+    const base = Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : Math.max(0, steps);
+    const next = Math.max(0, Math.min(200000, base + delta));
+    onStepsInputChange(String(next));
+  }
+
   return (
     <Modal
-      title="Atualizar passos"
+      title="Passos"
       subtitle={subtitle}
       size="sm"
       mobileMode="sheet"
@@ -240,28 +248,59 @@ export function QuickStepsModal({
           </div>
         )}
 
-        <div className={styles.contextStrip}>
-          <div className={styles.contextLeft}>
-            <span className={`${styles.iconBadge} ${styles.iconSteps}`} aria-hidden="true">
-              <FootprintsPairIcon size={20} />
-            </span>
-            <div className={styles.contextText}>
-              <span className={styles.contextCaption}>Total atual</span>
-              <strong className={styles.contextValue}>
-                {integerFormatter.format(steps)} passos
-              </strong>
+        <div className={styles.heroCenterBlock}>
+          <span className={styles.heroGoalCaption}>
+            Meta: {integerFormatter.format(stepsTarget)}
+          </span>
+
+          <div className={styles.heroStepperRow}>
+            <button
+              type="button"
+              className={styles.stepperCircleBtn}
+              aria-label="Diminuir 500 passos"
+              disabled={saving}
+              onClick={() => stepBy(-500)}
+            >
+              <Minus size={18} aria-hidden="true" />
+            </button>
+
+            <div className={styles.heroValueColumn}>
+              <input
+                type="number"
+                aria-label="Total de passos"
+                inputMode="numeric"
+                min={0}
+                max={200000}
+                step={100}
+                placeholder="0"
+                className={styles.stepsHeroInput}
+                value={stepsInput}
+                onChange={(e) => onStepsInputChange(e.target.value)}
+              />
+              <span className={styles.heroReadoutSub}>{integerFormatter.format(steps)} passos</span>
             </div>
+
+            <button
+              type="button"
+              className={styles.stepperCircleBtn}
+              aria-label="Aumentar 500 passos"
+              disabled={saving}
+              onClick={() => stepBy(500)}
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
           </div>
-          <span className={styles.goalPill}>Meta: {integerFormatter.format(stepsTarget)}</span>
         </div>
 
-        <span className={styles.sectionLabel}>Somar passos</span>
         <div className={styles.stepsShortcutGrid} role="group" aria-label="Atalhos de passos">
           <button
             type="button"
             disabled={saving}
             className={styles.stepShortcutBtn}
-            onClick={() => void onQuickDelta(1000)}
+            onClick={() => {
+              triggerHaptic('light');
+              void onQuickDelta(1000);
+            }}
           >
             +1.000
           </button>
@@ -269,27 +308,16 @@ export function QuickStepsModal({
             type="button"
             disabled={saving}
             className={styles.stepShortcutBtn}
-            onClick={() => void onQuickDelta(2500)}
+            onClick={() => {
+              triggerHaptic('light');
+              void onQuickDelta(2500);
+            }}
           >
             +2.500
           </button>
         </div>
 
-        <Input
-          label="Total de passos"
-          type="number"
-          min={0}
-          max={200000}
-          step="100"
-          placeholder="Ex.: 8000"
-          value={stepsInput}
-          onChange={(e) => onStepsInputChange(e.target.value)}
-        />
-
         <div className={styles.footer}>
-          <Link to="/habitos#passos" className={styles.footerLink}>
-            Abrir página de Hábitos →
-          </Link>
           <div className={styles.footerActions}>
             <Button type="button" size="sm" variant="ghost" onClick={onClose}>
               Cancelar
@@ -308,9 +336,9 @@ export interface QuickWeightModalProps {
   currentWeightKg: number | null;
   targetWeightKg?: number | null;
   weightInput: string;
-  weightNotes: string;
+  weightNotes?: string;
   onWeightInputChange: (value: string) => void;
-  onWeightNotesChange: (value: string) => void;
+  onWeightNotesChange?: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onClose: () => void;
   saving: boolean;
@@ -322,18 +350,25 @@ export function QuickWeightModal({
   currentWeightKg,
   targetWeightKg = null,
   weightInput,
-  weightNotes,
   onWeightInputChange,
-  onWeightNotesChange,
   onSubmit,
   onClose,
   saving,
   error,
-  subtitle = 'Registre sua medição corporal.',
+  subtitle,
 }: QuickWeightModalProps) {
+  function stepWeightBy(delta: number) {
+    triggerHaptic('light');
+    const parsed = parseLocalizedNumber(weightInput);
+    const fallback = currentWeightKg ?? targetWeightKg ?? 70;
+    const base = Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+    const next = Math.max(25, Math.min(350, Math.round((base + delta) * 10) / 10));
+    onWeightInputChange(next.toFixed(1));
+  }
+
   return (
     <Modal
-      title="Registrar peso"
+      title="Peso"
       subtitle={subtitle}
       size="sm"
       mobileMode="sheet"
@@ -347,55 +382,54 @@ export function QuickWeightModal({
           </div>
         )}
 
-        <div className={styles.contextStrip}>
-          <div className={styles.contextLeft}>
-            <span className={`${styles.iconBadge} ${styles.iconWeight}`} aria-hidden="true">
-              <Scale size={19} />
-            </span>
-            <div className={styles.contextText}>
-              <span className={styles.contextCaption}>Último peso</span>
-              <strong className={styles.contextValue}>
-                {currentWeightKg !== null
-                  ? `${decimalFormatter.format(currentWeightKg)} kg`
-                  : 'Sem medição'}
-              </strong>
-            </div>
-          </div>
+        <div className={styles.heroCenterBlock}>
           {targetWeightKg !== null && (
-            <span className={styles.goalPill}>
+            <span className={styles.heroGoalCaption}>
               Meta: {decimalFormatter.format(targetWeightKg)} kg
             </span>
           )}
-        </div>
 
-        <div className={styles.inputsStack}>
-          <Input
-            label="Peso"
-            type="number"
-            min={25}
-            max={350}
-            step="0.1"
-            unit="kg"
-            placeholder="Ex.: 76,4"
-            value={weightInput}
-            onChange={(e) => onWeightInputChange(e.target.value)}
-            required
-          />
+          <div className={styles.heroStepperRow}>
+            <button
+              type="button"
+              className={styles.stepperCircleBtn}
+              aria-label="Diminuir 0,1 kg"
+              disabled={saving}
+              onClick={() => stepWeightBy(-0.1)}
+            >
+              <Minus size={18} aria-hidden="true" />
+            </button>
 
-          <Input
-            label="Observação (opcional)"
-            type="text"
-            maxLength={240}
-            placeholder="Ex.: Pesagem em jejum"
-            value={weightNotes}
-            onChange={(e) => onWeightNotesChange(e.target.value)}
-          />
+            <div className={styles.heroNumberUnitPair}>
+              <input
+                type="number"
+                aria-label="Peso"
+                inputMode="decimal"
+                min={25}
+                max={350}
+                step="0.1"
+                placeholder="70,0"
+                className={styles.weightHeroInput}
+                value={weightInput}
+                onChange={(e) => onWeightInputChange(e.target.value)}
+                required
+              />
+              <span className={styles.heroUnit}>kg</span>
+            </div>
+
+            <button
+              type="button"
+              className={styles.stepperCircleBtn}
+              aria-label="Aumentar 0,1 kg"
+              disabled={saving}
+              onClick={() => stepWeightBy(0.1)}
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className={styles.footer}>
-          <Link to="/evolucao" className={styles.footerLink}>
-            Ver evolução completa →
-          </Link>
           <div className={styles.footerActions}>
             <Button type="button" size="sm" variant="ghost" onClick={onClose}>
               Cancelar

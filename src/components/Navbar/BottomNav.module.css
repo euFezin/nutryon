@@ -6,12 +6,7 @@
   height: calc(
     var(--bottom-nav-height) * 0.58 + max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.55))
   );
-  background: linear-gradient(
-    to top,
-    rgba(15, 23, 42, 0.96) 52%,
-    rgba(15, 23, 42, 0.68) 78%,
-    rgba(15, 23, 42, 0) 100%
-  );
+  background: var(--surface-bottom-scrim);
   pointer-events: none;
   z-index: calc(var(--z-navbar) - 1);
 }
@@ -27,13 +22,11 @@
   min-height: var(--bottom-nav-height);
   padding: 0.3rem 0.28rem;
   border-radius: var(--radius-pill);
-  background: rgba(15, 23, 42, 0.86);
+  background: var(--surface-bottom-nav);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow:
-    0 10px 28px rgba(2, 6, 23, 0.54),
-    inset 0 1px 0 rgba(248, 250, 252, 0.08);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-bottom-nav);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -42,7 +35,7 @@
 }
 
 .barSimplified {
-  background: rgba(17, 25, 40, 0.92);
+  background: var(--surface-bottom-nav-simplified);
 }
 
 .tab {
@@ -80,9 +73,9 @@
 }
 
 .barSimplified .tabActive {
-  color: #f97316;
-  background: rgba(249, 115, 22, 0.14);
-  border-color: rgba(249, 115, 22, 0.32);
+  color: var(--color-simplified-primary);
+  background: var(--color-simplified-soft);
+  border-color: var(--color-simplified-border);
   filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.24));
 }
 

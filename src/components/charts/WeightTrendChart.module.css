@@ -18,8 +18,8 @@
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   font-size: 0.85rem;
 }
 
@@ -69,12 +69,12 @@
 }
 
 .gridLine {
-  stroke: var(--color-border-subtle);
+  stroke: var(--chart-grid);
   stroke-width: 1;
 }
 
 .axisText {
-  fill: var(--color-text-muted);
+  fill: var(--chart-axis);
   font-size: 11px;
   font-family: var(--font-body);
 }
@@ -102,7 +102,7 @@
 
 .dailyLineDashboard {
   fill: none;
-  stroke: #94a3b8;
+  stroke: var(--chart-axis);
   stroke-width: 2.4;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -122,7 +122,7 @@
 }
 
 .point {
-  fill: var(--color-bg-base);
+  fill: var(--bg-surface);
   stroke: var(--color-macro-carbs);
   stroke-width: 2.5;
   pointer-events: none;
@@ -130,8 +130,8 @@
 }
 
 .pointDashboard {
-  fill: #94a3b8;
-  stroke: var(--color-surface-1);
+  fill: var(--chart-axis);
+  stroke: var(--bg-surface);
   stroke-width: 1.5;
   pointer-events: none;
   transition: r var(--transition-fast);
@@ -139,7 +139,7 @@
 
 .pointDashboardActive {
   fill: var(--color-text-primary);
-  stroke: #94a3b8;
+  stroke: var(--chart-axis);
   stroke-width: 2;
 }
 
@@ -194,7 +194,7 @@
   width: 14px;
   height: 4px;
   border-radius: 2px;
-  background: #94a3b8;
+  background: var(--chart-axis);
 }
 
 .swatchAvg {

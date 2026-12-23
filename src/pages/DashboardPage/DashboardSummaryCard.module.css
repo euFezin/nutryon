@@ -54,7 +54,7 @@
 }
 
 .metricLinkRow:hover {
-  background: rgba(148, 163, 184, 0.09);
+  background: var(--surface-hover-row);
 }
 
 .metricLabel {
@@ -85,8 +85,8 @@
   min-width: 0;
   padding: 0.75rem 0.72rem;
   border-radius: 0.95rem;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
 }
 
 .macroHeader {
@@ -202,8 +202,8 @@
   min-height: 2.35rem;
   padding: 0.45rem 0.75rem;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-muted);
   color: var(--color-text-secondary);
   font-size: 0.86rem;
   font-weight: 600;
@@ -215,7 +215,7 @@
 }
 
 .detailsTrigger:hover {
-  background: rgba(30, 41, 59, 0.7);
+  background: var(--surface-pill-neutral);
   border-color: var(--color-border-accent);
   color: var(--color-text-primary);
 }
@@ -270,7 +270,7 @@
   gap: 0.5rem;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--surface-panel-muted);
   border: 1px solid var(--color-border-subtle);
 }
 

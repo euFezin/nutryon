@@ -20,8 +20,8 @@
   z-index: 0;
   background: radial-gradient(
     ellipse 68% 58% at 50% 24%,
-    rgba(var(--streak-glow-rgb, 249, 115, 22), 0.3) 0%,
-    rgba(var(--streak-glow-rgb, 249, 115, 22), 0.11) 42%,
+    rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-peak, 0.3)) 0%,
+    rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-mid, 0.11)) 42%,
     transparent 72%
   );
   -webkit-mask-image: linear-gradient(
@@ -46,8 +46,8 @@
     height: 420px;
     background: radial-gradient(
       ellipse 62% 58% at 50% 26%,
-      rgba(var(--streak-glow-rgb, 249, 115, 22), 0.28) 0%,
-      rgba(var(--streak-glow-rgb, 249, 115, 22), 0.1) 42%,
+      rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-peak, 0.28)) 0%,
+      rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-mid, 0.1)) 42%,
       transparent 72%
     );
     -webkit-mask-image: linear-gradient(
@@ -96,8 +96,8 @@
   min-height: 38px !important;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: transparent;
+  border: 1px solid var(--border-hover);
+  background: var(--surface-control-ghost);
   color: var(--color-text-primary);
   display: inline-flex;
   align-items: center;
@@ -111,8 +111,8 @@
 }
 
 .circleExitBtn:hover {
-  border-color: rgba(148, 163, 184, 0.5);
-  background: rgba(148, 163, 184, 0.08);
+  border-color: var(--color-brand-primary);
+  background: var(--surface-hover-row);
 }
 
 .circleExitBtn:active {
@@ -140,7 +140,7 @@
   justify-content: center;
   background: radial-gradient(
     circle,
-    rgba(var(--streak-glow-rgb, 249, 115, 22), 0.32) 0%,
+    rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-peak, 0.32)) 0%,
     transparent 72%
   );
 }
@@ -158,15 +158,23 @@
   filter: drop-shadow(0 6px 18px rgba(var(--streak-glow-rgb, 249, 115, 22), 0.4));
 }
 
+:global(html[data-theme='light']) .flameImg {
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.16));
+}
+
 .heroCountBadge {
   font-family: var(--font-display);
   font-size: clamp(2.6rem, 7vw, 3.25rem);
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.04em;
-  color: #ffffff;
+  color: var(--color-text-primary);
   text-shadow: 0 6px 22px rgba(var(--streak-glow-rgb, 249, 115, 22), 0.42);
   font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme='light']) .heroCountBadge {
+  text-shadow: none;
 }
 
 .heroCount {
@@ -316,8 +324,8 @@
   height: 34px;
   min-height: 34px !important;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-control-ghost);
   color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
@@ -333,9 +341,9 @@
 .calendarCard {
   padding: var(--space-4);
   border-radius: 1.25rem;
-  background: rgba(12, 18, 30, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.36);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -389,7 +397,7 @@
 
 .calendarCellToday:not(.calendarCellActive) {
   border: 1.5px solid var(--streak-accent, #fb923c);
-  color: #ffffff;
+  color: var(--text-primary);
   font-weight: 800;
 }
 
@@ -400,7 +408,7 @@
 }
 
 .calendarCellToday.calendarCellActive .activeCheckCircle {
-  color: #0b1220;
+  color: var(--color-brand-text-on-primary);
 }
 
 /* ====== Dropdown Ver detalhes ====== */
@@ -420,8 +428,8 @@
   min-height: 44px;
   padding: 0.55rem 1.35rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-pill-glass);
   color: var(--color-text-primary);
   font-size: 0.92rem;
   font-weight: 700;
@@ -433,7 +441,7 @@
 
 .detailsDropdownTrigger:hover {
   border-color: rgba(var(--streak-glow-rgb, 249, 115, 22), 0.5);
-  background: rgba(30, 41, 59, 0.9);
+  background: var(--surface-pill-neutral);
 }
 
 .detailsChevron {
@@ -462,8 +470,9 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
 }
 
 .shieldsCard {
@@ -527,8 +536,8 @@
   gap: 6px;
   padding: var(--space-3);
   border-radius: 16px;
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   color: var(--color-text-primary);
   cursor: pointer;
   min-width: 0;
@@ -539,13 +548,13 @@
 }
 
 .flameTile:hover:not(:disabled) {
-  border-color: rgba(52, 211, 153, 0.45);
+  border-color: var(--color-border-accent);
 }
 
 .flameTileActive {
-  border-color: rgba(52, 211, 153, 0.85);
-  background: rgba(16, 185, 129, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  box-shadow: inset 0 0 0 1px var(--color-border-accent);
 }
 
 .flameTileLocked {
@@ -570,6 +579,10 @@
   -webkit-user-drag: none;
 }
 
+:global(html[data-theme='light']) .flameThumb {
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.14));
+}
+
 .flameTileLocked .flameThumb {
   filter: grayscale(0.75) brightness(0.6);
 }
@@ -581,8 +594,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: var(--surface-pill-glass);
+  border: 1px solid var(--border-hover);
   color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
@@ -610,8 +623,8 @@
 .presetBtn {
   padding: 0.68rem 0.5rem;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-text-secondary);
   font-size: 0.88rem;
   font-weight: 700;
@@ -619,8 +632,8 @@
 }
 
 .presetBtnActive {
-  border-color: rgba(52, 211, 153, 0.8);
-  background: rgba(16, 185, 129, 0.18);
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
   color: var(--color-brand-primary);
 }
 

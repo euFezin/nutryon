@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.29.0` — Tema Claro (`@nutryon_claro`), Glows/Gráficos Semânticos e Menus Rápidos da Dashboard
+- **Tema Claro (`tokens.css`, `UiPreferencesProvider`, `EditProfilePage`):** suporte a **`Escuro · Claro · Sistema`** (`themePreference` em `UserUiPreferences` sem migração do IndexedDB `v5`) com troca imediata de `data-theme` e `theme-color`, paleta `@nutryon_claro` (`#F4F6F9` / `#FFFFFF` / `#0F172A`) e acentos adaptados aos modos **Padrão** (esmeralda) e **Simplificado** (laranja).
+- **Glows, Halo do VIX, Gráficos e Contraste:** suavização de glows radiais no Tema Claro (`--glow-opacity-*`), halo discreto `--vix-light-halo` nas variantes do mascote VIX, tokens unificados nos gráficos (`--chart-*`), revisão completa de contraste em modais/alertas/Lojinha/Evolução/Hábitos e botões mais nítidos de adição no card de **Passos** simplificado.
+- **Menus Rápidos da Dashboard (`QuickHabitModals`):** novos modais minimalistas de **Peso** (stepper `±0,1 kg`, meta centralizada e remoção de observação/links), **Sono** (números grandes acima dos atalhos sem caixas extras) e **Passos** (stepper `±500` passos com atalhos abaixo).
+
 ### `v1.28.1` — Acabamento Desktop (`>= 1024px`), Histórico de Hábitos, Streaks e Páginas Públicas Midnight
 - **Navbar e Layout Desktop (`Navbar`, `ExercisesPage`, `App`):** barra superior desktop em `70px` a partir de `1024px` com proporções ampliadas, grade de 3 colunas alinhadas em `Exercícios` (`1280px`) e remoção do `<Footer />` global nas rotas internas autenticadas.
 - **Hábitos, Streaks e Páginas Públicas (`HabitsPage`, `StreaksPage`, `Sobre · Termos · Privacidade`):** limite padrão de 5 registros no histórico desktop de `Hábitos` com alternância **`Ver mais` / `Mostrar menos`**, glow radial contínuo sem cortes em `/streaks` e estilização *midnight* nas páginas institucionais.

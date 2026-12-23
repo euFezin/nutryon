@@ -21,9 +21,9 @@
 .quote {
   margin: 0;
   padding: 1.15rem 1.35rem;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--color-brand-primary);
-  background: rgba(16, 24, 39, 0.85);
+  background: var(--surface-card-midnight);
   border-radius: var(--scale-card-radius, 1.15rem);
   color: var(--color-text-primary);
   font-weight: 600;
@@ -60,8 +60,8 @@
 .methodologyItem {
   padding: 1.05rem 1.1rem;
   border-radius: 0.95rem;
-  background: rgba(11, 18, 32, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

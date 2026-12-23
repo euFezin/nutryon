@@ -4,8 +4,8 @@
   gap: 0.6rem;
   padding: 0.92rem 1rem;
   border-radius: 14px;
-  background: rgba(15, 23, 42, 0.54);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   min-width: 0;
 }
 
@@ -42,8 +42,8 @@
   min-height: 2.1rem;
   padding: 0;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(11, 18, 32, 0.62);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-control-ghost);
   color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
@@ -55,8 +55,8 @@
 
 .iconBtn:hover {
   color: var(--color-text-primary);
-  border-color: rgba(52, 211, 153, 0.45);
-  background: rgba(15, 23, 42, 0.88);
+  border-color: var(--color-border-accent);
+  background: var(--surface-pill-neutral);
 }
 
 .entryMetrics {
@@ -111,8 +111,8 @@
   gap: 5px;
   padding: 0.28rem 0.65rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(11, 18, 32, 0.55);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-control-ghost);
   color: var(--color-text-secondary);
   font-size: 0.78rem;
   font-weight: 700;
@@ -121,9 +121,9 @@
 }
 
 .detailsToggleBtn:hover {
-  border-color: rgba(56, 189, 248, 0.4);
+  border-color: var(--color-info-accent);
   color: var(--color-text-primary);
-  background: rgba(15, 23, 42, 0.85);
+  background: var(--surface-pill-neutral);
 }
 
 .chevronOpen {

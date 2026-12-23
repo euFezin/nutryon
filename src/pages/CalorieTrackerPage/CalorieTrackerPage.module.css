@@ -96,9 +96,9 @@
   margin-left: 0.2rem;
   padding: 0.2rem 0.6rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(52, 211, 153, 0.4);
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
@@ -109,8 +109,9 @@
 .summaryCard {
   padding: var(--scale-card-padding, 1.05rem) 1.15rem;
   border-radius: var(--scale-card-radius, 1.15rem);
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
 }
 
 .compactSummaryTop {
@@ -173,9 +174,9 @@
   gap: 7px;
   padding: 0.48rem 0.9rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(52, 211, 153, 0.38);
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -183,8 +184,8 @@
 }
 
 .suggestionsTriggerBtn:hover {
-  background: rgba(16, 185, 129, 0.24);
-  border-color: rgba(52, 211, 153, 0.65);
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-primary);
 }
 
 .catalogShortcutLink {
@@ -409,8 +410,9 @@
 .mealCard {
   padding: 1rem 1.1rem;
   border-radius: 1.15rem;
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
 }
 
 .mealHeader {
@@ -420,7 +422,7 @@
   gap: var(--space-3);
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .mealHeaderLeft {
@@ -471,7 +473,7 @@
   font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.2;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .mealMacrosLine {
@@ -509,7 +511,7 @@
   font-family: var(--font-display);
   font-size: 1.04rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-primary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -521,7 +523,7 @@
   gap: var(--space-2);
   margin-top: 0.85rem;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .mealFooterSecondary {
@@ -552,26 +554,26 @@
 }
 
 .mealPillAction {
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(30, 41, 59, 0.85);
-  color: #e2e8f0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-pill-neutral);
+  color: var(--text-secondary);
 }
 
 .mealPillAction:hover {
-  border-color: rgba(148, 163, 184, 0.42);
-  background: rgba(51, 65, 85, 0.85);
+  border-color: var(--border-hover);
+  background: var(--surface-hover-row);
 }
 
 .mealPillActionOutline {
-  border: 1px solid rgba(148, 163, 184, 0.26);
+  border: 1px solid var(--border-subtle);
   background: transparent;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .mealPillActionOutline:hover {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: rgba(148, 163, 184, 0.1);
-  color: #f8fafc;
+  border-color: var(--border-hover);
+  background: var(--surface-hover-row);
+  color: var(--text-primary);
 }
 
 .mealAddCircleBtn {
@@ -579,14 +581,14 @@
   height: 2.2rem;
   border-radius: 50%;
   border: none;
-  background: #10b981;
-  color: #052e16;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.34);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
   transition: transform var(--transition-fast), filter var(--transition-fast);
 }
 
@@ -635,7 +637,7 @@
   font-weight: 500;
   font-size: 0.92rem;
   line-height: 1.38;
-  color: #e2e8f0;
+  color: var(--text-primary);
   min-width: 0;
   word-break: break-word;
 }
@@ -650,7 +652,7 @@
 .itemKcal {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -694,8 +696,8 @@
   margin-top: 0.25rem;
   padding: 0.85rem;
   border-radius: 0.9rem;
-  background: #0b1220;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
 }
 
 .inlineMeasuresRow {
@@ -714,9 +716,9 @@
   min-height: 2.85rem;
   padding: 0.45rem 0.6rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: #101929;
-  color: #e2e8f0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
   text-align: center;
   cursor: pointer;
   transition:
@@ -747,13 +749,13 @@
 
 .inlineMeasureChip:hover,
 .inlineMeasureChipActive {
-  border-color: #34d399;
-  background: rgba(16, 185, 129, 0.14);
-  color: #ecfdf5;
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 .inlineMeasureChipActive .inlineMeasureAmt {
-  color: #a7f3d0;
+  color: var(--color-brand-accent-text);
 }
 
 .inlineStepperRow {
@@ -762,7 +764,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding-top: 0.45rem;
-  border-top: 1px dashed rgba(148, 163, 184, 0.18);
+  border-top: 1px dashed var(--border-subtle);
 }
 
 .inlineStepperLabel {
@@ -775,8 +777,8 @@
   display: inline-flex;
   align-items: center;
   border-radius: 0.7rem;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: #101929;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
   overflow: hidden;
 }
 
@@ -803,9 +805,9 @@
   min-width: 2.5rem;
   height: 2.1rem;
   padding: 0 0.45rem;
-  border-left: 1px solid rgba(148, 163, 184, 0.18);
-  border-right: 1px solid rgba(148, 163, 184, 0.18);
-  color: #fdba74;
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--color-simplified-accent);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -817,7 +819,7 @@
   gap: 0.55rem;
   width: 100%;
   padding-top: 0.45rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .inlineInputBox {
@@ -827,8 +829,8 @@
   min-width: 5.8rem;
   max-width: 9rem;
   border-radius: 0.7rem;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: #101929;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
   padding-right: 0.65rem;
   transition: border-color var(--transition-fast);
 }
@@ -883,9 +885,9 @@
   gap: 0.4rem;
   padding: 0.42rem 0.85rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(52, 211, 153, 0.42);
-  background: rgba(16, 185, 129, 0.14);
-  color: #6ee7b7;
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -893,16 +895,16 @@
 }
 
 .repeatYesterdayBtn:hover {
-  background: rgba(16, 185, 129, 0.24);
-  border-color: rgba(52, 211, 153, 0.65);
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-primary);
 }
 
 .customMealCard {
   padding: 1.05rem 1.15rem;
   border-radius: 1.15rem;
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.34);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
 }
 
 .customMealForm {
@@ -991,8 +993,8 @@
     width: 100%;
     padding: 4px;
     border-radius: var(--radius-pill);
-    background: rgba(13, 21, 34, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: var(--surface-panel-inset);
+    border: 1px solid var(--border-subtle);
     gap: 4px;
   }
 
@@ -1008,9 +1010,9 @@
   }
 
   .tabButtonActive {
-    border-color: rgba(52, 211, 153, 0.36);
-    background: rgba(16, 185, 129, 0.14);
-    color: #f8fafc;
+    border-color: var(--color-border-accent);
+    background: var(--color-brand-soft);
+    color: var(--text-primary);
     box-shadow: 0 0 12px rgba(16, 185, 129, 0.12);
   }
 

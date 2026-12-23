@@ -17,11 +17,11 @@
   gap: var(--space-3);
   padding: 0.6rem 0.9rem;
   border-radius: var(--radius-pill);
-  background: rgba(15, 23, 42, 0.94);
+  background: var(--surface-nav-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-elevated-pill);
   color: var(--color-text-primary);
   font-size: 0.85rem;
   line-height: 1.35;
@@ -34,7 +34,7 @@
 }
 
 .success .icon {
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .info {
@@ -77,9 +77,9 @@
   flex-shrink: 0;
   padding: 0.28rem 0.68rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;

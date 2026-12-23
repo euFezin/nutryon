@@ -30,6 +30,7 @@ import {
   NUTRYON_BACKUP_MAX_BYTES,
   NUTRYON_BACKUP_SCHEMA_VERSION,
   isValidSelectableStreakFlameTier,
+  isValidThemePreference,
   isValidToastDuration,
   sanitizeBottomNavItems,
   sanitizeFavoriteExerciseIds,
@@ -1008,6 +1009,7 @@ function validatePreferences(
     const rawToastDuration = raw.uiPreferences.toastDuration;
     const rawToast = raw.uiPreferences.toastMode;
     const rawMode = raw.uiPreferences.interfaceMode;
+    const rawThemePreference = raw.uiPreferences.themePreference;
     const rawMacro = raw.uiPreferences.simplifiedFocusMacro;
     const rawHousehold = raw.uiPreferences.householdMeasuresEnabled;
     const rawSimplifiedHousehold = raw.uiPreferences.simplifiedHouseholdMeasuresEnabled;
@@ -1037,6 +1039,7 @@ function validatePreferences(
         rawToast !== 'short' &&
         rawToast !== 'actions_only') ||
       (rawMode !== undefined && rawMode !== 'standard' && rawMode !== 'simplified') ||
+      (rawThemePreference !== undefined && typeof rawThemePreference !== 'string') ||
       (rawMacro !== undefined && rawMacro !== 'protein' && rawMacro !== 'carbs' && rawMacro !== 'fat') ||
       (rawHousehold !== undefined && typeof rawHousehold !== 'boolean') ||
       (rawSimplifiedHousehold !== undefined && typeof rawSimplifiedHousehold !== 'boolean') ||
@@ -1110,10 +1113,20 @@ function validatePreferences(
           ? null
           : undefined;
 
+    const sanitizedThemePreference =
+      rawThemePreference !== undefined
+        ? isValidThemePreference(rawThemePreference)
+          ? rawThemePreference
+          : 'dark'
+        : undefined;
+
     uiPreferences = {
       ...(sanitizedToastDuration !== undefined ? { toastDuration: sanitizedToastDuration } : {}),
       ...(rawToast !== undefined ? { toastMode: rawToast } : {}),
       ...(rawMode !== undefined ? { interfaceMode: rawMode } : {}),
+      ...(sanitizedThemePreference !== undefined
+        ? { themePreference: sanitizedThemePreference }
+        : {}),
       ...(rawMacro !== undefined ? { simplifiedFocusMacro: rawMacro } : {}),
       ...(rawHousehold !== undefined ? { householdMeasuresEnabled: rawHousehold } : {}),
       ...(rawSimplifiedHousehold !== undefined

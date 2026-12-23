@@ -4,6 +4,31 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.29.0] - 2026-12-23 — Tema Claro (`@nutryon_claro`), Padronização Semântica de Cards, Glows/Gráficos e Novos Menus Rápidos
+
+### Adicionado
+- **Seletor e Suporte Reativo de Tema (`uiPreferences.ts`, `backupValidators.ts`, `UiPreferencesProvider.tsx`, `EditProfilePage.tsx`):**
+  - Adicionado `themePreference` (`'dark' | 'light' | 'system'`, padrão `'dark'`) em `UserUiPreferences` sem migração do IndexedDB `v5`, com validação opcional de backup.
+  - Sincronização instantânea de `html[data-theme]`, `<meta name="theme-color">` (`#090a14` no escuro / `#F4F6F9` no claro) e listener para `prefers-color-scheme: light` no modo `Sistema`, mantendo rotas públicas deslogadas no Tema Escuro padrão.
+  - Nova linha **`Tema`** (`Escuro · Claro · Sistema`) em **Editar Perfil → Minhas Preferências** com seleção imediata sem recarregar a página.
+- **Paleta Semântica `@nutryon_claro` e Migração de CSS Modules (`tokens.css`, `reset.css`):**
+  - Tokens semânticos unificados (`--bg-base`, `--bg-surface`, `--bg-elevated`, `--border-subtle`, `--text-primary`, `--color-warning-surface`, `--color-warning-text`, `--color-success-soft`, `--color-success-text`, etc.) convertidos em toda a interface, cobrindo **Modo Padrão** (esmeralda `#059669` / `#10B981`) e **Modo Simplificado** (laranja `#EA580C` / `#F97316` com variantes claras das superfícies semânticas).
+
+### Alterado / Corrigido
+- **Glows Sutis, Halo do VIX e Gráficos entre Temas (`tokens.css`, `StreaksPage`, `StreakCelebrationModal`, `DailyWeeklySummaryModal`, `ShopPage`, `AddFoodModal`, `RecipeBuilderModal`, `LogExerciseModal`, `SuggestionCard`, `VixInteractiveAvatar`, `MeuVixPage`, `OnboardingPage`, gráficos SVG):**
+  - Introduzidos tokens `--glow-opacity-peak` / `--glow-opacity-mid` para suavizar halos radiais no Tema Claro em `/streaks`, pop-up de streak, `/loja`, resumo diário e detalhes de alimento/receita/exercício.
+  - Adicionado halo suave (`--vix-light-halo`) atrás dos avatares **VIX** no Tema Claro mantendo chamas, `NutryCoin` e itens da Lojinha limpos sem medalhões extras.
+  - Padronizados os eixos, grades e pontos de `WeightTrendChart`, `HabitTrendChart`, `CalorieHistoryChart`, `PerformanceCard` e `NutritionReportsSection` com `--chart-grid`, `--chart-axis`, `--chart-radar-grid` e `--chart-radar-axis`.
+- **Revisão de Contraste no Tema Claro e Modo Simplificado (`Modal`, `LogExerciseModal`, `ShopPage`, `AddFoodModal`, `HabitsPage`, `SimplifiedHabitsView`, `HabitMetricsSection`, `SimplifiedTrackerView`):**
+  - Corrigidos contrastes em `.formImmersive` dos detalhes de exercício, botões de saída (`×`) e retorno, barra da carteira e abas da Lojinha, avisos de alimentos crus/alertas, bloco *"Ajustar metas de referência"* em `/evolucao`, balão de fala do VIX, valores principais e atalho de métricas em `/habitos`, além de botões mais nítidos (`+ 1.000` / `+ 2.500 passos`) no card **Passos** de `SimplifiedHabitsView`.
+- **Redesenho dos Menus Suspensos Rápidos da Dashboard (`QuickHabitModals.tsx`, `QuickHabitModals.module.css`):**
+  - **`QuickWeightModal`:** título `Peso`, meta centralizada abaixo, stepper circular `−` / `+` de `±0,1 kg` com valor grande editável no centro e remoção de `Último peso`, `Observação (opcional)` e link externo.
+  - **`QuickSleepModal`:** números grandes de horas (`h`) e minutos (`min`) sem caixa ao redor posicionados acima dos atalhos (`6h · 7h · 7h30 · 8h · 9h`), removendo `Registro atual`, `Duração exata` e link para Hábitos.
+  - **`QuickStepsModal`:** total centralizado com stepper `−` / `+` de `±500` passos e atalhos (`+1.000`, `+2.500`) logo abaixo, removendo `Total atual` e link para Hábitos.
+
+### Testes
+- Adicionados `themePreference.test.ts` e `QuickHabitModals.test.tsx`; atualizado `VixProfileFlow.test.tsx` cobrindo alternância `Escuro · Claro · Sistema` em `/perfil/editar`.
+
 ## [1.28.1] - 2026-12-23 — Acabamento Desktop (`>= 1024px`), Histórico em Hábitos, Glow de Streaks e Páginas Públicas Midnight
 
 ### Alterado / Corrigido

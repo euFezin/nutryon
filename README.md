@@ -4,15 +4,16 @@ O **Nutryon** é um PWA de nutrição, hábitos diários e treino com foco em cl
 
 > "Nutryon is the successor to the original Vitracka project, rebuilt with a renewed architecture and a more focused purpose."
 
-Construído em identidade escura *midnight* com arquitetura modular e determinística — **sem Inteligência Artificial** e **sem backend externo** na linha `v1.x` — todo o funcionamento roda localmente no dispositivo via `IndexedDB v5`, com suporte nativo a **PWA (iOS e Android *standalone*)** e exportação/importação completa em JSON.
+Construído com **Tema Escuro (*midnight*)** e **Tema Claro (`Escuro · Claro · Sistema`)** em arquitetura modular e determinística — **sem Inteligência Artificial** e **sem backend externo** na linha `v1.x` — todo o funcionamento roda localmente no dispositivo via `IndexedDB v5`, com suporte nativo a **PWA (iOS e Android *standalone*)** e exportação/importação completa em JSON.
 
 ---
 
 ## Destaques da Aplicação
 
-- **Dois Modos de Experiência (`Padrão Analítico` & `Simplificado Mobile`):**
+- **Dois Modos de Experiência (`Padrão Analítico` & `Simplificado Mobile`) + Temas (`Escuro · Claro · Sistema`):**
   - **Modo Padrão:** painel analítico com anel calórico `360°`, mini-cards de macronutrientes, **Score de Saúde (`0–100`)** para alimentos com justificativas e `% VD` de micronutrientes, além de métricas detalhadas de treino (`kcal/min`, estimativa de frequência cardíaca, esforço e impacto na meta).
   - **Modo Simplificado (`<= 768px`):** interface enxuta de alto contraste laranja, macro principal alternável no topo, adição rápida de refeições com gaveta sob demanda e navegação otimizada (`BottomNav` personalizável).
+  - **Menus Rápidos na Dashboard:** ajuste direto de **Peso** (`±0,1 kg`), **Sono** (`h`/`min` e atalhos) e **Passos** (`±500` e somas rápidas) tanto no Tema Escuro quanto no Tema Claro.
 
 - **Catálogo Nutricional Verificado, Medidas Caseiras & Adição em Lote:**
   - Combina a **Tabela TACO (4ª ed. — 597 alimentos)**, seleção curada da **TBCA/USP (v7.2 — 2.389 alimentos)**, **suplementos esportivos genéricos** (com aviso explícito de referência) e **Meus alimentos** personalizados (`g` ou `ml`, duplicação rápida e favoritos), identificados por selo **Verificado**.
@@ -38,7 +39,7 @@ Construído em identidade escura *midnight* com arquitetura modular e determiní
 - **Linguagem:** TypeScript (`strict`)
 - **Interface & Build:** React 19, Vite 6, React Router 7
 - **PWA & Offline:** `vite-plugin-pwa` (Workbox `generateSW`, manifesto `standalone` e ícones iOS/Android)
-- **Estilização:** CSS Modules + Design Tokens (`src/styles/tokens.css`, tema escuro *midnight*)
+- **Estilização:** CSS Modules + Design Tokens (`src/styles/tokens.css`, Tema Escuro *midnight* e Tema Claro)
 - **Ícones & Ativos:** Lucide React + ativos locais (`public/assets/vix`, `streaks`, `loja`, `badges`)
 - **Persistência local:** IndexedDB (`v5` via `nutryon_local_db`) + LocalStorage / SessionStorage atrás de contratos assíncronos de repositório
 - **Criptografia local (protótipo):** PBKDF2-HMAC-SHA256 com salt individual via Web Crypto API

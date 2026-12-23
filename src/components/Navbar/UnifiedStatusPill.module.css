@@ -7,11 +7,11 @@
   min-height: 46px;
   padding: 5px 15px;
   border-radius: var(--radius-pill);
-  background: rgba(30, 41, 59, 0.84);
+  background: var(--surface-pill-glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.3);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-elevated-pill);
   flex-shrink: 0;
 }
 

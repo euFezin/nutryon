@@ -28,8 +28,8 @@
   min-height: 2.85rem;
   padding: 0.42rem 0.2rem;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(11, 18, 32, 0.85);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-text-secondary);
   font-size: 0.78rem;
   font-weight: 700;
@@ -37,9 +37,9 @@
 }
 
 .weekdayTabSelected {
-  border-color: #38bdf8;
+  border-color: var(--color-info-accent);
   background: rgba(56, 189, 248, 0.14);
-  color: #e0f2fe;
+  color: var(--color-info-accent);
 }
 
 .weekdayDot {
@@ -90,8 +90,8 @@
   min-height: 2.5rem;
   padding: 0.4rem 0.5rem;
   border-radius: 11px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(11, 18, 32, 0.8);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-text-muted);
   font-size: 0.82rem;
   font-weight: 700;
@@ -99,15 +99,15 @@
 }
 
 .modeBtnActive {
-  border-color: #22c55e;
-  background: rgba(34, 197, 94, 0.16);
-  color: #bbf7d0;
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 .modeBtnRest {
-  border-color: #38bdf8;
+  border-color: var(--color-info-accent);
   background: rgba(56, 189, 248, 0.14);
-  color: #bae6fd;
+  color: var(--color-info-accent);
 }
 
 .modeBtnNeutral {
@@ -152,8 +152,8 @@
   min-height: 2.15rem;
   padding: 0.32rem 0.72rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(11, 18, 32, 0.85);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-text-secondary);
   font-size: 0.8rem;
   font-weight: 600;
@@ -161,17 +161,17 @@
 }
 
 .chipBtnActive {
-  border-color: #34d399;
-  background: rgba(16, 185, 129, 0.18);
-  color: #ecfdf5;
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 .modeNote {
   margin: 0;
   padding: 0.85rem;
   border-radius: 12px;
-  background: rgba(11, 18, 32, 0.75);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--surface-panel-muted);
+  border: 1px solid var(--border-subtle);
   color: var(--color-text-muted);
   font-size: 0.86rem;
   line-height: 1.4;

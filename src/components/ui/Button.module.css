@@ -85,7 +85,7 @@
 
 .danger:hover:not(:disabled) {
   background: var(--color-danger);
-  color: var(--color-text-primary);
+  color: var(--color-brand-text-on-primary);
 }
 
 @media (max-width: 640px) {

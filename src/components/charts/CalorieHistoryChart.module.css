@@ -12,8 +12,8 @@
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   font-size: 0.85rem;
 }
 
@@ -61,12 +61,12 @@
 }
 
 .gridLine {
-  stroke: var(--color-border-subtle);
+  stroke: var(--chart-grid);
   stroke-width: 1;
 }
 
 .axisText {
-  fill: var(--color-text-muted);
+  fill: var(--chart-axis);
   font-size: 11px;
   font-family: var(--font-body);
 }

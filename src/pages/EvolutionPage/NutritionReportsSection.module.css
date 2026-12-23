@@ -5,8 +5,9 @@
 }
 
 .midnightCard {
-  background: linear-gradient(180deg, rgba(19, 30, 49, 0.85) 0%, #0b1220 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
   border-radius: 18px;
   display: flex;
   flex-direction: column;
@@ -17,7 +18,7 @@
   font-family: var(--font-display);
   font-size: 16.5px;
   font-weight: 800;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .controlsHeader {
@@ -38,9 +39,9 @@
 .periodBtn {
   padding: 5px 11px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(10, 16, 29, 0.8);
-  color: #94a3b8;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -51,13 +52,13 @@
 }
 
 .periodBtn:hover {
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .periodBtnActive {
-  border-color: rgba(52, 211, 153, 0.5);
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
+  border-color: var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 .dateRangeNav {
@@ -70,7 +71,7 @@
 .dateRangeLabel {
   font-size: 12.5px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .qualityStrip {
@@ -81,8 +82,8 @@
   flex-wrap: wrap;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(10, 16, 29, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
 }
 
 .qualityCounts {
@@ -97,16 +98,16 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
 .emptyNotice {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fcd34d;
+  background: var(--color-warning-surface);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
   font-size: 12.5px;
 }
 
@@ -118,8 +119,9 @@
 }
 
 .kpiCard {
-  background: linear-gradient(180deg, rgba(19, 30, 49, 0.85) 0%, #0b1220 100%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -130,28 +132,28 @@
 }
 
 .kpiCardEmerald {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.13) 0%, #0b1220 75%);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, var(--bg-surface) 78%);
   border-color: rgba(52, 211, 153, 0.34);
 }
 
 .kpiCardProtein {
-  background: linear-gradient(180deg, rgba(34, 197, 94, 0.13) 0%, #0b1220 75%);
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.12) 0%, var(--bg-surface) 78%);
   border-color: rgba(74, 222, 128, 0.32);
 }
 
 .kpiCardCarbs {
-  background: linear-gradient(180deg, rgba(6, 182, 212, 0.13) 0%, #0b1220 75%);
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.12) 0%, var(--bg-surface) 78%);
   border-color: rgba(34, 211, 238, 0.34);
 }
 
 .kpiCardFat {
-  background: linear-gradient(180deg, rgba(245, 158, 11, 0.13) 0%, #0b1220 75%);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, var(--bg-surface) 78%);
   border-color: rgba(251, 191, 36, 0.34);
 }
 
 .dayInspectorCard {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, #0b1220 100%);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-surface) 100%);
+  border: 1px solid var(--color-border-accent);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -170,7 +172,7 @@
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 800;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .dayInspectorStatus {
@@ -179,12 +181,12 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .dayInspectorEmpty {
   font-size: 12.5px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .dayInspectorStats {
@@ -199,12 +201,12 @@
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 800;
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .dayInspectorMacros {
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .qualityMetricsRow {
@@ -220,7 +222,7 @@
   gap: 7px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   min-width: 0;
 }
 
@@ -232,15 +234,15 @@
 }
 
 .qualityDotBrand {
-  background: #34d399;
+  background: var(--color-brand-primary);
 }
 
 .qualityDotWarning {
-  background: #fbbf24;
+  background: var(--color-warning-accent);
 }
 
 .qualityDotMuted {
-  background: #64748b;
+  background: var(--text-muted);
 }
 
 .cardHeaderRow {
@@ -254,19 +256,19 @@
 .kpiLabel {
   font-size: 11.5px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .kpiValue {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 800;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .kpiMeta {
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--text-muted);
   line-height: 1.3;
 }
 
@@ -278,8 +280,8 @@
 
 .methodBox {
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(10, 16, 29, 0.6);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-muted);
   overflow: hidden;
 }
 
@@ -292,7 +294,7 @@
   padding: 10px 12px;
   border: none;
   background: transparent;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -306,7 +308,7 @@
 }
 
 .methodChevron {
-  color: #94a3b8;
+  color: var(--text-muted);
   transition: transform var(--transition-fast);
   flex-shrink: 0;
 }
@@ -318,7 +320,7 @@
 .methodText {
   padding: 0 12px 12px;
   font-size: 12.5px;
-  color: #94a3b8;
+  color: var(--text-muted);
   line-height: 1.45;
 }
 
@@ -340,14 +342,14 @@
   gap: 5px;
   padding: 10px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
 }
 
 .qualityKpiValue {
   font-family: var(--font-display);
   font-size: 16px;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .emptyReportContent {
@@ -361,12 +363,12 @@
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 800;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .emptyReportText {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-muted);
   line-height: 1.45;
 }
 
@@ -423,14 +425,14 @@
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 800;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .forecastHeroValue {
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 800;
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .historyAccordionHeader {
@@ -473,8 +475,8 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(10, 16, 29, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
 }
 
 .dayMain {
@@ -494,12 +496,12 @@
 .dayDate {
   font-weight: 700;
   font-size: 13.5px;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .dayMacros {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .dayKcal {
@@ -507,7 +509,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 14px;
-  color: #f8fafc;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 

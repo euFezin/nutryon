@@ -22,6 +22,12 @@ export const TOAST_DURATION_MS: Record<ToastDuration, number> = {
 
 export type InterfaceMode = 'standard' | 'simplified';
 
+export type ThemePreference = 'dark' | 'light' | 'system';
+
+export function isValidThemePreference(value: unknown): value is ThemePreference {
+  return value === 'dark' || value === 'light' || value === 'system';
+}
+
 export type SimplifiedFocusMacro = 'protein' | 'carbs' | 'fat';
 
 export type BottomNavRouteId =
@@ -247,6 +253,7 @@ export interface UserUiPreferences {
   /** @deprecated convertido automaticamente para `toastDuration` na leitura. */
   toastMode?: ToastPreferenceMode;
   interfaceMode?: InterfaceMode;
+  themePreference?: ThemePreference;
   simplifiedFocusMacro?: SimplifiedFocusMacro;
   householdMeasuresEnabled?: boolean;
   simplifiedHouseholdMeasuresEnabled?: boolean;
@@ -274,6 +281,7 @@ export interface UserUiPreferences {
 export interface ResolvedUserUiPreferences {
   toastDuration: ToastDuration;
   interfaceMode: InterfaceMode;
+  themePreference: ThemePreference;
   simplifiedFocusMacro: SimplifiedFocusMacro;
   householdMeasuresEnabled: boolean;
   simplifiedHouseholdMeasuresEnabled: boolean;
@@ -301,6 +309,7 @@ export interface ResolvedUserUiPreferences {
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   toastDuration: '2s',
   interfaceMode: 'standard',
+  themePreference: 'dark',
   simplifiedFocusMacro: 'protein',
   householdMeasuresEnabled: false,
   simplifiedHouseholdMeasuresEnabled: true,
@@ -347,6 +356,9 @@ export function resolveUserUiPreferences(
   return {
     toastDuration: resolveToastDuration(raw?.toastDuration, raw?.toastMode),
     interfaceMode,
+    themePreference: isValidThemePreference(raw?.themePreference)
+      ? raw.themePreference
+      : DEFAULT_USER_UI_PREFERENCES.themePreference,
     simplifiedFocusMacro:
       raw?.simplifiedFocusMacro === 'carbs' || raw?.simplifiedFocusMacro === 'fat'
         ? raw.simplifiedFocusMacro

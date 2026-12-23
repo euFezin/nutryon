@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Award, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ShopError, ShopService, type ShopSummary } from '@/application/ShopService';
@@ -226,9 +226,7 @@ export function ShopPage() {
               >
                 <div
                   className={styles.visualStage}
-                  style={{
-                    background: `radial-gradient(circle at 50% 48%, ${item.glowColor} 0%, rgba(11, 18, 32, 0.25) 72%)`,
-                  }}
+                  style={{ '--shop-glow-color': item.glowColor } as CSSProperties}
                 >
                   <img
                     src={item.imagePath}

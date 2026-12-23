@@ -161,4 +161,81 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
       expect(prefs.exerciseWeeklyDaysByUser?.[userId]).toBe(6);
     });
   });
+
+  it('alterna Tema (Escuro, Claro, Sistema) em /perfil/editar atualizando data-theme e theme-color imediatamente', async () => {
+    const themeMeta = document.createElement('meta');
+    themeMeta.setAttribute('name', 'theme-color');
+    themeMeta.setAttribute('content', '#090a14');
+    document.head.appendChild(themeMeta);
+
+    const originalMatchMedia = window.matchMedia;
+    const matchListeners: Array<(e: MediaQueryListEvent) => void> = [];
+    let systemPrefersLight = true;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-color-scheme: light') ? systemPrefersLight : false,
+      media: query,
+      onchange: null,
+      addEventListener: (_ev: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          matchListeners.push(listener as (e: MediaQueryListEvent) => void);
+        }
+      },
+      removeEventListener: (_ev: string, listener: EventListenerOrEventListenerObject) => {
+        const idx = matchListeners.indexOf(listener as (e: MediaQueryListEvent) => void);
+        if (idx >= 0) matchListeners.splice(idx, 1);
+      },
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+
+    try {
+      renderApp('/perfil/editar');
+
+      expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
+      expect(document.documentElement.dataset.theme).toBe('dark');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Tema/i }));
+      const themeDialog = await screen.findByRole('dialog');
+      fireEvent.click(within(themeDialog).getByRole('radio', { name: /Claro/i }));
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('light');
+        expect(themeMeta.getAttribute('content')).toBe('#F4F6F9');
+      });
+
+      const prefsAfterLight = await bundle.repositories.preferences.getPreferences();
+      expect(prefsAfterLight.uiPreferencesByUser?.[userId]?.themePreference).toBe('light');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Tema/i }));
+      const themeDialog2 = await screen.findByRole('dialog');
+      fireEvent.click(within(themeDialog2).getByRole('radio', { name: /Sistema/i }));
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('light');
+      });
+
+      systemPrefersLight = false;
+      for (const listener of matchListeners) {
+        listener({ matches: false } as MediaQueryListEvent);
+      }
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('dark');
+        expect(themeMeta.getAttribute('content')).toBe('#090a14');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /^Tema/i }));
+      const themeDialog3 = await screen.findByRole('dialog');
+      fireEvent.click(within(themeDialog3).getByRole('radio', { name: /Escuro/i }));
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('dark');
+      });
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      themeMeta.remove();
+      document.documentElement.dataset.theme = 'dark';
+    }
+  });
 });

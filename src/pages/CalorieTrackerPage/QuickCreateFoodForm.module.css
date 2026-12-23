@@ -31,8 +31,8 @@
   min-height: 38px !important;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border-hover);
+  background: var(--surface-control-ghost);
   color: var(--color-text-primary);
   display: inline-flex;
   align-items: center;
@@ -45,8 +45,8 @@
 }
 
 .circleBtn:hover {
-  border-color: rgba(148, 163, 184, 0.5);
-  background: rgba(148, 163, 184, 0.16);
+  border-color: var(--border-hover);
+  background: var(--surface-hover-row);
 }
 
 .progressTrack {
@@ -64,16 +64,16 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.24);
+  background: var(--surface-track-subtle);
   cursor: pointer;
 }
 
 .progressSegActive {
-  background: #34d399;
+  background: var(--color-brand-primary);
 }
 
 :global(html[data-ui-mode='simplified']) .progressSegActive {
-  background: #f97316;
+  background: var(--color-simplified-primary);
 }
 
 .scrollBody {
@@ -138,8 +138,8 @@
   min-height: 2.85rem;
   padding: 0.55rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: #0d1524;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-text-secondary);
   font-size: 0.88rem;
   font-weight: 700;
@@ -151,15 +151,15 @@
 }
 
 .segBtnActive {
-  border-color: rgba(52, 211, 153, 0.72);
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
+  border-color: var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 :global(html[data-ui-mode='simplified']) .segBtnActive {
-  border-color: rgba(249, 115, 22, 0.72);
-  background: rgba(249, 115, 22, 0.16);
-  color: #fdba74;
+  border-color: var(--color-simplified-border);
+  background: var(--color-simplified-soft);
+  color: var(--color-simplified-accent);
 }
 
 .rowTwo {
@@ -180,7 +180,7 @@
   grid-template-columns: auto 1fr;
   gap: 0.75rem;
   padding-top: 0.85rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  border-top: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 560px) {

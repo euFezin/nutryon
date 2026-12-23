@@ -16,7 +16,7 @@
 
 .track {
   fill: none;
-  stroke: rgba(148, 163, 184, 0.16);
+  stroke: var(--surface-track-subtle);
   stroke-width: 11;
 }
 

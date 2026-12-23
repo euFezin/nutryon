@@ -84,8 +84,9 @@
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(20, 30, 46, 0.96) 0%, rgba(15, 23, 36, 0.98) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
   text-align: center;
   cursor: pointer;
   color: inherit;
@@ -115,12 +116,16 @@
   width: 100%;
   aspect-ratio: 1 / 0.86;
   border-radius: 12px;
-  background: #0b1220;
+  background: var(--surface-panel-inset);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   padding: var(--space-2);
+}
+
+:global(html[data-theme='light']) .thumbWrap {
+  background: radial-gradient(circle at 50% 50%, var(--vix-light-halo) 0%, var(--surface-panel-inset) 74%);
 }
 
 .thumbImg {
@@ -131,6 +136,10 @@
   object-fit: contain;
 }
 
+:global(html[data-theme='light']) .thumbImg {
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.14));
+}
+
 .vixCardLocked .thumbImg {
   filter: grayscale(0.45) brightness(0.42);
 }
@@ -138,7 +147,7 @@
 .lockOverlay {
   position: absolute;
   inset: 0;
-  background: rgba(2, 6, 23, 0.35);
+  background: rgba(15, 23, 42, 0.3);
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -149,9 +158,9 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #34d399;
+  background: var(--surface-pill-glass);
+  border: 1px solid var(--color-border-accent);
+  color: var(--color-brand-accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,8 +173,8 @@
   width: 1.55rem;
   height: 1.55rem;
   border-radius: 50%;
-  background: #22c55e;
-  color: #052e16;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;

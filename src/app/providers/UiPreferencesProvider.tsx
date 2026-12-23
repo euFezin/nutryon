@@ -20,9 +20,39 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
   const { user } = useAuth();
   const { preferences } = useRepositories();
   const isMobileViewport = useMediaQuery('(max-width: 768px)');
+  const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: light)').matches
+      : false,
+  );
   const [resolved, setResolved] = useState<ResolvedUserUiPreferences>(DEFAULT_USER_UI_PREFERENCES);
   const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
   const isSimplifiedActive = Boolean(user) && resolved.interfaceMode === 'simplified' && isMobileViewport;
+  const resolvedTheme: 'dark' | 'light' =
+    !user || resolved.themePreference === 'dark'
+      ? 'dark'
+      : resolved.themePreference === 'light'
+        ? 'light'
+        : systemPrefersLight
+          ? 'light'
+          : 'dark';
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+    setSystemPrefersLight(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      setSystemPrefersLight(event.matches);
+    };
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    mediaQuery.addListener?.(handleChange);
+    return () => mediaQuery.removeListener?.(handleChange);
+  }, []);
 
   const loadForUser = useCallback(async () => {
     if (!user) {
@@ -60,6 +90,21 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
     };
   }, [isSimplifiedActive]);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.theme = resolvedTheme;
+    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (metaThemeColor) {
+      metaThemeColor.setAttribute('content', resolvedTheme === 'light' ? '#F4F6F9' : '#090a14');
+    }
+    return () => {
+      delete document.documentElement.dataset.theme;
+      if (metaThemeColor) {
+        metaThemeColor.setAttribute('content', '#090a14');
+      }
+    };
+  }, [resolvedTheme]);
+
   const updateUiPreferences = useCallback(
     async (patch: Partial<UserUiPreferences>, targetUserId?: string) => {
       const effectiveUserId = targetUserId ?? user?.id;
@@ -94,10 +139,18 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
       ...resolved,
       isMobileViewport,
       isSimplifiedActive,
+      resolvedTheme,
       loadedForUserId,
       updateUiPreferences,
     }),
-    [resolved, isMobileViewport, isSimplifiedActive, loadedForUserId, updateUiPreferences],
+    [
+      resolved,
+      isMobileViewport,
+      isSimplifiedActive,
+      resolvedTheme,
+      loadedForUserId,
+      updateUiPreferences,
+    ],
   );
 
   return (

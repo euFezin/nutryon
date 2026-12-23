@@ -14,6 +14,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
 html[data-ui-mode='simplified'] {
   font-size: 17px;
 }
