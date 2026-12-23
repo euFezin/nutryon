@@ -264,8 +264,14 @@ export function getAtwaterDiscrepancyWarning(
   return null;
 }
 
+const tacoToCatalogCache = new WeakMap<TacoFood, CatalogFood>();
+const tbcaToCatalogCache = new WeakMap<TbcaFood, CatalogFood>();
+
 export function tacoFoodToCatalogFood(food: TacoFood): CatalogFood {
-  return {
+  const cached = tacoToCatalogCache.get(food);
+  if (cached) return cached;
+
+  const converted: CatalogFood = {
     id: food.id,
     source: 'taco',
     tacoCode: food.tacoCode,
@@ -278,10 +284,15 @@ export function tacoFoodToCatalogFood(food: TacoFood): CatalogFood {
     servingGrams: null,
     per100g: food.per100g,
   };
+  tacoToCatalogCache.set(food, converted);
+  return converted;
 }
 
 export function tbcaFoodToCatalogFood(food: TbcaFood): CatalogFood {
-  return {
+  const cached = tbcaToCatalogCache.get(food);
+  if (cached) return cached;
+
+  const converted: CatalogFood = {
     id: food.id,
     source: 'tbca',
     tacoCode: null,
@@ -294,6 +305,8 @@ export function tbcaFoodToCatalogFood(food: TbcaFood): CatalogFood {
     servingGrams: null,
     per100g: food.per100g,
   };
+  tbcaToCatalogCache.set(food, converted);
+  return converted;
 }
 
 export function genericSupplementToCatalogFood(supplement: GenericSupplementFood): CatalogFood {

@@ -35,7 +35,6 @@ import {
 import { MemoriesCard } from './MemoriesCard';
 import { PerformanceCard } from './PerformanceCard';
 import { SuggestionCard } from './SuggestionCard';
-import { TodayWorkoutCard } from './TodayWorkoutCard';
 import { WeeklyRoutineModal } from './WeeklyRoutineModal';
 import styles from './ExercisesPage.module.css';
 
@@ -154,11 +153,6 @@ export function ExercisesPage() {
   const todayEntries = useMemo(
     () => allEntries.filter((entry) => entry.date === today),
     [allEntries, today],
-  );
-
-  const todayEstimatedKcal = useMemo(
-    () => todayEntries.reduce((sum, item) => sum + (item.estimatedKcal ?? 0), 0),
-    [todayEntries],
   );
 
   const suggestion = useMemo(
@@ -317,34 +311,6 @@ export function ExercisesPage() {
     }
   }
 
-  async function handleDuplicateEntry(entry: ExerciseEntry) {
-    if (!user) return;
-    setError(null);
-    try {
-      const duplicated = await exerciseService.duplicateExerciseEntry(user.id, entry.id, selectedDate);
-      await loadData();
-      notifyStreakRefresh();
-      showToast({
-        message: 'Treino repetido',
-        tone: 'success',
-        action: {
-          label: 'Desfazer',
-          onClick: async () => {
-            await exerciseService.deleteExerciseEntry(user.id, duplicated.id);
-            await loadData();
-            notifyStreakRefresh();
-          },
-        },
-      });
-    } catch (err) {
-      setError(
-        err instanceof ExerciseValidationError
-          ? err.message
-          : 'Não foi possível repetir o treino.',
-      );
-    }
-  }
-
   async function handleDeleteEntry(entry: ExerciseEntry) {
     if (!user) return;
     setError(null);
@@ -417,14 +383,15 @@ export function ExercisesPage() {
         )}
 
         <div className={styles.cardsGrid}>
-          <div className={styles.leftColumn}>
+          <div className={styles.slotSuggestion}>
             <SuggestionCard
               suggestion={suggestion}
               weekActiveDays={weekActiveDays}
               weeklyDaysGoal={weeklyDaysGoal}
               weekMinutes={weekMinutes}
               weekEstimatedKcal={weekEstimatedKcal}
-              todayEstimatedKcal={todayEstimatedKcal}
+              todayPlan={todayRoutinePlan}
+              todayEntries={todayEntries}
               simplifiedMode={isSimplifiedActive}
               onEditWeeklyGoal={() => setGoalModalOpen(true)}
               onRegisterSuggested={(filter, muscles, activityId) =>
@@ -435,12 +402,6 @@ export function ExercisesPage() {
                   targetDate: selectedDate,
                 })
               }
-            />
-
-            <TodayWorkoutCard
-              todayPlan={todayRoutinePlan}
-              todayEntries={todayEntries}
-              simplifiedMode={isSimplifiedActive}
               onStartTodayWorkout={(muscles) =>
                 openNewLogModal({
                   filter: 'strength',
@@ -463,7 +424,7 @@ export function ExercisesPage() {
             />
           </div>
 
-          <div className={styles.rightColumn} ref={memoriesAnchorRef}>
+          <div className={styles.slotMemories} ref={memoriesAnchorRef}>
             <MemoriesCard
               entries={allEntries}
               today={today}
@@ -473,10 +434,11 @@ export function ExercisesPage() {
               onSelectDate={setSelectedDate}
               onOpenNewLog={() => openNewLogModal({ targetDate: selectedDate })}
               onEditEntry={openEditLogModal}
-              onDuplicateEntry={(item) => void handleDuplicateEntry(item)}
               onDeleteEntry={(item) => void handleDeleteEntry(item)}
             />
+          </div>
 
+          <div className={styles.slotPerformance}>
             <PerformanceCard
               entries={allEntries}
               today={today}

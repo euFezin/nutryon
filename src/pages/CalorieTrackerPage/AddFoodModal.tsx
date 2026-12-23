@@ -371,6 +371,66 @@ const FoodResultsList = memo(function FoodResultsList({
   );
 });
 
+interface FoodSearchFieldProps {
+  syncVersion: number;
+  syncedValue: string;
+  autoFocus?: boolean;
+  wrapRef: { current: HTMLDivElement | null };
+  liveValueRef: { current: string };
+  onDebouncedChange: (value: string) => void;
+}
+
+const FoodSearchField = memo(function FoodSearchField({
+  syncVersion,
+  syncedValue,
+  autoFocus,
+  wrapRef,
+  liveValueRef,
+  onDebouncedChange,
+}: FoodSearchFieldProps) {
+  const [localValue, setLocalValue] = useState(() => liveValueRef.current || syncedValue);
+  const lastSyncVersionRef = useRef(syncVersion);
+
+  useEffect(() => {
+    if (lastSyncVersionRef.current !== syncVersion) {
+      lastSyncVersionRef.current = syncVersion;
+      setLocalValue(syncedValue);
+      liveValueRef.current = syncedValue;
+    }
+  }, [liveValueRef, syncVersion, syncedValue]);
+
+  useEffect(() => {
+    if (localValue === '') {
+      onDebouncedChange('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      onDebouncedChange(localValue);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [localValue, onDebouncedChange]);
+
+  return (
+    <div ref={wrapRef} className={styles.searchFieldBox}>
+      <Search size={17} aria-hidden="true" className={styles.searchFieldIcon} />
+      <input
+        aria-label="Pesquisar alimento"
+        type="search"
+        enterKeyHint="search"
+        className={styles.searchFieldInput}
+        placeholder="Qual alimento você comeu?"
+        value={localValue}
+        onChange={(e) => {
+          const nextVal = e.target.value;
+          liveValueRef.current = nextVal;
+          setLocalValue(nextVal);
+        }}
+        autoFocus={autoFocus}
+      />
+    </div>
+  );
+});
+
 export function AddFoodModal({
   userId,
   mealName,
@@ -416,11 +476,20 @@ export function AddFoodModal({
 
   const [mobileStep, setMobileStep] = useState<MobileStep>('browse');
   const [hasVisitedConfirmStep, setHasVisitedConfirmStep] = useState(false);
-  const [query, setQuery] = useState('');
+  const [searchSyncState, setSearchSyncState] = useState({ version: 0, value: '' });
+  const liveQueryRef = useRef('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState('');
   const [sourceFilter, setSourceFilter] = useState<CollectionFilterValue>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const handleDebouncedQueryChange = useCallback((nextQuery: string) => {
+    setDebouncedQuery((prev) => {
+      if (prev === nextQuery) return prev;
+      setVisibleCount(PAGE_SIZE);
+      return nextQuery;
+    });
+  }, []);
 
   // Pré-carregamento isolado ao ciclo de vida do modal (sempre atualizado ao reabrir o modal)
   const [preloadedCustomFoods, setPreloadedCustomFoods] = useState<CustomFood[] | null>(null);
@@ -563,7 +632,11 @@ export function AddFoodModal({
     async function loadPreloadedData() {
       const customList = await trackerService.listUserCustomFoods(userId);
       if (!mounted) return;
-      setPreloadedCustomFoods(customList);
+      setPreloadedCustomFoods((prev) => {
+        if (!prev || prev.length === 0) return customList;
+        const existingIds = new Set(customList.map((item) => item.id));
+        return [...prev.filter((item) => !existingIds.has(item.id)), ...customList];
+      });
 
       const [favResult, recentResult] = await Promise.all([
         favoriteService
@@ -583,18 +656,6 @@ export function AddFoodModal({
       mounted = false;
     };
   }, [trackerService, favoriteService, userId]);
-
-  // Debounce leve somente para digitação no campo de busca (limpeza imediata quando vazio)
-  useEffect(() => {
-    if (query === '') {
-      setDebouncedQuery('');
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(query);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [query]);
 
   // Visão dedicada da aba Recentes (síncrona em memória, ordem mais recente quando sem busca)
   const recentView = useMemo(() => {
@@ -675,29 +736,6 @@ export function AddFoodModal({
     };
   }, [favoriteFoods, category, debouncedQuery]);
 
-  // Cache de categorias por fonte para evitar re-escanear catálogos inteiros a cada tecla digitada
-  const [catalogCategories, setCatalogCategories] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (sourceFilter === 'recent' || sourceFilter === 'favorites') {
-      setCatalogCategories(null);
-      return;
-    }
-    if ((sourceFilter === 'all' || sourceFilter === 'custom') && preloadedCustomFoods === null) {
-      return;
-    }
-    let mounted = true;
-    void trackerService
-      .listCategoriesBySource(userId, sourceFilter, preloadedCustomFoods ?? undefined)
-      .then((cats) => {
-        if (mounted) {
-          setCatalogCategories(cats);
-        }
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [trackerService, userId, sourceFilter, preloadedCustomFoods]);
-
   // Coleções locais (Recentes e Favoritos) sincronizam imediatamente sem buscar TACO/TBCA
   useEffect(() => {
     if (sourceFilter === 'recent') {
@@ -769,12 +807,9 @@ export function AddFoodModal({
     const catalogSource: 'all' | FoodSource = sourceFilter;
 
     async function runSearch() {
-      const effectiveCategory =
-        category && catalogCategories ? (catalogCategories.includes(category) ? category : '') : category;
-
       const res = await trackerService.searchCatalogWithMeta(userId, {
         query: debouncedQuery,
-        category: effectiveCategory || undefined,
+        category: category || undefined,
         source: catalogSource,
         limit: visibleCount,
         preloadedCustomFoods: customFoodsArg,
@@ -783,13 +818,10 @@ export function AddFoodModal({
 
       if (!mounted || seq !== searchSeqRef.current) return;
 
-      if (effectiveCategory !== category) {
-        setCategory('');
-      }
       setSearchResult(res);
       setSearching(false);
       setSelectedFood((prev) => {
-        if (prev && res.items.some((f) => f.id === prev.id)) {
+        if (prev && (prev.source === 'custom' || res.items.some((f) => f.id === prev.id))) {
           return prev;
         }
         if (useSimplifiedModalRef.current) {
@@ -812,7 +844,6 @@ export function AddFoodModal({
     userId,
     debouncedQuery,
     category,
-    catalogCategories,
     sourceFilter,
     preloadedCustomFoods,
     favoritesReady,
@@ -865,7 +896,7 @@ export function AddFoodModal({
     setShowVisualGuide(false);
   }, [selectedFood?.id, selectedFood?.source]);
 
-  const hasActiveFilters = query.trim() !== '' || category !== '' || sourceFilter !== 'all';
+  const hasActiveFilters = debouncedQuery.trim() !== '' || category !== '' || sourceFilter !== 'all';
   const canCreateCustom = trackerService.canCreateCustomFood();
 
   const handleToggleHouseholdMode = useCallback(() => {
@@ -977,7 +1008,8 @@ export function AddFoodModal({
       setShowQuickCreate(false);
       setSourceFilter('all');
       setCategory('');
-      setQuery('');
+      liveQueryRef.current = '';
+      setSearchSyncState((prev) => ({ version: prev.version + 1, value: '' }));
       setDebouncedQuery('');
       setSelectedFood(catalogFood);
       setSelectedMeasureId(null);
@@ -1103,13 +1135,31 @@ export function AddFoodModal({
   }, []);
 
   const handleClearFilters = useCallback(() => {
-    setQuery('');
+    liveQueryRef.current = '';
+    setSearchSyncState((prev) => ({ version: prev.version + 1, value: '' }));
     setDebouncedQuery('');
     setCategory('');
     setSourceFilter('all');
     setVisibleCount(PAGE_SIZE);
     setError(null);
   }, []);
+
+  const handleOpenQuickCreateEmpty = useCallback(() => {
+    setQuickCreatePrefill(null);
+    setShowQuickCreate(true);
+  }, []);
+
+  const handleOpenSupplementPrefill = useCallback(
+    (prefill: SupplementLabelPrefill, nameOverride?: string) => {
+      setQuickCreatePrefill({
+        ...prefill,
+        name: (nameOverride?.trim() || prefill.name).slice(0, 120),
+      });
+      setShowQuickCreate(true);
+      setMobileStep('browse');
+    },
+    [],
+  );
 
   const handleToggleFavorite = useCallback(
     async (food: CatalogFood) => {
@@ -1317,7 +1367,8 @@ export function AddFoodModal({
     preserveGramsOnNextSelectRef.current = gramsTouchedRef.current;
     setSourceFilter('all');
     setCategory('');
-    setQuery(rootTerm);
+    liveQueryRef.current = rootTerm;
+    setSearchSyncState((prev) => ({ version: prev.version + 1, value: rootTerm }));
     setDebouncedQuery(rootTerm);
     setVisibleCount(PAGE_SIZE);
     setError(null);
@@ -1600,22 +1651,14 @@ export function AddFoodModal({
         {showBrowseArea && (
           <div className={styles.simplifiedTopControls}>
             {!showQuickCreate && (
-              <div ref={searchWrapRef} className={styles.searchFieldBox}>
-                <Search size={17} aria-hidden="true" className={styles.searchFieldIcon} />
-                <input
-                  aria-label="Pesquisar alimento"
-                  type="search"
-                  enterKeyHint="search"
-                  className={styles.searchFieldInput}
-                  placeholder="Qual alimento você comeu?"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                  autoFocus={!useSimplifiedModal && !isMobileLayout}
-                />
-              </div>
+              <FoodSearchField
+                syncVersion={searchSyncState.version}
+                syncedValue={searchSyncState.value}
+                autoFocus={!useSimplifiedModal && !isMobileLayout}
+                wrapRef={searchWrapRef}
+                liveValueRef={liveQueryRef}
+                onDebouncedChange={handleDebouncedQueryChange}
+              />
             )}
 
             <div
@@ -1708,7 +1751,7 @@ export function AddFoodModal({
 
         {showQuickCreate && showBrowseArea ? (
           <QuickCreateFoodForm
-            initialName={quickCreatePrefill?.name ?? query.trim()}
+            initialName={quickCreatePrefill?.name ?? liveQueryRef.current.trim()}
             initialPrefill={quickCreatePrefill}
             onCreate={handleQuickCreateFood}
             onCancel={() => {
@@ -1758,26 +1801,8 @@ export function AddFoodModal({
                 onExploreCatalog={handleExploreCatalog}
                 onLoadMore={handleLoadMore}
                 onClearFilters={handleClearFilters}
-                onOpenQuickCreate={
-                  canCreateCustom
-                    ? () => {
-                        setQuickCreatePrefill(null);
-                        setShowQuickCreate(true);
-                      }
-                    : undefined
-                }
-                onOpenSupplementPrefill={
-                  canCreateCustom
-                    ? (prefill, nameOverride) => {
-                        setQuickCreatePrefill({
-                          ...prefill,
-                          name: (nameOverride?.trim() || prefill.name).slice(0, 120),
-                        });
-                        setShowQuickCreate(true);
-                        setMobileStep('browse');
-                      }
-                    : undefined
-                }
+                onOpenQuickCreate={canCreateCustom ? handleOpenQuickCreateEmpty : undefined}
+                onOpenSupplementPrefill={canCreateCustom ? handleOpenSupplementPrefill : undefined}
                 onKeyDown={handleResultsKeyDown}
               />
 

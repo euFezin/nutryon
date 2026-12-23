@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Activity, Clock, Flame } from 'lucide-react';
+import { Activity, ChevronDown, Clock, Flame } from 'lucide-react';
 import { Badge } from '@/components/ui';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import {
   buildMusclePerformanceSummary,
   type DetailedMusclePerformanceItem,
-  type LegacyMusclePerformanceItem,
+  type SimplifiedMusclePerformanceItem,
 } from '@/domain/exercises/muscleRecovery';
 import type { ExerciseEntry, ISODateString, MuscleRecoveryStatus } from '@/domain/types';
 import styles from './PerformanceCard.module.css';
@@ -19,6 +19,22 @@ export interface PerformanceCardProps {
 type PerformanceViewTab = 'activity' | 'recovery';
 
 const MAX_BAR_SESSIONS = 3;
+const COMPACT_SUBGROUP_LIMIT = 6;
+const DEFAULT_PRIORITY_GROUPS = new Set([
+  'upper_chest',
+  'upper_back',
+  'anterior_deltoids',
+  'biceps',
+  'abs',
+  'quadriceps',
+]);
+
+function getRecoveryPriority(status: MuscleRecoveryStatus): number {
+  if (status === 'fatigued') return 0;
+  if (status === 'recovering') return 1;
+  if (status === 'ready') return 2;
+  return 3;
+}
 
 function buildRadarCoordinates(
   values: readonly number[],
@@ -70,7 +86,7 @@ function getDetailedBarClass(item: DetailedMusclePerformanceItem, tab: Performan
   return styles.fillMuted;
 }
 
-function getLegacyBarClass(item: LegacyMusclePerformanceItem): string {
+function getSimplifiedBarClass(item: SimplifiedMusclePerformanceItem): string {
   if (item.activityIntensity === 'vigorous') return styles.fillOrange;
   if (item.activityIntensity === 'moderate') return styles.fillGreen;
   if (item.activityIntensity === 'light') return styles.fillCyan;
@@ -79,6 +95,7 @@ function getLegacyBarClass(item: LegacyMusclePerformanceItem): string {
 
 export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceCardProps) {
   const [tab, setTab] = useState<PerformanceViewTab>('activity');
+  const [showAllSubgroups, setShowAllSubgroups] = useState(false);
 
   const summary = useMemo(
     () => buildMusclePerformanceSummary(entries, today),
@@ -86,6 +103,27 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
   );
 
   const effectiveTab: PerformanceViewTab = simplifiedMode ? 'activity' : tab;
+
+  const visibleDetailedItems = useMemo(() => {
+    if (showAllSubgroups || summary.detailedItems.length <= COMPACT_SUBGROUP_LIMIT) {
+      return summary.detailedItems;
+    }
+
+    const prioritized = [...summary.detailedItems].sort((a, b) => {
+      if (effectiveTab === 'recovery') {
+        const diff = getRecoveryPriority(a.recoveryStatus) - getRecoveryPriority(b.recoveryStatus);
+        if (diff !== 0) return diff;
+      }
+      if (b.sessionsLast7Days !== a.sessionsLast7Days) {
+        return b.sessionsLast7Days - a.sessionsLast7Days;
+      }
+      const aDefault = DEFAULT_PRIORITY_GROUPS.has(a.group) ? 0 : 1;
+      const bDefault = DEFAULT_PRIORITY_GROUPS.has(b.group) ? 0 : 1;
+      return aDefault - bDefault;
+    });
+
+    return prioritized.slice(0, COMPACT_SUBGROUP_LIMIT);
+  }, [effectiveTab, showAllSubgroups, summary.detailedItems]);
   const onlyCardioOrEmpty =
     !summary.hasMuscularData7d &&
     (!summary.hasAnyMuscularHistory || effectiveTab === 'activity') &&
@@ -122,8 +160,8 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
 
         <Badge variant="neutral">
           {simplifiedMode
-            ? `${summary.legacyTrainedLast7Days}/${summary.totalLegacyGroups} regiões`
-            : `${summary.detailedTrainedLast7Days}/${summary.totalDetailedGroups} subgrupos`}
+            ? `${summary.simplifiedTrainedLast7Days}/${summary.totalSimplifiedGroups} grupos`
+            : `${summary.detailedTrainedLast7Days}/${summary.totalDetailedGroups} grupos`}
         </Badge>
       </div>
 
@@ -179,8 +217,8 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
           </div>
         </div>
       ) : simplifiedMode ? (
-        <div className={styles.barsList} role="list" aria-label="Atividade por região muscular">
-          {summary.legacyItems.map((item) => {
+        <div className={styles.barsList} role="list" aria-label="Atividade por grupo muscular">
+          {summary.simplifiedItems.map((item) => {
             const pct = Math.min(100, Math.round((item.sessionsLast7Days / MAX_BAR_SESSIONS) * 100));
             return (
               <div key={item.group} className={styles.barRow} role="listitem">
@@ -190,7 +228,7 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
                 </div>
                 <div className={styles.barTrack} aria-hidden="true">
                   <div
-                    className={`${styles.barFill} ${getLegacyBarClass(item)}`}
+                    className={`${styles.barFill} ${getSimplifiedBarClass(item)}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -276,8 +314,17 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
             </p>
           )}
 
-          <div className={styles.subgroupsGrid} role="list" aria-label="21 subgrupos musculares">
-            {summary.detailedItems.map((item) => {
+          <div
+            id="performance-subgroups-list"
+            className={styles.subgroupsGrid}
+            role="list"
+            aria-label={
+              showAllSubgroups
+                ? `${summary.detailedItems.length} grupos musculares`
+                : 'Principais grupos musculares'
+            }
+          >
+            {visibleDetailedItems.map((item) => {
               const fillPct =
                 effectiveTab === 'activity'
                   ? Math.min(100, Math.round((item.sessionsLast7Days / MAX_BAR_SESSIONS) * 100))
@@ -308,6 +355,27 @@ export function PerformanceCard({ entries, today, simplifiedMode }: PerformanceC
               );
             })}
           </div>
+
+          {summary.detailedItems.length > COMPACT_SUBGROUP_LIMIT && (
+            <button
+              type="button"
+              className={styles.expandSubgroupsBtn}
+              aria-expanded={showAllSubgroups}
+              aria-controls="performance-subgroups-list"
+              onClick={() => setShowAllSubgroups((prev) => !prev)}
+            >
+              <span>
+                {showAllSubgroups
+                  ? 'Mostrar resumo'
+                  : `Ver todos os ${summary.detailedItems.length} grupos`}
+              </span>
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={showAllSubgroups ? styles.chevronOpen : ''}
+              />
+            </button>
+          )}
         </>
       )}
     </section>

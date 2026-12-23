@@ -1,8 +1,7 @@
 import rawCompendium from '@/data/exercises/exercise-compendium.json';
 import {
   ALL_VALID_MUSCLE_GROUP_SET,
-  LEGACY_MUSCLE_GROUPS,
-  MUSCLE_LABELS,
+  SIMPLIFIED_MUSCLE_GROUPS,
   getMuscleDisplayLabel,
   isValidMuscleGroupKey,
 } from '@/domain/exercises/muscleGroups';
@@ -70,15 +69,15 @@ export const EXERCISE_ESTIMATE_DISCLAIMER =
 
 export const DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL = 4;
 
-export const MUSCLE_GROUPS: readonly MuscleGroupMeta[] = LEGACY_MUSCLE_GROUPS.map((key) => ({
+export const MUSCLE_GROUPS: readonly MuscleGroupMeta[] = SIMPLIFIED_MUSCLE_GROUPS.map((key) => ({
   key,
-  label: MUSCLE_LABELS[key],
+  label: getMuscleDisplayLabel(key, true),
 }));
 
 export const MUSCLE_GROUP_SET: ReadonlySet<MuscleGroup> = ALL_VALID_MUSCLE_GROUP_SET;
 
-export function getMuscleGroupLabel(group: MuscleGroup): string {
-  return getMuscleDisplayLabel(group);
+export function getMuscleGroupLabel(group: MuscleGroup, simplifiedMode = false): string {
+  return getMuscleDisplayLabel(group, simplifiedMode);
 }
 
 export function normalizeMuscleGroups(groups?: readonly MuscleGroup[] | null): MuscleGroup[] {
@@ -181,6 +180,10 @@ export function getCompendiumCatalog(): readonly CompendiumExerciseItem[] {
   return COMPENDIUM_CATALOG;
 }
 
+export function formatExercisePickerDisplayName(rawName: string): string {
+  return stripIntensityFromName(rawName);
+}
+
 function stripIntensityFromName(rawName: string): string {
   let cleaned = rawName
     .replace(
@@ -209,6 +212,8 @@ function stripIntensityFromName(rawName: string): string {
   return cleaned;
 }
 
+let cachedDeduplicatedPicker: CompendiumExerciseItem[] | null = null;
+
 /**
  * Mescla variações redundantes de intensidade (ex.: musculação leve/moderada/vigorosa)
  * para exibição no seletor de treino, mantendo códigos históricos intactos no catálogo.
@@ -216,6 +221,10 @@ function stripIntensityFromName(rawName: string): string {
 export function getDeduplicatedPickerExercises(
   catalog: readonly CompendiumExerciseItem[] = COMPENDIUM_CATALOG,
 ): CompendiumExerciseItem[] {
+  if (catalog === COMPENDIUM_CATALOG && cachedDeduplicatedPicker) {
+    return cachedDeduplicatedPicker;
+  }
+
   const groups = new Map<string, CompendiumExerciseItem[]>();
   const orderedKeys: string[] = [];
 
@@ -231,7 +240,7 @@ export function getDeduplicatedPickerExercises(
     }
   }
 
-  return orderedKeys.map((key) => {
+  const result = orderedKeys.map((key) => {
     const items = groups.get(key)!;
     if (items.length === 1) {
       return items[0];
@@ -255,6 +264,11 @@ export function getDeduplicatedPickerExercises(
       searchAliases: mergedAliases,
     };
   });
+
+  if (catalog === COMPENDIUM_CATALOG) {
+    cachedDeduplicatedPicker = result;
+  }
+  return result;
 }
 
 export function getCompendiumExerciseByCode(code: string): CompendiumExerciseItem | null {

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Button, Input, Modal } from '@/components/ui';
 import {
   DETAILED_MUSCLE_CLUSTERS,
-  LEGACY_MUSCLE_GROUPS,
   MUSCLE_LABELS,
-  collapseMuscleGroupsToLegacy,
+  SIMPLIFIED_MUSCLE_GROUPS,
+  collapseMuscleGroupsToSimplified,
   expandMuscleGroupsToDetailed,
+  getMuscleDisplayLabel,
 } from '@/domain/exercises/muscleGroups';
 import type {
   MuscleGroup,
@@ -43,6 +44,7 @@ export function WeeklyRoutineModal({
   const [draft, setDraft] = useState<WeeklyExerciseRoutine>(() => ({ ...routine }));
   const [selectedDay, setSelectedDay] = useState<WeekdayIndex>(initialDay);
   const [saving, setSaving] = useState(false);
+  const [savedFeedback, setSavedFeedback] = useState(false);
 
   const activePlan: WeeklyExerciseDayPlan | undefined = draft[selectedDay];
   const dayMode: 'none' | 'rest' | 'workout' =
@@ -55,11 +57,12 @@ export function WeeklyRoutineModal({
   const selectedMuscles: MuscleGroup[] =
     activePlan?.kind === 'workout'
       ? simplifiedMode
-        ? collapseMuscleGroupsToLegacy(activePlan.muscles)
+        ? collapseMuscleGroupsToSimplified(activePlan.muscles)
         : expandMuscleGroupsToDetailed(activePlan.muscles)
       : [];
 
   function setDayMode(mode: 'none' | 'rest' | 'workout') {
+    setSavedFeedback(false);
     setDraft((prev) => {
       const next = { ...prev };
       if (mode === 'none') {
@@ -83,12 +86,13 @@ export function WeeklyRoutineModal({
   }
 
   function toggleMuscle(muscle: MuscleGroup) {
+    setSavedFeedback(false);
     setDraft((prev) => {
       const current = prev[selectedDay];
       const baseList: MuscleGroup[] =
         current?.kind === 'workout'
           ? simplifiedMode
-            ? collapseMuscleGroupsToLegacy(current.muscles)
+            ? collapseMuscleGroupsToSimplified(current.muscles)
             : expandMuscleGroupsToDetailed(current.muscles)
           : [];
 
@@ -115,6 +119,7 @@ export function WeeklyRoutineModal({
   }
 
   function setDayLabel(label: string) {
+    setSavedFeedback(false);
     setDraft((prev) => {
       const current = prev[selectedDay];
       if (current?.kind !== 'workout') return prev;
@@ -145,7 +150,7 @@ export function WeeklyRoutineModal({
         }
       }
       await onSave(cleaned);
-      onClose();
+      setSavedFeedback(true);
     } finally {
       setSaving(false);
     }
@@ -156,11 +161,11 @@ export function WeeklyRoutineModal({
   return (
     <Modal
       title="Rotina semanal recorrente"
-      subtitle="Configure uma única vez; ela se repete automaticamente toda semana."
       titleId="weekly-routine-modal-title"
       closeLabel="Fechar rotina semanal"
       size="md"
       mobileMode="fullscreen"
+      className={styles.routineModal}
       onClose={onClose}
     >
       <div className={styles.container}>
@@ -177,7 +182,10 @@ export function WeeklyRoutineModal({
                 role="tab"
                 aria-selected={isSelected}
                 className={`${styles.weekdayTab} ${isSelected ? styles.weekdayTabSelected : ''}`}
-                onClick={() => setSelectedDay(item.day)}
+                onClick={() => {
+                  setSelectedDay(item.day);
+                  setSavedFeedback(false);
+                }}
               >
                 <span>{item.short}</span>
                 <span
@@ -239,9 +247,9 @@ export function WeeklyRoutineModal({
 
               {simplifiedMode ? (
                 <div className={styles.groupBlock}>
-                  <span className={styles.groupLabel}>Regiões do treino</span>
+                  <span className={styles.groupLabel}>Grupos do treino</span>
                   <div className={styles.chipWrap}>
-                    {LEGACY_MUSCLE_GROUPS.map((group) => {
+                    {SIMPLIFIED_MUSCLE_GROUPS.map((group) => {
                       const active = selectedMuscles.includes(group);
                       return (
                         <button
@@ -251,7 +259,7 @@ export function WeeklyRoutineModal({
                           className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
                           onClick={() => toggleMuscle(group)}
                         >
-                          {MUSCLE_LABELS[group]}
+                          {getMuscleDisplayLabel(group, true)}
                         </button>
                       );
                     })}
@@ -299,12 +307,19 @@ export function WeeklyRoutineModal({
         </div>
 
         <div className={styles.footer}>
-          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
-            Cancelar
-          </Button>
-          <Button type="button" onClick={() => void handleSave()} disabled={saving}>
-            {saving ? 'Salvando...' : 'Salvar rotina'}
-          </Button>
+          {savedFeedback && (
+            <span className={styles.savedStatus} role="status">
+              Dia salvo! Selecione outro dia ou feche.
+            </span>
+          )}
+          <div className={styles.footerActions}>
+            <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+              Fechar
+            </Button>
+            <Button type="button" onClick={() => void handleSave()} disabled={saving}>
+              {saving ? 'Salvando...' : 'Salvar rotina'}
+            </Button>
+          </div>
         </div>
       </div>
     </Modal>

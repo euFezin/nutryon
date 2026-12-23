@@ -19,33 +19,47 @@ export type ExerciseWeightSource = 'weight_log' | 'profile' | 'manual' | 'missin
 
 export type LegacyMuscleGroup = 'chest' | 'back' | 'shoulders' | 'arms' | 'core' | 'legs';
 
-export type DetailedMuscleGroup =
-  | 'neck_traps'
-  | 'anterior_deltoids'
-  | 'upper_chest'
-  | 'lower_chest'
+export type SimplifiedMuscleGroup =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
   | 'biceps'
+  | 'triceps'
+  | 'forearms'
+  | 'core'
+  | 'posterior'
+  | 'quadriceps'
+  | 'calves';
+
+export type DetailedMuscleGroup =
+  | 'lower_chest'
+  | 'upper_chest'
+  | 'anterior_deltoids'
+  | 'posterior_deltoids'
+  | 'lats'
+  | 'lower_back'
+  | 'trapezius'
+  | 'upper_back'
+  | 'biceps'
+  | 'triceps'
   | 'forearms'
   | 'abs'
   | 'obliques'
+  | 'quadriceps'
+  | 'hamstrings'
+  | 'glutes'
   | 'adductors'
   | 'abductors'
-  | 'quadriceps'
-  | 'tibialis'
-  | 'trapezius'
-  | 'posterior_deltoids'
-  | 'upper_back'
-  | 'lats'
-  | 'lower_back'
-  | 'triceps'
-  | 'glutes'
-  | 'hamstrings'
   | 'calves';
 
-/** Preserva compatibilidade estrita com registros v1.16.0–v1.26.1 salvos no IndexedDB v5. */
-export type HistoricalMuscleGroupId = 'quads';
+/** Preserva compatibilidade estrita com registros v1.16.0–v1.27.0 salvos no IndexedDB v5. */
+export type HistoricalMuscleGroupId = 'quads' | 'tibialis' | 'neck_traps' | 'arms' | 'legs';
 
-export type MuscleGroup = DetailedMuscleGroup | LegacyMuscleGroup | HistoricalMuscleGroupId;
+export type MuscleGroup =
+  | DetailedMuscleGroup
+  | SimplifiedMuscleGroup
+  | LegacyMuscleGroup
+  | HistoricalMuscleGroupId;
 
 export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 

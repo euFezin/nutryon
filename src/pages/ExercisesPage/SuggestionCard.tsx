@@ -1,8 +1,18 @@
-import { Clock, Flame, Plus, SlidersHorizontal, Sparkles, Trophy } from 'lucide-react';
-import { Button } from '@/components/ui';
-import type { DailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
+import {
+  CalendarCog,
+  CheckCircle2,
+  Moon,
+  Plus,
+  Settings,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
-import type { MuscleGroup } from '@/domain/types';
+import type { DailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
+import {
+  collapseMuscleGroupsToSimplified,
+  getMuscleDisplayLabel,
+} from '@/domain/exercises/muscleGroups';
+import type { ExerciseEntry, MuscleGroup, WeeklyExerciseDayPlan } from '@/domain/types';
 import type { QuickFilterKey } from './LogExerciseModal';
 import styles from './SuggestionCard.module.css';
 
@@ -12,7 +22,8 @@ export interface SuggestionCardProps {
   weeklyDaysGoal: number;
   weekMinutes: number;
   weekEstimatedKcal: number;
-  todayEstimatedKcal: number;
+  todayPlan: WeeklyExerciseDayPlan | null;
+  todayEntries: readonly ExerciseEntry[];
   simplifiedMode: boolean;
   onEditWeeklyGoal: () => void;
   onRegisterSuggested: (
@@ -20,6 +31,10 @@ export interface SuggestionCardProps {
     muscles: MuscleGroup[],
     favoriteActivityId: string | null,
   ) => void;
+  onStartTodayWorkout: (muscles: MuscleGroup[]) => void;
+  onRegisterNeutral: () => void;
+  onOpenRoutine: () => void;
+  onInspectTodayEntries: () => void;
 }
 
 export function SuggestionCard({
@@ -28,22 +43,147 @@ export function SuggestionCard({
   weeklyDaysGoal,
   weekMinutes,
   weekEstimatedKcal,
-  todayEstimatedKcal,
+  todayPlan,
+  todayEntries,
   simplifiedMode,
   onEditWeeklyGoal,
   onRegisterSuggested,
+  onStartTodayWorkout,
+  onRegisterNeutral,
+  onOpenRoutine,
+  onInspectTodayEntries,
 }: SuggestionCardProps) {
   const goalPct =
     weeklyDaysGoal > 0 ? Math.min(100, Math.round((weekActiveDays / weeklyDaysGoal) * 100)) : 0;
+  const hasTodayEntries = todayEntries.length > 0;
+
+  const isRoutineWorkoutPending = todayPlan?.kind === 'workout' && !hasTodayEntries;
+  const resolvedRoutineMuscles: MuscleGroup[] =
+    todayPlan?.kind === 'workout'
+      ? simplifiedMode
+        ? collapseMuscleGroupsToSimplified(todayPlan.muscles)
+        : todayPlan.muscles
+      : [];
+
+  const handlePrimaryRegister = () => {
+    if (isRoutineWorkoutPending) {
+      onStartTodayWorkout(resolvedRoutineMuscles);
+      return;
+    }
+    onRegisterSuggested(
+      suggestion.recommendedFilter,
+      suggestion.recommendedMuscles,
+      suggestion.favoriteActivityId,
+    );
+  };
+
+  const renderFooterRow = () => {
+    if (todayPlan?.kind === 'workout') {
+      if (hasTodayEntries) {
+        return (
+          <div className={styles.routineFooter} aria-label="Seu treino de hoje">
+            <div className={styles.routineStatusRow}>
+              <span className={styles.routineDoneTag}>
+                <CheckCircle2 size={14} aria-hidden="true" />
+                <strong>Treino de hoje concluído</strong>
+              </span>
+
+              <div className={styles.routineLinksGroup}>
+                <button
+                  type="button"
+                  className={styles.footerTextBtn}
+                  onClick={onInspectTodayEntries}
+                >
+                  Ver em Memórias
+                </button>
+                <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
+                  <CalendarCog size={13} aria-hidden="true" />
+                  Rotina
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className={styles.routineFooter} aria-label="Seu treino de hoje">
+          <div className={styles.routineStatusRow}>
+            <span className={styles.routinePendingLabel}>
+              <strong>Seu treino de hoje</strong>
+              {todayPlan.label ? ` · ${todayPlan.label}` : ''}
+            </span>
+            <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
+              <CalendarCog size={13} aria-hidden="true" />
+              Rotina
+            </button>
+          </div>
+
+          {resolvedRoutineMuscles.length > 0 && (
+            <div className={styles.routineChips} aria-label="Grupos previstos para hoje">
+              {resolvedRoutineMuscles.map((muscle) => (
+                <span key={muscle} className={styles.routineChip}>
+                  {getMuscleDisplayLabel(muscle, simplifiedMode)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (todayPlan?.kind === 'rest') {
+      return (
+        <div className={styles.routineFooter} aria-label="Seu treino de hoje">
+          <div className={styles.routineStatusRow}>
+            <span className={styles.routineRestTag}>
+              <Moon size={13} aria-hidden="true" />
+              <strong>Dia de descanso programado</strong>
+            </span>
+            <div className={styles.routineLinksGroup}>
+              <button type="button" className={styles.footerTextBtn} onClick={onRegisterNeutral}>
+                + Extra
+              </button>
+              <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
+                <CalendarCog size={13} aria-hidden="true" />
+                Rotina
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.footerSimpleRow} aria-label="Seu treino de hoje">
+        {hasTodayEntries ? (
+          <span className={styles.routineDoneTag}>
+            <CheckCircle2 size={13} aria-hidden="true" />
+            <span>Treino registrado hoje</span>
+          </span>
+        ) : (
+          <span />
+        )}
+        <button type="button" className={styles.footerPlainLink} onClick={onOpenRoutine}>
+          <Settings size={14} aria-hidden="true" />
+          <span>Configurar rotina semanal</span>
+        </button>
+      </div>
+    );
+  };
 
   return (
-    <section className={styles.card} aria-label="Sugestão e resumo semanal">
-      <div className={styles.topRow}>
+    <section className={styles.card} aria-label="Sugestão do VIX e resumo semanal">
+      <div className={styles.headerBar}>
         <div className={styles.titleCluster}>
-          <span className={styles.badgeIcon} aria-hidden="true">
-            <Sparkles size={15} />
-          </span>
-          <h2 className={styles.cardTitle}>Sugestão</h2>
+          <img
+            src="/assets/badges/vix-paw.png"
+            alt=""
+            aria-hidden="true"
+            className={styles.pawIcon}
+            draggable={false}
+          />
+          <h2 className={styles.cardTitle}>Sugestão do VIX</h2>
         </div>
 
         <button
@@ -57,74 +197,63 @@ export function SuggestionCard({
         </button>
       </div>
 
-      <div className={styles.suggestionBox}>
-        <strong className={styles.suggestionHeadline}>{suggestion.headline}</strong>
-        <p className={styles.suggestionReason}>{suggestion.reason}</p>
-        {!simplifiedMode && todayEstimatedKcal > 0 && (
-          <p className={styles.calorieBridge}>
-            Gasto registrado hoje:{' '}
-            <strong>~{todayEstimatedKcal.toLocaleString('pt-BR')} kcal</strong> no resumo diário.
-          </p>
-        )}
+      <div className={styles.heroBand}>
+        <div className={styles.heroGlow} aria-hidden="true" />
+
+        <div className={styles.vixVisualCol}>
+          <img
+            src="/assets/vix/vix-trainer-suggestion.png"
+            alt="Mascote VIX treinador"
+            className={styles.vixMascotImg}
+            draggable={false}
+          />
+        </div>
+
+        <div className={styles.heroContentCol}>
+          <strong className={styles.suggestionHeadline}>{suggestion.headline}</strong>
+          <span className={styles.intensityPill}>{suggestion.intensityBadge}</span>
+          <p className={styles.suggestionReason}>{suggestion.reason}</p>
+          <button type="button" className={styles.ctaBtn} onClick={handlePrimaryRegister}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Registrar agora</span>
+          </button>
+        </div>
       </div>
 
-      <div className={styles.goalBarWrap}>
+      <div className={styles.progressSection}>
         <div className={styles.goalBarHeader}>
-          <span className={styles.goalBarLabel}>Meta semanal</span>
-          <strong className={styles.goalBarCount}>
-            {weekActiveDays} de {weeklyDaysGoal} {weeklyDaysGoal === 1 ? 'dia' : 'dias'}
-          </strong>
+          <span className={styles.goalBarLabel}>
+            Meta semanal — {weekActiveDays} de {weeklyDaysGoal}{' '}
+            {weeklyDaysGoal === 1 ? 'dia' : 'dias'}
+          </span>
         </div>
+
         <div className={styles.goalTrack} aria-hidden="true">
           <div className={styles.goalFill} style={{ width: `${goalPct}%` }} />
         </div>
-      </div>
 
-      <div className={styles.kpiRow}>
-        <div className={styles.kpiTile}>
-          <span className={styles.kpiLabel}>
-            <Trophy size={13} aria-hidden="true" color="#38bdf8" />
-            Treinos (7d)
-          </span>
-          <strong className={styles.kpiValue}>
-            {weekActiveDays}/{weeklyDaysGoal}
-          </strong>
+        <div className={styles.kpiRow}>
+          <div className={styles.kpiItem}>
+            <strong className={styles.kpiValue}>
+              {weekActiveDays} / {weeklyDaysGoal}
+            </strong>
+            <span className={styles.kpiLabel}>Treinos (7d)</span>
+          </div>
+
+          <div className={styles.kpiItem}>
+            <strong className={styles.kpiValue}>{formatExerciseDuration(weekMinutes)}</strong>
+            <span className={styles.kpiLabel}>Minutos (7d)</span>
+          </div>
+
+          <div className={styles.kpiItem}>
+            <strong className={styles.kpiValue}>
+              {weekEstimatedKcal > 0 ? `~${weekEstimatedKcal.toLocaleString('pt-BR')}` : '—'}
+            </strong>
+            <span className={styles.kpiLabel}>Kcal (7d)</span>
+          </div>
         </div>
 
-        <div className={styles.kpiTile}>
-          <span className={styles.kpiLabel}>
-            <Clock size={13} aria-hidden="true" color="var(--color-brand-primary)" />
-            Minutos (7d)
-          </span>
-          <strong className={styles.kpiValue}>{formatExerciseDuration(weekMinutes)}</strong>
-        </div>
-
-        <div className={styles.kpiTile}>
-          <span className={styles.kpiLabel}>
-            <Flame size={13} aria-hidden="true" color="#fb923c" />
-            Kcal (7d)
-          </span>
-          <strong className={styles.kpiValue}>
-            {weekEstimatedKcal > 0 ? `~${weekEstimatedKcal.toLocaleString('pt-BR')}` : '—'}
-          </strong>
-        </div>
-      </div>
-
-      <div className={styles.ctaRow}>
-        <Button
-          type="button"
-          className={styles.ctaBtn}
-          onClick={() =>
-            onRegisterSuggested(
-              suggestion.recommendedFilter,
-              suggestion.recommendedMuscles,
-              suggestion.favoriteActivityId,
-            )
-          }
-        >
-          <Plus size={16} aria-hidden="true" />
-          Registrar exercício
-        </Button>
+        {renderFooterRow()}
       </div>
     </section>
   );

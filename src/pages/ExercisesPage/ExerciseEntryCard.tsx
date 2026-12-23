@@ -1,11 +1,13 @@
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
-import { Badge, ConfirmInline } from '@/components/ui';
+import { ConfirmInline } from '@/components/ui';
 import {
+  formatExercisePickerDisplayName,
   getExerciseIntensityLabel,
   getMuscleGroupLabel,
 } from '@/domain/exercises/exerciseCalculator';
-import { collapseMuscleGroupsToLegacy } from '@/domain/exercises/muscleGroups';
+import { collapseMuscleGroupsToSimplified } from '@/domain/exercises/muscleGroups';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { resolveEntryMuscleGroups } from '@/domain/exercises/muscleRecovery';
 import type { ExerciseEntry } from '@/domain/types';
@@ -15,87 +17,107 @@ export interface ExerciseEntryCardProps {
   entry: ExerciseEntry;
   performanceBadge: string | null;
   onEdit: (entry: ExerciseEntry) => void;
-  onDuplicate: (entry: ExerciseEntry) => void;
   onDelete: (entry: ExerciseEntry) => void;
 }
 
 /**
- * Item compacto de treino registrado sem jargões técnicos (sem MET ou códigos).
+ * Item de treino registrado exibido nos detalhes de Memórias sem jargões técnicos.
  */
 export function ExerciseEntryCard({
   entry,
   performanceBadge,
   onEdit,
-  onDuplicate,
   onDelete,
 }: ExerciseEntryCardProps) {
   const { isSimplifiedActive } = useUiPreferences();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsRegionId = useId();
+
   const rawGroups = resolveEntryMuscleGroups(entry);
-  const resolvedGroups = isSimplifiedActive ? collapseMuscleGroupsToLegacy(rawGroups) : rawGroups;
+  const resolvedGroups = isSimplifiedActive
+    ? collapseMuscleGroupsToSimplified(rawGroups)
+    : rawGroups;
+
+  const displayName =
+    entry.source === 'compendium_2024' ? formatExercisePickerDisplayName(entry.name) : entry.name;
+  const hasDetails = resolvedGroups.length > 0 || Boolean(entry.notes);
 
   return (
     <div className={styles.entryRow}>
-      <div className={styles.entryInfo}>
-        <div className={styles.entryTop}>
-          <strong className={styles.entryName}>{entry.name}</strong>
-          <Badge variant="neutral">{getExerciseIntensityLabel(entry.intensity)}</Badge>
-        </div>
+      <div className={styles.entryHeaderRow}>
+        <strong className={styles.entryName}>{displayName}</strong>
 
-        <div className={styles.entryMetrics}>
-          <span>{formatExerciseDuration(entry.durationMinutes)}</span>
-          {entry.estimatedKcal !== null && (
-            <span className={styles.entryKcal}>
-              ~{entry.estimatedKcal.toLocaleString('pt-BR')} kcal
-            </span>
-          )}
-          {entry.distanceKm !== null && (
-            <span>
-              {entry.distanceKm.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km
-            </span>
-          )}
-          {performanceBadge && <span>{performanceBadge}</span>}
-        </div>
+        <div className={styles.entryActions}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            aria-label={`Editar treino ${displayName}`}
+            title="Editar"
+            onClick={() => onEdit(entry)}
+          >
+            <Pencil size={15} aria-hidden="true" />
+          </button>
 
-        {resolvedGroups.length > 0 && (
-          <div className={styles.entryMuscleChips} aria-label="Grupos musculares">
-            {resolvedGroups.map((group) => (
-              <Badge key={group} variant="brand">
-                {getMuscleGroupLabel(group)}
-              </Badge>
-            ))}
-          </div>
+          <ConfirmInline
+            triggerLabel={`Excluir treino ${displayName}`}
+            triggerTitle="Excluir"
+            triggerClassName={styles.iconBtn}
+            triggerContent={<Trash2 size={15} aria-hidden="true" />}
+            onConfirm={() => onDelete(entry)}
+          />
+        </div>
+      </div>
+
+      <div className={styles.entryMetrics}>
+        <span className={styles.intensityPill}>{getExerciseIntensityLabel(entry.intensity)}</span>
+        <span className={styles.metricItem}>{formatExerciseDuration(entry.durationMinutes)}</span>
+        {entry.estimatedKcal !== null && (
+          <span className={styles.entryKcal}>
+            ~{entry.estimatedKcal.toLocaleString('pt-BR')} kcal
+          </span>
         )}
-
-        {entry.notes && <p className={styles.entryNotes}>{entry.notes}</p>}
+        {entry.distanceKm !== null && (
+          <span className={styles.metricItem}>
+            {entry.distanceKm.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km
+          </span>
+        )}
+        {performanceBadge && <span className={styles.metricItem}>{performanceBadge}</span>}
       </div>
 
-      <div className={styles.entryActions}>
-        <button
-          type="button"
-          className={styles.iconBtn}
-          aria-label={`Editar treino ${entry.name}`}
-          title="Editar"
-          onClick={() => onEdit(entry)}
-        >
-          <Pencil size={15} aria-hidden="true" />
-        </button>
+      {hasDetails && (
+        <div className={styles.detailsSection}>
+          <button
+            type="button"
+            className={styles.detailsToggleBtn}
+            aria-expanded={detailsOpen}
+            aria-controls={detailsRegionId}
+            onClick={() => setDetailsOpen((prev) => !prev)}
+          >
+            <span>{detailsOpen ? 'Ocultar detalhes' : 'Mostrar detalhes'}</span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={detailsOpen ? styles.chevronOpen : ''}
+            />
+          </button>
 
-        <button
-          type="button"
-          className={styles.iconBtn}
-          aria-label={`Repetir treino ${entry.name}`}
-          title="Duplicar"
-          onClick={() => onDuplicate(entry)}
-        >
-          <Copy size={15} aria-hidden="true" />
-        </button>
+          {detailsOpen && (
+            <div id={detailsRegionId} className={styles.detailsBody}>
+              {resolvedGroups.length > 0 && (
+                <div className={styles.entryMuscleChips} aria-label="Grupos musculares">
+                  {resolvedGroups.map((group) => (
+                    <span key={group} className={styles.muscleChip}>
+                      {getMuscleGroupLabel(group, isSimplifiedActive)}
+                    </span>
+                  ))}
+                </div>
+              )}
 
-        <ConfirmInline
-          triggerLabel={`Excluir treino ${entry.name}`}
-          triggerContent={<Trash2 size={15} aria-hidden="true" />}
-          onConfirm={() => onDelete(entry)}
-        />
-      </div>
+              {entry.notes && <p className={styles.entryNotes}>{entry.notes}</p>}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

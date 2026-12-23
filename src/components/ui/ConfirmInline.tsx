@@ -13,6 +13,10 @@ export interface ConfirmInlineProps {
   confirmLabel?: string;
   /** Variante do botão inicial (padrão: "ghost"). */
   triggerVariant?: 'ghost' | 'danger' | 'secondary';
+  /** Classe opcional para alinhar visualmente o gatilho a botões adjacentes. */
+  triggerClassName?: string;
+  /** Tooltip opcional do gatilho inicial. */
+  triggerTitle?: string;
   /** Callback executado apenas após o 2º clique de confirmação. */
   onConfirm: () => void | Promise<void>;
 }
@@ -23,6 +27,8 @@ export function ConfirmInline({
   promptText = 'Excluir?',
   confirmLabel = 'Confirmar',
   triggerVariant = 'ghost',
+  triggerClassName,
+  triggerTitle,
   onConfirm,
 }: ConfirmInlineProps) {
   const [confirming, setConfirming] = useState(false);
@@ -50,12 +56,27 @@ export function ConfirmInline({
   }
 
   if (!confirming) {
+    if (triggerClassName) {
+      return (
+        <button
+          type="button"
+          className={triggerClassName}
+          aria-label={triggerLabel}
+          title={triggerTitle}
+          onClick={() => setConfirming(true)}
+        >
+          {triggerContent}
+        </button>
+      );
+    }
+
     return (
       <Button
         type="button"
         size="sm"
         variant={triggerVariant}
         aria-label={triggerLabel}
+        title={triggerTitle}
         onClick={() => setConfirming(true)}
       >
         {triggerContent}

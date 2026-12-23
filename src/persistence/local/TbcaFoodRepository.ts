@@ -107,7 +107,11 @@ async function loadCatalog(): Promise<TbcaCatalogCache> {
       }
 
       // Pré-calcula ordem alfabética pt-BR uma única vez para desempate e listagem inicial O(1)
-      indexed.sort((a, b) => ptBrCollator.compare(a.index.sortName, b.index.sortName));
+      indexed.sort((a, b) => {
+        if (a.index.sortKey < b.index.sortKey) return -1;
+        if (a.index.sortKey > b.index.sortKey) return 1;
+        return ptBrCollator.compare(a.index.sortName, b.index.sortName);
+      });
       indexed.forEach((entry, rankIndex) => {
         entry.alphaRank = rankIndex;
       });

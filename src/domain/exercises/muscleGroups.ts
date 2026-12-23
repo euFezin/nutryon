@@ -3,6 +3,7 @@ import type {
   HistoricalMuscleGroupId,
   LegacyMuscleGroup,
   MuscleGroup,
+  SimplifiedMuscleGroup,
 } from '@/domain/types';
 
 export const LEGACY_MUSCLE_GROUPS: readonly LegacyMuscleGroup[] = [
@@ -14,36 +15,52 @@ export const LEGACY_MUSCLE_GROUPS: readonly LegacyMuscleGroup[] = [
   'legs',
 ] as const;
 
-export const DETAILED_MUSCLE_GROUPS: readonly DetailedMuscleGroup[] = [
-  'neck_traps',
-  'anterior_deltoids',
-  'upper_chest',
-  'lower_chest',
+export const SIMPLIFIED_MUSCLE_GROUPS: readonly SimplifiedMuscleGroup[] = [
+  'chest',
+  'back',
+  'shoulders',
   'biceps',
-  'forearms',
-  'abs',
-  'obliques',
-  'adductors',
-  'abductors',
-  'quadriceps',
-  'tibialis',
-  'trapezius',
-  'posterior_deltoids',
-  'upper_back',
-  'lats',
-  'lower_back',
   'triceps',
-  'glutes',
-  'hamstrings',
+  'forearms',
+  'core',
+  'posterior',
+  'quadriceps',
   'calves',
 ] as const;
 
-export const HISTORICAL_MUSCLE_GROUP_IDS: readonly HistoricalMuscleGroupId[] = ['quads'] as const;
+export const DETAILED_MUSCLE_GROUPS: readonly DetailedMuscleGroup[] = [
+  'lower_chest',
+  'upper_chest',
+  'anterior_deltoids',
+  'posterior_deltoids',
+  'lats',
+  'lower_back',
+  'trapezius',
+  'upper_back',
+  'biceps',
+  'triceps',
+  'forearms',
+  'abs',
+  'obliques',
+  'quadriceps',
+  'hamstrings',
+  'glutes',
+  'adductors',
+  'abductors',
+  'calves',
+] as const;
+
+export const HISTORICAL_MUSCLE_GROUP_IDS: readonly HistoricalMuscleGroupId[] = [
+  'quads',
+  'arms',
+  'legs',
+  'tibialis',
+  'neck_traps',
+] as const;
 
 export const DETAILED_TO_LEGACY: Readonly<Record<DetailedMuscleGroup, LegacyMuscleGroup>> = {
   upper_chest: 'chest',
   lower_chest: 'chest',
-  neck_traps: 'back',
   trapezius: 'back',
   upper_back: 'back',
   lats: 'back',
@@ -61,53 +78,109 @@ export const DETAILED_TO_LEGACY: Readonly<Record<DetailedMuscleGroup, LegacyMusc
   calves: 'legs',
   adductors: 'legs',
   abductors: 'legs',
-  tibialis: 'legs',
 };
 
 export const LEGACY_TO_DETAILED: Readonly<Record<LegacyMuscleGroup, readonly DetailedMuscleGroup[]>> = {
   chest: ['upper_chest', 'lower_chest'],
-  back: ['neck_traps', 'trapezius', 'upper_back', 'lats', 'lower_back'],
+  back: ['lats', 'upper_back', 'trapezius', 'lower_back'],
   shoulders: ['anterior_deltoids', 'posterior_deltoids'],
   arms: ['biceps', 'triceps', 'forearms'],
   core: ['abs', 'obliques'],
-  legs: ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors', 'tibialis'],
+  legs: ['quadriceps', 'hamstrings', 'glutes', 'calves'],
+};
+
+const DETAILED_TO_SIMPLIFIED: Readonly<Record<DetailedMuscleGroup, SimplifiedMuscleGroup>> = {
+  lower_chest: 'chest',
+  upper_chest: 'chest',
+  anterior_deltoids: 'shoulders',
+  posterior_deltoids: 'shoulders',
+  lats: 'back',
+  lower_back: 'back',
+  trapezius: 'back',
+  upper_back: 'back',
+  biceps: 'biceps',
+  triceps: 'triceps',
+  forearms: 'forearms',
+  abs: 'core',
+  obliques: 'core',
+  quadriceps: 'quadriceps',
+  hamstrings: 'posterior',
+  glutes: 'posterior',
+  adductors: 'posterior',
+  abductors: 'posterior',
+  calves: 'calves',
+};
+
+const SIMPLIFIED_TO_DETAILED: Readonly<Record<SimplifiedMuscleGroup, readonly DetailedMuscleGroup[]>> = {
+  chest: ['upper_chest', 'lower_chest'],
+  back: ['lats', 'upper_back', 'trapezius', 'lower_back'],
+  shoulders: ['anterior_deltoids', 'posterior_deltoids'],
+  biceps: ['biceps'],
+  triceps: ['triceps'],
+  forearms: ['forearms'],
+  core: ['abs', 'obliques'],
+  posterior: ['hamstrings', 'glutes'],
+  quadriceps: ['quadriceps'],
+  calves: ['calves'],
 };
 
 const HISTORICAL_TO_DETAILED: Readonly<Record<HistoricalMuscleGroupId, readonly DetailedMuscleGroup[]>> = {
   quads: ['quadriceps'],
+  arms: ['biceps', 'triceps', 'forearms'],
+  legs: ['quadriceps', 'hamstrings', 'glutes', 'calves'],
+  tibialis: ['calves'],
+  neck_traps: ['trapezius'],
+};
+
+const SIMPLIFIED_TO_LEGACY: Readonly<Record<SimplifiedMuscleGroup, LegacyMuscleGroup>> = {
+  chest: 'chest',
+  back: 'back',
+  shoulders: 'shoulders',
+  biceps: 'arms',
+  triceps: 'arms',
+  forearms: 'arms',
+  core: 'core',
+  posterior: 'legs',
+  quadriceps: 'legs',
+  calves: 'legs',
 };
 
 export const MUSCLE_LABELS: Readonly<Record<MuscleGroup, string>> = {
-  // 6 categorias-mãe
+  // Simplificado e regiões radar
   chest: 'Peito',
   back: 'Costas',
   shoulders: 'Ombros',
   arms: 'Braços',
   core: 'Core',
   legs: 'Pernas',
-  // Alias histórico v1.16.0–v1.26.1
+  posterior: 'Posterior',
+  // Aliases históricos
   quads: 'Quadríceps',
-  // 21 subgrupos anatômicos detalhados
-  neck_traps: 'Pescoço / Trapézio sup.',
-  anterior_deltoids: 'Deltoide anterior',
-  upper_chest: 'Peitoral superior',
+  tibialis: 'Panturrilha',
+  neck_traps: 'Trapézio',
+  // 19 grupos do Modo Padrão
   lower_chest: 'Peitoral inferior',
-  biceps: 'Bíceps',
-  forearms: 'Antebraços',
-  abs: 'Abdômen',
-  obliques: 'Oblíquos',
-  adductors: 'Adutores',
-  abductors: 'Abdutores',
-  quadriceps: 'Quadríceps',
-  tibialis: 'Tibial anterior',
-  trapezius: 'Trapézio',
+  upper_chest: 'Peitoral médio e superior',
+  anterior_deltoids: 'Deltoide anterior',
   posterior_deltoids: 'Deltoide posterior',
-  upper_back: 'Costas superiores',
-  lats: 'Dorsais (Lats)',
+  lats: 'Dorsais',
   lower_back: 'Lombar',
+  trapezius: 'Trapézio',
+  upper_back: 'Costas superior',
+  biceps: 'Bíceps',
   triceps: 'Tríceps',
+  forearms: 'Antebraço',
+  abs: 'Abdômen',
+  obliques: 'Oblíquo',
+  quadriceps: 'Quadríceps',
+  hamstrings: 'Posterior de coxa',
   glutes: 'Glúteos',
-  hamstrings: 'Post. de coxa',
+  adductors: 'Adutor',
+  abductors: 'Abdutor',
+  calves: 'Panturrilha',
+};
+
+const SIMPLIFIED_LABEL_OVERRIDES: Partial<Record<MuscleGroup, string>> = {
   calves: 'Panturrilhas',
 };
 
@@ -117,20 +190,47 @@ export interface DetailedRegionCluster {
   subgroups: readonly DetailedMuscleGroup[];
 }
 
-export const DETAILED_MUSCLE_CLUSTERS: readonly DetailedRegionCluster[] = LEGACY_MUSCLE_GROUPS.map(
-  (region) => ({
-    region,
-    label: MUSCLE_LABELS[region],
-    subgroups: LEGACY_TO_DETAILED[region],
-  }),
-);
+export const DETAILED_MUSCLE_CLUSTERS: readonly DetailedRegionCluster[] = [
+  {
+    region: 'chest',
+    label: MUSCLE_LABELS.chest,
+    subgroups: ['upper_chest', 'lower_chest'],
+  },
+  {
+    region: 'shoulders',
+    label: MUSCLE_LABELS.shoulders,
+    subgroups: ['anterior_deltoids', 'posterior_deltoids'],
+  },
+  {
+    region: 'back',
+    label: MUSCLE_LABELS.back,
+    subgroups: ['lats', 'upper_back', 'trapezius', 'lower_back'],
+  },
+  {
+    region: 'arms',
+    label: MUSCLE_LABELS.arms,
+    subgroups: ['biceps', 'triceps', 'forearms'],
+  },
+  {
+    region: 'core',
+    label: MUSCLE_LABELS.core,
+    subgroups: ['abs', 'obliques'],
+  },
+  {
+    region: 'legs',
+    label: MUSCLE_LABELS.legs,
+    subgroups: ['quadriceps', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves'],
+  },
+] as const;
 
 const DETAILED_SET = new Set<string>(DETAILED_MUSCLE_GROUPS);
+const SIMPLIFIED_SET = new Set<string>(SIMPLIFIED_MUSCLE_GROUPS);
 const LEGACY_SET = new Set<string>(LEGACY_MUSCLE_GROUPS);
 const HISTORICAL_SET = new Set<string>(HISTORICAL_MUSCLE_GROUP_IDS);
 
 export const ALL_VALID_MUSCLE_GROUP_SET: ReadonlySet<MuscleGroup> = new Set<MuscleGroup>([
   ...LEGACY_MUSCLE_GROUPS,
+  ...SIMPLIFIED_MUSCLE_GROUPS,
   ...DETAILED_MUSCLE_GROUPS,
   ...HISTORICAL_MUSCLE_GROUP_IDS,
 ]);
@@ -148,8 +248,8 @@ export function isLegacyMuscleGroup(value: MuscleGroup): value is LegacyMuscleGr
 }
 
 /**
- * Expande qualquer lista de grupos (detalhados, categorias-mãe ou IDs históricos como 'quads')
- * para a lista deduplicada de subgrupos detalhados que devem acender nas métricas.
+ * Expande qualquer lista de grupos (19 padrão, 10 simplificados ou IDs legados)
+ * para a lista deduplicada dos 19 grupos detalhados.
  */
 export function expandMuscleGroupsToDetailed(
   groups?: readonly MuscleGroup[] | null,
@@ -168,6 +268,10 @@ export function expandMuscleGroupsToDetailed(
   for (const group of groups) {
     if (DETAILED_SET.has(group)) {
       pushUnique(group as DetailedMuscleGroup);
+    } else if (SIMPLIFIED_SET.has(group)) {
+      for (const child of SIMPLIFIED_TO_DETAILED[group as SimplifiedMuscleGroup]) {
+        pushUnique(child);
+      }
     } else if (LEGACY_SET.has(group)) {
       for (const child of LEGACY_TO_DETAILED[group as LegacyMuscleGroup]) {
         pushUnique(child);
@@ -183,7 +287,50 @@ export function expandMuscleGroupsToDetailed(
 }
 
 /**
- * Agrega qualquer lista de grupos musculares para as 6 categorias-mãe do Modo Simplificado.
+ * Mapeia qualquer lista de grupos para os 10 grupos do Modo Simplificado
+ * mantendo leitura retroativa de IDs antigos ('quads', 'arms', 'legs', 'tibialis', 'neck_traps').
+ */
+export function collapseMuscleGroupsToSimplified(
+  groups?: readonly MuscleGroup[] | null,
+): SimplifiedMuscleGroup[] {
+  if (!groups || groups.length === 0) return [];
+  const result: SimplifiedMuscleGroup[] = [];
+  const seen = new Set<SimplifiedMuscleGroup>();
+
+  const pushUnique = (item: SimplifiedMuscleGroup) => {
+    if (!seen.has(item)) {
+      seen.add(item);
+      result.push(item);
+    }
+  };
+
+  for (const group of groups) {
+    if (SIMPLIFIED_SET.has(group)) {
+      pushUnique(group as SimplifiedMuscleGroup);
+    } else if (DETAILED_SET.has(group)) {
+      pushUnique(DETAILED_TO_SIMPLIFIED[group as DetailedMuscleGroup]);
+    } else if (group === 'quads') {
+      pushUnique('quadriceps');
+    } else if (group === 'arms') {
+      pushUnique('biceps');
+      pushUnique('triceps');
+      pushUnique('forearms');
+    } else if (group === 'legs') {
+      pushUnique('quadriceps');
+      pushUnique('posterior');
+      pushUnique('calves');
+    } else if (group === 'tibialis') {
+      pushUnique('calves');
+    } else if (group === 'neck_traps') {
+      pushUnique('back');
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Agrega qualquer lista de grupos musculares para as 6 grandes regiões (Radar SVG / Sugestão).
  */
 export function collapseMuscleGroupsToLegacy(
   groups?: readonly MuscleGroup[] | null,
@@ -202,16 +349,24 @@ export function collapseMuscleGroupsToLegacy(
   for (const group of groups) {
     if (LEGACY_SET.has(group)) {
       pushUnique(group as LegacyMuscleGroup);
+    } else if (SIMPLIFIED_SET.has(group)) {
+      pushUnique(SIMPLIFIED_TO_LEGACY[group as SimplifiedMuscleGroup]);
     } else if (DETAILED_SET.has(group)) {
       pushUnique(DETAILED_TO_LEGACY[group as DetailedMuscleGroup]);
-    } else if (group === 'quads') {
+    } else if (group === 'quads' || group === 'tibialis') {
       pushUnique('legs');
+    } else if (group === 'neck_traps') {
+      pushUnique('back');
     }
   }
 
   return result;
 }
 
-export function getMuscleDisplayLabel(group: MuscleGroup): string {
+export function getMuscleDisplayLabel(group: MuscleGroup, simplifiedMode = false): string {
+  if (simplifiedMode) {
+    const override = SIMPLIFIED_LABEL_OVERRIDES[group];
+    if (override) return override;
+  }
   return MUSCLE_LABELS[group] ?? group;
 }

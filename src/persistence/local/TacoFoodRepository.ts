@@ -37,10 +37,14 @@ async function loadCatalog(): Promise<CatalogCache> {
         index: indexTacoFood(food),
       }));
 
-      indexed.sort((a, b) =>
-        ptBrCollator.compare(a.index.sortName, b.index.sortName) ||
-        a.food.tacoCode - b.food.tacoCode,
-      );
+      indexed.sort((a, b) => {
+        if (a.index.sortKey < b.index.sortKey) return -1;
+        if (a.index.sortKey > b.index.sortKey) return 1;
+        return (
+          ptBrCollator.compare(a.index.sortName, b.index.sortName) ||
+          a.food.tacoCode - b.food.tacoCode
+        );
+      });
 
       const byId = new Map<string, TacoFood>(allFoods.map((food) => [food.id, food]));
       const categories = Array.from(new Set(allFoods.map((food) => food.category)));

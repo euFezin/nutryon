@@ -2,9 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  background: rgba(2, 6, 23, 0.78);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(2, 6, 23, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,6 +13,7 @@
   width: 100%;
   max-height: min(90dvh, 760px);
   overflow: hidden;
+  contain: layout paint;
   background: linear-gradient(180deg, #131e31 0%, #0b1220 100%);
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 1.25rem;

@@ -69,14 +69,13 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(burnedLink);
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Sugestão' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Seu treino de hoje' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sugestão do VIX/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Memórias' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeInTheDocument();
     expect(screen.queryByText(/Ref\. OMS: ≥ 150 min\/sem/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\bMET\b/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Compendium/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Registrar exercício/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Registrar agora/i })).toBeInTheDocument();
 
     // 2. Toca na meta semanal em Sugestão (4x -> 5x)
     const goalBtn = screen.getByRole('button', {
@@ -88,7 +87,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     expect(await screen.findByText(/Meta: 5x\/sem/i)).toBeInTheDocument();
 
     // 3. Etapa 1 (Qual foi o treino?): filtra Musculação, seleciona na lista compacta para ir à Etapa 2 e valida Trocar + popstate
-    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
     const logDialog = await screen.findByRole('dialog');
     expect(within(logDialog).getByRole('heading', { name: /Qual foi o treino\?/i })).toBeInTheDocument();
     expect(within(logDialog).queryByText(/Tempo personalizado/i)).not.toBeInTheDocument();
@@ -118,7 +117,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     });
     fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Quadríceps' }));
-    fireEvent.click(within(logDialog).getByRole('button', { name: 'Post. de coxa' }));
+    fireEvent.click(within(logDialog).getByRole('button', { name: 'Posterior de coxa' }));
     fireEvent.click(within(logDialog).getByRole('button', { name: 'Glúteos' }));
     expect(within(logDialog).getByRole('status')).toHaveTextContent(/fadiga recente/i);
     fireEvent.click(within(logDialog).getByRole('button', { name: /Registrar exercício/i }));
@@ -128,15 +127,21 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       expect(screen.queryByText('#02054')).not.toBeInTheDocument();
     });
 
-    // Performance exibe radar + 21 subgrupos e alterna Atividade | Recuperação
-    expect(screen.getByText('3/21 subgrupos')).toBeInTheDocument();
+    // Performance exibe radar + resumo compacto de 6 grupos por padrão, expande os 19 grupos ao clicar e alterna Atividade | Recuperação
+    expect(screen.getByText('3/19 grupos')).toBeInTheDocument();
+    const subgroupsList = screen.getByRole('list', { name: /Principais grupos musculares/i });
+    expect(within(subgroupsList).getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: /Ver todos os 19 grupos/i }));
+    const fullSubgroupsList = screen.getByRole('list', { name: /19 grupos musculares/i });
+    expect(within(fullSubgroupsList).getAllByRole('listitem')).toHaveLength(19);
+
     const recoveryTab = screen.getByRole('tab', { name: 'Recuperação' });
     fireEvent.click(recoveryTab);
     expect(recoveryTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByText('Fadiga').length).toBeGreaterThanOrEqual(3);
 
     // 4. Registra Corrida via Etapa 1 -> Etapa 2 com duração unificada e distância (30 min / 5 km)
-    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
     const runDialog = await screen.findByRole('dialog');
     fireEvent.click(within(runDialog).getByRole('button', { name: 'Corrida' }));
     fireEvent.click(within(runDialog).getAllByRole('option')[0]);
@@ -166,7 +171,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(screen.getByRole('button', { name: /Fechar calendário mensal/i }));
 
     // 5. Cria treino personalizado sem informar MET e registra com kcal manual opcional (600 kcal)
-    fireEvent.click(screen.getByRole('button', { name: /Registrar exercício/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
     const customDialog = await screen.findByRole('dialog');
     fireEvent.click(within(customDialog).getByRole('button', { name: /Criar novo/i }));
     fireEvent.change(within(customDialog).getByLabelText('Nome do treino'), {
@@ -186,21 +191,19 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     });
     fireEvent.click(within(customDialog).getByRole('button', { name: /Registrar exercício/i }));
 
-    // 6. Repete/duplica treino registrado e desfaz pelo toast
-    const duplicateBtn = await screen.findByRole('button', {
-      name: /Repetir treino Beach Tennis/i,
-    });
-    expect(screen.getAllByText(/~600 kcal/i).length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(duplicateBtn);
-    expect(await screen.findByText('Treino repetido')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: /Repetir treino Beach Tennis/i })).toHaveLength(2);
-    });
+    // 6. Valida título limpo do exercício, músculos ocultos atrás de "Mostrar detalhes", exclusão e ausência do botão copiar
+    expect((await screen.findAllByText(/~600 kcal/i)).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('button', { name: /Repetir treino/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Musculação')).toBeInTheDocument();
+    expect(screen.queryByText(/hipertrofia/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
-    await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: /Repetir treino Beach Tennis/i })).toHaveLength(1);
-    });
+    const detailsToggles = screen.getAllByRole('button', { name: /Mostrar detalhes/i });
+    expect(detailsToggles.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(detailsToggles[0]);
+    expect(screen.getByRole('button', { name: /Ocultar detalhes/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('mantém /habitos limpo, redireciona /habitos?tab=exercises para /exercicios e exibe métricas 7d/30d/90d sem alterar meta alimentar', async () => {
@@ -314,14 +317,14 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     const standardView = renderApp('/exercicios');
     expect((await screen.findAllByText('Push do dia')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Peitoral superior').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Peitoral médio e superior').length).toBeGreaterThanOrEqual(1);
 
     // Tocar em "Registrar agora" abre o modal e pré-seleciona os subgrupos programados com aviso de fadiga
     fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
     const logDialog = await screen.findByRole('dialog');
     fireEvent.click(within(logDialog).getAllByRole('option')[0]);
     fireEvent.click(within(logDialog).getByRole('button', { name: /Mais opções \(opcional\)/i }));
-    expect(within(logDialog).getByRole('button', { name: 'Peitoral superior' })).toHaveAttribute(
+    expect(within(logDialog).getByRole('button', { name: 'Peitoral médio e superior' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -362,9 +365,9 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       });
 
       renderApp('/exercicios');
-      expect(await screen.findByText(/\/6 regiões/i)).toBeInTheDocument();
+      expect(await screen.findByText(/\/10 grupos/i)).toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'Recuperação' })).not.toBeInTheDocument();
-      expect(screen.queryByText('Peitoral superior')).not.toBeInTheDocument();
+      expect(screen.queryByText('Peitoral médio e superior')).not.toBeInTheDocument();
     } finally {
       Object.defineProperty(window, 'matchMedia', {
         writable: true,

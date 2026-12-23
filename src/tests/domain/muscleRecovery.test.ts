@@ -95,11 +95,13 @@ describe('muscleRecovery (v1.27.0 — 21 subgrupos + retrocompatibilidade)', () 
     ];
 
     const summary = buildMuscleBalanceSummary(entries, today, nowMs);
-    expect(summary.totalGroups).toBe(21);
+    expect(summary.totalGroups).toBe(19);
     expect(summary.groupsTrainedLast7Days).toBe(7); // upper_chest, lower_chest, triceps, quadriceps, hamstrings, lats, biceps
     expect(summary.totalStrengthSessionsLast7Days).toBe(3);
 
     const perf = buildMusclePerformanceSummary(entries, today, nowMs);
+    expect(perf.simplifiedItems).toHaveLength(10);
+    expect(perf.simplifiedTrainedLast7Days).toBe(6); // chest, triceps, quadriceps, posterior, back, biceps
     const bySub = new Map(perf.detailedItems.map((item) => [item.group, item]));
 
     expect(bySub.get('upper_chest')?.sessionsLast7Days).toBe(1);
@@ -121,7 +123,7 @@ describe('muscleRecovery (v1.27.0 — 21 subgrupos + retrocompatibilidade)', () 
     expect(bySub.get('calves')?.recoveryStatus).toBe('untrained');
 
     expect(estimateRecoveryImpactLabels(['chest', 'quads'])).toEqual([
-      'Peitoral superior',
+      'Peitoral médio e superior',
       'Peitoral inferior',
       'Quadríceps',
     ]);

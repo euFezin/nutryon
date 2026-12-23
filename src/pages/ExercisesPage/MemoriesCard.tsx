@@ -78,7 +78,6 @@ export interface MemoriesCardProps {
   onSelectDate: (date: ISODateString) => void;
   onOpenNewLog: () => void;
   onEditEntry: (entry: ExerciseEntry) => void;
-  onDuplicateEntry: (entry: ExerciseEntry) => void;
   onDeleteEntry: (entry: ExerciseEntry) => void;
 }
 
@@ -91,7 +90,6 @@ export function MemoriesCard({
   onSelectDate,
   onOpenNewLog,
   onEditEntry,
-  onDuplicateEntry,
   onDeleteEntry,
 }: MemoriesCardProps) {
   const [monthlyOpen, setMonthlyOpen] = useState(false);
@@ -370,7 +368,6 @@ export function MemoriesCard({
                 entry={entry}
                 performanceBadge={formatCardioBadge(entry)}
                 onEdit={onEditEntry}
-                onDuplicate={onDuplicateEntry}
                 onDelete={onDeleteEntry}
               />
             ))}

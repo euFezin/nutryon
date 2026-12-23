@@ -51,6 +51,7 @@ export interface FoodSearchIndexEntry {
   primaryLength: number;
   secondaryLength: number;
   sortName: string;
+  sortKey: string;
 }
 
 const ptBrCollator = new Intl.Collator('pt-BR');
@@ -533,6 +534,7 @@ export function buildFoodSearchIndexEntry(input: IndexableFoodSource): FoodSearc
     primaryLength: display.primaryName.length,
     secondaryLength: display.secondaryDetails?.length ?? 0,
     sortName: display.primaryName,
+    sortKey: primaryPhrase || normalizeSearchPhrase(display.primaryName),
   };
 }
 
@@ -952,5 +954,7 @@ export function compareScoredFoodEntries(
     if (secondaryLenDiff !== 0) return secondaryLenDiff;
   }
 
+  if (a.entry.sortKey < b.entry.sortKey) return -1;
+  if (a.entry.sortKey > b.entry.sortKey) return 1;
   return ptBrCollator.compare(a.entry.sortName, b.entry.sortName);
 }

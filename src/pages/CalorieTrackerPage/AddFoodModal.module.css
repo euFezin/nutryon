@@ -736,6 +736,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  contain: layout style paint;
   padding: 2px var(--space-3) 4px 2px;
 }
 
@@ -2905,8 +2906,6 @@
   margin-top: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(9, 15, 27, 0.98);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
 }

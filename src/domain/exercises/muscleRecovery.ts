@@ -4,8 +4,11 @@ import {
   DETAILED_TO_LEGACY,
   LEGACY_MUSCLE_GROUPS,
   MUSCLE_LABELS,
+  SIMPLIFIED_MUSCLE_GROUPS,
   collapseMuscleGroupsToLegacy,
+  collapseMuscleGroupsToSimplified,
   expandMuscleGroupsToDetailed,
+  getMuscleDisplayLabel,
 } from '@/domain/exercises/muscleGroups';
 import { diffISODays, shiftISODate } from '@/domain/tracker/dateUtils';
 import type {
@@ -18,6 +21,7 @@ import type {
   MuscleGroup,
   MuscleGroupBalanceItem,
   MuscleRecoveryStatus,
+  SimplifiedMuscleGroup,
 } from '@/domain/types';
 
 const FATIGUE_WINDOW_HOURS = 24;
@@ -81,11 +85,24 @@ export interface LegacyMusclePerformanceItem {
   statusLabel: string;
 }
 
+export interface SimplifiedMusclePerformanceItem {
+  group: SimplifiedMuscleGroup;
+  label: string;
+  sessionsLast7Days: number;
+  activityIntensity: ExerciseIntensity | null;
+  lastTrainedDate: ISODateString | null;
+  hoursSinceLastTrained: number | null;
+  recoveryStatus: MuscleRecoveryStatus;
+  statusLabel: string;
+}
+
 export interface MusclePerformanceSummary {
   windowStart: ISODateString;
   windowEnd: ISODateString;
   totalDetailedGroups: number;
   detailedTrainedLast7Days: number;
+  totalSimplifiedGroups: number;
+  simplifiedTrainedLast7Days: number;
   totalLegacyGroups: number;
   legacyTrainedLast7Days: number;
   totalStrengthSessionsLast7Days: number;
@@ -101,6 +118,7 @@ export interface MusclePerformanceSummary {
     totalKcal: number;
   };
   detailedItems: DetailedMusclePerformanceItem[];
+  simplifiedItems: SimplifiedMusclePerformanceItem[];
   legacyItems: LegacyMusclePerformanceItem[];
 }
 
@@ -244,6 +262,10 @@ export function buildMusclePerformanceSummary(
   const detailedIntensity7d = new Map<DetailedMuscleGroup, ExerciseIntensity>();
   const detailedLatest = new Map<DetailedMuscleGroup, ExerciseEntry>();
 
+  const simplifiedSessions7d = new Map<SimplifiedMuscleGroup, number>();
+  const simplifiedIntensity7d = new Map<SimplifiedMuscleGroup, ExerciseIntensity>();
+  const simplifiedLatest = new Map<SimplifiedMuscleGroup, ExerciseEntry>();
+
   const legacySessions7d = new Map<LegacyMuscleGroup, number>();
   const legacyIntensity7d = new Map<LegacyMuscleGroup, ExerciseIntensity>();
   const legacyLatest = new Map<LegacyMuscleGroup, ExerciseEntry>();
@@ -259,6 +281,7 @@ export function buildMusclePerformanceSummary(
 
     const resolvedRaw = resolveEntryMuscleGroups(entry);
     const detailed = expandMuscleGroupsToDetailed(resolvedRaw);
+    const simplified = collapseMuscleGroupsToSimplified(resolvedRaw);
     const legacy = collapseMuscleGroupsToLegacy(resolvedRaw);
     const inWindow = entry.date >= windowStart && entry.date <= todayIso;
 
@@ -289,6 +312,19 @@ export function buildMusclePerformanceSummary(
       }
       if (isLaterEntry(detailedLatest.get(sub))) {
         detailedLatest.set(sub, entry);
+      }
+    }
+
+    for (const simp of simplified) {
+      if (inWindow) {
+        simplifiedSessions7d.set(simp, (simplifiedSessions7d.get(simp) ?? 0) + 1);
+        simplifiedIntensity7d.set(
+          simp,
+          pickHigherIntensity(simplifiedIntensity7d.get(simp) ?? null, entry.intensity),
+        );
+      }
+      if (isLaterEntry(simplifiedLatest.get(simp))) {
+        simplifiedLatest.set(simp, entry);
       }
     }
 
@@ -336,6 +372,28 @@ export function buildMusclePerformanceSummary(
     };
   });
 
+  let simplifiedTrainedLast7Days = 0;
+  const simplifiedItems: SimplifiedMusclePerformanceItem[] = SIMPLIFIED_MUSCLE_GROUPS.map((group) => {
+    const sessionsLast7Days = simplifiedSessions7d.get(group) ?? 0;
+    if (sessionsLast7Days > 0) {
+      simplifiedTrainedLast7Days += 1;
+    }
+    const activityIntensity = simplifiedIntensity7d.get(group) ?? null;
+    const latest = simplifiedLatest.get(group) ?? null;
+    const recovery = classifyRecovery(latest, todayIso, nowMs);
+
+    return {
+      group,
+      label: getMuscleDisplayLabel(group, true),
+      sessionsLast7Days,
+      activityIntensity,
+      lastTrainedDate: latest?.date ?? null,
+      hoursSinceLastTrained: recovery.hours,
+      recoveryStatus: recovery.status,
+      statusLabel: recovery.statusLabel,
+    };
+  });
+
   let legacyTrainedLast7Days = 0;
   const legacyItems: LegacyMusclePerformanceItem[] = LEGACY_MUSCLE_GROUPS.map((group) => {
     const sessionsLast7Days = legacySessions7d.get(group) ?? 0;
@@ -365,6 +423,8 @@ export function buildMusclePerformanceSummary(
     windowEnd: todayIso,
     totalDetailedGroups: DETAILED_MUSCLE_GROUPS.length,
     detailedTrainedLast7Days,
+    totalSimplifiedGroups: SIMPLIFIED_MUSCLE_GROUPS.length,
+    simplifiedTrainedLast7Days,
     totalLegacyGroups: LEGACY_MUSCLE_GROUPS.length,
     legacyTrainedLast7Days,
     totalStrengthSessionsLast7Days,
@@ -380,6 +440,7 @@ export function buildMusclePerformanceSummary(
       totalKcal: Math.round(cardioKcal7d),
     },
     detailedItems,
+    simplifiedItems,
     legacyItems,
   };
 }

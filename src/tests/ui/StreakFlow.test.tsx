@@ -66,7 +66,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     );
     expect(streakBadge.querySelector('img[src="/assets/streaks/Fogo_Apagado.png"]')).not.toBeNull();
     expect(streakBadge).toHaveTextContent('0 dias');
-    expect(streakBadge).toHaveTextContent('Recorde: 0 dias');
+    expect(streakBadge).not.toHaveTextContent(/Recorde:/i);
 
     // Registrar água 2x no mesmo dia (mesma categoria repetida) NÃO ativa o streak
     fireEvent.click(screen.getByRole('button', { name: '+250 ml' }));
@@ -100,7 +100,7 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
     );
     expect(activeBadge.querySelector('img[src="/assets/streaks/Fogo_Normal.png"]')).not.toBeNull();
     expect(activeBadge).toHaveTextContent('1 dia');
-    expect(activeBadge).toHaveTextContent('Recorde: 1 dia');
+    expect(activeBadge).not.toHaveTextContent(/Recorde:/i);
 
     // v1.24.0: pop-up comemorativo ao acender o streak hoje; ao fechar não reabre no mesmo dia
     const celebration = screen.queryByRole('dialog');
@@ -179,6 +179,6 @@ describe('Fluxo Sequência Diária / Streak no Dashboard (Etapa 3 — v1.10.0)',
       /Sequência atual: 1 dia\. Recorde histórico: 3 dias\./i,
     );
     expect(reloadedBadge).toHaveTextContent('1 dia');
-    expect(reloadedBadge).toHaveTextContent('Recorde: 3 dias');
+    expect(reloadedBadge).not.toHaveTextContent(/Recorde:/i);
   });
 });

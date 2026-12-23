@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -23,7 +23,7 @@ import {
   resolveAdjustedExerciseMet,
 } from '@/domain/exercises/exerciseCalculator';
 import {
-  collapseMuscleGroupsToLegacy,
+  collapseMuscleGroupsToSimplified,
   DETAILED_MUSCLE_CLUSTERS,
   expandMuscleGroupsToDetailed,
   MUSCLE_LABELS,
@@ -181,6 +181,94 @@ function normalizeQuery(text: string): string {
     .trim();
 }
 
+interface ExerciseSearchFieldProps {
+  syncVersion: number;
+  syncedValue: string;
+  liveValueRef: { current: string };
+  onDebouncedChange: (value: string) => void;
+}
+
+const ExerciseSearchField = memo(function ExerciseSearchField({
+  syncVersion,
+  syncedValue,
+  liveValueRef,
+  onDebouncedChange,
+}: ExerciseSearchFieldProps) {
+  const [localValue, setLocalValue] = useState(() => liveValueRef.current || syncedValue);
+  const lastSyncVersionRef = useRef(syncVersion);
+
+  useEffect(() => {
+    if (lastSyncVersionRef.current !== syncVersion) {
+      lastSyncVersionRef.current = syncVersion;
+      setLocalValue(syncedValue);
+      liveValueRef.current = syncedValue;
+    }
+  }, [liveValueRef, syncVersion, syncedValue]);
+
+  useEffect(() => {
+    if (localValue.trim() === '') {
+      onDebouncedChange('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      onDebouncedChange(localValue);
+    }, EXERCISE_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [localValue, onDebouncedChange]);
+
+  return (
+    <div className={styles.searchBox}>
+      <Search size={16} aria-hidden="true" className={styles.searchIcon} />
+      <input
+        type="search"
+        aria-label="Buscar treino"
+        className={styles.searchInput}
+        placeholder="Ex.: musculação, corrida, luta, bicicleta..."
+        enterKeyHint="search"
+        value={localValue}
+        onChange={(e) => {
+          const nextVal = e.target.value;
+          liveValueRef.current = nextVal;
+          setLocalValue(nextVal);
+        }}
+      />
+    </div>
+  );
+});
+
+interface ExercisePickerOptionProps {
+  item: SelectedActivity;
+  active: boolean;
+  onSelect: (item: SelectedActivity) => void;
+}
+
+const ExercisePickerOption = memo(function ExercisePickerOption({
+  item,
+  active,
+  onSelect,
+}: ExercisePickerOptionProps) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={active}
+      className={`${styles.activityOption} ${active ? styles.activityOptionActive : ''}`}
+      onClick={() => onSelect(item)}
+    >
+      <div className={styles.activityRowText}>
+        <span className={styles.activityTitle}>{item.name}</span>
+        <span className={styles.activityCat}>{item.categoryLabel}</span>
+      </div>
+      <span
+        className={`${styles.activityIndicator} ${active ? styles.activityIndicatorActive : ''}`}
+        aria-hidden="true"
+      >
+        <ChevronRight size={16} />
+      </span>
+    </button>
+  );
+});
+
 export function LogExerciseModal({
   compendiumCatalog,
   customExercises,
@@ -237,20 +325,14 @@ export function LogExerciseModal({
 
   const [step, setStep] = useState<'pick' | 'details'>(isEditing ? 'details' : 'pick');
   const [filterKey, setFilterKey] = useState<QuickFilterKey>(initialFilter);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchSyncState, setSearchSyncState] = useState({ version: 0, value: '' });
+  const liveSearchRef = useRef('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(VISIBLE_ACTIVITY_BATCH);
 
-  useEffect(() => {
-    if (searchQuery.trim() === '') {
-      setDebouncedSearchQuery('');
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-    }, EXERCISE_SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery]);
+  const handleDebouncedSearchChange = useCallback((nextValue: string) => {
+    setDebouncedSearchQuery((prev) => (prev === nextValue ? prev : nextValue));
+  }, []);
 
   useEffect(() => {
     setVisibleLimit(VISIBLE_ACTIVITY_BATCH);
@@ -301,12 +383,12 @@ export function LogExerciseModal({
     if (editingEntry) {
       const existing = resolveEntryMuscleGroups(editingEntry);
       return isSimplifiedActive
-        ? collapseMuscleGroupsToLegacy(existing)
+        ? collapseMuscleGroupsToSimplified(existing)
         : expandMuscleGroupsToDetailed(existing);
     }
     if (initialMuscleGroups.length > 0) {
       return isSimplifiedActive
-        ? collapseMuscleGroupsToLegacy(initialMuscleGroups)
+        ? collapseMuscleGroupsToSimplified(initialMuscleGroups)
         : expandMuscleGroupsToDetailed(initialMuscleGroups);
     }
     return [];
@@ -344,6 +426,8 @@ export function LogExerciseModal({
   const [customSkipKcal, setCustomSkipKcal] = useState(false);
   const [creatingCustom, setCreatingCustom] = useState(false);
 
+  const isDetailsView = isEditing || step === 'details';
+
   const parsedDuration = Number(durationInput.replace(',', '.'));
   const parsedManualKcal =
     manualKcalInput.trim() !== '' ? Number(manualKcalInput.replace(',', '.')) : null;
@@ -351,6 +435,7 @@ export function LogExerciseModal({
   const activeCategory = editingEntry?.category ?? selectedActivity?.category ?? 'strength';
   const activeWeightKg = isEditing && editingEntry ? editingEntry.weightKgUsed : resolvedWeightKg;
   const activeMet = useMemo(() => {
+    if (!isDetailsView) return null;
     if (isEditing && editingEntry) {
       return resolveAdjustedExerciseMet(editingEntry.met, editingEntry.intensity, intensity);
     }
@@ -360,29 +445,46 @@ export function LogExerciseModal({
       selectedActivity.baseIntensity,
       intensity,
     );
-  }, [editingEntry, intensity, isEditing, selectedActivity]);
+  }, [editingEntry, intensity, isDetailsView, isEditing, selectedActivity]);
 
   const parsedDistanceNum =
     distanceInput.trim() !== '' && Number.isFinite(Number(distanceInput.replace(',', '.')))
       ? Number(distanceInput.replace(',', '.'))
       : null;
 
-  const detailMetrics = useMemo(
-    () =>
-      estimateExerciseDetailMetrics({
-        met: activeMet,
-        weightKg: activeWeightKg,
-        durationMinutes: parsedDuration,
-        intensity,
-        category: activeCategory,
-        manualKcalOverride:
-          parsedManualKcal !== null && Number.isFinite(parsedManualKcal) && parsedManualKcal >= 1
-            ? parsedManualKcal
-            : null,
-        birthDate,
-      }),
-    [activeCategory, activeMet, activeWeightKg, birthDate, intensity, parsedDuration, parsedManualKcal],
-  );
+  const detailMetrics = useMemo(() => {
+    if (!isDetailsView) {
+      return {
+        kcal: null,
+        kcalPerMin: null,
+        effortScore: 5,
+        estimatedHrLabel: '—',
+        goalImpactPct: null,
+        categoryTypeLabel: 'Treino',
+      };
+    }
+    return estimateExerciseDetailMetrics({
+      met: activeMet,
+      weightKg: activeWeightKg,
+      durationMinutes: parsedDuration,
+      intensity,
+      category: activeCategory,
+      manualKcalOverride:
+        parsedManualKcal !== null && Number.isFinite(parsedManualKcal) && parsedManualKcal >= 1
+          ? parsedManualKcal
+          : null,
+      birthDate,
+    });
+  }, [
+    activeCategory,
+    activeMet,
+    activeWeightKg,
+    birthDate,
+    intensity,
+    isDetailsView,
+    parsedDuration,
+    parsedManualKcal,
+  ]);
 
   const estimatedPreviewKcal = detailMetrics.kcal;
 
@@ -420,8 +522,8 @@ export function LogExerciseModal({
   }, []);
 
   const recoveryImpactLabels = useMemo(
-    () => (isSimplifiedActive ? [] : estimateRecoveryImpactLabels(muscleGroups)),
-    [isSimplifiedActive, muscleGroups],
+    () => (!isDetailsView || isSimplifiedActive ? [] : estimateRecoveryImpactLabels(muscleGroups)),
+    [isDetailsView, isSimplifiedActive, muscleGroups],
   );
 
   async function handleCreateCustom() {
@@ -442,7 +544,9 @@ export function LogExerciseModal({
           setMuscleGroups([]);
         }
         setFilterKey('all');
-        setSearchQuery('');
+        liveSearchRef.current = '';
+        setSearchSyncState((prev) => ({ version: prev.version + 1, value: '' }));
+        setDebouncedSearchQuery('');
         setCustomName('');
         setCustomOpen(false);
         setStep('details');
@@ -507,7 +611,6 @@ export function LogExerciseModal({
     ? editingEntry?.source === 'compendium_2024'
     : selectedActivity?.kind === 'compendium';
   const intensityTheme = INTENSITY_THEME[intensity];
-  const isDetailsView = isEditing || step === 'details';
 
   const ringRadius = 46;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -630,18 +733,12 @@ export function LogExerciseModal({
               </div>
             ) : (
               <>
-                <div className={styles.searchBox}>
-                  <Search size={16} aria-hidden="true" className={styles.searchIcon} />
-                  <input
-                    type="search"
-                    aria-label="Buscar treino"
-                    className={styles.searchInput}
-                    placeholder="Ex.: musculação, corrida, luta, bicicleta..."
-                    enterKeyHint="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
+                <ExerciseSearchField
+                  syncVersion={searchSyncState.version}
+                  syncedValue={searchSyncState.value}
+                  liveValueRef={liveSearchRef}
+                  onDebouncedChange={handleDebouncedSearchChange}
+                />
 
                 <div className={styles.categoryStrip} role="group" aria-label="Filtrar por categoria">
                   {QUICK_FILTER_LABELS.map((item) => (
@@ -666,34 +763,14 @@ export function LogExerciseModal({
                     </p>
                   ) : (
                     <>
-                      {visibleActivities.map((item) => {
-                        const active = selectedActivity?.id === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            role="option"
-                            aria-selected={active}
-                            className={`${styles.activityOption} ${
-                              active ? styles.activityOptionActive : ''
-                            }`}
-                            onClick={() => handleSelectActivity(item)}
-                          >
-                            <div className={styles.activityRowText}>
-                              <span className={styles.activityTitle}>{item.name}</span>
-                              <span className={styles.activityCat}>{item.categoryLabel}</span>
-                            </div>
-                            <span
-                              className={`${styles.activityIndicator} ${
-                                active ? styles.activityIndicatorActive : ''
-                              }`}
-                              aria-hidden="true"
-                            >
-                              <ChevronRight size={16} />
-                            </span>
-                          </button>
-                        );
-                      })}
+                      {visibleActivities.map((item) => (
+                        <ExercisePickerOption
+                          key={item.id}
+                          item={item}
+                          active={selectedActivity?.id === item.id}
+                          onSelect={handleSelectActivity}
+                        />
+                      ))}
                       {visibleActivities.length < filteredActivities.length && (
                         <div className={styles.loadMoreRow}>
                           <Button

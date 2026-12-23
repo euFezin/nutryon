@@ -24,20 +24,35 @@
   min-width: 0;
 }
 
-.leftColumn,
-.rightColumn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.slotSuggestion,
+.slotMemories,
+.slotPerformance {
   min-width: 0;
 }
 
 @media (min-width: 1024px) {
   .cardsGrid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-4);
     align-items: start;
+  }
+
+  .slotSuggestion {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .slotPerformance {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .slotMemories {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
   }
 }
 

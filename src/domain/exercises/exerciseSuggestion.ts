@@ -1,4 +1,8 @@
-import { MUSCLE_LABELS, LEGACY_TO_DETAILED } from '@/domain/exercises/muscleGroups';
+import {
+  LEGACY_TO_DETAILED,
+  MUSCLE_LABELS,
+  collapseMuscleGroupsToSimplified,
+} from '@/domain/exercises/muscleGroups';
 import { buildMusclePerformanceSummary } from '@/domain/exercises/muscleRecovery';
 import type {
   CompendiumExerciseItem,
@@ -23,6 +27,7 @@ export interface DailyExerciseSuggestionInput {
 
 export interface DailyExerciseSuggestion {
   headline: string;
+  intensityBadge: string;
   reason: string;
   recommendedMuscles: MuscleGroup[];
   recommendedFilter: 'all' | 'strength' | 'walking';
@@ -82,7 +87,8 @@ export function buildDailyExerciseSuggestion({
   if (routineDayPlan?.kind === 'rest') {
     return {
       headline: 'Descanso programado para hoje',
-      reason: 'Você reservou este dia para recuperação. Se quiser se movimentar, escolha uma caminhada leve.',
+      intensityBadge: 'Descanso',
+      reason: 'Dia reservado para recuperação. Se quiser, faça uma caminhada leve.',
       recommendedMuscles: [],
       recommendedFilter: 'walking',
       favoriteActivityId: null,
@@ -99,10 +105,11 @@ export function buildDailyExerciseSuggestion({
       .join(' · ');
     const fav = findFavoriteActivity(favoriteExerciseIds, customExercises, compendiumCatalog, true);
     return {
-      headline: routineDayPlan.label || `Foco programado: ${labels}`,
+      headline: routineDayPlan.label || labels,
+      intensityBadge: 'Rotina de hoje',
       reason: fav
-        ? `Baseado na sua rotina semanal e favorito (${fav.name}).`
-        : 'Baseado na sua rotina recorrente para hoje.',
+        ? `Da sua rotina semanal · Sugestão: ${fav.name}`
+        : 'Treino programado na sua rotina semanal.',
       recommendedMuscles: routineDayPlan.muscles,
       recommendedFilter: 'strength',
       favoriteActivityId: fav?.id ?? null,
@@ -119,8 +126,9 @@ export function buildDailyExerciseSuggestion({
     const favAny = findFavoriteActivity(favoriteExerciseIds, customExercises, compendiumCatalog, false);
     if (favAny) {
       return {
-        headline: `Sugestão: ${favAny.name}`,
-        reason: 'Baseado nos seus exercícios favoritados.',
+        headline: favAny.name,
+        intensityBadge: 'Favorito',
+        reason: 'Um dos seus treinos favoritos para manter o ritmo.',
         recommendedMuscles: [],
         recommendedFilter: favAny.category === 'strength' ? 'strength' : 'all',
         favoriteActivityId: favAny.id,
@@ -132,10 +140,11 @@ export function buildDailyExerciseSuggestion({
 
     return {
       headline: 'Movimente-se no seu ritmo',
+      intensityBadge: 'Livre',
       reason:
         perf.cardioSummary7d.sessionsCount > 0
-          ? 'Continue sua consistência com sua atividade preferida.'
-          : 'Registre qualquer treino ou configure sua rotina semanal quando quiser.',
+          ? 'Mantenha o ritmo com a sua atividade preferida.'
+          : 'Registre qualquer treino ou configure sua rotina semanal.',
       recommendedMuscles: [],
       recommendedFilter: 'all',
       favoriteActivityId: null,
@@ -166,7 +175,7 @@ export function buildDailyExerciseSuggestion({
 
   const targetRegion: LegacyMuscleGroup = chosen.group;
   const recommendedMuscles: MuscleGroup[] = simplifiedMode
-    ? [targetRegion]
+    ? collapseMuscleGroupsToSimplified([targetRegion])
     : [...LEGACY_TO_DETAILED[targetRegion]];
 
   const favStrength = findFavoriteActivity(
@@ -179,19 +188,20 @@ export function buildDailyExerciseSuggestion({
   let reason: string;
   if (chosen.recoveryStatus === 'ready' && chosen.hoursSinceLastTrained !== null) {
     const days = Math.max(2, Math.round(chosen.hoursSinceLastTrained / 24));
-    reason = `${MUSCLE_LABELS[targetRegion]} sem estímulo há ${days} dias.`;
+    reason = `Último treino há ${days} dias — ótima hora para treinar`;
   } else if (chosen.recoveryStatus === 'untrained') {
-    reason = `${MUSCLE_LABELS[targetRegion]} ainda sem estímulo recente.`;
+    reason = 'Ainda sem treino recente — boa opção para hoje';
   } else {
-    reason = `Último estímulo em ${MUSCLE_LABELS[targetRegion]} já passou da fase crítica.`;
+    reason = 'Já passou da fase inicial de fadiga — pronto para retomar';
   }
 
   if (favStrength) {
-    reason = `${reason} Sugestão favorita: ${favStrength.name}.`;
+    reason = `${reason} · Sugestão: ${favStrength.name}`;
   }
 
   return {
-    headline: `Foco sugerido: ${MUSCLE_LABELS[targetRegion]}`,
+    headline: `Treino de ${MUSCLE_LABELS[targetRegion]}`,
+    intensityBadge: 'Moderado',
     reason,
     recommendedMuscles,
     recommendedFilter: 'strength',

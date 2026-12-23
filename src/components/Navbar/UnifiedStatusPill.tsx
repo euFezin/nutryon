@@ -79,17 +79,9 @@ export function UnifiedStatusPill({
             {compact ? (
               <strong className={styles.segmentCount}>{streakSummary.currentStreak}</strong>
             ) : (
-              <>
-                <strong className={styles.streakCurrent}>
-                  {formatStreakDays(streakSummary.currentStreak)}
-                </strong>
-                <span className={styles.streakSep} aria-hidden="true">
-                  ·
-                </span>
-                <span className={styles.streakRecord}>
-                  Recorde: {formatStreakDays(streakSummary.bestStreak)}
-                </span>
-              </>
+              <strong className={styles.streakCurrent}>
+                {formatStreakDays(streakSummary.currentStreak)}
+              </strong>
             )}
           </Link>
           <span className={styles.pillDivider} aria-hidden="true" />
