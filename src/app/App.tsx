@@ -39,11 +39,13 @@ function AppShellRoutes() {
   const { user, isLoading } = useAuth();
   const { toastDuration } = useUiPreferences();
   const location = useLocation();
-  const isMobile = useMediaQuery('(max-width: 768px)');
   const isMobileLandingViewport = useMediaQuery('(max-width: 1023px)');
   const isAuthenticated = !isLoading && Boolean(user);
   const isOnboardingRoute = location.pathname === '/onboarding';
-  const isDashboardRoute = location.pathname === '/dashboard';
+  const isPublicDocRoute =
+    location.pathname === '/sobre' ||
+    location.pathname === '/termos' ||
+    location.pathname === '/privacidade';
   const isImmersiveSubRoute =
     location.pathname.startsWith('/streaks') || location.pathname.startsWith('/loja');
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
@@ -52,7 +54,7 @@ function AppShellRoutes() {
   const hideFooter =
     isOnboardingRoute ||
     isGuestMobileLanding ||
-    (isAuthenticated && (isDashboardRoute || (isMobile && isInternalAppRoute)));
+    (isAuthenticated && !isPublicDocRoute);
 
   return (
     <ToastProvider toastDuration={toastDuration}>

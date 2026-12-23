@@ -6,7 +6,7 @@ import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { AuthService } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
-import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import {
   createLocalPersistence,
   type LocalPersistenceBundle,
@@ -236,5 +236,51 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
         within(habitsRegion2).getByText(/Meta diária: 8\.000 passos · Sem registro hoje/i),
       ).toBeInTheDocument();
     });
+  });
+
+  it('limita o histórico desktop em /habitos aos 5 mais recentes e alterna Ver mais / Mostrar menos', async () => {
+    const today = toLocalISODate();
+    for (let offset = 0; offset < 7; offset += 1) {
+      const date = shiftISODate(today, -offset);
+      await bundle.repositories.dailyHabits.save({
+        id: `${userId}:${date}`,
+        userId,
+        date,
+        waterMl: 500 + offset * 100,
+        sleepHours: 7,
+        steps: 3000 + offset * 100,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const historySection = await screen.findByRole('region', {
+      name: /Histórico recente por data/i,
+    });
+
+    await waitFor(() => {
+      expect(within(historySection).getAllByRole('button', { name: /Água:/i })).toHaveLength(5);
+    });
+
+    const toggleBtn = within(historySection).getByRole('button', { name: /^Ver mais$/i });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggleBtn);
+    expect(within(historySection).getAllByRole('button', { name: /Água:/i })).toHaveLength(7);
+    expect(
+      within(historySection).getByRole('button', { name: /^Mostrar menos$/i }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(within(historySection).getByRole('button', { name: /^Mostrar menos$/i }));
+    expect(within(historySection).getAllByRole('button', { name: /Água:/i })).toHaveLength(5);
   });
 });

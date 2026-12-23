@@ -33,26 +33,37 @@
 @media (min-width: 1024px) {
   .cardsGrid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.14fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--space-4);
-    align-items: start;
+    align-items: stretch;
+  }
+
+  .slotSuggestion,
+  .slotMemories,
+  .slotPerformance {
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
   }
 
   .slotSuggestion {
     grid-column: 1;
-    grid-row: 1;
-  }
-
-  .slotPerformance {
-    grid-column: 1;
-    grid-row: 2;
   }
 
   .slotMemories {
     grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: stretch;
+  }
+
+  .slotPerformance {
+    grid-column: 3;
+  }
+
+  .slotSuggestion > *,
+  .slotMemories > *,
+  .slotPerformance > * {
+    flex: 1;
+    height: 100%;
   }
 }
 

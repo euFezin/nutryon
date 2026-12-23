@@ -682,6 +682,29 @@
   gap: 0.45rem;
 }
 
+.historyToggleBtn {
+  align-self: flex-start;
+  min-height: 2rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.58);
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.historyToggleBtn:hover {
+  border-color: rgba(148, 163, 184, 0.42);
+  background: rgba(30, 41, 59, 0.72);
+  color: var(--color-text-primary);
+}
+
 .desktopHistoryRow {
   width: 100%;
   display: grid;

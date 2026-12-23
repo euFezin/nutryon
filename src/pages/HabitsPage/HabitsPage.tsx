@@ -201,6 +201,7 @@ export function HabitsPage() {
 
   // Modal rápido de Peso Corporal
   const [weightModalOpen, setWeightModalOpen] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const [weightInput, setWeightInput] = useState('');
   const [weightNotes, setWeightNotes] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
@@ -1464,35 +1465,48 @@ export function HabitsPage() {
               aparecerão aqui.
             </p>
           ) : (
-            <div className={styles.desktopHistoryList}>
-              {history.slice(0, 10).map((entry) => {
-                const isSelected = entry.date === selectedDate;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className={`${styles.desktopHistoryRow} ${
-                      isSelected ? styles.desktopHistoryRowActive : ''
-                    }`}
-                    onClick={() => setSelectedDate(entry.date)}
-                  >
-                    <strong className={styles.historyDateCell}>
-                      {formatShortDayMonth(entry.date)}
-                      {entry.date === today ? ' (Hoje)' : ''}
-                    </strong>
-                    <span className={styles.historyMetricCell}>
-                      Água: <strong>{integerFormatter.format(entry.waterMl)} ml</strong>
-                    </span>
-                    <span className={styles.historyMetricCell}>
-                      Passos: <strong>{integerFormatter.format(entry.steps)}</strong>
-                    </span>
-                    <span className={styles.historyMetricCell}>
-                      Sono: <strong>{formatSleepDuration(entry.sleepHours)}</strong>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div className={styles.desktopHistoryList}>
+                {(historyExpanded ? history : history.slice(0, 5)).map((entry) => {
+                  const isSelected = entry.date === selectedDate;
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className={`${styles.desktopHistoryRow} ${
+                        isSelected ? styles.desktopHistoryRowActive : ''
+                      }`}
+                      onClick={() => setSelectedDate(entry.date)}
+                    >
+                      <strong className={styles.historyDateCell}>
+                        {formatShortDayMonth(entry.date)}
+                        {entry.date === today ? ' (Hoje)' : ''}
+                      </strong>
+                      <span className={styles.historyMetricCell}>
+                        Água: <strong>{integerFormatter.format(entry.waterMl)} ml</strong>
+                      </span>
+                      <span className={styles.historyMetricCell}>
+                        Passos: <strong>{integerFormatter.format(entry.steps)}</strong>
+                      </span>
+                      <span className={styles.historyMetricCell}>
+                        Sono: <strong>{formatSleepDuration(entry.sleepHours)}</strong>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {history.length > 5 && (
+                <button
+                  type="button"
+                  className={styles.historyToggleBtn}
+                  aria-expanded={historyExpanded}
+                  onClick={() => setHistoryExpanded((prev) => !prev)}
+                >
+                  {historyExpanded ? 'Mostrar menos' : 'Ver mais'}
+                </button>
+              )}
+            </>
           )}
         </section>
 

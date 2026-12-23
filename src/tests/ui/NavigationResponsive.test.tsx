@@ -371,4 +371,48 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(screen.queryByLabelText(/Sequência atual:/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
   });
+
+  it('Desktop (1024px): exibe Navbar completa, oculta Footer nas telas internas e mantém Footer em /sobre, /termos e /privacidade', async () => {
+    createViewportController(1024);
+
+    const internalView = render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /Navegação principal/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /^Exercícios$/i }));
+    expect(await screen.findByRole('heading', { name: /^Exercícios$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    internalView.unmount();
+
+    for (const [route, heading] of [
+      ['/sobre', /^Sobre o Nutryon$/i],
+      ['/termos', /^Termos de Uso$/i],
+      ['/privacidade', /^Política de Privacidade$/i],
+    ] as const) {
+      const publicView = render(
+        <PersistenceProvider repositories={bundle.repositories}>
+          <AuthProvider pbkdf2Iterations={1_000}>
+            <MemoryRouter initialEntries={[route]}>
+              <AppRoutes />
+            </MemoryRouter>
+          </AuthProvider>
+        </PersistenceProvider>,
+      );
+
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+      expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+      publicView.unmount();
+    }
+  });
 });

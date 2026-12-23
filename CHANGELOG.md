@@ -4,6 +4,25 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.28.1] - 2026-12-23 — Acabamento Desktop (`>= 1024px`), Histórico em Hábitos, Glow de Streaks e Páginas Públicas Midnight
+
+### Alterado / Corrigido
+- **Navbar desktop proporcional (`tokens.css`, `Navbar.tsx`, `Navbar.module.css`, `UnifiedStatusPill.module.css`):**
+  - Ajustada altura para `70px` (`--navbar-height: 4.375rem`), breakpoint compacto de tablet em `max-width: 1023px` para habilitar a barra completa em `1024px+`, logo `md` no desktop, ícones em `17px`, espaçamento/tipografia ampliados nos links e pílula de status equilibrada (`46px`).
+- **Aba `Exercícios` em 3 colunas no desktop (`ExercisesPage.module.css`, `SuggestionCard.module.css`, `MemoriesCard.module.css`, `PerformanceCard.module.css`):**
+  - Grade desktop (`>= 1024px`) ajustada para 3 colunas lado a lado (`Sugestão` · `Memórias` · `Performance`) dentro de `1280px`, com `align-items: stretch` e preenchimento interno uniforme entre os cards.
+- **Limite de histórico em `Hábitos` (`HabitsPage.tsx`, `HabitsPage.module.css`):**
+  - Exibição padrão dos **5 registros** mais recentes com botão discreto **`Ver mais`** / **`Mostrar menos`** (`aria-expanded`) a partir do 6º item para alternar todos os registros carregados (até 30 dias).
+- **Remoção do `<Footer />` global em telas internas (`App.tsx`, `Footer.tsx`):**
+  - Ocultado em todas as rotas internas autenticadas tanto no desktop quanto no mobile, preservado apenas nas rotas públicas (`/`, `/sobre`, `/termos`, `/privacidade`, `/login`, `/cadastro`) e atualizado com `v1.28.1`.
+- **Glow radial no header de `/streaks` (`StreaksPage.module.css`):**
+  - Ajustados raios da elipse, máscara vertical suave e deslocamento `top: var(--navbar-height)` em `>= 769px`, eliminando cortes retos nas bordas e sob a barra superior.
+- **Páginas públicas no estilo *midnight* (`AboutPage.tsx`, `AboutPage.module.css`, `TermsPage.tsx`, `PrivacyPage.tsx`):**
+  - Substituídos os cards legados por `.midnightCard` (`--surface-card-midnight`, `--border-card-midnight`, sem animações), melhorando espaçamento, leitura à esquerda e `scroll-margin-top`.
+
+### Testes
+- Adicionados cenários em `HabitsFlow.test.tsx` (limite de 5 registros e alternância `Ver mais` / `Mostrar menos`) e `NavigationResponsive.test.tsx` (`1024px`, ocultação do `Footer` em telas internas e preservação em `/sobre`, `/termos` e `/privacidade`).
+
 ## [1.28.0] - 2026-12-22 — Criação de Receitas, Menu de Criação, Resumo Diário em 2 Etapas e Deltoide Medial
 
 ### Adicionado

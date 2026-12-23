@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { Card } from '@/components/ui';
 import styles from './AboutPage.module.css';
 
 const METHODOLOGY_ITEMS = [
@@ -53,7 +52,7 @@ export function AboutPage() {
           architecture and a more focused purpose.&rdquo;
         </blockquote>
 
-        <Card>
+        <section className={styles.midnightCard}>
           <h2 className={styles.sectionTitle}>Origem e propósito</h2>
           <p className={styles.paragraph}>
             O Nutryon nasce da experiência adquirida no projeto anterior Vitracka, preservando a
@@ -67,10 +66,10 @@ export function AboutPage() {
             água, sono, passos e exercícios, além de acompanhamento de peso e relatórios
             nutricionais.
           </p>
-        </Card>
+        </section>
 
         <section id="metodologia" className={styles.methodologyAnchor} aria-labelledby="methodology-heading">
-          <Card>
+          <div className={styles.midnightCard}>
             <h2 id="methodology-heading" className={styles.sectionTitle}>
               Metodologia e Fontes Científicas
             </h2>
@@ -86,10 +85,10 @@ export function AboutPage() {
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
         </section>
 
-        <Card>
+        <section className={styles.midnightCard}>
           <h2 className={styles.sectionTitle}>Privacidade e evolução contínua</h2>
           <p className={styles.paragraph}>
             Nesta versão, todos os seus dados ficam salvos apenas no navegador do dispositivo em que
@@ -97,7 +96,7 @@ export function AboutPage() {
             local. O aplicativo foi estruturado para evoluir futuramente com sincronização em nuvem
             sem perder a transparência nos cálculos nem a simplicidade da interface.
           </p>
-        </Card>
+        </section>
       </article>
     </div>
   );

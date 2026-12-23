@@ -3,85 +3,90 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
 }
 
-.header {
+.midnightCard {
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  border-radius: var(--scale-card-radius, 1.15rem);
+  padding: clamp(1.25rem, 2.5vw, 1.85rem);
+  box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.title {
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-}
-
-.lead {
-  color: var(--color-text-muted);
-  font-size: 1.025rem;
-}
-
 .quote {
   margin: 0;
-  padding: var(--space-5);
+  padding: 1.15rem 1.35rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
   border-left: 3px solid var(--color-brand-primary);
-  background: var(--color-brand-soft);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: rgba(16, 24, 39, 0.85);
+  border-radius: var(--scale-card-radius, 1.15rem);
   color: var(--color-text-primary);
   font-weight: 600;
+  line-height: 1.55;
 }
 
 .sectionTitle {
-  font-size: 1.25rem;
-  margin-bottom: var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
 }
 
 .paragraph {
+  margin: 0;
   color: var(--color-text-secondary);
-  margin-bottom: var(--space-3);
-  text-align: justify;
-  line-height: 1.6;
-}
-
-.paragraph:last-child {
-  margin-bottom: 0;
+  line-height: 1.65;
+  text-align: left;
 }
 
 .methodologyAnchor {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--navbar-height) + 1.25rem);
 }
 
 .methodologyGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 .methodologyItem {
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-base);
-  border: 1px solid var(--color-border-subtle);
+  padding: 1.05rem 1.1rem;
+  border-radius: 0.95rem;
+  background: rgba(11, 18, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .methodologyTitle {
+  margin: 0;
   font-size: 0.96rem;
   font-weight: 700;
   color: var(--color-text-primary);
 }
 
 .methodologyText {
-  font-size: 0.87rem;
+  margin: 0;
+  font-size: 0.88rem;
   color: var(--color-text-secondary);
-  line-height: 1.55;
-  text-align: justify;
+  line-height: 1.58;
+  text-align: left;
 }
 
 @media (max-width: 720px) {
+  .wrapper {
+    gap: var(--space-4);
+  }
+
   .methodologyGrid {
     grid-template-columns: 1fr;
   }

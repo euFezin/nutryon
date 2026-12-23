@@ -363,6 +363,13 @@
   color: #a7f3d0;
 }
 
+@media (min-width: 1024px) {
+  .heroBand {
+    flex: 1;
+    align-content: center;
+  }
+}
+
 @media (max-width: 480px) {
   .heroBand {
     grid-template-columns: 110px minmax(0, 1fr);

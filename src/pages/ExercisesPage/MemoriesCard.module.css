@@ -265,6 +265,16 @@
   gap: 0.65rem;
 }
 
+@media (min-width: 1024px) {
+  .dayDetailPanel {
+    flex: 1;
+  }
+
+  .dayEmpty {
+    margin: auto 0;
+  }
+}
+
 .monthModalBody {
   display: flex;
   flex-direction: column;

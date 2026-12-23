@@ -37,7 +37,7 @@ export function Navbar() {
   const location = useLocation();
 
   const isMobile = useMediaQuery('(max-width: 768px)');
-  const isCompactNav = useMediaQuery('(max-width: 1120px)');
+  const isCompactNav = useMediaQuery('(max-width: 1023px)');
 
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -106,7 +106,7 @@ export function Navbar() {
           className={styles.brandLink}
           onClick={() => setMenuOpen(false)}
         >
-          <BrandLogo size="sm" />
+          <BrandLogo size={isCompactNav ? 'sm' : 'md'} />
         </Link>
 
         {isLoading ? (
@@ -130,7 +130,7 @@ export function Navbar() {
                           `${styles.navLink} ${isActive ? styles.active : ''}`
                         }
                       >
-                        {Icon && <Icon size={15} aria-hidden="true" />}
+                        {Icon && <Icon size={17} aria-hidden="true" />}
                         {item.label}
                       </NavLink>
                     );

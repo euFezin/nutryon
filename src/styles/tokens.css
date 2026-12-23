@@ -74,7 +74,7 @@
   /* Layout */
   --container-max: 1280px;
   --app-content-max: 1280px;
-  --navbar-height: 4.5rem;
+  --navbar-height: 4.375rem;
   --bottom-nav-height: 3.85rem;
 
   /* Standardized visual scale (shared between Padrão and Simplificado) */

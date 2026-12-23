@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.28.1` — Acabamento Desktop (`>= 1024px`), Histórico de Hábitos, Streaks e Páginas Públicas Midnight
+- **Navbar e Layout Desktop (`Navbar`, `ExercisesPage`, `App`):** barra superior desktop em `70px` a partir de `1024px` com proporções ampliadas, grade de 3 colunas alinhadas em `Exercícios` (`1280px`) e remoção do `<Footer />` global nas rotas internas autenticadas.
+- **Hábitos, Streaks e Páginas Públicas (`HabitsPage`, `StreaksPage`, `Sobre · Termos · Privacidade`):** limite padrão de 5 registros no histórico desktop de `Hábitos` com alternância **`Ver mais` / `Mostrar menos`**, glow radial contínuo sem cortes em `/streaks` e estilização *midnight* nas páginas institucionais.
+
 ### `v1.28.0` — Criação de Receitas, Menu de Criação em 2 Etapas, Resumo Diário e Deltoide Medial
 - **Receitas e Criação em Tela Cheia (`RecipeBuilderModal`, `QuickCreateFoodForm`, `AddFoodModal`):** fluxo de criação em 2 etapas para alimentos individuais e receitas com rendimento em porções (`saved_meals` sem migração do IndexedDB `v5`), pílula **`Receitas`** no seletor de alimentos, menu **`O que você deseja criar?`** e empilhamento `nested` corrigido ao adicionar ingredientes.
 - **Resumo Diário em 2 Etapas (`DailyWeeklySummaryModal`):** banner *midnight* no Painel e fluxo tela cheia focado no dia (4 destaques positivos + 4 pontos de foco) com glow radial e visual translúcido.

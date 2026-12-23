@@ -4,7 +4,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 54px;
+  min-height: 46px;
   padding: 5px 15px;
   border-radius: var(--radius-pill);
   background: rgba(30, 41, 59, 0.84);
@@ -16,8 +16,8 @@
 }
 
 .unifiedPillExpanded {
-  min-height: 44px;
-  padding: 6px 14px;
+  min-height: 46px;
+  padding: 5px 15px;
 }
 
 .streakSegment,
