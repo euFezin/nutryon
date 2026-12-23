@@ -79,7 +79,7 @@
 
 .midnightCard {
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   border-radius: 18px;
   display: flex;
@@ -215,7 +215,7 @@
 
 .kpiCard {
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   border-radius: 16px;
   display: flex;

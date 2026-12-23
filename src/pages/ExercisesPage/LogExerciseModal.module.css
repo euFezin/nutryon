@@ -279,14 +279,31 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 340px;
+  height: 380px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(
-    ellipse 92% 84% at 50% 10%,
+    ellipse 92% 78% at 50% calc(var(--safe-top) + 68px),
     rgba(var(--ex-glow-rgb, 34, 197, 94), var(--glow-opacity-peak, 0.34)) 0%,
     rgba(var(--ex-glow-rgb, 34, 197, 94), var(--glow-opacity-mid, 0.11)) 52%,
     transparent 84%
+  );
+}
+
+:global(html[data-android-standalone='true']) .exerciseHeroGlow {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 30px),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 30px),
+    #000 100%
   );
 }
 
@@ -715,7 +732,7 @@
   align-items: center;
   text-align: center;
   gap: 0.55rem;
-  padding: max(1.15rem, calc(env(safe-area-inset-top, 0px) + 0.7rem)) 1.25rem 1.25rem;
+  padding: max(1.15rem, calc(var(--safe-top) + 0.7rem)) 1.25rem 1.25rem;
   background: transparent;
   border-bottom: 1px solid var(--border-subtle);
 }

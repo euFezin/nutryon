@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.29.1` — Correção das Bordas dos Cards (`--border-card-midnight`), Superfície `#0F1726` e Contraste dos Switches
+- **Bordas uniformes e tom *midnight* calibrado (`tokens.css`, `Card.module.css`):** corrigidas 38 ocorrências de CSS inválido (`border: 1px solid var(--border-card-midnight)` e `border-color: var(--border-card-midnight)`) para `border: var(--border-card-midnight)` em 21 CSS Modules, unificado `Card.module.css` e calibrado `--surface-card-midnight` para `#0F1726` com borda sutil (`rgba(148, 163, 184, 0.14)`), restaurando o contorno uniforme em **Hábitos**, **Perfil**, **Meu VIX**, **Lojinha**, **Configurações**, **Evolução** e demais rotas nos temas Escuro e Claro.
+- **Switches e guarda de regressão:** restaurado `background: #ffffff` em `.switchThumb` no tema escuro e adicionado teste automatizado em `themePreference.test.ts` impedindo regressão do *shorthand* `--border-card-midnight`.
+- **Android PWA *edge-to-edge* (`--safe-top` e glows):** detecção de PWA Android *standalone*/*fullscreen* garantindo espaçamento mínimo superior sem corte na barra de status em todas as páginas/modais e transição suave dos *glows* de topo sem linha de corte.
+
 ### `v1.29.0` — Tema Claro (`@nutryon_claro`), Glows/Gráficos Semânticos e Menus Rápidos da Dashboard
 - **Tema Claro (`tokens.css`, `UiPreferencesProvider`, `EditProfilePage`):** suporte a **`Escuro · Claro · Sistema`** (`themePreference` em `UserUiPreferences` sem migração do IndexedDB `v5`) com troca imediata de `data-theme` e `theme-color`, paleta `@nutryon_claro` (`#F4F6F9` / `#FFFFFF` / `#0F172A`) e acentos adaptados aos modos **Padrão** (esmeralda) e **Simplificado** (laranja).
 - **Glows, Halo do VIX, Gráficos e Contraste:** suavização de glows radiais no Tema Claro (`--glow-opacity-*`), halo discreto `--vix-light-halo` nas variantes do mascote VIX, tokens unificados nos gráficos (`--chart-*`), revisão completa de contraste em modais/alertas/Lojinha/Evolução/Hábitos e botões mais nítidos de adição no card de **Passos** simplificado.

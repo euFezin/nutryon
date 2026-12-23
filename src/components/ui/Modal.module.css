@@ -190,7 +190,7 @@
     max-height: 100dvh;
     border-radius: 0;
     border: none;
-    padding: max(1.45rem, calc(env(safe-area-inset-top, 0px) + 1rem))
+    padding: max(1.45rem, calc(var(--safe-top) + 1rem))
       max(1.1rem, env(safe-area-inset-right, 0px))
       0
       max(1.1rem, env(safe-area-inset-left, 0px));

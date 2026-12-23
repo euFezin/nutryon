@@ -126,7 +126,7 @@
   border-radius: 1.15rem;
   padding: 1.05rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
@@ -395,7 +395,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--color-brand-text-on-primary);
+  background: #ffffff;
   box-shadow: 0 2px 6px rgba(2, 6, 23, 0.25);
   transform: translateX(0);
   transition: transform 180ms ease;

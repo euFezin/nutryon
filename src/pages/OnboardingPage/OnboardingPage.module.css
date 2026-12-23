@@ -3,7 +3,7 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  padding: max(1rem, calc(env(safe-area-inset-top, 0px) + 0.65rem)) 1.1rem
+  padding: max(1rem, calc(var(--safe-top) + 0.65rem)) 1.1rem
     max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 1rem));
   background: transparent;
 }
@@ -182,7 +182,7 @@
   padding: 0.72rem 0.95rem;
   border-radius: 15px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   color: var(--color-text-primary);
   text-align: left;
   cursor: pointer;
@@ -525,7 +525,7 @@
   padding: 0.75rem 0.5rem;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   color: var(--color-text-primary);
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast);
@@ -569,7 +569,7 @@
   padding: 0.85rem;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   color: var(--color-text-primary);
   cursor: pointer;
   text-align: center;

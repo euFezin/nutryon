@@ -102,7 +102,7 @@
   padding: 0.95rem 1rem;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 

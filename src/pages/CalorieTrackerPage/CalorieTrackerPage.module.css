@@ -110,7 +110,7 @@
   padding: var(--scale-card-padding, 1.05rem) 1.15rem;
   border-radius: var(--scale-card-radius, 1.15rem);
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 
@@ -411,7 +411,7 @@
   padding: 1rem 1.1rem;
   border-radius: 1.15rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 
@@ -903,7 +903,7 @@
   padding: 1.05rem 1.15rem;
   border-radius: 1.15rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 

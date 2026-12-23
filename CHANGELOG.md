@@ -4,6 +4,23 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.29.1] - 2026-12-23 — Correção das Bordas dos Cards (`--border-card-midnight`) e Contraste dos Switches
+
+### Corrigido
+- **Bordas dos cards em ambos os temas (`Card.module.css` e 21 CSS Modules):**
+  - Corrigida declaração CSS inválida `border: 1px solid var(--border-card-midnight);` (que duplicava `1px solid` porque `--border-card-midnight` já é um *shorthand* completo `1px solid ...`) e `border-color: var(--border-card-midnight);` (`FoodDatabasePage.module.css`), restaurando a borda nítida em **Hábitos**, **Perfil**, **Editar Perfil**, **Meu VIX**, **Lojinha**, **Streaks**, **Evolução**, **Refeições**, **Calculadora**, **Onboarding** e **Resumo Diário**, tanto no Tema Escuro quanto no Tema Claro (incluindo bordas semânticas no Modo Simplificado).
+  - Unificado `Card.module.css` para usar `--surface-card-midnight`, `--border-card-midnight` e `--shadow-card-midnight`, alinhando também os cards de **Configurações** (`/configuracoes`).
+- **Calibração da superfície *midnight* (`tokens.css`):**
+  - Ajustado `--surface-card-midnight` no Tema Escuro para o tom `#0F1726` (`linear-gradient(180deg, rgba(16, 25, 41, 0.97) 0%, rgba(14, 21, 36, 0.99) 100%)`), mantendo `--border-card-midnight` (`rgba(148, 163, 184, 0.14)`), `--shadow-card-midnight` (`rgba(2, 6, 23, 0.36)`) e `--surface-panel-inset: #0b1220` para destacar as bordas com contraste natural sem escurecer em excesso.
+- **Contraste dos switches (`.switchThumb`):**
+  - Restaurado `background: #ffffff;` em `HabitsPage.module.css`, `SimplifiedHabitsView.module.css`, `EditProfilePage.module.css`, `SettingsPage.module.css` e `AccountMenu.module.css` para evitar bolinha escura dentro do trilho no Tema Escuro.
+- **PWA no Android — barra de status e corte do glow (`androidSafeArea.ts`, `tokens.css`, `layout.css` e modais):**
+  - Adicionado `--safe-top` centralizado com fallback mínimo de `38px` quando o app roda em PWA *standalone*/*fullscreen* no Android (`html[data-android-standalone="true"]`), evitando corte do topo de todas as páginas, barra de navegação e modais *fullscreen* quando o sistema usa *edge-to-edge* com `env(safe-area-inset-top)` igual a `0px`.
+  - Reposicionado o centro vertical dos *glows* de **Streaks**, **Detalhes do Alimento**, **Receitas**, **Detalhes do Exercício** e **Resumo Diário** abaixo da área da barra de status e aplicada atenuação suave no topo em PWA Android *standalone* para eliminar a linha reta de corte.
+
+### Testes
+- Adicionado teste de regressão em `themePreference.test.ts` garantindo zero usos inválidos do *shorthand* `--border-card-midnight`.
+
 ## [1.29.0] - 2026-12-23 — Tema Claro (`@nutryon_claro`), Padronização Semântica de Cards, Glows/Gráficos e Novos Menus Rápidos
 
 ### Adicionado

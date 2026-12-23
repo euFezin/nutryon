@@ -32,7 +32,7 @@
   padding: var(--space-4);
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   text-decoration: none;
   color: inherit;
@@ -103,7 +103,7 @@
   flex-direction: column;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   overflow: hidden;
 }
@@ -184,7 +184,7 @@
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
-  background: var(--color-brand-text-on-primary);
+  background: #ffffff;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
   transition: transform var(--transition-fast);
 }

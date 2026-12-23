@@ -4,6 +4,9 @@ import '@/styles/tokens.css';
 import '@/styles/reset.css';
 import '@/styles/layout.css';
 import { App } from '@/app/App';
+import { syncAndroidStandaloneDataset } from '@/app/platform/androidSafeArea';
+
+syncAndroidStandaloneDataset();
 
 const rootElement = document.getElementById('root');
 

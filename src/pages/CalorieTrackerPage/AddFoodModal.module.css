@@ -12,14 +12,31 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 220px;
+  height: 240px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(
-    ellipse 90% 72% at 50% 0%,
+    ellipse 90% 72% at 50% calc(var(--safe-top) + 18px),
     rgba(34, 197, 94, var(--glow-opacity-mid, 0.13)) 0%,
     rgba(34, 197, 94, 0.04) 48%,
     transparent 82%
+  );
+}
+
+:global(html[data-android-standalone='true']) .modalDialog::before {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.2) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 28px),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.2) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 28px),
+    #000 100%
   );
 }
 
@@ -39,7 +56,7 @@
 
 .modalDialogSimplified::before {
   background: radial-gradient(
-    ellipse 90% 72% at 50% 0%,
+    ellipse 90% 72% at 50% calc(var(--safe-top) + 18px),
     rgba(249, 115, 22, var(--glow-opacity-mid, 0.12)) 0%,
     rgba(249, 115, 22, 0.04) 48%,
     transparent 82%
@@ -973,7 +990,7 @@
   padding: 0;
   border-radius: 1.15rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
@@ -1043,19 +1060,36 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 330px;
+  height: 380px;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(
-    ellipse 95% 80% at 50% 10%,
+    ellipse 95% 78% at 50% calc(var(--safe-top) + 64px),
     rgba(var(--health-glow-rgb, 34, 197, 94), var(--glow-opacity-peak, 0.34)) 0%,
     rgba(var(--health-glow-rgb, 34, 197, 94), var(--glow-opacity-mid, 0.12)) 48%,
     transparent 82%
   );
 }
 
+:global(html[data-android-standalone='true']) .detailGlowBackdrop {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 30px),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 30px),
+    #000 100%
+  );
+}
+
 .detailPaneFullscreen .healthHero {
-  padding-top: max(1.1rem, calc(env(safe-area-inset-top, 0px) + 0.65rem));
+  padding-top: max(1.1rem, calc(var(--safe-top) + 0.65rem));
   background: transparent;
 }
 
@@ -2767,7 +2801,7 @@
   }
 
   .modalDialog .createMenuScreen {
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-top: max(1rem, calc(var(--safe-top) + 0.65rem));
     padding-bottom: max(1.2rem, env(safe-area-inset-bottom, 0px));
   }
 
@@ -2777,7 +2811,7 @@
   }
 
   .modalDialogSimplified {
-    padding: max(1.45rem, calc(env(safe-area-inset-top, 0px) + 1rem)) 0 0 0 !important;
+    padding: max(1.45rem, calc(var(--safe-top) + 1rem)) 0 0 0 !important;
   }
 
   .modalDialogSimplified .simplifiedDrawer {
@@ -3222,7 +3256,7 @@
   padding: 0.85rem 1rem;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 
@@ -3350,7 +3384,7 @@
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding: max(1rem, env(safe-area-inset-top, 0px)) 0 max(1.2rem, env(safe-area-inset-bottom, 0px));
+  padding: max(1rem, calc(var(--safe-top) + 0.65rem)) 0 max(1.2rem, env(safe-area-inset-bottom, 0px));
   min-height: 0;
   flex: 1;
 }
@@ -3408,7 +3442,7 @@
   padding: 1.05rem 1.1rem;
   border-radius: 16px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   text-align: left;
   cursor: pointer;

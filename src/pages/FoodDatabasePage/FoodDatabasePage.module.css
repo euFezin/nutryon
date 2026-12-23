@@ -74,7 +74,7 @@
 
 .controlsCard {
   background: var(--surface-card-midnight);
-  border-color: var(--border-card-midnight);
+  border: var(--border-card-midnight);
   border-radius: 1.15rem;
   box-shadow: var(--shadow-card-midnight);
 }
@@ -191,7 +191,7 @@
   min-height: 540px;
   height: 100%;
   background: var(--surface-card-midnight);
-  border-color: var(--border-card-midnight);
+  border: var(--border-card-midnight);
   border-radius: 1.15rem;
   box-shadow: var(--shadow-card-midnight);
 }
@@ -317,7 +317,7 @@
   gap: 20px;
   height: 100%;
   background: var(--surface-card-midnight);
-  border-color: var(--border-card-midnight);
+  border: var(--border-card-midnight);
   border-radius: 18px;
   box-shadow: var(--shadow-card-midnight);
 }

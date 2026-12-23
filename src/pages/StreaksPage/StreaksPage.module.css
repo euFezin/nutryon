@@ -19,22 +19,39 @@
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(
-    ellipse 68% 58% at 50% 24%,
+    ellipse 68% 58% at 50% calc(var(--safe-top) + 96px),
     rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-peak, 0.3)) 0%,
     rgba(var(--streak-glow-rgb, 249, 115, 22), var(--glow-opacity-mid, 0.11)) 42%,
     transparent 72%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.88) 0%,
-    #000 16%,
+    #000 0%,
     #000 72%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.88) 0%,
-    #000 16%,
+    #000 0%,
+    #000 72%,
+    transparent 100%
+  );
+}
+
+:global(html[data-android-standalone='true']) .ambientTopGlow {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 34px),
+    #000 72%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.65) var(--safe-top),
+    #000 calc(var(--safe-top) + 34px),
     #000 72%,
     transparent 100%
   );
@@ -342,7 +359,7 @@
   padding: var(--space-4);
   border-radius: 1.25rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
@@ -471,7 +488,7 @@
   padding: var(--space-4);
   border-radius: 18px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 

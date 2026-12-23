@@ -8,7 +8,7 @@
   padding: 1.1rem 1.15rem;
   border-radius: 1.15rem;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
 }
 

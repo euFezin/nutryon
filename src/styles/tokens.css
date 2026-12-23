@@ -107,8 +107,8 @@
   --chart-radar-axis: rgba(148, 163, 184, 0.16);
 
   /* Midnight cards (Dashboard Padrão & app-wide standardized cards) */
-  --surface-card-midnight: linear-gradient(180deg, rgba(16, 24, 39, 0.96) 0%, rgba(11, 18, 32, 0.99) 100%);
-  --border-card-midnight: 1px solid rgba(148, 163, 184, 0.18);
+  --surface-card-midnight: linear-gradient(180deg, rgba(16, 25, 41, 0.97) 0%, rgba(14, 21, 36, 0.99) 100%);
+  --border-card-midnight: 1px solid rgba(148, 163, 184, 0.14);
   --shadow-card-midnight: 0 12px 30px rgba(2, 6, 23, 0.36);
 
   --surface-overlay-base: linear-gradient(180deg, #090f1b 0%, #060a12 100%);
@@ -137,6 +137,7 @@
   --app-content-max: 1280px;
   --navbar-height: 4.375rem;
   --bottom-nav-height: 3.85rem;
+  --safe-top: env(safe-area-inset-top, 0px);
 
   /* Standardized visual scale (shared between Padrão and Simplificado) */
   --scale-title-page: 31px;
@@ -349,4 +350,10 @@ html[data-theme='light'][data-ui-mode='simplified'] {
   --semantic-goals-inner-bg: #f8fafc;
   --semantic-goals-inner-border: #e0e7ff;
   --semantic-goals-accent: #4f46e5;
+}
+
+@media (max-width: 1023px) {
+  html[data-android-standalone='true'] {
+    --safe-top: max(env(safe-area-inset-top, 0px), 38px);
+  }
 }

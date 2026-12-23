@@ -110,7 +110,7 @@
   border-radius: 1.2rem;
   padding: var(--space-4) var(--space-4);
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
@@ -333,7 +333,7 @@
   border-radius: 1.15rem;
   padding: var(--space-4);
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;

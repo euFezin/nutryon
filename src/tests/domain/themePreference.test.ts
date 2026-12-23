@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { syncAndroidStandaloneDataset } from '@/app/platform/androidSafeArea';
 import { parseAndValidateBackup } from '@/domain/backup/backupValidators';
 import {
   DEFAULT_USER_UI_PREFERENCES,
@@ -71,5 +74,62 @@ describe('themePreference (v1.29.0 Etapa 1)', () => {
     const badType = makeMinimalBackup({ themePreference: 42 });
     const badRes = parseAndValidateBackup(JSON.stringify(badType));
     expect(badRes.error).toBeTruthy();
+  });
+
+  it('impede uso inválido do shorthand --border-card-midnight em CSS Modules (v1.29.1)', () => {
+    function collectCssFiles(dir: string): string[] {
+      const files: string[] = [];
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...collectCssFiles(full));
+        } else if (entry.name.endsWith('.css')) {
+          files.push(full);
+        }
+      }
+      return files;
+    }
+
+    const cssFiles = collectCssFiles(join(process.cwd(), 'src'));
+    expect(cssFiles.length).toBeGreaterThan(10);
+
+    for (const filePath of cssFiles) {
+      const content = readFileSync(filePath, 'utf8');
+      expect(content).not.toMatch(/1px\s+solid\s+var\(--border-card-midnight\)/);
+      expect(content).not.toMatch(/border-color:\s*var\(--border-card-midnight\)/);
+    }
+  });
+
+  it('marca data-android-standalone somente em PWA Android standalone/fullscreen (v1.29.1)', () => {
+    const mockRoot = { dataset: {} as DOMStringMap };
+    const makeDoc = (referrer = '') =>
+      ({
+        referrer,
+        documentElement: mockRoot,
+      }) as unknown as Document;
+
+    const androidStandaloneWin = {
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Chrome/136.0 Mobile' },
+      matchMedia: (q: string) => ({ matches: q.includes('standalone') }),
+    } as unknown as Window;
+
+    expect(syncAndroidStandaloneDataset(androidStandaloneWin, makeDoc())).toBe(true);
+    expect(mockRoot.dataset.androidStandalone).toBe('true');
+
+    const iosStandaloneWin = {
+      navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' },
+      matchMedia: (q: string) => ({ matches: q.includes('standalone') }),
+    } as unknown as Window;
+
+    expect(syncAndroidStandaloneDataset(iosStandaloneWin, makeDoc())).toBe(false);
+    expect(mockRoot.dataset.androidStandalone).toBeUndefined();
+
+    const androidBrowserWin = {
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/136.0 Mobile' },
+      matchMedia: () => ({ matches: false }),
+    } as unknown as Window;
+
+    expect(syncAndroidStandaloneDataset(androidBrowserWin, makeDoc())).toBe(false);
+    expect(syncAndroidStandaloneDataset(androidBrowserWin, makeDoc('android-app://com.nutryon'))).toBe(true);
   });
 });

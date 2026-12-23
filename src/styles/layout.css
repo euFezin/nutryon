@@ -81,7 +81,7 @@
   }
 
   .app-shell-mobile-app {
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--safe-top);
   }
 
   .app-shell-mobile-app .app-main {

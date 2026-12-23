@@ -200,7 +200,7 @@
   flex-direction: column;
   border-radius: 18px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--border-card-midnight);
+  border: var(--border-card-midnight);
   box-shadow: var(--shadow-card-midnight);
   overflow: hidden;
   min-width: 0;
