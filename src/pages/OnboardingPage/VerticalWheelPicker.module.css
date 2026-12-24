@@ -1,0 +1,150 @@
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-block: 0.25rem;
+}
+
+.rootCompact {
+  width: auto;
+}
+
+.wheelStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 300px;
+  height: 280px;
+  user-select: none;
+}
+
+.wheelStageCompact {
+  width: auto;
+  max-width: none;
+}
+
+.scroller {
+  position: relative;
+  z-index: 1;
+  width: 148px;
+  height: 280px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-block: 112px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 22%,
+    #000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 22%,
+    #000 78%,
+    transparent 100%
+  );
+  outline: none;
+}
+
+.scrollerCompact {
+  width: 82px;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.scroller:focus-visible .itemSelected {
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-primary);
+}
+
+.item {
+  width: 100%;
+  height: 56px;
+  scroll-snap-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.itemSelected {
+  font-size: 2.75rem;
+  font-weight: 900;
+  color: var(--color-text-primary);
+  opacity: 1;
+}
+
+.itemNear {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  opacity: 0.44;
+}
+
+.itemFar {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  opacity: 0.18;
+}
+
+.inlineInput {
+  width: 78px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--color-brand-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  font-weight: 900;
+  text-align: center;
+  outline: none;
+}
+
+.unitColumn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin-left: 6px;
+  min-width: 44px;
+  pointer-events: none;
+}
+
+.unitActive {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.unitSecondary {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  opacity: 0.25;
+  line-height: 1;
+}

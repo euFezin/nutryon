@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
@@ -25,7 +25,7 @@ function renderApp(bundle: LocalPersistenceBundle, initialEntries: string[]) {
   );
 }
 
-describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
+describe('Fluxo Onboarding Conversacional e Resultados (BitPal + Nutryon)', () => {
   let bundle: LocalPersistenceBundle;
 
   beforeEach(() => {
@@ -38,7 +38,7 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
     await bundle.dbClient.close();
   });
 
-  it('conduz conta nova pelos 5 passos, salva perfil, metas, birthDate, VIX Comum e leva para /dashboard', async () => {
+  it('conduz conta nova pelas etapas individuais, personalização, orçamento calórico e meta de água até /dashboard', async () => {
     renderApp(bundle, ['/cadastro']);
 
     fireEvent.change(await screen.findByLabelText(/^Nome$/i), {
@@ -56,66 +56,95 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Criar conta/i }));
 
-    // Passo 1: Boas-vindas e Nome
+    // 1. Conta e Nome
     expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
-    expect(screen.getByText(/Passo 1 de 7/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Mascote VIX/i)).toHaveAttribute('src', '/assets/vix/VIX_Perguntas.png');
     fireEvent.change(screen.getByLabelText(/Como você prefere ser chamado/i), {
       target: { value: 'Carlos Eduardo' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    // Passo 2: Seus dados (data de nascimento calcula idade)
-    expect(
-      await screen.findByRole('heading', { name: /Conte um pouco sobre você/i }),
-    ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Data de nascimento/i), {
-      target: { value: '1995-05-10' },
-    });
-    fireEvent.change(screen.getByLabelText(/Peso atual/i), {
-      target: { value: '78' },
-    });
-    fireEvent.change(screen.getByLabelText(/Altura/i), {
-      target: { value: '178' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
-
-    // Passo 3: Seu objetivo (tela separada) + stepper grande de peso desejado
-    expect(
-      await screen.findByRole('heading', { name: /Qual é o seu objetivo/i }),
-    ).toBeInTheDocument();
+    // 2. Objetivo principal
+    expect(await screen.findByRole('heading', { name: /Qual é o seu objetivo principal/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Emagrecer/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Diminuir peso desejado/i }));
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    // Passo 4: Sua rotina (cards diretos, sem meta semanal de treinos nem jargão)
-    expect(
-      await screen.findByRole('heading', { name: /Escolha o que mais representa sua rotina/i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/TMB|TDEE|1\.55|Meta semanal/i)).not.toBeInTheDocument();
+    // 3. Sexo biológico (cards centralizados, sem data de nascimento)
+    expect(await screen.findByRole('heading', { name: /Qual é o seu sexo biológico/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Data de nascimento/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    // Passo 5: Escolha do VIX inicial (somente categoria Comum)
-    expect(
-      await screen.findByRole('heading', { name: /Escolha seu VIX inicial/i }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: /VIX Branco e Verde/i }));
+    // 4. Tela individual de Idade (wheel picker)
+    expect(await screen.findByRole('heading', { name: /Qual é a sua idade/i })).toBeInTheDocument();
+    const ageListbox = screen.getByRole('listbox', { name: /^Idade$/i });
+    fireEvent.click(within(ageListbox).getByRole('option', { name: '31' }));
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    // Passo 6: Sugestão diária expandida com explicação do porquê (exibida apenas ao final)
-    expect(
-      await screen.findByRole('heading', { name: /Sua sugestão diária/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Sugestão diária personalizada/i)).toBeInTheDocument();
-    expect(screen.getByText(/Por que essa escolha\?/i)).toBeInTheDocument();
-    expect(screen.getByText(/74,5 kg/i)).toBeInTheDocument();
+    // 5. Tela individual de Altura (wheel picker)
+    expect(await screen.findByRole('heading', { name: /Qual é a sua altura/i })).toBeInTheDocument();
+    const heightListbox = screen.getByRole('listbox', { name: /^Altura$/i });
+    fireEvent.click(within(heightListbox).getByRole('option', { name: '178' }));
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    // Passo 7 (último): Escolha de experiência (Padrão vs Simplificado) + confirmação no botão final
-    expect(
-      await screen.findByRole('heading', { name: /Escolha como quer ver o app/i }),
-    ).toBeInTheDocument();
+    // 6. Tela individual de Peso atual (duas roletas: inteiro + decimal) + feedback IMC adaptativo
+    expect(await screen.findByRole('heading', { name: /Qual é o seu peso atual/i })).toBeInTheDocument();
+    const wholeListbox = screen.getByRole('listbox', { name: /Peso atual \(quilos\)/i });
+    const decimalListbox = screen.getByRole('listbox', { name: /Peso atual \(decimal\)/i });
+    fireEvent.click(within(wholeListbox).getByRole('option', { name: '78' }));
+    fireEvent.click(within(decimalListbox).getByRole('option', { name: '6' }));
+    expect(screen.getByText(/IMC atual/i)).toBeInTheDocument();
+    expect(screen.getByText(/Esse dado ajuda a calibrar seu gasto calórico/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 7. Tela individual de Peso desejado (somente inteiros exatos) + feedback percentual
+    expect(await screen.findByRole('heading', { name: /Qual é o seu peso desejado/i })).toBeInTheDocument();
+    const targetListbox = screen.getByRole('listbox', { name: /Peso desejado/i });
+    fireEvent.click(within(targetListbox).getByRole('option', { name: '72' }));
+    expect(screen.getByText(/Meta de variação/i)).toBeInTheDocument();
+    expect(screen.getByText(/-6,6 kg/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 8. Nível de atividade
+    expect(await screen.findByRole('heading', { name: /Como é a sua rotina diária/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 9. Ritmo semanal (slider customizado + badge Recomendado + ETA)
+    expect(await screen.findByRole('heading', { name: /Em qual ritmo quer alcançar sua meta/i })).toBeInTheDocument();
+    expect(screen.getByText(/Recomendado/i)).toBeInTheDocument();
+    expect(screen.getByText(/Alcance sua meta/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 10. Experiência (Padrão vs Simplificado)
+    expect(await screen.findByRole('heading', { name: /Como prefere visualizar o Nutryon/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /^Simplificado$/i }));
-    expect(screen.getByText(/Visual limpo e direto para o celular/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 11. Personalizando seu plano + pergunta de fim de semana (sem VIX)
+    expect(await screen.findByRole('heading', { name: /Personalizando/i })).toBeInTheDocument();
+    expect(screen.getByText(/Analisando seu perfil/i)).toBeInTheDocument();
+    expect(screen.getByText(/Calculando seu metabolismo/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/Mascote VIX/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
+
+    // 12. Resultado — Orçamento Calórico Diário (sem VIX, refletindo Sáb e Dom flexíveis)
+    expect(
+      await screen.findByRole('heading', { name: /Carlos, aqui está sua meta diária de calorias/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/kcal \(Seg–Sex\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Fins de semana flexíveis/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sáb e Dom:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Carboidratos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gorduras/i)).toBeInTheDocument();
+    expect(screen.getByText(/Proteínas/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/Mascote VIX/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+
+    // 13. Resultado — Meta Diária de Água (sem VIX)
+    expect(
+      await screen.findByRole('heading', { name: /copos por dia para manter a energia e o foco/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/2\.750/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/Mascote VIX/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Ir para o Painel/i }));
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
@@ -125,12 +154,15 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
       expect(user?.name).toBe('Carlos Eduardo');
       const prefs = await bundle.repositories.preferences.getPreferences();
       expect(prefs.uiPreferencesByUser?.[user!.id]?.onboardingCompleted).toBe(true);
-      expect(prefs.uiPreferencesByUser?.[user!.id]?.selectedVixAvatarId).toBe('vix_branco_verde');
-      expect(prefs.uiPreferencesByUser?.[user!.id]?.birthDate).toBe('1995-05-10');
       expect(prefs.uiPreferencesByUser?.[user!.id]?.interfaceMode).toBe('simplified');
       expect(prefs.uiPreferencesByUser?.[user!.id]?.simplifiedHouseholdMeasuresEnabled).toBe(true);
+      expect(prefs.uiPreferencesByUser?.[user!.id]?.weeklyFlexDays).toEqual([0, 6]);
+      expect(prefs.uiPreferencesByUser?.[user!.id]?.weeklyFlexBonusKcal).toBe(200);
       const profile = await bundle.repositories.profilePlans.getProfileByUserId(user!.id);
       expect(profile?.goal).toBe('cutting');
+      expect(profile?.heightCm).toBe(178);
+      expect(profile?.weightKg).toBe(78.6);
+      expect(profile?.targetWeightKg).toBe(72);
     });
   });
 
@@ -145,7 +177,6 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
       persistAcrossRestarts: true,
     });
 
-    // Simula dados de versão anterior sem onboardingCompleted em UiPreferences
     const profileService = new ProfileNutritionService(bundle.repositories.profilePlans);
     await profileService.calculateAndSaveProfile(legacyUser.id, {
       sex: 'male',
@@ -163,13 +194,12 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
     );
     await habitService.addWaterMl(legacyUser.id, toLocalISODate(), 250);
 
-    // Mesmo tentando acessar /onboarding, conta legada vai direto para /dashboard
     renderApp(bundle, ['/onboarding']);
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Olá! Eu sou o VIX/i })).not.toBeInTheDocument();
   });
 
-  it('permite que visitante inicie direto em /onboarding criando conta no Passo 1', async () => {
+  it('permite que visitante inicie direto em /onboarding criando conta na Etapa 1', async () => {
     renderApp(bundle, ['/onboarding']);
 
     expect(await screen.findByRole('heading', { name: /Olá! Eu sou o VIX/i })).toBeInTheDocument();
@@ -188,20 +218,24 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
     fireEvent.click(screen.getByLabelText(/Li e aceito os/i));
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    expect(
-      await screen.findByRole('heading', { name: /Conte um pouco sobre você/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Qual é o seu objetivo principal/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continuar/i }));
 
-    fireEvent.change(screen.getByLabelText(/Idade/i), { target: { value: '27' } });
-    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '62' } });
-    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '165' } });
+    expect(await screen.findByRole('heading', { name: /Personalizando/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Não$/i }));
+
+    await screen.findByRole('button', { name: /Continuar/i });
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
-    expect(await screen.findByRole('heading', { name: /Qual é o seu objetivo/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    await screen.findByRole('button', { name: /Ir para o Painel/i });
     fireEvent.click(screen.getByRole('button', { name: /Ir para o Painel/i }));
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
@@ -211,6 +245,7 @@ describe('Fluxo Onboarding Multi-step e Redirecionamento (v1.23.0)', () => {
       expect(created?.name).toBe('Júlia Mendes');
       const prefs = await bundle.repositories.preferences.getPreferences();
       expect(prefs.uiPreferencesByUser?.[created!.id]?.onboardingCompleted).toBe(true);
+      expect(prefs.uiPreferencesByUser?.[created!.id]?.weeklyFlexDays).toEqual([]);
     });
   });
 });
