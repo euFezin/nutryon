@@ -81,33 +81,56 @@ export interface StoreStreakFlameDescriptor {
 export const STORE_STREAK_FLAMES: readonly StoreStreakFlameDescriptor[] = [
   {
     tier: 'flame_cosmic',
-    name: 'Flame Cosmic',
+    name: 'Chama Cósmica',
     rarityLabel: 'Lendária',
     accentColor: '#c084fc',
     imagePath: '/assets/loja/flame-cosmic.png',
   },
   {
     tier: 'flame_obsidian',
-    name: 'Flame Obsidian',
+    name: 'Chama Obsidiana',
     rarityLabel: 'Épica',
     accentColor: '#818cf8',
     imagePath: '/assets/loja/flame-obsidian.png',
   },
   {
     tier: 'flame_silver',
-    name: 'Flame Silver',
+    name: 'Chama Prateada',
     rarityLabel: 'Rara',
     accentColor: '#cbd5e1',
     imagePath: '/assets/loja/flame-silver.png',
   },
   {
     tier: 'flame_egg',
-    name: 'Flame EGG',
+    name: 'Chama Ovo',
     rarityLabel: 'Comum',
     accentColor: '#fbbf24',
     imagePath: '/assets/loja/flame-egg.png',
   },
 ] as const;
+
+export interface StreakFlameTheme {
+  glowRgb: string;
+  accent: string;
+}
+
+export const FLAME_THEME_COLORS: Readonly<Record<StreakFlameTier, StreakFlameTheme>> = {
+  normal: { glowRgb: '249, 115, 22', accent: '#fb923c' },
+  blue: { glowRgb: '56, 189, 248', accent: '#38bdf8' },
+  green: { glowRgb: '52, 211, 153', accent: '#34d399' },
+  purple: { glowRgb: '167, 139, 250', accent: '#a78bfa' },
+  red: { glowRgb: '248, 113, 113', accent: '#f87171' },
+  pink: { glowRgb: '244, 114, 182', accent: '#f472b6' },
+  flame_cosmic: { glowRgb: '192, 132, 252', accent: '#c084fc' },
+  flame_obsidian: { glowRgb: '129, 140, 248', accent: '#818cf8' },
+  flame_silver: { glowRgb: '203, 213, 225', accent: '#cbd5e1' },
+  flame_egg: { glowRgb: '251, 191, 36', accent: '#fbbf24' },
+  extinguished: { glowRgb: '148, 163, 184', accent: '#94a3b8' },
+};
+
+export function getStreakFlameTheme(tier: StreakFlameTier): StreakFlameTheme {
+  return FLAME_THEME_COLORS[tier] ?? FLAME_THEME_COLORS.normal;
+}
 
 const STREAK_FLAMES: Record<StreakFlameTier, StreakFlameDescriptor> = {
   extinguished: {
@@ -148,22 +171,22 @@ const STREAK_FLAMES: Record<StreakFlameTier, StreakFlameDescriptor> = {
   flame_cosmic: {
     tier: 'flame_cosmic',
     imagePath: '/assets/loja/flame-cosmic.png',
-    label: 'Flame Cosmic (Lendária)',
+    label: 'Chama Cósmica (Lendária)',
   },
   flame_obsidian: {
     tier: 'flame_obsidian',
     imagePath: '/assets/loja/flame-obsidian.png',
-    label: 'Flame Obsidian (Épica)',
+    label: 'Chama Obsidiana (Épica)',
   },
   flame_silver: {
     tier: 'flame_silver',
     imagePath: '/assets/loja/flame-silver.png',
-    label: 'Flame Silver (Rara)',
+    label: 'Chama Prateada (Rara)',
   },
   flame_egg: {
     tier: 'flame_egg',
     imagePath: '/assets/loja/flame-egg.png',
-    label: 'Flame EGG (Comum)',
+    label: 'Chama Ovo (Comum)',
   },
 };
 

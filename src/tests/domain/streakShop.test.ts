@@ -141,5 +141,74 @@ describe('streakShop (regras-loja v1.25.0)', () => {
 
     expect(getAvailableCoins(500, STANDARD_SHIELD_COST_COINS)).toBe(350);
     expect(getAvailableCoins(100, 380)).toBe(0);
+    expect(flameItems.map((f) => f.title)).toEqual([
+      'Chama Cósmica',
+      'Chama Obsidiana',
+      'Chama Prateada',
+      'Chama Ovo',
+    ]);
+  });
+
+  it('aplica multiplicadores passivos das raridades de fogos no cálculo de NutryCoins', () => {
+    const mealLogs: DailyMealLog[] = [makeMealLog('2026-12-20', 2, 1)]; // 2 refeições = 20 base
+    const dailyHabits: DailyHabitRecord[] = [
+      {
+        id: 'u1:2026-12-20',
+        userId: 'u1',
+        date: '2026-12-20',
+        waterMl: 2000, // +5 base
+        sleepHours: null,
+        steps: 0,
+        updatedAt: '2026-12-20T22:00:00Z',
+      },
+    ]; // 1 meta = 5 base
+
+    // Comum (Chama Ovo): sem multiplicador -> 20 + 5 = 25
+    const common = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries: [],
+      waterGoalMl: 2000,
+      equippedFlameTier: 'flame_egg',
+    });
+    expect(common.mealMultiplier).toBe(1);
+    expect(common.goalMultiplier).toBe(1);
+    expect(common.totalCoins).toBe(25);
+
+    // Rara (Chama Prateada): 1.5x metas -> 20 + Math.round(5 * 1.5) = 28
+    const rare = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries: [],
+      waterGoalMl: 2000,
+      equippedFlameTier: 'flame_silver',
+    });
+    expect(rare.goalMultiplier).toBe(1.5);
+    expect(rare.goalCoins).toBe(8);
+    expect(rare.totalCoins).toBe(28);
+
+    // Épica (Chama Obsidiana): 2x metas -> 20 + (5 * 2) = 30
+    const epic = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries: [],
+      waterGoalMl: 2000,
+      equippedFlameTier: 'flame_obsidian',
+    });
+    expect(epic.goalMultiplier).toBe(2);
+    expect(epic.goalCoins).toBe(10);
+    expect(epic.totalCoins).toBe(30);
+
+    // Lendária (Chama Cósmica): 2x refeições -> (20 * 2) + 5 = 45
+    const legendary = calculateEarnedNutryCoins({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries: [],
+      waterGoalMl: 2000,
+      equippedFlameTier: 'flame_cosmic',
+    });
+    expect(legendary.mealMultiplier).toBe(2);
+    expect(legendary.mealCoins).toBe(40);
+    expect(legendary.totalCoins).toBe(45);
   });
 });

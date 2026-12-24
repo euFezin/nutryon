@@ -420,6 +420,7 @@ const FoodSearchField = memo(function FoodSearchField({
 }: FoodSearchFieldProps) {
   const [localValue, setLocalValue] = useState(() => liveValueRef.current || syncedValue);
   const lastSyncVersionRef = useRef(syncVersion);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (lastSyncVersionRef.current !== syncVersion) {
@@ -444,10 +445,13 @@ const FoodSearchField = memo(function FoodSearchField({
     <div ref={wrapRef} className={styles.searchFieldBox}>
       <Search size={17} aria-hidden="true" className={styles.searchFieldIcon} />
       <input
+        ref={inputRef}
         aria-label="Pesquisar alimento"
         type="search"
         enterKeyHint="search"
-        className={styles.searchFieldInput}
+        className={`${styles.searchFieldInput} ${
+          localValue.length > 0 ? styles.searchFieldInputWithClear : ''
+        }`}
         placeholder="Qual alimento você comeu?"
         value={localValue}
         onChange={(e) => {
@@ -457,6 +461,22 @@ const FoodSearchField = memo(function FoodSearchField({
         }}
         autoFocus={autoFocus}
       />
+      {localValue.length > 0 && (
+        <button
+          type="button"
+          className={styles.searchClearBtn}
+          aria-label="Limpar busca"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            liveValueRef.current = '';
+            setLocalValue('');
+            onDebouncedChange('');
+            inputRef.current?.focus();
+          }}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 });

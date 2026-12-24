@@ -83,23 +83,35 @@ describe('Vitrine da Lojinha (/loja), Equipamentos e Prioridade de Escudos (v1.2
     expect(screen.getByRole('tab', { name: 'VIX' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Temas' })).not.toBeInTheDocument();
 
-    // Compra Escudo Padrão (150 NutryCoins) -> saldo cai para 290
+    // Compra Escudo Padrão (150 NutryCoins) com confirmação -> saldo cai para 290
     fireEvent.click(screen.getByRole('button', { name: /Comprar Escudo Padrão por 150 NutryCoins/i }));
+    expect(await screen.findByRole('heading', { name: /Confirmar compra/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Confirmar compra$/i }));
     await waitFor(async () => {
       const prefs = await bundle.repositories.preferences.getPreferences();
       expect(prefs.uiPreferencesByUser?.[userId]?.streakShieldCount).toBe(1);
       expect(prefs.uiPreferencesByUser?.[userId]?.shopSpentCoins).toBe(150);
     });
 
-    // Compra Flame EGG (250 NutryCoins) -> botão vira Equipar -> equipa e vira Equipado
-    fireEvent.click(screen.getByRole('button', { name: /Comprar Flame EGG por 250 NutryCoins/i }));
-    const equipBtn = await screen.findByRole('button', { name: /Equipar Flame EGG/i });
+    // Compra Chama Ovo (250 NutryCoins) -> confirma -> botão vira Equipar -> equipa e vira Equipado
+    fireEvent.click(screen.getByRole('button', { name: /Comprar Chama Ovo por 250 NutryCoins/i }));
+    expect(await screen.findByRole('heading', { name: /Confirmar compra/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Confirmar compra$/i }));
+    const equipBtn = await screen.findByRole('button', { name: /Equipar Chama Ovo/i });
     fireEvent.click(equipBtn);
 
-    expect(await screen.findByRole('button', { name: /Flame EGG equipado/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Chama Ovo equipado/i })).toBeInTheDocument();
     const prefsAfter = await bundle.repositories.preferences.getPreferences();
     expect(prefsAfter.uiPreferencesByUser?.[userId]?.selectedStreakFlameTier).toBe('flame_egg');
     expect(prefsAfter.uiPreferencesByUser?.[userId]?.purchasedShopItems).toContain('flame_egg');
+
+    // Abre página de detalhes dedicada (/loja/flame_cosmic) pelo card da vitrine
+    fireEvent.click(screen.getByRole('link', { name: /Ver detalhes de Chama Cósmica/i }));
+    expect(await screen.findByRole('heading', { name: /^Chama Cósmica$/i })).toBeInTheDocument();
+    expect(screen.getByText(/2x NutryCoins em refeições/i)).toBeInTheDocument();
+    expect(screen.getByText(/rendem o dobro \(2x\) de NutryCoins/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Voltar para a Lojinha/i }));
+    expect(await screen.findByRole('heading', { name: /^Lojinha$/i })).toBeInTheDocument();
   });
 
   it('consome Escudo Padrão antes do Reforçado em falha de 1 dia e usa Reforçado para até 3 dias seguidos', async () => {

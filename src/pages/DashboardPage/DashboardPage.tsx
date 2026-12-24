@@ -24,7 +24,11 @@ import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { useToast } from '@/components/ui';
 import { isNightlySummaryWindow } from '@/domain/summary/summarySchedule';
-import { calculateEarnedNutryCoins, getAvailableCoins } from '@/domain/shop/streakShop';
+import {
+  calculateEarnedNutryCoins,
+  getAvailableCoins,
+  getEffectiveEquippedShopFlameTier,
+} from '@/domain/shop/streakShop';
 import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { notifyStreakEvaluated } from '@/hooks/useCurrentStreak';
 import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
@@ -110,6 +114,8 @@ export function DashboardPage() {
     weeklyFlexBonusKcal,
     shopSpentCoins,
     selectedVixAvatarId,
+    selectedStreakFlameTier,
+    purchasedShopItems,
     updateUiPreferences,
   } = useUiPreferences();
   const repositories = useRepositories();
@@ -641,6 +647,10 @@ export function DashboardPage() {
       selectedDate === today && dayExercises
         ? [...pastCoinsRecords.exerciseEntries, ...dayExercises.entries]
         : [...pastCoinsRecords.exerciseEntries, ...pastCoinsRecords.todayExercises];
+    const equippedFlameTier = getEffectiveEquippedShopFlameTier(
+      selectedStreakFlameTier,
+      purchasedShopItems,
+    );
     const breakdown = calculateEarnedNutryCoins({
       mealLogs,
       dailyHabits,
@@ -650,12 +660,15 @@ export function DashboardPage() {
         sleepTargetHours,
         stepsTarget,
       },
+      equippedFlameTier,
     });
     return getAvailableCoins(breakdown.totalCoins, shopSpentCoins);
   }, [
     dayExercises,
     pastCoinsRecords,
+    purchasedShopItems,
     selectedDate,
+    selectedStreakFlameTier,
     shopSpentCoins,
     sleepTargetHours,
     stepsTarget,

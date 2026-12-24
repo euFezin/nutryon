@@ -22,9 +22,9 @@ import { buttonClassName } from '@/components/ui/buttonStyles';
 import {
   SELECTABLE_STREAK_FLAMES,
   STORE_STREAK_FLAMES,
+  getStreakFlameTheme,
   isStreakFlameUnlocked,
   resolveStreakFlame,
-  type StreakFlameTier,
 } from '@/domain/streak/streakFlame';
 import {
   MAX_STREAK_GOAL_DAYS,
@@ -54,20 +54,6 @@ const MONTH_NAMES = [
   'Novembro',
   'Dezembro',
 ] as const;
-
-const FLAME_THEME_COLORS: Readonly<Record<StreakFlameTier, { glowRgb: string; accent: string }>> = {
-  normal: { glowRgb: '249, 115, 22', accent: '#fb923c' },
-  blue: { glowRgb: '56, 189, 248', accent: '#38bdf8' },
-  green: { glowRgb: '52, 211, 153', accent: '#34d399' },
-  purple: { glowRgb: '167, 139, 250', accent: '#a78bfa' },
-  red: { glowRgb: '248, 113, 113', accent: '#f87171' },
-  pink: { glowRgb: '244, 114, 182', accent: '#f472b6' },
-  flame_cosmic: { glowRgb: '192, 132, 252', accent: '#c084fc' },
-  flame_obsidian: { glowRgb: '129, 140, 248', accent: '#818cf8' },
-  flame_silver: { glowRgb: '203, 213, 225', accent: '#cbd5e1' },
-  flame_egg: { glowRgb: '251, 191, 36', accent: '#fbbf24' },
-  extinguished: { glowRgb: '148, 163, 184', accent: '#94a3b8' },
-};
 
 interface CalendarCell {
   isoDate: ISODateString;
@@ -201,8 +187,7 @@ export function StreaksPage() {
   );
   const isAtCurrentMonth = viewYear === todayYear && viewMonth === todayMonth;
 
-  const flameTheme =
-    FLAME_THEME_COLORS[activeFlame?.tier ?? 'normal'] ?? FLAME_THEME_COLORS.normal;
+  const flameTheme = getStreakFlameTheme(activeFlame?.tier ?? 'normal');
   const calendarFlame =
     summary && activeFlame?.tier === 'extinguished' && currentStreak > 0
       ? resolveStreakFlame(
@@ -213,8 +198,8 @@ export function StreaksPage() {
       : activeFlame;
   const calendarTheme =
     calendarFlame && calendarFlame.tier !== 'extinguished'
-      ? (FLAME_THEME_COLORS[calendarFlame.tier] ?? FLAME_THEME_COLORS.normal)
-      : FLAME_THEME_COLORS.normal;
+      ? getStreakFlameTheme(calendarFlame.tier)
+      : getStreakFlameTheme('normal');
   const wrapperStyle = {
     '--streak-glow-rgb': flameTheme.glowRgb,
     '--streak-accent': flameTheme.accent,

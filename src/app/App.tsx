@@ -32,6 +32,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage/OnboardingPage';
 import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
 import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
+import { ShopItemDetailPage } from '@/pages/ShopPage/ShopItemDetailPage';
 import { ShopPage } from '@/pages/ShopPage/ShopPage';
 import { StreaksPage } from '@/pages/StreaksPage/StreaksPage';
 
@@ -40,8 +41,20 @@ function AppShellRoutes() {
   const { toastDuration } = useUiPreferences();
   const location = useLocation();
   const isMobileLandingViewport = useMediaQuery('(max-width: 1023px)');
+
+  useEffect(() => {
+    if (!location.pathname.startsWith('/loja') && typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem('nutryon_last_non_shop_route', location.pathname + location.search);
+      } catch {
+        // Ignora indisponibilidade de sessionStorage
+      }
+    }
+  }, [location.pathname, location.search]);
   const isAuthenticated = !isLoading && Boolean(user);
   const isOnboardingRoute = location.pathname === '/onboarding';
+  const isLoginRoute = location.pathname === '/login';
+  const isStandaloneAuthRoute = isOnboardingRoute || isLoginRoute;
   const isPublicDocRoute =
     location.pathname === '/sobre' ||
     location.pathname === '/termos' ||
@@ -52,7 +65,7 @@ function AppShellRoutes() {
   const isGuestMobileLanding =
     !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
   const hideFooter =
-    isOnboardingRoute ||
+    isStandaloneAuthRoute ||
     isGuestMobileLanding ||
     (isAuthenticated && !isPublicDocRoute);
 
@@ -60,16 +73,18 @@ function AppShellRoutes() {
     <ToastProvider toastDuration={toastDuration}>
       <div
         className={`app-shell ${
-          isOnboardingRoute || isGuestMobileLanding
+          isStandaloneAuthRoute || isGuestMobileLanding
             ? 'app-shell-onboarding'
             : isAuthenticated
               ? 'app-shell-authenticated'
               : ''
         } ${
-          !isOnboardingRoute && isAuthenticated && isInternalAppRoute ? 'app-shell-mobile-app' : ''
-        } ${!isOnboardingRoute && isAuthenticated && isImmersiveSubRoute ? 'app-shell-no-bottom-nav' : ''}`}
+          !isStandaloneAuthRoute && isAuthenticated && isInternalAppRoute
+            ? 'app-shell-mobile-app'
+            : ''
+        } ${!isStandaloneAuthRoute && isAuthenticated && isImmersiveSubRoute ? 'app-shell-no-bottom-nav' : ''}`}
       >
-        {!isOnboardingRoute && !isGuestMobileLanding && <Navbar />}
+        {!isStandaloneAuthRoute && !isGuestMobileLanding && <Navbar />}
         <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -202,6 +217,14 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <ShopPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/loja/:itemId"
+            element={
+              <ProtectedRoute>
+                <ShopItemDetailPage />
               </ProtectedRoute>
             }
           />

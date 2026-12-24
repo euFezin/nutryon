@@ -24,6 +24,62 @@ export interface ShopTabDefinition {
   label: string;
 }
 
+export interface FlamePassiveBonus {
+  rarityLabel: 'Comum' | 'Rara' | 'Épica' | 'Lendária';
+  mealMultiplier: number;
+  goalMultiplier: number;
+  summaryLabel: string;
+}
+
+export type StoreFlameTier = 'flame_cosmic' | 'flame_obsidian' | 'flame_silver' | 'flame_egg';
+
+export const FLAME_PASSIVE_BONUSES: Readonly<Record<StoreFlameTier, FlamePassiveBonus>> = {
+  flame_egg: {
+    rarityLabel: 'Comum',
+    mealMultiplier: 1,
+    goalMultiplier: 1,
+    summaryLabel: 'Sem multiplicador passivo',
+  },
+  flame_silver: {
+    rarityLabel: 'Rara',
+    mealMultiplier: 1,
+    goalMultiplier: 1.5,
+    summaryLabel: '1,5x NutryCoins em metas',
+  },
+  flame_obsidian: {
+    rarityLabel: 'Épica',
+    mealMultiplier: 1,
+    goalMultiplier: 2,
+    summaryLabel: '2x NutryCoins em metas',
+  },
+  flame_cosmic: {
+    rarityLabel: 'Lendária',
+    mealMultiplier: 2,
+    goalMultiplier: 1,
+    summaryLabel: '2x NutryCoins em refeições',
+  },
+};
+
+export function getFlamePassiveBonus(
+  tier?: SelectableStreakFlameTier | null,
+): FlamePassiveBonus | null {
+  if (!tier) return null;
+  if (tier in FLAME_PASSIVE_BONUSES) {
+    return FLAME_PASSIVE_BONUSES[tier as StoreFlameTier];
+  }
+  return null;
+}
+
+export function getEffectiveEquippedShopFlameTier(
+  selectedTier: SelectableStreakFlameTier | null | undefined,
+  purchasedShopItems: readonly string[],
+): StoreFlameTier | null {
+  if (!selectedTier || !(selectedTier in FLAME_PASSIVE_BONUSES)) {
+    return null;
+  }
+  return purchasedShopItems.includes(selectedTier) ? (selectedTier as StoreFlameTier) : null;
+}
+
 export interface ShopCatalogItem {
   id: string;
   category: Exclude<ShopCategoryTab, 'all'>;
@@ -31,6 +87,7 @@ export interface ShopCatalogItem {
   title: string;
   description: string;
   tag: string;
+  passiveBonusLabel?: string;
   costCoins: number;
   imagePath: string;
   glowColor: string;
@@ -78,9 +135,11 @@ export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
     id: 'flame_cosmic',
     category: 'flames',
     kind: 'flame',
-    title: 'Flame Cosmic',
-    description: 'Chama cósmica exclusiva exibida no seu indicador de streak.',
+    title: 'Chama Cósmica',
+    description:
+      'Chama cósmica exclusiva exibida no seu indicador de streak. Bônus passivo: 2x NutryCoins em refeições.',
     tag: 'Lendária',
+    passiveBonusLabel: '2x NutryCoins em refeições',
     costCoins: 950,
     imagePath: '/assets/loja/flame-cosmic.png',
     glowColor: 'rgba(192, 132, 252, 0.34)',
@@ -90,9 +149,11 @@ export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
     id: 'flame_obsidian',
     category: 'flames',
     kind: 'flame',
-    title: 'Flame Obsidian',
-    description: 'Chama escura de obsidiana para destacar sequências avançadas.',
+    title: 'Chama Obsidiana',
+    description:
+      'Chama escura de obsidiana para destacar sequências avançadas. Bônus passivo: 2x NutryCoins em metas.',
     tag: 'Épica',
+    passiveBonusLabel: '2x NutryCoins em metas',
     costCoins: 700,
     imagePath: '/assets/loja/flame-obsidian.png',
     glowColor: 'rgba(129, 140, 248, 0.32)',
@@ -102,9 +163,11 @@ export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
     id: 'flame_silver',
     category: 'flames',
     kind: 'flame',
-    title: 'Flame Silver',
-    description: 'Chama prateada metálica para equipar no seu indicador de streak.',
+    title: 'Chama Prateada',
+    description:
+      'Chama prateada metálica para equipar no seu indicador de streak. Bônus passivo: 1,5x NutryCoins em metas.',
     tag: 'Rara',
+    passiveBonusLabel: '1,5x NutryCoins em metas',
     costCoins: 450,
     imagePath: '/assets/loja/flame-silver.png',
     glowColor: 'rgba(203, 213, 225, 0.28)',
@@ -114,9 +177,11 @@ export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
     id: 'flame_egg',
     category: 'flames',
     kind: 'flame',
-    title: 'Flame EGG',
-    description: 'Chama estilizada divertida para acompanhar sua sequência diária.',
+    title: 'Chama Ovo',
+    description:
+      'Chama estilizada divertida para acompanhar sua sequência diária. Sem multiplicador passivo.',
     tag: 'Comum',
+    passiveBonusLabel: 'Sem multiplicador passivo',
     costCoins: 250,
     imagePath: '/assets/loja/flame-egg.png',
     glowColor: 'rgba(251, 191, 36, 0.28)',
@@ -156,6 +221,7 @@ export interface CalculateNutryCoinsInput {
   exerciseEntries: readonly ExerciseEntry[];
   waterGoalMl?: number | null;
   habitGoals?: HabitReferenceGoals | null;
+  equippedFlameTier?: SelectableStreakFlameTier | null;
 }
 
 export interface NutryCoinsBreakdown {
@@ -164,6 +230,10 @@ export interface NutryCoinsBreakdown {
   sleepGoalDays: number;
   stepsGoalDays: number;
   exerciseActiveDays: number;
+  mealMultiplier: number;
+  goalMultiplier: number;
+  mealCoins: number;
+  goalCoins: number;
   totalCoins: number;
 }
 
@@ -225,9 +295,12 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
   const exerciseActiveDays = exerciseDates.size;
 
   const totalGoalCompletions = waterGoalDays + sleepGoalDays + stepsGoalDays + exerciseActiveDays;
-  const totalCoins =
-    mealSlotsCompleted * MEAL_SLOT_REWARD_COINS +
-    totalGoalCompletions * DAILY_GOAL_REWARD_COINS;
+  const passiveBonus = getFlamePassiveBonus(input.equippedFlameTier);
+  const mealMultiplier = passiveBonus?.mealMultiplier ?? 1;
+  const goalMultiplier = passiveBonus?.goalMultiplier ?? 1;
+  const mealCoins = Math.round(mealSlotsCompleted * MEAL_SLOT_REWARD_COINS * mealMultiplier);
+  const goalCoins = Math.round(totalGoalCompletions * DAILY_GOAL_REWARD_COINS * goalMultiplier);
+  const totalCoins = mealCoins + goalCoins;
 
   return {
     mealSlotsCompleted,
@@ -235,6 +308,10 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
     sleepGoalDays,
     stepsGoalDays,
     exerciseActiveDays,
+    mealMultiplier,
+    goalMultiplier,
+    mealCoins,
+    goalCoins,
     totalCoins,
   };
 }

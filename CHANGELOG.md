@@ -4,6 +4,30 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.31.1] - 2026-12-24 — Detalhes da Lojinha, Bônus Passivos de Fogos, Busca Limpável, Login Midnight e Pop-up Dinâmico de Streak
+
+### Adicionado
+- **Página dedicada para cada item da Lojinha (`/loja/:itemId`):**
+  - Nova tela `ShopItemDetailPage.tsx` exibindo preview ampliado com glow, categoria/raridade, descrição, card dedicado de efeito/bônus passivo, preço em NutryCoins e botão de ação fixado na base da tela.
+- **Confirmação de compra na Lojinha (`ShopPurchaseConfirmModal`):**
+  - Ao clicar para adquirir um item tanto na vitrine quanto na página de detalhes, abre modal de confirmação com saldo atual e saldo após a compra antes de debitar NutryCoins.
+- **Bônus passivos por raridade de Fogo (`streakShop.ts`, `ShopService.ts`, `DashboardPage.tsx`):**
+  - **Comum (`Chama Ovo`):** sem multiplicador adicional (`1x`).
+  - **Rara (`Chama Prateada`):** `1,5x` NutryCoins relacionados a metas diárias.
+  - **Épica (`Chama Obsidiana`):** `2x` NutryCoins relacionados a metas diárias.
+  - **Lendária (`Chama Cósmica`):** `2x` NutryCoins relacionados a refeições concluídas.
+- **Botão `×` na busca de alimentos (`AddFoodModal`):**
+  - Limpeza rápida condicional exibida quando há texto digitado em `Pesquisar alimento`, preservando o foco no input.
+
+### Alterado / Corrigido
+- **Lojinha (`ShopPage`, `streakShop.ts`, `streakFlame.ts`):**
+  - Nomes das chamas da loja traduzidos para PT-BR (`Chama Ovo`, `Chama Prateada`, `Chama Obsidiana`, `Chama Cósmica`).
+  - Botão superior da vitrine substituído por `×` (`Fechar Lojinha`), retornando diretamente para a rota anterior fora de `/loja` sem voltar para o último item visualizado.
+- **Tela de Login (`/login`, `LoginPage.tsx`, `App.tsx`):**
+  - Removidos `<Footer />` e `<Navbar />` globais da tela de Login, aplicando o layout *midnight* + esmeralda alinhado ao `/onboarding` (botão circular `←`, card *midnight*, inputs de `48px` com toggle de senha, checkbox customizado e botão *pill*).
+- **Pop-up comemorativo de Streak (`StreakCelebrationModal`, `StreaksPage`, `streakFlame.ts`):**
+  - Glow radial, halo da chama, destaque e dias ativos do pop-up agora acompanham dinamicamente a cor do fogo equipado via `getStreakFlameTheme`.
+
 ## [1.31.0] - 2026-12-24 — Refino Minimalista (Streaks, Onboarding Conversacional, Hub Perfil, Separação de Configurações e Metas em 2 Abas)
 
 ### Adicionado

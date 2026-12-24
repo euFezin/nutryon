@@ -17,19 +17,19 @@
   0%,
   100% {
     transform: translateY(0) scale(1) rotate(0deg);
-    filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.32));
+    filter: drop-shadow(0 0 12px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.34));
   }
   25% {
     transform: translateY(-4px) scale(1.03, 1.05) rotate(-2.5deg);
-    filter: drop-shadow(0 0 18px rgba(251, 146, 60, 0.45));
+    filter: drop-shadow(0 0 18px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.48));
   }
   50% {
     transform: translateY(-2px) scale(1.01, 0.98) rotate(1.5deg);
-    filter: drop-shadow(0 0 14px rgba(251, 146, 60, 0.36));
+    filter: drop-shadow(0 0 14px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.38));
   }
   75% {
     transform: translateY(-5px) scale(1.04, 1.06) rotate(2.5deg);
-    filter: drop-shadow(0 0 20px rgba(251, 146, 60, 0.48));
+    filter: drop-shadow(0 0 20px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.52));
   }
 }
 
@@ -42,7 +42,7 @@
   background-color: var(--bg-base);
   background-image: radial-gradient(
     circle at 50% 34%,
-    rgba(251, 146, 60, var(--glow-opacity-mid, 0.14)) 0%,
+    rgba(var(--celebration-glow-rgb, 249, 115, 22), var(--glow-opacity-mid, 0.16)) 0%,
     transparent 56%
   );
   display: flex;
@@ -79,8 +79,8 @@
   justify-content: center;
   background: radial-gradient(
     circle,
-    rgba(251, 146, 60, var(--glow-opacity-peak, 0.3)) 0%,
-    rgba(251, 146, 60, var(--glow-opacity-mid, 0.08)) 46%,
+    rgba(var(--celebration-glow-rgb, 249, 115, 22), var(--glow-opacity-peak, 0.32)) 0%,
+    rgba(var(--celebration-glow-rgb, 249, 115, 22), var(--glow-opacity-mid, 0.1)) 46%,
     transparent 72%
   );
   animation: streakIgnite 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -107,7 +107,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-simplified-accent);
+  color: var(--celebration-accent, #fb923c);
+}
+
+:global(html[data-theme='light']) .eyebrow {
+  filter: brightness(0.76) saturate(1.15);
 }
 
 .daysHeadline {
@@ -132,7 +136,7 @@
   padding: var(--space-4) var(--space-3);
   border-radius: 20px;
   background: var(--surface-card-midnight);
-  border: 1px solid var(--color-simplified-border);
+  border: 1px solid rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.38);
   box-shadow: var(--shadow-card-midnight);
   display: flex;
   flex-direction: column;
@@ -182,14 +186,20 @@
 }
 
 .dayDotActive {
-  background: var(--color-simplified-soft);
-  border-color: var(--color-simplified-primary);
-  color: var(--color-simplified-accent);
-  box-shadow: 0 0 14px rgba(251, 146, 60, 0.2);
+  background: rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.18);
+  border-color: var(--celebration-accent, #fb923c);
+  color: var(--celebration-accent, #fb923c);
+  box-shadow: 0 0 14px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.22);
+}
+
+:global(html[data-theme='light']) .dayDotActive {
+  color: var(--color-text-primary);
 }
 
 .dayDotToday {
-  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.38), 0 0 16px rgba(251, 146, 60, 0.32);
+  box-shadow:
+    0 0 0 2px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.42),
+    0 0 16px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.34);
 }
 
 .footerActions {

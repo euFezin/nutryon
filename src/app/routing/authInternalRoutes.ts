@@ -18,5 +18,8 @@ const AUTH_INTERNAL_ROUTES = new Set([
 ]);
 
 export function isAuthInternalRoute(pathname: string): boolean {
+  if (pathname === '/loja' || pathname.startsWith('/loja/')) {
+    return true;
+  }
   return AUTH_INTERNAL_ROUTES.has(pathname);
 }

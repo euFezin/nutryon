@@ -2,6 +2,7 @@ import {
   SHOP_CATALOG,
   calculateEarnedNutryCoins,
   getAvailableCoins,
+  getEffectiveEquippedShopFlameTier,
   type NutryCoinsBreakdown,
   type ShopCatalogItem,
 } from '@/domain/shop/streakShop';
@@ -79,12 +80,18 @@ export class ShopService {
     const waterGoalMl = typeof customWater === 'number' ? customWater : (profile?.waterGoalMl ?? null);
     const habitGoals = prefs.habitGoalsByUser?.[userId] ?? null;
 
+    const equippedFlameTier = getEffectiveEquippedShopFlameTier(
+      userPrefs.selectedStreakFlameTier,
+      userPrefs.purchasedShopItems,
+    );
+
     const coinsBreakdown = calculateEarnedNutryCoins({
       mealLogs,
       dailyHabits,
       exerciseEntries,
       waterGoalMl,
       habitGoals,
+      equippedFlameTier,
     });
 
     return {
@@ -114,12 +121,18 @@ export class ShopService {
     const waterGoalMl = typeof customWater === 'number' ? customWater : (profile?.waterGoalMl ?? null);
     const habitGoals = prefs.habitGoalsByUser?.[userId] ?? null;
 
+    const equippedFlameTier = getEffectiveEquippedShopFlameTier(
+      userPrefs.selectedStreakFlameTier,
+      userPrefs.purchasedShopItems,
+    );
+
     const coinsBreakdown = calculateEarnedNutryCoins({
       mealLogs,
       dailyHabits,
       exerciseEntries,
       waterGoalMl,
       habitGoals,
+      equippedFlameTier,
     });
 
     return getAvailableCoins(coinsBreakdown.totalCoins, userPrefs.shopSpentCoins);

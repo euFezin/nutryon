@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Award, Check } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Award, Check, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ShopError, ShopService, type ShopSummary } from '@/application/ShopService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
@@ -13,10 +13,12 @@ import {
   type ShopCatalogItem,
   type ShopCategoryTab,
 } from '@/domain/shop/streakShop';
-import { MAX_REINFORCED_SHIELDS, MAX_STREAK_SHIELDS } from '@/domain/types';
 import { useLocalDate } from '@/hooks/useLocalDate';
 import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
+import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
 import { triggerHaptic } from '@/shared/haptics';
+import { ShopPurchaseConfirmModal } from './ShopPurchaseConfirmModal';
+import { resolveShopItemUiState } from './shopItemState';
 import styles from './ShopPage.module.css';
 
 export function ShopPage() {
@@ -31,6 +33,7 @@ export function ShopPage() {
   const [summary, setSummary] = useState<ShopSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [confirmingItem, setConfirmingItem] = useState<ShopCatalogItem | null>(null);
   const [activeTab, setActiveTab] = useState<ShopCategoryTab>('all');
   const [error, setError] = useState<string | null>(null);
 
@@ -49,44 +52,18 @@ export function ShopPage() {
     void loadShop();
   }, [loadShop]);
 
-  async function handleCardAction(item: ShopCatalogItem) {
+  async function executeEquip(item: ShopCatalogItem) {
     if (!user || busyItemId) return;
     setError(null);
-
-    const purchasedList = summary?.purchasedShopItems ?? [];
-    const isUnlockable = item.kind === 'flame' || item.kind === 'vix';
-    const isPurchased = isUnlockable && purchasedList.includes(item.id);
-    const isEquipped =
-      (item.kind === 'flame' && item.flameTier === selectedStreakFlameTier) ||
-      (item.kind === 'vix' && item.vixAvatarId === selectedVixAvatarId);
-
-    if (isPurchased && isEquipped) {
-      return;
-    }
-
     setBusyItemId(item.id);
     try {
-      if (isPurchased) {
-        const res = await shopService.equipItem(user.id, item.id, today);
-        await updateUiPreferences(res.preferencesPatch);
-        setSummary(res.summary);
-        triggerHaptic('success');
-        notifyStreakRefresh();
-        showToast({ message: `${item.title} equipado!`, tone: 'success' });
-      } else {
-        const res = await shopService.purchaseItem(user.id, item.id, today);
-        await updateUiPreferences(res.preferencesPatch);
-        setSummary(res.summary);
-        triggerHaptic('success');
-        notifyStreakRefresh();
-        showToast({
-          message:
-            item.kind === 'shield_standard' || item.kind === 'shield_reinforced'
-              ? `${item.title} adicionado ao estoque!`
-              : `${item.title} desbloqueado! Toque em Equipar quando quiser usar.`,
-          tone: 'success',
-        });
-      }
+      const res = await shopService.equipItem(user.id, item.id, today);
+      await updateUiPreferences(res.preferencesPatch);
+      setSummary(res.summary);
+      notifyNutryCoinsEvaluated(res.summary.availableCoins);
+      triggerHaptic('success');
+      notifyStreakRefresh();
+      showToast({ message: `${item.title} equipado!`, tone: 'success' });
     } catch (err) {
       if (err instanceof ShopError) {
         setError(err.message);
@@ -98,6 +75,60 @@ export function ShopPage() {
     }
   }
 
+  async function executePurchase(item: ShopCatalogItem) {
+    if (!user || busyItemId) return;
+    setError(null);
+    setBusyItemId(item.id);
+    try {
+      const res = await shopService.purchaseItem(user.id, item.id, today);
+      await updateUiPreferences(res.preferencesPatch);
+      setSummary(res.summary);
+      setConfirmingItem(null);
+      notifyNutryCoinsEvaluated(res.summary.availableCoins);
+      triggerHaptic('success');
+      notifyStreakRefresh();
+      showToast({
+        message:
+          item.kind === 'shield_standard' || item.kind === 'shield_reinforced'
+            ? `${item.title} adicionado ao estoque!`
+            : `${item.title} desbloqueado! Toque em Equipar quando quiser usar.`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setConfirmingItem(null);
+      if (err instanceof ShopError) {
+        setError(err.message);
+      } else {
+        setError('Não foi possível concluir a operação agora.');
+      }
+    } finally {
+      setBusyItemId(null);
+    }
+  }
+
+  function handleCardAction(item: ShopCatalogItem) {
+    if (!user || busyItemId) return;
+    setError(null);
+
+    const uiState = resolveShopItemUiState(
+      item,
+      summary,
+      selectedStreakFlameTier,
+      selectedVixAvatarId,
+    );
+
+    if (uiState.isPurchased && uiState.isEquipped) {
+      return;
+    }
+
+    if (uiState.isPurchased) {
+      void executeEquip(item);
+      return;
+    }
+
+    setConfirmingItem(item);
+  }
+
   const visibleItems =
     activeTab === 'all'
       ? SHOP_CATALOG
@@ -106,7 +137,19 @@ export function ShopPage() {
   const availableCoins = summary?.availableCoins ?? 0;
   const standardCount = summary?.streakShieldCount ?? 0;
   const reinforcedCount = summary?.reinforcedShieldCount ?? 0;
-  const purchasedItems = summary?.purchasedShopItems ?? [];
+
+  function handleExitShop() {
+    let target = '/dashboard';
+    try {
+      const saved = window.sessionStorage.getItem('nutryon_last_non_shop_route');
+      if (saved && !saved.startsWith('/loja')) {
+        target = saved;
+      }
+    } catch {
+      // fallback para /dashboard
+    }
+    navigate(target);
+  }
 
   return (
     <div className="container">
@@ -116,10 +159,10 @@ export function ShopPage() {
           <button
             type="button"
             className={styles.circleExitBtn}
-            aria-label="Voltar"
-            onClick={() => navigate(-1)}
+            aria-label="Fechar Lojinha"
+            onClick={handleExitShop}
           >
-            <ArrowLeft size={18} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -197,52 +240,52 @@ export function ShopPage() {
 
         <section className={styles.showcaseGrid} aria-label="Vitrine da lojinha">
           {visibleItems.map((item) => {
-            const isShield = item.kind === 'shield_standard' || item.kind === 'shield_reinforced';
-            const currentStock =
-              item.kind === 'shield_standard'
-                ? standardCount
-                : item.kind === 'shield_reinforced'
-                  ? reinforcedCount
-                  : 0;
-            const stockMax =
-              item.kind === 'shield_standard'
-                ? MAX_STREAK_SHIELDS
-                : item.kind === 'shield_reinforced'
-                  ? MAX_REINFORCED_SHIELDS
-                  : 0;
-            const isStockFull = isShield && currentStock >= stockMax;
-            const isPurchased = !isShield && purchasedItems.includes(item.id);
-            const isEquipped =
-              (item.kind === 'flame' && item.flameTier === selectedStreakFlameTier) ||
-              (item.kind === 'vix' && item.vixAvatarId === selectedVixAvatarId);
-            const canAfford = availableCoins >= item.costCoins;
+            const {
+              isShield,
+              currentStock,
+              stockMax,
+              isStockFull,
+              isPurchased,
+              isEquipped,
+              isMutedBuy,
+            } = resolveShopItemUiState(
+              item,
+              summary,
+              selectedStreakFlameTier,
+              selectedVixAvatarId,
+            );
             const isBusy = busyItemId === item.id;
-            const isMutedBuy = !isPurchased && (isStockFull || !canAfford);
 
             return (
               <article
                 key={item.id}
                 className={`${styles.showcaseCard} ${isEquipped ? styles.showcaseCardEquipped : ''}`}
               >
-                <div
-                  className={styles.visualStage}
-                  style={{ '--shop-glow-color': item.glowColor } as CSSProperties}
+                <Link
+                  to={`/loja/${item.id}`}
+                  className={styles.cardDetailLink}
+                  aria-label={`Ver detalhes de ${item.title}`}
                 >
-                  <img
-                    src={item.imagePath}
-                    alt={item.title}
-                    className={styles.itemArt}
-                    loading="lazy"
-                  />
-                  <span className={styles.itemTag}>{item.tag}</span>
-                </div>
+                  <div
+                    className={styles.visualStage}
+                    style={{ '--shop-glow-color': item.glowColor } as CSSProperties}
+                  >
+                    <img
+                      src={item.imagePath}
+                      alt={item.title}
+                      className={styles.itemArt}
+                      loading="lazy"
+                    />
+                    <span className={styles.itemTag}>{item.tag}</span>
+                  </div>
 
-                <div className={styles.cardBody}>
-                  <h2 className={styles.itemTitle}>{item.title}</h2>
-                  <p className={styles.itemMeta}>
-                    {isShield ? `Estoque: ${currentStock}/${stockMax}` : item.description}
-                  </p>
-                </div>
+                  <div className={styles.cardBody}>
+                    <h2 className={styles.itemTitle}>{item.title}</h2>
+                    <p className={styles.itemMeta}>
+                      {isShield ? `Estoque: ${currentStock}/${stockMax}` : item.description}
+                    </p>
+                  </div>
+                </Link>
 
                 <button
                   type="button"
@@ -265,7 +308,7 @@ export function ShopPage() {
                           ? styles.actionBtnMuted
                           : styles.actionBtnBuy
                   }`}
-                  onClick={() => void handleCardAction(item)}
+                  onClick={() => handleCardAction(item)}
                 >
                   {isBusy ? (
                     <span>Processando...</span>
@@ -309,6 +352,16 @@ export function ShopPage() {
           </div>
         </footer>
       </div>
+
+      {confirmingItem && (
+        <ShopPurchaseConfirmModal
+          item={confirmingItem}
+          availableCoins={availableCoins}
+          busy={busyItemId === confirmingItem.id}
+          onConfirm={() => void executePurchase(confirmingItem)}
+          onClose={() => setConfirmingItem(null)}
+        />
+      )}
     </div>
   );
 }

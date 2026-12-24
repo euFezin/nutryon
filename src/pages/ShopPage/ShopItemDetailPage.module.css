@@ -1,0 +1,282 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 580px;
+  margin-inline: auto;
+  min-height: calc(100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 2.25rem);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 769px) {
+  .wrapper {
+    min-height: calc(100dvh - 8.5rem);
+  }
+}
+
+.topHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: var(--space-1);
+}
+
+.circleBackBtn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+  background: var(--surface-control-ghost);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.circleBackBtn:hover {
+  border-color: var(--color-brand-primary);
+  background: var(--surface-hover-row);
+}
+
+.coinPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.14) 0%, var(--bg-surface) 70%);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--color-warning-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.heroStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 1.75rem 1.25rem;
+  border-radius: 24px;
+  background: radial-gradient(
+    circle at 50% 48%,
+    var(--shop-glow-color, rgba(34, 197, 94, 0.24)) 0%,
+    var(--surface-card-midnight) 74%
+  );
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+  overflow: hidden;
+}
+
+.categoryBadge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-pill-neutral);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.rarityPill {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-border-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--color-brand-accent-text);
+}
+
+.heroArt {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 24px rgba(2, 6, 23, 0.55));
+}
+
+:global(html[data-theme='light']) .heroArt {
+  filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.16));
+}
+
+.detailsSection {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.titleBlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.itemTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.priceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.38rem 0.8rem;
+  border-radius: 999px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.priceBadge strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-warning-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.effectCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.95rem 1.05rem;
+  border-radius: 18px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+}
+
+.effectHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--color-brand-primary);
+}
+
+.effectText {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.alertError {
+  padding: 0.72rem 0.9rem;
+  border-radius: 14px;
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-danger-text);
+  font-size: 0.85rem;
+}
+
+.footerAction {
+  margin-top: auto;
+  padding-top: 12px;
+  padding-bottom: 0.25rem;
+}
+
+.primaryActionBtn {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.actionBtnBuy {
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.22);
+}
+
+.actionBtnBuy:hover:not(:disabled) {
+  background: var(--color-brand-primary-hover);
+}
+
+.actionBtnEquip {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: var(--color-info-accent);
+}
+
+.actionBtnEquip:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.24);
+}
+
+.actionBtnEquipped {
+  background: var(--color-brand-soft);
+  border-color: var(--color-border-accent);
+  color: var(--color-brand-accent-text);
+  cursor: default;
+}
+
+.actionBtnMuted {
+  background: var(--surface-panel-muted);
+  border-color: var(--border-subtle);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.notFoundTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.notFoundText {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.backLinkBtn {
+  align-self: flex-start;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-decoration: none;
+}

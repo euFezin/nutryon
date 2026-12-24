@@ -370,7 +370,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     );
 
     expect(await screen.findByRole('heading', { name: /^Lojinha$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Voltar$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Fechar Lojinha$/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Sequência atual:/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
   });

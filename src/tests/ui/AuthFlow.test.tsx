@@ -34,10 +34,12 @@ describe('Fluxos de autenticação na UI', () => {
     await bundle.dbClient.close();
   });
 
-  it('redireciona visitante de rota protegida (/dashboard) para /login', async () => {
+  it('redireciona visitante de rota protegida (/dashboard) para /login sem exibir footer nem navbar', async () => {
     renderWithApp(bundle, ['/dashboard']);
 
     expect(await screen.findByRole('heading', { name: /Entrar no Nutryon/i })).toBeInTheDocument();
+    expect(document.querySelector('footer')).toBeNull();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
   it('permite cadastrar, manter sessão ao recarregar, sair e entrar novamente', async () => {

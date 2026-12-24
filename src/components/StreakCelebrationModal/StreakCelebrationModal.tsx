@@ -1,6 +1,10 @@
+import type { CSSProperties } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui';
-import type { StreakFlameDescriptor } from '@/domain/streak/streakFlame';
+import {
+  getStreakFlameTheme,
+  type StreakFlameDescriptor,
+} from '@/domain/streak/streakFlame';
 import { shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyStreakSummary, ISODateString } from '@/domain/types';
 import styles from './StreakCelebrationModal.module.css';
@@ -34,6 +38,11 @@ export function StreakCelebrationModal({
   streakGoalDays,
   onContinue,
 }: StreakCelebrationModalProps) {
+  const flameTheme = getStreakFlameTheme(flame.tier);
+  const backdropStyle = {
+    '--celebration-glow-rgb': flameTheme.glowRgb,
+    '--celebration-accent': flameTheme.accent,
+  } as CSSProperties;
   const remainingToGoal = Math.max(0, streakGoalDays - summary.currentStreak);
   const calendarDays =
     summary.recent7Days && summary.recent7Days.length === 7
@@ -48,6 +57,7 @@ export function StreakCelebrationModal({
   return (
     <div
       className={styles.fullscreenBackdrop}
+      style={backdropStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby="streak-celebration-heading"

@@ -915,4 +915,32 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       });
     }
   });
+
+  it('exibe botão de limpeza rápida apenas quando há texto na busca e mantém o foco no input ao limpar', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/rastreador']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const addButtons = await screen.findAllByRole('button', { name: /Adicionar alimento/i });
+    fireEvent.click(addButtons[0]);
+
+    const dialog = await screen.findByRole('dialog');
+    const searchInput = within(dialog).getByLabelText(/Pesquisar alimento/i) as HTMLInputElement;
+
+    expect(within(dialog).queryByRole('button', { name: /Limpar busca/i })).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'banana' } });
+    const clearBtn = await within(dialog).findByRole('button', { name: /Limpar busca/i });
+    fireEvent.click(clearBtn);
+
+    expect(searchInput.value).toBe('');
+    expect(document.activeElement).toBe(searchInput);
+    expect(within(dialog).queryByRole('button', { name: /Limpar busca/i })).not.toBeInTheDocument();
+  });
 });
