@@ -82,8 +82,11 @@ describe('Central de Streaks e Pop-up diário (v1.24.0)', () => {
     fireEvent.click(streakLink);
 
     expect(await screen.findByRole('heading', { name: /^Streaks$/i })).toBeInTheDocument();
-    expect(await screen.findByText(/7 dias em sequência/i)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /Calendário de consistência/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^dias em sequência$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Dias seguidos construindo hábitos mais fortes\./i)).not.toBeInTheDocument();
+    const calendarRegion = screen.getByRole('region', { name: /Calendário de consistência/i });
+    expect(calendarRegion).toBeInTheDocument();
+    expect(calendarRegion.querySelector('[data-streak-run]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: /Ver resumo/i })).not.toBeInTheDocument();
 
     // Expande dropdown "Ver detalhes" para acessar cores da chama e escudos

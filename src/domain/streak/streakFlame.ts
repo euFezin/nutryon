@@ -1,4 +1,3 @@
-import { shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyStreakSummary, SelectableStreakFlameTier } from '@/domain/types';
 
 export type { SelectableStreakFlameTier };
@@ -207,12 +206,7 @@ export function resolveStreakFlame(
   preferredTier?: SelectableStreakFlameTier | null,
   purchasedShopItems: readonly string[] = [],
 ): StreakFlameDescriptor {
-  const yesterday = shiftISODate(summary.evaluatedDate, -1);
-  const missedYesterday =
-    !summary.isTodayCompleted &&
-    (summary.lastCompletedDate === null || summary.lastCompletedDate < yesterday);
-
-  if (summary.currentStreak <= 0 || missedYesterday) {
+  if (summary.currentStreak <= 0 || !summary.isTodayCompleted) {
     return STREAK_FLAMES.extinguished;
   }
 

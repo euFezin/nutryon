@@ -75,6 +75,8 @@ interface CalendarCell {
   inCurrentMonth: boolean;
   isToday: boolean;
   active: boolean;
+  connectPrev: boolean;
+  connectNext: boolean;
 }
 
 function formatISODate(year: number, monthZeroBased: number, day: number): ISODateString {
@@ -97,7 +99,7 @@ function buildMonthGrid(
   const daysInMonth = new Date(year, monthZeroBased + 1, 0).getDate();
   const totalSlots = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
-  const cells: CalendarCell[] = [];
+  const baseCells: Array<Omit<CalendarCell, 'connectPrev' | 'connectNext'>> = [];
   for (let i = 0; i < totalSlots; i += 1) {
     const dayOffset = 1 - startOffset + i;
     const cellDate = new Date(year, monthZeroBased, dayOffset);
@@ -106,7 +108,7 @@ function buildMonthGrid(
       cellDate.getMonth(),
       cellDate.getDate(),
     );
-    cells.push({
+    baseCells.push({
       isoDate,
       dayNumber: cellDate.getDate(),
       inCurrentMonth: cellDate.getMonth() === monthZeroBased,
@@ -114,7 +116,17 @@ function buildMonthGrid(
       active: activeSet.has(isoDate),
     });
   }
-  return cells;
+
+  return baseCells.map((cell, index) => {
+    const colIndex = index % 7;
+    const connectPrev = cell.active && colIndex > 0 && Boolean(baseCells[index - 1]?.active);
+    const connectNext = cell.active && colIndex < 6 && Boolean(baseCells[index + 1]?.active);
+    return {
+      ...cell,
+      connectPrev,
+      connectNext,
+    };
+  });
 }
 
 export function StreaksPage() {
@@ -191,9 +203,23 @@ export function StreaksPage() {
 
   const flameTheme =
     FLAME_THEME_COLORS[activeFlame?.tier ?? 'normal'] ?? FLAME_THEME_COLORS.normal;
+  const calendarFlame =
+    summary && activeFlame?.tier === 'extinguished' && currentStreak > 0
+      ? resolveStreakFlame(
+          { ...summary, isTodayCompleted: true },
+          selectedStreakFlameTier,
+          purchasedShopItems,
+        )
+      : activeFlame;
+  const calendarTheme =
+    calendarFlame && calendarFlame.tier !== 'extinguished'
+      ? (FLAME_THEME_COLORS[calendarFlame.tier] ?? FLAME_THEME_COLORS.normal)
+      : FLAME_THEME_COLORS.normal;
   const wrapperStyle = {
     '--streak-glow-rgb': flameTheme.glowRgb,
     '--streak-accent': flameTheme.accent,
+    '--calendar-streak-rgb': calendarTheme.glowRgb,
+    '--calendar-streak-accent': calendarTheme.accent,
   } as CSSProperties;
 
   function handleShiftMonth(delta: number) {
@@ -238,9 +264,9 @@ export function StreaksPage() {
   }
 
   return (
-    <div className="container">
-      <div className={styles.wrapper} style={wrapperStyle}>
-        <div className={styles.ambientTopGlow} aria-hidden="true" />
+    <div className="container" style={wrapperStyle}>
+      <div className={styles.ambientTopGlow} aria-hidden="true" />
+      <div className={styles.wrapper}>
 
         <div className={styles.headerLayer}>
           <div className={styles.topHeaderBar}>
@@ -279,8 +305,8 @@ export function StreaksPage() {
             {loading
               ? 'Carregando sequência...'
               : currentStreak === 1
-                ? '1 dia em sequência'
-                : `${currentStreak} dias em sequência`}
+                ? 'dia em sequência'
+                : 'dias em sequência'}
           </h2>
 
           <span
@@ -301,11 +327,11 @@ export function StreaksPage() {
             )}
           </span>
 
-          <p className={styles.heroHint}>
-            {isTodayCompleted
-              ? 'Dias seguidos construindo hábitos mais fortes.'
-              : 'Registre 1 refeição ou 2 hábitos hoje para manter sua chama acesa.'}
-          </p>
+          {!isTodayCompleted && (
+            <p className={styles.heroHint}>
+              Registre 1 refeição ou 2 hábitos hoje para manter sua chama acesa.
+            </p>
+          )}
 
           <section className={styles.laurelStatsRow} aria-label="Estatísticas de sequência">
             <div className={styles.laurelStat}>
@@ -383,26 +409,43 @@ export function StreaksPage() {
             </div>
 
             <div className={styles.calendarGrid} role="grid" aria-label={`${MONTH_NAMES[viewMonth]} ${viewYear}`}>
-              {calendarCells.map((cell) => (
-                <div
-                  key={cell.isoDate}
-                  role="gridcell"
-                  aria-label={`${cell.isoDate}${cell.active ? ' ativo' : ''}`}
-                  className={`${styles.calendarCell} ${
-                    !cell.inCurrentMonth ? styles.calendarCellOutside : ''
-                  } ${cell.active ? styles.calendarCellActive : ''} ${
-                    cell.isToday ? styles.calendarCellToday : ''
-                  }`}
-                >
-                  {cell.active ? (
-                    <span className={styles.activeCheckCircle} aria-hidden="true">
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                  ) : (
-                    <span className={styles.dayNumber}>{cell.dayNumber}</span>
-                  )}
-                </div>
-              ))}
+              {calendarCells.map((cell) => {
+                const streakRunState =
+                  cell.connectPrev && cell.connectNext
+                    ? 'middle'
+                    : cell.connectNext
+                      ? 'start'
+                      : cell.connectPrev
+                        ? 'end'
+                        : undefined;
+                return (
+                  <div
+                    key={cell.isoDate}
+                    role="gridcell"
+                    aria-label={`${cell.isoDate}${cell.active ? ' ativo' : ''}`}
+                    data-streak-run={streakRunState}
+                    className={`${styles.calendarSlot} ${
+                      cell.connectPrev ? styles.calendarSlotConnectPrev : ''
+                    } ${cell.connectNext ? styles.calendarSlotConnectNext : ''} ${
+                      !cell.inCurrentMonth ? styles.calendarCellOutside : ''
+                    }`}
+                  >
+                    <div
+                      className={`${styles.calendarCell} ${
+                        cell.active ? styles.calendarCellActive : ''
+                      } ${cell.isToday ? styles.calendarCellToday : ''}`}
+                    >
+                      {cell.active ? (
+                        <span className={styles.activeCheckCircle} aria-hidden="true">
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                      ) : (
+                        <span className={styles.dayNumber}>{cell.dayNumber}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>

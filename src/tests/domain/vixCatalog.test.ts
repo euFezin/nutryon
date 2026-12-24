@@ -29,6 +29,16 @@ describe('Regras VIX e Chamas do Streak (v1.22.0)', () => {
         makeStreak({
           currentStreak: 5,
           isTodayCompleted: false,
+          lastCompletedDate: '2026-12-20', // ontem concluído, hoje ainda não ativado
+          evaluatedDate: '2026-12-21',
+        }),
+      ).imagePath,
+    ).toBe('/assets/streaks/Fogo_Apagado.png');
+    expect(
+      resolveStreakFlame(
+        makeStreak({
+          currentStreak: 5,
+          isTodayCompleted: false,
           lastCompletedDate: '2026-12-19', // perdeu 20/12
           evaluatedDate: '2026-12-21',
         }),

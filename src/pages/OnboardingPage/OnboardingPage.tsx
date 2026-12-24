@@ -132,6 +132,7 @@ export function OnboardingPage() {
   const today = toLocalISODate();
 
   const [step, setStep] = useState(1);
+  const [stepDirection, setStepDirection] = useState<'forward' | 'backward'>('forward');
   const [displayName, setDisplayName] = useState(user?.name ?? '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -267,6 +268,7 @@ export function OnboardingPage() {
           return;
         }
       }
+      setStepDirection('forward');
       setStep(2);
       return;
     }
@@ -290,6 +292,7 @@ export function OnboardingPage() {
       if (targetWeightKg.trim() === '') {
         setTargetWeightKg(suggestDefaultTargetWeight(goal, parsedWeight));
       }
+      setStepDirection('forward');
       setStep(3);
       return;
     }
@@ -306,11 +309,13 @@ export function OnboardingPage() {
         );
         return;
       }
+      setStepDirection('forward');
       setStep(4);
       return;
     }
 
     if (step < TOTAL_STEPS) {
+      setStepDirection('forward');
       setStep((prev) => prev + 1);
     }
   }
@@ -458,7 +463,12 @@ export function OnboardingPage() {
             </div>
           )}
 
-          <div className={styles.stageBody}>
+          <div
+            key={step}
+            className={`${styles.stageBody} ${
+              stepDirection === 'forward' ? styles.stageSlideForward : styles.stageSlideBackward
+            }`}
+          >
             {step === 1 && (
               <div className={styles.stepOneFields}>
                 <Input
@@ -913,6 +923,7 @@ export function OnboardingPage() {
               disabled={saving}
               onClick={() => {
                 setError(null);
+                setStepDirection('backward');
                 setStep((prev) => Math.max(1, prev - 1));
               }}
             >

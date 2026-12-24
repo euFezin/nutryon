@@ -1,4 +1,5 @@
 .wrapper {
+  --cal-cell-size: 2.35rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -7,6 +8,18 @@
   margin-inline: auto;
   min-width: 0;
   padding-bottom: var(--space-4);
+  animation: streakSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes streakSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .ambientTopGlow {
@@ -351,7 +364,8 @@
 .calendarGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.45rem;
+  column-gap: 0;
+  row-gap: 0.45rem;
   align-items: center;
   justify-items: center;
 }
@@ -363,9 +377,51 @@
   padding-bottom: 0.2rem;
 }
 
+.calendarSlot {
+  position: relative;
+  width: 100%;
+  height: var(--cal-cell-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendarSlotConnectPrev::before,
+.calendarSlotConnectNext::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: calc(var(--cal-cell-size) - 2px);
+  background: rgba(var(--calendar-streak-rgb, 249, 115, 22), 0.16);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.calendarSlotConnectNext:not(.calendarSlotConnectPrev)::before {
+  left: calc(50% - var(--cal-cell-size) / 2);
+  right: 0;
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.calendarSlotConnectPrev:not(.calendarSlotConnectNext)::before {
+  left: 0;
+  right: calc(50% - var(--cal-cell-size) / 2);
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+.calendarSlotConnectPrev.calendarSlotConnectNext::before {
+  left: 0;
+  right: 0;
+}
+
 .calendarCell {
-  width: 2.35rem;
-  height: 2.35rem;
+  position: relative;
+  z-index: 1;
+  width: var(--cal-cell-size);
+  height: var(--cal-cell-size);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -381,28 +437,28 @@
 }
 
 .calendarCellActive {
-  background: rgba(var(--streak-glow-rgb, 249, 115, 22), 0.24);
-  border: 1px solid rgba(var(--streak-glow-rgb, 249, 115, 22), 0.46);
-  color: var(--streak-accent, #fb923c);
+  background: rgba(var(--calendar-streak-rgb, 249, 115, 22), 0.24);
+  border: 1px solid rgba(var(--calendar-streak-rgb, 249, 115, 22), 0.46);
+  color: var(--calendar-streak-accent, #fb923c);
 }
 
 .activeCheckCircle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--streak-accent, #fb923c);
+  color: var(--calendar-streak-accent, #fb923c);
 }
 
 .calendarCellToday:not(.calendarCellActive) {
-  border: 1.5px solid var(--streak-accent, #fb923c);
+  border: 1.5px solid var(--calendar-streak-accent, #fb923c);
   color: var(--text-primary);
   font-weight: 800;
 }
 
 .calendarCellToday.calendarCellActive {
-  background: var(--streak-accent, #f97316);
+  background: var(--calendar-streak-accent, #f97316);
   border-color: transparent;
-  box-shadow: 0 0 14px rgba(var(--streak-glow-rgb, 249, 115, 22), 0.55);
+  box-shadow: 0 0 14px rgba(var(--calendar-streak-rgb, 249, 115, 22), 0.55);
 }
 
 .calendarCellToday.calendarCellActive .activeCheckCircle {
@@ -648,6 +704,10 @@
 }
 
 @media (max-width: 640px) {
+  .wrapper {
+    --cal-cell-size: 2.05rem;
+  }
+
   .laurelStatsRow {
     gap: var(--space-2);
   }
@@ -657,12 +717,16 @@
   }
 
   .calendarCell {
-    width: 2.05rem;
-    height: 2.05rem;
     font-size: 0.8rem;
   }
 
   .flamesGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper {
+    animation: none;
   }
 }
