@@ -9,6 +9,7 @@ export interface VixInteractiveAvatarProps {
   size?: 'sm' | 'md' | 'lg';
   speechContext?: VixSpeechContext;
   interactive?: boolean;
+  showHalo?: boolean;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function VixInteractiveAvatar({
   size = 'lg',
   speechContext,
   interactive = true,
+  showHalo = true,
   className = '',
 }: VixInteractiveAvatarProps) {
   const [bouncing, setBouncing] = useState(false);
@@ -72,7 +74,7 @@ export function VixInteractiveAvatar({
           aria-label={`Interagir com ${avatar.name}`}
           onClick={handleTap}
         >
-          <span className={styles.halo} aria-hidden="true" />
+          {showHalo && <span className={styles.halo} aria-hidden="true" />}
           <img
             src={avatar.imagePath}
             alt={avatar.name}
@@ -82,7 +84,7 @@ export function VixInteractiveAvatar({
         </button>
       ) : (
         <div className={styles.stageStatic}>
-          <span className={styles.halo} aria-hidden="true" />
+          {showHalo && <span className={styles.halo} aria-hidden="true" />}
           <img
             src={avatar.imagePath}
             alt={avatar.name}

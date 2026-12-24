@@ -80,7 +80,7 @@ describe('Banco Calórico Semanal com até 3 Dias Flexíveis (v1.25.0)', () => {
     fireEvent.click(saturday);
     fireEvent.click(sunday);
 
-    expect(screen.getByText('3/3 selecionados')).toBeInTheDocument();
+    expect(screen.getByText('3/3')).toBeInTheDocument();
     expect(monday).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: '+400 kcal' }));

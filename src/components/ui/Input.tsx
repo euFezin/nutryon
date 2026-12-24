@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import styles from './Input.module.css';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -6,6 +6,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
   error?: string;
   unit?: string;
+  endAdornment?: ReactNode;
 }
 
 export function Input({
@@ -13,6 +14,7 @@ export function Input({
   hint,
   error,
   unit,
+  endAdornment,
   id,
   className = '',
   ...props
@@ -23,6 +25,7 @@ export function Input({
   const inputClasses = [
     styles.input,
     unit ? styles.hasUnit : '',
+    endAdornment ? styles.hasEndAdornment : '',
     error ? styles.hasError : '',
     className,
   ]
@@ -39,6 +42,7 @@ export function Input({
       <div className={styles.inputWrap}>
         <input id={inputId} className={inputClasses} aria-invalid={Boolean(error)} {...props} />
         {unit && <span className={styles.unit}>{unit}</span>}
+        {endAdornment && <span className={styles.endAdornment}>{endAdornment}</span>}
       </div>
       {error ? (
         <span className={styles.error} role="alert">

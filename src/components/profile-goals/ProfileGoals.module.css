@@ -85,6 +85,109 @@
   background: var(--color-brand-soft);
 }
 
+.goalPillBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.72rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--color-text-primary);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  min-width: 0;
+}
+
+.goalPillBtn:hover {
+  border-color: var(--color-border-accent);
+}
+
+.goalPillBtn.choiceBtnActive {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+}
+
+.targetStepperWrap {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.35rem 0.15rem;
+}
+
+.manualCenteredStepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 272px;
+}
+
+.manualBigCircleBtn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+  background: var(--surface-control-ghost);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.manualBigCircleBtn:hover {
+  border-color: var(--color-border-accent);
+  background: var(--color-brand-soft);
+}
+
+.manualBigCircleBtn:active {
+  transform: scale(0.95);
+}
+
+.manualCenteredInputWrap {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.manualCenteredInput {
+  width: 4.1ch;
+  min-height: 2.75rem !important;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid rgba(148, 163, 184, 0.28);
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 8.5vw, 2.6rem) !important;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  padding: 2px 0;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.manualCenteredInput:focus {
+  border-bottom-color: var(--color-brand-primary);
+}
+
+.manualCenteredUnit {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
 .choiceTitle {
   font-size: 0.9rem;
   font-weight: 700;

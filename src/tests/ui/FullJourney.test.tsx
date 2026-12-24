@@ -58,21 +58,31 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
-    // 2. Perfil -> Configurações -> Perfil e Metas + ativação de plano para Usuário A
+    // 2. Perfil -> Editar Perfil (altura) -> Configurações -> Meta Nutricional + ativação de plano para Usuário A
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Editar Perfil/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Altura/i }));
+    const heightDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(heightDialog).getByLabelText(/Altura \(cm\)/i), {
+      target: { value: '170' },
+    });
+    fireEvent.click(within(heightDialog).getByRole('button', { name: /^Salvar$/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Altura atualizada/i);
+
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
     fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
     fireEvent.click(await screen.findByRole('link', { name: /Meta Nutricional/i }));
     expect(
-      await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
+      await screen.findByRole('heading', { name: /^Metas$/i }),
     ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ver detalhes do cálculo/i })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '28' } });
-    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '70' } });
-    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '170' } });
     fireEvent.click(screen.getByRole('radio', { name: /Ganhar massa/i }));
     fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/Ganho muscular controlado/i);
+    expect(
+      await screen.findByText(/Metas atualizadas!.*Ganho muscular controlado/i),
+    ).toBeInTheDocument();
 
     // 3. Refeições com alimento oficial TACO
     fireEvent.click(screen.getByRole('link', { name: /^Refeições$/i }));

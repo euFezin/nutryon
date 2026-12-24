@@ -1,7 +1,172 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
+}
+
+.missingProfileCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--surface-card-midnight);
+  border: 1px solid var(--color-border-accent);
+}
+
+.missingProfileText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.missingProfileText strong {
+  font-size: 0.94rem;
+  color: var(--color-text-primary);
+}
+
+.missingProfileText span {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.topSegmentedBar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+}
+
+.segmentedTabBtn {
+  min-height: 40px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.segmentedTabBtnActive {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-primary);
+  box-shadow: inset 0 0 0 1px var(--color-border-accent);
+}
+
+.tabContentStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.paceBlockCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+}
+
+.paceHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.compactTabBar {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.compactTabBtn {
+  padding: 0.4rem 0.75rem;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.compactTabBtnActive {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-primary);
+}
+
+.compactScenarioLine {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.flexDynamicStatus {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.bodyDataFooterLinkWrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.bodyDataFooterLink {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.bodyDataFooterLink:hover {
+  color: var(--color-brand-primary);
+}
+
+.stickySubmitDock {
+  padding-top: var(--space-1);
+}
+
+.savePillCta {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px !important;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.savePillCtaDirty {
+  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.35);
+}
+
+.alertInlineLink {
+  margin-left: 8px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
 }
 
 .header {
@@ -649,6 +814,14 @@
 }
 
 @media (min-width: 1024px) {
+  .wrapper {
+    padding-bottom: var(--space-4);
+  }
+
+  .stickySubmitDock {
+    position: static;
+  }
+
   .scenariosGrid {
     align-items: stretch;
   }

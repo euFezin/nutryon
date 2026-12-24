@@ -5,6 +5,14 @@ import styles from './ProfileGoals.module.css';
 
 const WEEKLY_TRAINING_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
+const SHORT_ACTIVITY_SUBTITLES: Record<ActivityLevel, string> = {
+  sedentary: 'Rotina sentada',
+  light: '1 a 3 dias/sem',
+  moderate: '3 a 5 dias/sem',
+  active: '6 a 7 dias/sem',
+  very_active: 'Treino diário intenso',
+};
+
 export interface RoutineAndGoalsSectionProps {
   activityLevel: ActivityLevel;
   onActivityLevelChange: (value: ActivityLevel) => void;
@@ -22,36 +30,32 @@ export function RoutineAndGoalsSection({
 
   return (
     <section className={styles.blockCard} aria-labelledby="routine-section-heading">
-      <div className={styles.blockHeader}>
+      <div className={styles.fieldGroup}>
         <h2 id="routine-section-heading" className={styles.blockTitle}>
-          Sua rotina
+          Nível de atividade
         </h2>
-        <p className={styles.blockSubtitle}>
-          Selecione o nível de movimento mais próximo da sua semana habitual.
-        </p>
-      </div>
-
-      <div className={styles.activityList} role="radiogroup" aria-label="Nível de atividade">
-        {levels.map((key) => {
-          const item = ACTIVITY_LABELS[key];
-          const active = activityLevel === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              className={`${styles.activityBtn} ${active ? styles.activityBtnActive : ''}`}
-              onClick={() => onActivityLevelChange(key)}
-            >
-              <div className={styles.activityText}>
-                <span className={styles.choiceTitle}>{item.label}</span>
-                <span className={styles.choiceDesc}>{item.description}</span>
-              </div>
-              {active && <Check size={16} aria-hidden="true" color="var(--color-brand-primary)" />}
-            </button>
-          );
-        })}
+        <div className={styles.activityList} role="radiogroup" aria-label="Nível de atividade">
+          {levels.map((key) => {
+            const item = ACTIVITY_LABELS[key];
+            const active = activityLevel === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`${styles.activityBtn} ${active ? styles.activityBtnActive : ''}`}
+                onClick={() => onActivityLevelChange(key)}
+              >
+                <div className={styles.activityText}>
+                  <span className={styles.choiceTitle}>{item.label}</span>
+                  <span className={styles.choiceDesc}>{SHORT_ACTIVITY_SUBTITLES[key]}</span>
+                </div>
+                {active && <Check size={16} aria-hidden="true" color="var(--color-brand-primary)" />}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {typeof weeklyTrainingDays === 'number' && onWeeklyTrainingDaysChange && (

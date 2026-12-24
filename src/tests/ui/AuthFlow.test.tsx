@@ -103,7 +103,7 @@ describe('Fluxos de autenticação na UI', () => {
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
-    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Editar Perfil/i }));
     expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Mudar nome de usuário/i }));
@@ -142,7 +142,7 @@ describe('Fluxos de autenticação na UI', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
     fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
-    expect(await screen.findByRole('heading', { name: /Editar Perfil/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Configurações/i })).toBeInTheDocument();
 
     // 1. Preferência de avisos rápidos (toastDuration) salva em UserPreferences
     fireEvent.click(screen.getByRole('button', { name: /Tempo de Avisos Rápidos/i }));

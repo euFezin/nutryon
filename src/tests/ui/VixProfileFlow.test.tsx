@@ -47,37 +47,38 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     );
   }
 
-  it('exibe hub /perfil com miolo intacto, VIX interativo, bloco Seu Nutryon e lista Mais opções', async () => {
+  it('exibe hub /perfil com VIX interativo, grade rápida 2x2 e lista Mais opções enxuta', async () => {
     renderApp('/perfil');
 
     expect(await screen.findByRole('heading', { name: /^Perfil$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Fernando' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Editar Perfil/i })).toHaveAttribute(
-      'href',
-      '/perfil/editar',
-    );
-    expect(screen.queryByRole('link', { name: /Personalize seu VIX/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Evolução e Metas/i })).toHaveAttribute(
-      'href',
-      '/evolucao',
-    );
+    expect(screen.getByText(/Toque no VIX para interagir/i)).toBeInTheDocument();
 
-    // Bloco compacto Seu Nutryon (Meu VIX + Lojinha com saldo NutryCoins)
-    const yourNutryonSection = screen.getByRole('region', { name: /Seu Nutryon/i });
-    expect(within(yourNutryonSection).getByRole('link', { name: /Meu VIX/i })).toHaveAttribute(
+    const quickNav = screen.getByRole('navigation', { name: /Atalhos do perfil/i });
+    expect(within(quickNav).getByRole('link', { name: /Meu VIX/i })).toHaveAttribute(
       'href',
       '/meu-vix',
     );
-    expect(within(yourNutryonSection).getByRole('link', { name: /Lojinha/i })).toHaveAttribute(
+    expect(within(quickNav).getByRole('link', { name: /Lojinha/i })).toHaveAttribute(
       'href',
       '/loja',
     );
+    expect(within(quickNav).getByRole('link', { name: /Editar Perfil/i })).toHaveAttribute(
+      'href',
+      '/perfil/editar',
+    );
+    expect(within(quickNav).getByRole('link', { name: /Evolução/i })).toHaveAttribute(
+      'href',
+      '/evolucao',
+    );
+    expect(screen.queryByRole('link', { name: /Personalize seu VIX/i })).not.toBeInTheDocument();
 
     // Lista limpa Mais opções
     const moreSection = screen.getByRole('region', { name: /Mais opções/i });
-    expect(within(moreSection).getByRole('link', { name: /Progresso \/ Gráficos/i })).toHaveAttribute(
+    expect(within(moreSection).getByRole('button', { name: /Resumo diário/i })).toBeInTheDocument();
+    expect(within(moreSection).getByRole('link', { name: /Metas Nutricionais/i })).toHaveAttribute(
       'href',
-      '/evolucao?tab=nutrition',
+      '/calculadora',
     );
     expect(within(moreSection).getByRole('link', { name: /Configurações/i })).toHaveAttribute(
       'href',
@@ -85,6 +86,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     );
     expect(within(moreSection).getByRole('button', { name: /Backup e dados/i })).toBeInTheDocument();
     expect(within(moreSection).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+    expect(within(moreSection).queryByRole('link', { name: /Progresso/i })).not.toBeInTheDocument();
 
     // Abre Resumo diário direto pelo hub Perfil
     fireEvent.click(within(moreSection).getByRole('button', { name: /Resumo diário/i }));
@@ -135,11 +137,12 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     );
   });
 
-  it('salva cidade e meta semanal de exercícios via menu rápido em /perfil/editar sem botão voltar manual', async () => {
+  it('separa /perfil/editar (conta e dados corporais) de /configuracoes (metas e preferências)', async () => {
     renderApp('/perfil/editar');
 
     expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Voltar ao Perfil/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Meta de Exercícios/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Cidade/i }));
     const dialog = await screen.findByRole('dialog');
@@ -152,17 +155,21 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
       expect(prefs.uiPreferencesByUser?.[userId]?.city).toBe('São Paulo');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Meta de Exercícios/i }));
-    const exerciseDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(exerciseDialog).getByRole('radio', { name: /6 dias por semana/i }));
+    // Altura pode ser definida diretamente em /perfil/editar mesmo sem onboarding completo
+    fireEvent.click(screen.getByRole('button', { name: /Altura/i }));
+    const heightDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(heightDialog).getByLabelText(/Altura \(cm\)/i), {
+      target: { value: '181' },
+    });
+    fireEvent.click(within(heightDialog).getByRole('button', { name: /^Salvar$/i }));
 
     await waitFor(async () => {
-      const prefs = await bundle.repositories.preferences.getPreferences();
-      expect(prefs.exerciseWeeklyDaysByUser?.[userId]).toBe(6);
+      const profile = await bundle.repositories.profilePlans.getProfileByUserId(userId);
+      expect(profile?.heightCm).toBe(181);
     });
   });
 
-  it('alterna Tema (Escuro, Claro, Sistema) em /perfil/editar atualizando data-theme e theme-color imediatamente', async () => {
+  it('salva meta de exercícios e alterna Tema (Escuro, Claro, Sistema) em /configuracoes', async () => {
     const themeMeta = document.createElement('meta');
     themeMeta.setAttribute('name', 'theme-color');
     themeMeta.setAttribute('content', '#0f172a');
@@ -190,10 +197,20 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     })) as typeof window.matchMedia;
 
     try {
-      renderApp('/perfil/editar');
+      renderApp('/configuracoes');
 
-      expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: /^Configurações$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Mudar nome de usuário/i })).not.toBeInTheDocument();
       expect(document.documentElement.dataset.theme).toBe('dark');
+
+      fireEvent.click(screen.getByRole('button', { name: /Meta de Exercícios/i }));
+      const exerciseDialog = await screen.findByRole('dialog');
+      fireEvent.click(within(exerciseDialog).getByRole('radio', { name: /6 dias por semana/i }));
+
+      await waitFor(async () => {
+        const prefs = await bundle.repositories.preferences.getPreferences();
+        expect(prefs.exerciseWeeklyDaysByUser?.[userId]).toBe(6);
+      });
 
       fireEvent.click(screen.getByRole('button', { name: /^Tema/i }));
       const themeDialog = await screen.findByRole('dialog');

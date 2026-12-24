@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { ExerciseService } from '@/application/ExerciseService';
@@ -35,7 +35,6 @@ import {
   WEEKDAY_LABELS,
   WEEKLY_FLEX_BONUS_PRESETS,
 } from '@/domain/metabolic/weeklyCalorieBank';
-import { isValidISODate } from '@/domain/tracker/dateUtils';
 import {
   MAX_WEEKLY_FLEX_DAYS,
   type ActivityLevel,
@@ -47,7 +46,8 @@ import { notifySetupUpdated } from '@/hooks/useSetupStatus';
 import { CustomMacrosSection } from './CustomMacrosSection';
 import styles from './CalculatorPage.module.css';
 
-type CalculatorTab = 'recommended' | 'custom';
+type SectionTab = 'plan' | 'routine';
+type PaceModeTab = 'recommended' | 'custom';
 
 function scrollIntoViewSafely(element: HTMLElement | null) {
   if (!element || typeof element.scrollIntoView !== 'function') return;
@@ -56,6 +56,29 @@ function scrollIntoViewSafely(element: HTMLElement | null) {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   element.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+}
+
+function buildCompactScenarioLine(scenario: NutritionScenario, tdeeKcal: number): string {
+  const tdeeFormatted = tdeeKcal.toLocaleString('pt-BR');
+  if (scenario.deltaPercent === 0) {
+    return `Manutenção • Gasto total: ${tdeeFormatted} kcal`;
+  }
+  if (scenario.deltaPercent < 0) {
+    return `Déficit de ${Math.abs(scenario.deltaPercent)}% • Gasto total: ${tdeeFormatted} kcal`;
+  }
+  return `Superávit de ${scenario.deltaPercent}% • Gasto total: ${tdeeFormatted} kcal`;
+}
+
+function formatFlexSelectionTag(flexDays: readonly number[]): string {
+  if (flexDays.length === 0) return 'Meta uniforme';
+  const labels = flexDays
+    .map((idx) => WEEKDAY_LABELS.find((d) => d.dayIndex === idx)?.short)
+    .filter((item): item is string => Boolean(item));
+  const joined =
+    labels.length <= 1
+      ? (labels[0] ?? '')
+      : `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`;
+  return `${joined} +kcal • demais ajustados`;
 }
 
 export function CalculatorPage() {
@@ -85,11 +108,15 @@ export function CalculatorPage() {
     [repositories],
   );
 
-  const [birthDate, setBirthDate] = useState(savedBirthDate ?? '');
+  const [sectionTab, setSectionTab] = useState<SectionTab>('plan');
+  const [paceTab, setPaceTab] = useState<PaceModeTab>('recommended');
+
+  const [hasBodyProfile, setHasBodyProfile] = useState<boolean>(true);
   const [sex, setSex] = useState<BiologicalSex>('male');
-  const [ageYears, setAgeYears] = useState('');
-  const [weightKg, setWeightKg] = useState('');
-  const [heightCm, setHeightCm] = useState('');
+  const [ageYears, setAgeYears] = useState<number | null>(null);
+  const [weightKg, setWeightKg] = useState<number | null>(null);
+  const [heightCm, setHeightCm] = useState<number | null>(null);
+
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>('moderate');
   const [goal, setGoal] = useState<GoalType>('maintenance');
   const [targetWeightKg, setTargetWeightKg] = useState('');
@@ -99,6 +126,15 @@ export function CalculatorPage() {
     weeklyFlexBonusKcal > 0 ? weeklyFlexBonusKcal : 300,
   );
   const [savingFlexOnly, setSavingFlexOnly] = useState(false);
+
+  const [savedSnapshot, setSavedSnapshot] = useState({
+    goal: 'maintenance' as GoalType,
+    targetWeightKg: '',
+    activityLevel: 'moderate' as ActivityLevel,
+    weeklyTrainingDays: DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL,
+    flexKey: weeklyFlexDays.join(','),
+    flexBonusKcal: weeklyFlexBonusKcal > 0 ? weeklyFlexBonusKcal : 300,
+  });
 
   const weeklyFlexKey = weeklyFlexDays.join(',');
   const [prevSavedFlex, setPrevSavedFlex] = useState({
@@ -116,11 +152,8 @@ export function CalculatorPage() {
     }
   }
 
-  const [metrics, setMetrics] = useState<MetabolicMetrics | null>(null);
-  const [scenarios, setScenarios] = useState<NutritionScenario[]>([]);
   const [activePlan, setActivePlan] = useState<NutritionPlan | null>(null);
   const [waterGoalMl, setWaterGoalMl] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<CalculatorTab>('recommended');
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -134,21 +167,21 @@ export function CalculatorPage() {
     let mounted = true;
 
     async function loadSaved() {
-      const [loadedProfile, savedPlan, goalInfo, prefs] = await Promise.all([
+      const [loadedProfile, savedPlan, goalInfo, prefs, weightEntries] = await Promise.all([
         service.getProfile(user!.id),
         service.getActivePlan(user!.id),
         exerciseService.getWeeklyDaysGoal(user!.id),
         repositories.preferences.getPreferences(),
+        repositories.weightEntries.listByUser(user!.id),
       ]);
 
       if (!mounted) return;
 
       setWeeklyTrainingDays(goalInfo.days);
 
-      const userBirthDate = prefs.uiPreferencesByUser?.[user!.id]?.birthDate ?? null;
-      if (userBirthDate) {
-        setBirthDate(userBirthDate);
-      }
+      const userBirthDate = prefs.uiPreferencesByUser?.[user!.id]?.birthDate ?? savedBirthDate ?? null;
+      const derivedAge = userBirthDate ? calculateAgeFromBirthDate(userBirthDate) : null;
+      const latestRecordedWeight = weightEntries.length > 0 ? weightEntries[0].weightKg : null;
 
       if (savedPlan) {
         setActivePlan(savedPlan);
@@ -162,37 +195,38 @@ export function CalculatorPage() {
       }
 
       if (loadedProfile) {
+        const resolvedAge = derivedAge ?? loadedProfile.ageYears;
+        const resolvedWeight = latestRecordedWeight ?? loadedProfile.weightKg;
+        const targetStr = loadedProfile.targetWeightKg ? String(loadedProfile.targetWeightKg) : '';
+
+        setHasBodyProfile(true);
         setSex(loadedProfile.sex);
-        const derivedAge = userBirthDate ? calculateAgeFromBirthDate(userBirthDate) : null;
-        setAgeYears(String(derivedAge ?? loadedProfile.ageYears));
-        setWeightKg(String(loadedProfile.weightKg));
-        setHeightCm(String(loadedProfile.heightCm));
+        setAgeYears(resolvedAge);
+        setWeightKg(resolvedWeight);
+        setHeightCm(loadedProfile.heightCm);
         setActivityLevel(loadedProfile.activityLevel);
         setGoal(loadedProfile.goal);
-        setTargetWeightKg(
-          loadedProfile.targetWeightKg ? String(loadedProfile.targetWeightKg) : '',
-        );
+        setTargetWeightKg(targetStr);
 
-        const computedMetrics = calculateMetabolicMetrics({
-          sex: loadedProfile.sex,
-          ageYears: derivedAge ?? loadedProfile.ageYears,
-          weightKg: loadedProfile.weightKg,
-          heightCm: loadedProfile.heightCm,
-          activityLevel: loadedProfile.activityLevel,
-        });
-        const computedScenarios = generateNutritionScenarios({
-          sex: loadedProfile.sex,
-          weightKg: loadedProfile.weightKg,
-          bmrKcal: computedMetrics.bmrKcal,
-          tdeeKcal: computedMetrics.tdeeKcal,
+        setSavedSnapshot({
           goal: loadedProfile.goal,
+          targetWeightKg: targetStr,
+          activityLevel: loadedProfile.activityLevel,
+          weeklyTrainingDays: goalInfo.days,
+          flexKey: (prefs.uiPreferencesByUser?.[user!.id]?.weeklyFlexDays ?? []).join(','),
+          flexBonusKcal:
+            (prefs.uiPreferencesByUser?.[user!.id]?.weeklyFlexBonusKcal ?? 0) > 0
+              ? (prefs.uiPreferencesByUser?.[user!.id]?.weeklyFlexBonusKcal ?? 300)
+              : 300,
         });
 
         if (location.hash === '#recomendacoes') {
           pendingScrollRef.current = true;
         }
-        setMetrics(computedMetrics);
-        setScenarios(computedScenarios);
+      } else {
+        setHasBodyProfile(false);
+        if (derivedAge !== null) setAgeYears(derivedAge);
+        if (latestRecordedWeight !== null) setWeightKg(latestRecordedWeight);
       }
     }
 
@@ -200,7 +234,31 @@ export function CalculatorPage() {
     return () => {
       mounted = false;
     };
-  }, [exerciseService, location.hash, repositories.preferences, service, user]);
+  }, [exerciseService, location.hash, repositories.preferences, repositories.weightEntries, savedBirthDate, service, user]);
+
+  const metrics = useMemo<MetabolicMetrics | null>(() => {
+    if (!hasBodyProfile || ageYears === null || weightKg === null || heightCm === null) {
+      return null;
+    }
+    return calculateMetabolicMetrics({
+      sex,
+      ageYears,
+      weightKg,
+      heightCm,
+      activityLevel,
+    });
+  }, [activityLevel, ageYears, hasBodyProfile, heightCm, sex, weightKg]);
+
+  const scenarios = useMemo<NutritionScenario[]>(() => {
+    if (!metrics || weightKg === null) return [];
+    return generateNutritionScenarios({
+      sex,
+      weightKg,
+      bmrKcal: metrics.bmrKcal,
+      tdeeKcal: metrics.tdeeKcal,
+      goal,
+    });
+  }, [goal, metrics, sex, weightKg]);
 
   useEffect(() => {
     if (!pendingScrollRef.current || !metrics) return;
@@ -208,32 +266,39 @@ export function CalculatorPage() {
     scrollIntoViewSafely(resultsRef.current);
   }, [metrics]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const hasUnsavedChanges = useMemo(() => {
+    return (
+      goal !== savedSnapshot.goal ||
+      targetWeightKg !== savedSnapshot.targetWeightKg ||
+      activityLevel !== savedSnapshot.activityLevel ||
+      weeklyTrainingDays !== savedSnapshot.weeklyTrainingDays ||
+      flexDays.join(',') !== savedSnapshot.flexKey ||
+      (flexDays.length > 0 && flexBonusKcal !== savedSnapshot.flexBonusKcal)
+    );
+  }, [activityLevel, flexBonusKcal, flexDays, goal, savedSnapshot, targetWeightKg, weeklyTrainingDays]);
+
+  async function saveGoals() {
     if (!user) return;
 
     setError(null);
     setStatusMessage(null);
 
-    if (ageYears.trim() === '' || weightKg.trim() === '' || heightCm.trim() === '') {
-      setError('Preencha sua idade, peso atual e altura para atualizar suas metas.');
+    if (!hasBodyProfile || ageYears === null || weightKg === null || heightCm === null) {
+      setError('Complete seus dados corporais em Editar Perfil antes de atualizar suas metas.');
       return;
     }
 
     setSubmitting(true);
 
     try {
-      const parsedAge = Number(ageYears);
-      const parsedWeight = Number(weightKg.replace(',', '.'));
-      const parsedHeight = Number(heightCm.replace(',', '.'));
       const parsedTargetWeight =
         targetWeightKg.trim() !== '' ? Number(targetWeightKg.replace(',', '.')) : null;
 
       const result = await service.calculateAndSaveProfile(user.id, {
         sex,
-        ageYears: parsedAge,
-        weightKg: parsedWeight,
-        heightCm: parsedHeight,
+        ageYears,
+        weightKg,
+        heightCm,
         activityLevel,
         goal,
         targetWeightKg: parsedTargetWeight,
@@ -242,13 +307,9 @@ export function CalculatorPage() {
       await exerciseService.setWeeklyDaysGoal(user.id, weeklyTrainingDays);
 
       await updateUiPreferences({
-        birthDate: birthDate && isValidISODate(birthDate) ? birthDate : null,
         weeklyFlexDays: flexDays,
         weeklyFlexBonusKcal: flexDays.length > 0 ? flexBonusKcal : 0,
       });
-
-      setMetrics(result.metrics);
-      setScenarios(result.scenarios);
 
       const prefs = await repositories.preferences.getPreferences();
       const customWater = prefs.waterSuggestionByUser?.[user.id];
@@ -256,8 +317,6 @@ export function CalculatorPage() {
         typeof customWater === 'number' ? customWater : result.metrics.suggestedWaterMl,
       );
 
-      // Opção recomendada: ativa/atualiza automaticamente a meta recomendada principal,
-      // preservando plano customizado se o usuário já estiver usando um.
       let activatedPlan = activePlan;
       if (!activePlan?.isCustom && result.scenarios[0]) {
         const matchingScenario =
@@ -270,6 +329,15 @@ export function CalculatorPage() {
         );
         setActivePlan(activatedPlan);
       }
+
+      setSavedSnapshot({
+        goal,
+        targetWeightKg,
+        activityLevel,
+        weeklyTrainingDays,
+        flexKey: flexDays.join(','),
+        flexBonusKcal,
+      });
 
       const summaryFeedback = activatedPlan
         ? `Metas atualizadas! Meta diária ativa: ${activatedPlan.targetCalories} kcal (${activatedPlan.name}).`
@@ -335,7 +403,7 @@ export function CalculatorPage() {
     const primaryScenario = scenarios[0];
     if (!primaryScenario) return;
     await handleActivate(primaryScenario);
-    setActiveTab('recommended');
+    setPaceTab('recommended');
   }
 
   function handleToggleFlexDay(dayIndex: number) {
@@ -358,6 +426,11 @@ export function CalculatorPage() {
         weeklyFlexDays: flexDays,
         weeklyFlexBonusKcal: flexDays.length > 0 ? flexBonusKcal : 0,
       });
+      setSavedSnapshot((prev) => ({
+        ...prev,
+        flexKey: flexDays.join(','),
+        flexBonusKcal,
+      }));
       setStatusMessage(
         flexDays.length > 0
           ? `Banco semanal salvo (${flexDays.length} ${flexDays.length === 1 ? 'dia flexível' : 'dias flexíveis'}).`
@@ -406,11 +479,7 @@ export function CalculatorPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader
-          title="Perfil e Metas"
-          subtitle="Ajuste seus dados, objetivo e rotina semanal para manter suas metas diárias sempre alinhadas."
-          justifySubtitle
-        />
+        <InternalPageHeader title="Metas" />
 
         {displaySummary && (
           <GoalsSummaryCard
@@ -423,9 +492,26 @@ export function CalculatorPage() {
           />
         )}
 
+        {!hasBodyProfile && (
+          <div className={styles.missingProfileCard} role="note">
+            <div className={styles.missingProfileText}>
+              <strong>Dados corporais pendentes</strong>
+              <span>Defina sexo biológico e altura em Editar Perfil para calcular suas metas.</span>
+            </div>
+            <Link to="/perfil/editar" className={buttonClassName({ size: 'sm' })}>
+              Atualizar dados corporais →
+            </Link>
+          </div>
+        )}
+
         {error && (
           <div className={styles.alertError} role="alert">
-            {error}
+            <span>{error}</span>
+            {!hasBodyProfile && (
+              <Link to="/perfil/editar" className={styles.alertInlineLink}>
+                Atualizar dados corporais →
+              </Link>
+            )}
           </div>
         )}
 
@@ -433,9 +519,7 @@ export function CalculatorPage() {
           <div className={styles.planSuccessBanner} role="status">
             <div className={styles.planSuccessText}>
               <strong>{statusMessage}</strong>
-              <span>
-                Suas metas já estão sincronizadas com o Painel, Refeições e Hábitos.
-              </span>
+              <span>Suas metas já estão sincronizadas com o Painel, Refeições e Hábitos.</span>
             </div>
             <div className={styles.planSuccessActions}>
               <Link to="/rastreador" className={buttonClassName({ size: 'sm' })}>
@@ -452,53 +536,201 @@ export function CalculatorPage() {
           </div>
         )}
 
-        <form className={styles.form} onSubmit={handleSubmit} noValidate>
-          <div className={styles.formGrid2x2}>
-            <BodyAndGoalFields
-              flat
-              birthDate={birthDate}
-              onBirthDateChange={setBirthDate}
-              ageYears={ageYears}
-              onAgeYearsChange={setAgeYears}
-              sex={sex}
-              onSexChange={setSex}
-              weightKg={weightKg}
-              onWeightKgChange={setWeightKg}
-              heightCm={heightCm}
-              onHeightCmChange={setHeightCm}
-              goal={goal}
-              onGoalChange={setGoal}
-              targetWeightKg={targetWeightKg}
-              onTargetWeightKgChange={setTargetWeightKg}
-            />
+        <div className={styles.topSegmentedBar} role="tablist" aria-label="Seções de Perfil e Metas">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sectionTab === 'plan'}
+            className={`${styles.segmentedTabBtn} ${
+              sectionTab === 'plan' ? styles.segmentedTabBtnActive : ''
+            }`}
+            onClick={() => setSectionTab('plan')}
+          >
+            Plano
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sectionTab === 'routine'}
+            className={`${styles.segmentedTabBtn} ${
+              sectionTab === 'routine' ? styles.segmentedTabBtnActive : ''
+            }`}
+            onClick={() => setSectionTab('routine')}
+          >
+            Rotina
+          </button>
+        </div>
 
-            <RoutineAndGoalsSection
-              activityLevel={activityLevel}
-              onActivityLevelChange={setActivityLevel}
-              weeklyTrainingDays={weeklyTrainingDays}
-              onWeeklyTrainingDaysChange={setWeeklyTrainingDays}
-            />
+        <div className={styles.form}>
+          {sectionTab === 'plan' ? (
+            <div className={styles.tabContentStack}>
+              <BodyAndGoalFields
+                goal={goal}
+                onGoalChange={setGoal}
+                targetWeightKg={targetWeightKg}
+                onTargetWeightKgChange={setTargetWeightKg}
+              />
 
-            <section className={styles.flexCard} aria-labelledby="flex-days-heading">
-              <div className={styles.flexHeader}>
-                <div>
+              {metrics && (
+                <div ref={resultsRef} id="recomendacoes" className={styles.resultsSection}>
+                  <section className={styles.paceBlockCard} aria-label="Ritmo nutricional">
+                    <div className={styles.paceHeaderRow}>
+                      <h2 className={styles.flexTitle}>Ritmo</h2>
+                      <div className={styles.compactTabBar} role="tablist" aria-label="Modo do ritmo">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={paceTab === 'recommended'}
+                          className={`${styles.compactTabBtn} ${
+                            paceTab === 'recommended' ? styles.compactTabBtnActive : ''
+                          }`}
+                          onClick={() => setPaceTab('recommended')}
+                        >
+                          Sugeridos
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={paceTab === 'custom'}
+                          className={`${styles.compactTabBtn} ${
+                            paceTab === 'custom' ? styles.compactTabBtnActive : ''
+                          }`}
+                          onClick={() => setPaceTab('custom')}
+                        >
+                          Personalizar
+                          {activePlan?.isCustom && <Badge variant="brand">Ativo</Badge>}
+                        </button>
+                      </div>
+                    </div>
+
+                    {paceTab === 'custom' ? (
+                      <CustomMacrosSection
+                        sex={sex}
+                        weightKg={weightKg ?? 70}
+                        goal={goal}
+                        metrics={metrics}
+                        recommendedScenario={scenarios[0] ?? null}
+                        activePlan={activePlan}
+                        saving={activatingKey === 'custom_macros'}
+                        onActivateCustom={handleActivateCustom}
+                        onRestoreRecommended={handleRestoreRecommended}
+                      />
+                    ) : (
+                      <div className={styles.scenariosGrid} aria-label={`Opções para ${GOAL_LABELS[goal].label}`}>
+                        {scenarios.map((scenario, idx) => {
+                          const isCurrentActive =
+                            activePlan?.strategyKey === scenario.strategyKey &&
+                            activePlan?.targetCalories === scenario.targetCalories;
+                          const isSuggestedStarter =
+                            scenarios.length > 1 && idx === 0 && !isCurrentActive;
+
+                          return (
+                            <Card
+                              key={scenario.strategyKey}
+                              className={`${styles.scenarioCard} ${
+                                isCurrentActive ? styles.scenarioActive : ''
+                              }`}
+                            >
+                              <div className={styles.scenarioTop}>
+                                <h3 className={styles.scenarioTitle}>{scenario.name}</h3>
+                                <div className={styles.scenarioBadges}>
+                                  {isSuggestedStarter && <Badge variant="brand">Equilibrado</Badge>}
+                                  {isCurrentActive && <Badge variant="brand">Em uso</Badge>}
+                                </div>
+                              </div>
+
+                              <div className={styles.calorieBox}>
+                                <span className={styles.calorieNumber}>
+                                  {scenario.targetCalories.toLocaleString('pt-BR')}
+                                </span>
+                                <span className={styles.calorieSub}>kcal / dia</span>
+                              </div>
+
+                              <p className={styles.compactScenarioLine}>
+                                {buildCompactScenarioLine(scenario, metrics.tdeeKcal)}
+                              </p>
+
+                              <div className={styles.macroList}>
+                                <div className={styles.macroRow}>
+                                  <div className={styles.macroHeader}>
+                                    <span className={styles.macroName}>Proteínas</span>
+                                    <span className={styles.macroVal}>
+                                      {scenario.proteinG}g ({scenario.proteinPct}%)
+                                    </span>
+                                  </div>
+                                  <ProgressBar
+                                    value={scenario.proteinPct}
+                                    max={100}
+                                    tone="protein"
+                                    label={`Proteínas em ${scenario.name}`}
+                                  />
+                                </div>
+
+                                <div className={styles.macroRow}>
+                                  <div className={styles.macroHeader}>
+                                    <span className={styles.macroName}>Carboidratos</span>
+                                    <span className={styles.macroVal}>
+                                      {scenario.carbsG}g ({scenario.carbsPct}%)
+                                    </span>
+                                  </div>
+                                  <ProgressBar
+                                    value={scenario.carbsPct}
+                                    max={100}
+                                    tone="carbs"
+                                    label={`Carboidratos em ${scenario.name}`}
+                                  />
+                                </div>
+
+                                <div className={styles.macroRow}>
+                                  <div className={styles.macroHeader}>
+                                    <span className={styles.macroName}>Gorduras</span>
+                                    <span className={styles.macroVal}>
+                                      {scenario.fatG}g ({scenario.fatPct}%)
+                                    </span>
+                                  </div>
+                                  <ProgressBar
+                                    value={scenario.fatPct}
+                                    max={100}
+                                    tone="fat"
+                                    label={`Gorduras em ${scenario.name}`}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className={styles.scenarioFooter}>
+                                <Button
+                                  type="button"
+                                  fullWidth
+                                  variant={isCurrentActive ? 'secondary' : 'primary'}
+                                  disabled={activatingKey === scenario.strategyKey}
+                                  onClick={() => handleActivate(scenario)}
+                                >
+                                  {activatingKey === scenario.strategyKey
+                                    ? 'Ativando...'
+                                    : isCurrentActive
+                                      ? 'Meta em uso'
+                                      : 'Escolher este ritmo'}
+                                </Button>
+                              </div>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              )}
+
+              <section className={styles.flexCard} aria-labelledby="flex-days-heading">
+                <div className={styles.flexFieldLabelRow}>
                   <h2 id="flex-days-heading" className={styles.flexTitle}>
                     Dias Flexíveis
                   </h2>
-                  <p className={styles.flexSubtitle}>
-                    Escolha até {MAX_WEEKLY_FLEX_DAYS} dias para comer mais; os outros dias se ajustam
-                    mantendo a média semanal.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.flexFieldGroup}>
-                <div className={styles.flexFieldLabelRow}>
-                  <span className={styles.flexFieldLabel}>Dias da semana</span>
                   <span className={styles.flexCounter}>
-                    {flexDays.length}/{MAX_WEEKLY_FLEX_DAYS} selecionados
+                    {flexDays.length}/{MAX_WEEKLY_FLEX_DAYS}
                   </span>
                 </div>
+
                 <div className={styles.flexDaysRow} role="group" aria-label="Selecionar dias flexíveis">
                   {WEEKDAY_LABELS.map((day) => {
                     const selected = flexDays.includes(day.dayIndex);
@@ -520,12 +752,13 @@ export function CalculatorPage() {
                     );
                   })}
                 </div>
-              </div>
 
-              {flexDays.length > 0 ? (
-                <>
-                  <div className={styles.flexFieldGroup}>
-                    <span className={styles.flexFieldLabel}>Bônus por dia flexível</span>
+                <span className={styles.flexDynamicStatus}>
+                  {formatFlexSelectionTag(flexDays)}
+                </span>
+
+                {flexDays.length > 0 && (
+                  <>
                     <div className={styles.flexBonusRow} role="group" aria-label="Bônus calórico">
                       {WEEKLY_FLEX_BONUS_PRESETS.map((preset) => {
                         const active = flexBonusKcal === preset;
@@ -544,211 +777,74 @@ export function CalculatorPage() {
                         );
                       })}
                     </div>
-                  </div>
 
-                  {flexPreviewSchedule && (
-                    <div className={styles.flexPreviewBox}>
-                      <div className={styles.flexPreviewLine}>
-                        <span>Dias flexíveis ({flexDays.length}d)</span>
-                        <strong>{flexPreviewSchedule.flexDailyCalories} kcal/dia</strong>
+                    {flexPreviewSchedule && (
+                      <div className={styles.flexPreviewBox}>
+                        <div className={styles.flexPreviewLine}>
+                          <span>Dias flexíveis ({flexDays.length}d)</span>
+                          <strong>{flexPreviewSchedule.flexDailyCalories} kcal/dia</strong>
+                        </div>
+                        <div className={styles.flexPreviewLine}>
+                          <span>Demais dias ({7 - flexDays.length}d)</span>
+                          <strong>{flexPreviewSchedule.normalDailyCalories} kcal/dia</strong>
+                        </div>
+                        {flexPreviewSchedule.clampedBySafetyFloor && (
+                          <p className={styles.flexSafetyHint}>
+                            Piso seguro de {flexPreviewSchedule.safetyFloorKcal} kcal/dia aplicado.
+                          </p>
+                        )}
                       </div>
-                      <div className={styles.flexPreviewLine}>
-                        <span>Demais dias ({7 - flexDays.length}d)</span>
-                        <strong>{flexPreviewSchedule.normalDailyCalories} kcal/dia</strong>
-                      </div>
-                      {flexPreviewSchedule.clampedBySafetyFloor && (
-                        <p className={styles.flexSafetyHint}>
-                          Ajustado automaticamente para respeitar o piso seguro de{' '}
-                          {flexPreviewSchedule.safetyFloorKcal} kcal/dia.
-                        </p>
-                      )}
-                    </div>
-                  )}
+                    )}
 
-                  {activePlan && (
-                    <div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={savingFlexOnly}
-                        onClick={() => void handleSaveFlexBankOnly()}
-                      >
-                        {savingFlexOnly ? 'Salvando...' : 'Aplicar dias flexíveis'}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className={styles.flexEmptyHint}>
-                  Nenhum dia flexível selecionado: sua meta diária permanece uniforme nos 7 dias da
-                  semana.
-                </p>
-              )}
-            </section>
+                    {activePlan && (
+                      <div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={savingFlexOnly}
+                          onClick={() => void handleSaveFlexBankOnly()}
+                        >
+                          {savingFlexOnly ? 'Salvando...' : 'Aplicar dias flexíveis'}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+
+              {metrics && <MetabolicDetailsAccordion metrics={metrics} />}
+            </div>
+          ) : (
+            <div className={styles.tabContentStack}>
+              <RoutineAndGoalsSection
+                activityLevel={activityLevel}
+                onActivityLevelChange={setActivityLevel}
+                weeklyTrainingDays={weeklyTrainingDays}
+                onWeeklyTrainingDaysChange={setWeeklyTrainingDays}
+              />
+            </div>
+          )}
+
+          <div className={styles.bodyDataFooterLinkWrap}>
+            <Link to="/perfil/editar" className={styles.bodyDataFooterLink}>
+              Atualizar dados corporais →
+            </Link>
           </div>
 
-          <div className={styles.formActions}>
-            <Button type="submit" disabled={submitting}>
+          <div className={styles.stickySubmitDock}>
+            <Button
+              type="button"
+              className={`${styles.savePillCta} ${
+                hasUnsavedChanges ? styles.savePillCtaDirty : ''
+              }`}
+              disabled={submitting}
+              onClick={() => void saveGoals()}
+            >
               {submitting ? 'Atualizando...' : 'Atualizar metas'}
             </Button>
           </div>
-        </form>
-
-        {metrics && (
-          <div ref={resultsRef} id="recomendacoes" className={styles.resultsSection}>
-            <div className={styles.tabBar} role="tablist" aria-label="Modo de metas nutricionais">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'recommended'}
-                className={`${styles.tabButton} ${
-                  activeTab === 'recommended' ? styles.tabButtonActive : ''
-                }`}
-                onClick={() => setActiveTab('recommended')}
-              >
-                Ritmos sugeridos
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'custom'}
-                className={`${styles.tabButton} ${
-                  activeTab === 'custom' ? styles.tabButtonActive : ''
-                }`}
-                onClick={() => setActiveTab('custom')}
-              >
-                Personalizar metas
-                {activePlan?.isCustom && <Badge variant="brand">Ativo</Badge>}
-              </button>
-            </div>
-
-            {activeTab === 'custom' ? (
-              <CustomMacrosSection
-                sex={sex}
-                weightKg={Number(weightKg.replace(',', '.')) || 70}
-                goal={goal}
-                metrics={metrics}
-                recommendedScenario={scenarios[0] ?? null}
-                activePlan={activePlan}
-                saving={activatingKey === 'custom_macros'}
-                onActivateCustom={handleActivateCustom}
-                onRestoreRecommended={handleRestoreRecommended}
-              />
-            ) : (
-              <section aria-labelledby="recommendations-heading">
-                <div className={styles.sectionHeading}>
-                  <h2 id="recommendations-heading" className={styles.sectionTitle}>
-                    Opções para {GOAL_LABELS[goal].label}
-                  </h2>
-                  {activePlan && (
-                    <span className={styles.sectionMeta}>
-                      Em uso: <strong>{activePlan.name}</strong> ({activePlan.targetCalories} kcal)
-                    </span>
-                  )}
-                </div>
-
-                <div className={styles.scenariosGrid}>
-                  {scenarios.map((scenario, idx) => {
-                    const isCurrentActive =
-                      activePlan?.strategyKey === scenario.strategyKey &&
-                      activePlan?.targetCalories === scenario.targetCalories;
-                    const isSuggestedStarter = scenarios.length > 1 && idx === 0 && !isCurrentActive;
-
-                    return (
-                      <Card
-                        key={scenario.strategyKey}
-                        className={`${styles.scenarioCard} ${isCurrentActive ? styles.scenarioActive : ''}`}
-                      >
-                        <div className={styles.scenarioTop}>
-                          <div>
-                            <h3 className={styles.scenarioTitle}>{scenario.name}</h3>
-                            <p className={styles.scenarioSummary}>{scenario.summary}</p>
-                          </div>
-                          <div className={styles.scenarioBadges}>
-                            {isSuggestedStarter && <Badge variant="brand">Equilibrado</Badge>}
-                            {isCurrentActive && <Badge variant="brand">Em uso</Badge>}
-                          </div>
-                        </div>
-
-                        <div className={styles.calorieBox}>
-                          <span className={styles.calorieNumber}>{scenario.targetCalories}</span>
-                          <span className={styles.calorieSub}>kcal / dia</span>
-                        </div>
-
-                        <div className={styles.macroList}>
-                          <div className={styles.macroRow}>
-                            <div className={styles.macroHeader}>
-                              <span className={styles.macroName}>Proteínas</span>
-                              <span className={styles.macroVal}>
-                                {scenario.proteinG}g ({scenario.proteinPct}%)
-                              </span>
-                            </div>
-                            <ProgressBar
-                              value={scenario.proteinPct}
-                              max={100}
-                              tone="protein"
-                              label={`Proteínas em ${scenario.name}`}
-                            />
-                          </div>
-
-                          <div className={styles.macroRow}>
-                            <div className={styles.macroHeader}>
-                              <span className={styles.macroName}>Carboidratos</span>
-                              <span className={styles.macroVal}>
-                                {scenario.carbsG}g ({scenario.carbsPct}%)
-                              </span>
-                            </div>
-                            <ProgressBar
-                              value={scenario.carbsPct}
-                              max={100}
-                              tone="carbs"
-                              label={`Carboidratos em ${scenario.name}`}
-                            />
-                          </div>
-
-                          <div className={styles.macroRow}>
-                            <div className={styles.macroHeader}>
-                              <span className={styles.macroName}>Gorduras</span>
-                              <span className={styles.macroVal}>
-                                {scenario.fatG}g ({scenario.fatPct}%)
-                              </span>
-                            </div>
-                            <ProgressBar
-                              value={scenario.fatPct}
-                              max={100}
-                              tone="fat"
-                              label={`Gorduras em ${scenario.name}`}
-                            />
-                          </div>
-                        </div>
-
-                        <p className={styles.explanation}>{scenario.explanation}</p>
-
-                        <div className={styles.scenarioFooter}>
-                          <Button
-                            fullWidth
-                            variant={isCurrentActive ? 'secondary' : 'primary'}
-                            disabled={activatingKey === scenario.strategyKey}
-                            onClick={() => handleActivate(scenario)}
-                          >
-                            {activatingKey === scenario.strategyKey
-                              ? 'Ativando...'
-                              : isCurrentActive
-                                ? 'Meta em uso'
-                                : 'Escolher este ritmo'}
-                          </Button>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            <MetabolicDetailsAccordion metrics={metrics} />
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -4,6 +4,27 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.31.0] - 2026-12-24 — Refino Minimalista (Streaks, Onboarding Conversacional, Hub Perfil, Separação de Configurações e Metas em 2 Abas)
+
+### Adicionado
+- **Onboarding Conversacional inspirado no BitPal (`OnboardingPage`, `VerticalWheelPicker`, `VIX_Perguntas.png`):**
+  - Mascote pensativo (`VIX_Perguntas.png`) com balão de fala arredondado e micro-animação CSS no topo das etapas de pergunta, barra segmentada em 3 blocos e transição direcional horizontal entre etapas.
+  - Telas individuais com roleta vertical (`VerticalWheelPicker`) para **Idade** (`anos`), **Altura** (`cm`), **Peso atual** (duas roletas independentes para inteiro + decimal em `kg` com card adaptativo de **IMC**) e **Peso desejado** (inteiros exatos em `kg` com variação percentual).
+  - Slider customizado de **ritmo semanal** (`Devagar | Ideal Recomendado | Rápido`) com estimativa de data da meta, tela **`Personalizando seu plano`** com pergunta de fim de semana integrada aos **Dias Flexíveis** (`[0, 6]` com bônus calórico semanal) e telas limpas de **Orçamento Calórico Diário** e **Meta Diária de Água**.
+  - Etapa inicial de criação de conta (`account`) reformulada com botão voltar para `/`, card *midnight* centralizado, campos com botão de exibir/ocultar senha, checkbox customizado e balão de fala sem duplicação da pergunta; na landing mobile (`< 1024px`), substituição do VIX pela marca `Nutryon` em destaque, carrossel horizontal deslizante de funcionalidades (**Tema Simplificado**, **Catálogo Extenso**, **Exercícios Catalogados** e **Score de Alimentos**), padronização da paleta verde e CTAs `Começar agora` / `Já possuo uma conta`.
+- **Separação de Configurações e Backup compartilhado (`SettingsPage.tsx`, `AccountBackupModal.tsx`):**
+  - Nova página dedicada `SettingsPage` (`/configuracoes`) organizando `Metas`, `Preferências do App`, `Dados` e `Outros`, desacoplada dos dados de conta em `EditProfilePage` (`/perfil/editar`).
+
+### Alterado / Corrigido
+- **Streaks (`StreaksPage`, `streakFlame.ts`):**
+  - Animação suave de subida ao abrir `/streaks`; chama permanece apagada (`extinguished`) enquanto `!summary.isTodayCompleted`; removida a repetição numérica abaixo do contador principal e a frase `"Dias seguidos construindo hábitos mais fortes."`; dias consecutivos no calendário ligados por barra horizontal translúcida contínua.
+- **Hub Perfil (`ProfilePage`):**
+  - Hero centralizado com VIX (sem glow de fundo, mantendo o balão de interação no fluxo normal para não colidir com a pílula de streak e com suavização inferior contínua), nome do usuário e dica logo abaixo; nova grade rápida `2×2` (`Meu VIX`, `Lojinha`, `Editar Perfil`, `Evolução`) e bloco unificado `"MAIS OPÇÕES"` (`Resumo diário`, `Metas Nutricionais`, `Configurações`, `Backup e dados`, `Sair`).
+- **Editar Perfil (`/perfil/editar`):**
+  - Mantido focado em identidade e conta (`Escolher avatar VIX`, nome, credenciais, data de nascimento, cidade, sexo biológico e nova opção **`Altura`** editável mesmo antes do onboarding completo).
+- **Metas (`/calculadora`):**
+  - Título simplificado para `Metas`, removidos texto introdutório e campos corporais redundantes (substituídos pelo link `"Atualizar dados corporais →"`), reorganizado em duas abas (`Plano` | `Rotina`), stepper `-` / `+` de `1 kg` em `Peso desejado`, cards compactos de ritmo com 1 linha resumo, contador `0/3` nos **Dias Flexíveis** com status dinâmico curto e botão *pill* full-width `Atualizar metas` ao final do formulário.
+
 ## [1.30.1] - 2026-12-23 — Centralização do Card de Intensidade e Remoção do Espaço Superior Excessivo no Android
 
 ### Corrigido

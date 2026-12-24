@@ -312,11 +312,14 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(
       await screen.findByRole('heading', { name: /Nutrição clara para a sua rotina real/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Criar conta$/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Começar agora$/i })).toHaveAttribute(
       'href',
       '/onboarding',
     );
-    expect(screen.getByRole('link', { name: /^Entrar$/i })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: /^Já possuo uma conta$/i })).toHaveAttribute(
+      'href',
+      '/login',
+    );
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
     firstRender.unmount();
 

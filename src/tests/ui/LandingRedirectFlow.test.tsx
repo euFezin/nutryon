@@ -118,10 +118,13 @@ describe('Redirecionamento da Landing e Entrada Mobile-First (v1.25.0)', () => {
     expect(
       await screen.findByRole('heading', { name: /Nutrição clara para a sua rotina real/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Criar conta$/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Começar agora$/i })).toHaveAttribute(
       'href',
       '/onboarding',
     );
-    expect(screen.getByRole('link', { name: /^Entrar$/i })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: /^Já possuo uma conta$/i })).toHaveAttribute(
+      'href',
+      '/login',
+    );
   });
 });

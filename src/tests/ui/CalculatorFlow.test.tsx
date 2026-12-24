@@ -5,6 +5,7 @@ import { AppRoutes } from '@/app/App';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { PersistenceProvider } from '@/app/providers/PersistenceProvider';
 import { AuthService } from '@/application/AuthService';
+import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import {
   createLocalPersistence,
   type LocalPersistenceBundle,
@@ -12,6 +13,7 @@ import {
 
 describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
   let bundle: LocalPersistenceBundle;
+  let userId: string;
 
   beforeEach(async () => {
     window.localStorage.clear();
@@ -19,7 +21,7 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
     bundle = createLocalPersistence(`nutryon_calc_ui_${crypto.randomUUID()}`);
 
     const auth = new AuthService(bundle.repositories, { pbkdf2Iterations: 1_000 });
-    await auth.register({
+    const user = await auth.register({
       name: 'Rafael Mendes',
       email: 'rafael@nutryon.app',
       password: 'Password123',
@@ -27,13 +29,24 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
       acceptTerms: true,
       persistAcrossRestarts: true,
     });
+    userId = user.id;
+
+    const nutrition = new ProfileNutritionService(bundle.repositories.profilePlans);
+    await nutrition.calculateAndSaveProfile(userId, {
+      sex: 'male',
+      ageYears: 30,
+      weightKg: 80,
+      heightCm: 180,
+      activityLevel: 'moderate',
+      goal: 'maintenance',
+    });
   });
 
   afterEach(async () => {
     await bundle.dbClient.close();
   });
 
-  it('calcula TMB/TDEE, ativa plano de cutting e exibe o plano no Painel', async () => {
+  it('calcula TMB/TDEE, alterna entre abas Plano e Rotina, ativa cutting e exibe o plano no Painel', async () => {
     render(
       <PersistenceProvider repositories={bundle.repositories}>
         <AuthProvider pbkdf2Iterations={1_000}>
@@ -45,13 +58,22 @@ describe('Fluxo Calculadora Metabólica -> Ativar Plano -> Painel', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: /^Perfil e Metas$/i }),
+      await screen.findByRole('heading', { name: /^Metas$/i }),
     ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ver detalhes do cálculo/i })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/^Idade$/i), { target: { value: '30' } });
-    fireEvent.change(screen.getByLabelText(/Peso atual/i), { target: { value: '80' } });
-    fireEvent.change(screen.getByLabelText(/Altura/i), { target: { value: '180' } });
+    // Campos corporais redundantes não aparecem mais em /calculadora
+    expect(screen.queryByLabelText(/^Idade$/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Peso atual/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Atualizar dados corporais/i })).toHaveAttribute(
+      'href',
+      '/perfil/editar',
+    );
+
     fireEvent.click(screen.getByRole('radio', { name: /Emagrecer/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Rotina$/i }));
+    expect(screen.getByRole('heading', { name: /Nível de atividade/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Plano$/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 

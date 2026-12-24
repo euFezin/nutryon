@@ -5,6 +5,7 @@ import {
   Database,
   LogOut,
   Settings,
+  Target,
   TrendingUp,
   User,
 } from 'lucide-react';
@@ -18,18 +19,14 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
-import { Modal } from '@/components/ui';
 import { VixInteractiveAvatar } from '@/components/Vix/VixInteractiveAvatar';
 import { NUTRYCOIN_IMAGE_PATH } from '@/domain/shop/streakShop';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import type { VixSpeechContext } from '@/domain/vix/vixSpeech';
-import { useNutryCoins } from '@/hooks/useNutryCoins';
-import { BackupSection } from '@/pages/SettingsPage/BackupSection';
+import { AccountBackupModal } from '@/pages/SettingsPage/AccountBackupModal';
 import styles from './ProfilePage.module.css';
-
-const integerFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
@@ -41,10 +38,6 @@ export function ProfilePage() {
   });
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
-  const availableCoins = useNutryCoins({
-    enabled: Boolean(user),
-    refreshKey: speechContext.streakDays ?? 0,
-  });
 
   const activeAvatar = getVixAvatarById(selectedVixAvatarId);
   const firstName = user?.name.trim().split(/\s+/)[0] ?? 'Atleta';
@@ -111,76 +104,51 @@ export function ProfilePage() {
         <InternalPageHeader title="Perfil" streakRefreshKey={speechContext.streakDays ?? 0} />
 
         <section className={styles.hero} aria-label="Seu mascote VIX">
+          <div className={styles.vixHeroGlowWrap}>
+            <VixInteractiveAvatar
+              avatar={activeAvatar}
+              size="lg"
+              showHalo={false}
+              speechContext={speechContext}
+            />
+          </div>
           <h2 className={styles.userName}>{firstName}</h2>
-          <VixInteractiveAvatar
-            avatar={activeAvatar}
-            size="lg"
-            speechContext={speechContext}
-          />
           <p className={styles.tapHint}>Toque no VIX para interagir</p>
         </section>
 
-        <nav className={styles.cardsStack} aria-label="Atalhos do perfil">
-          <Link to="/perfil/editar" className={styles.navCard}>
-            <span className={styles.navIconCircle} aria-hidden="true">
-              <User size={26} />
+        <nav className={styles.quickActionsGrid} aria-label="Atalhos do perfil">
+          <Link to="/meu-vix" className={styles.quickCard}>
+            <span className={`${styles.quickIconMedia} ${styles.quickIconNeutral}`} aria-hidden="true">
+              <img src={activeAvatar.imagePath} alt="" />
             </span>
-            <span className={styles.navText}>
-              <strong className={styles.navTitle}>Editar Perfil</strong>
-              <span className={styles.navDesc}>
-                Atualize seus dados pessoais e preferências para personalizar sua experiência no
-                Nutryon.
-              </span>
-            </span>
-            <ChevronRight size={18} className={styles.navChevron} aria-hidden="true" />
+            <strong className={styles.quickTitle}>Meu VIX</strong>
+            <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
           </Link>
 
-          <Link to="/evolucao" className={styles.navCard}>
-            <span className={styles.navIconCircle} aria-hidden="true">
-              <TrendingUp size={26} />
+          <Link to="/loja" className={styles.quickCard}>
+            <span className={`${styles.quickIconMedia} ${styles.quickIconCoin}`} aria-hidden="true">
+              <img src={NUTRYCOIN_IMAGE_PATH} alt="" />
             </span>
-            <span className={styles.navText}>
-              <strong className={styles.navTitle}>Evolução e Metas</strong>
-              <span className={styles.navDesc}>
-                Acompanhe suas métricas diárias e ajuste suas metas conforme seus objetivos.
-              </span>
+            <strong className={styles.quickTitle}>Lojinha</strong>
+            <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+          </Link>
+
+          <Link to="/perfil/editar" className={styles.quickCard}>
+            <span className={styles.quickIconCircle} aria-hidden="true">
+              <User size={18} />
             </span>
-            <ChevronRight size={18} className={styles.navChevron} aria-hidden="true" />
+            <strong className={styles.quickTitle}>Editar Perfil</strong>
+            <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+          </Link>
+
+          <Link to="/evolucao" className={styles.quickCard}>
+            <span className={styles.quickIconCircle} aria-hidden="true">
+              <TrendingUp size={18} />
+            </span>
+            <strong className={styles.quickTitle}>Evolução</strong>
+            <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
           </Link>
         </nav>
-
-        <section className={styles.hubSection} aria-labelledby="profile-your-nutryon">
-          <h2 id="profile-your-nutryon" className={styles.hubHeading}>
-            Seu Nutryon
-          </h2>
-          <div className={styles.nutryonDuoGrid}>
-            <Link to="/meu-vix" className={styles.duoCard}>
-              <span className={styles.duoMedia} aria-hidden="true">
-                <img src={activeAvatar.imagePath} alt="" />
-              </span>
-              <span className={styles.duoText}>
-                <strong className={styles.duoTitle}>Meu VIX</strong>
-                <span className={styles.duoSub}>{activeAvatar.name}</span>
-              </span>
-              <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
-            </Link>
-
-            <Link to="/loja" className={`${styles.duoCard} ${styles.duoCardCoin}`}>
-              <span className={`${styles.duoMedia} ${styles.duoMediaCoin}`} aria-hidden="true">
-                <img src={NUTRYCOIN_IMAGE_PATH} alt="" />
-              </span>
-              <span className={styles.duoText}>
-                <strong className={styles.duoTitle}>Lojinha</strong>
-                <span className={styles.duoSub}>
-                  {availableCoins !== null
-                    ? `${integerFormatter.format(availableCoins)} NutryCoins`
-                    : 'Ver saldo e itens'}
-                </span>
-              </span>
-              <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
 
         <section className={styles.hubSection} aria-labelledby="profile-more-options">
           <h2 id="profile-more-options" className={styles.hubHeading}>
@@ -195,21 +163,15 @@ export function ProfilePage() {
               <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
                 <BarChart3 size={18} />
               </span>
-              <span className={styles.moreText}>
-                <strong className={styles.moreTitle}>Resumo diário</strong>
-                <span className={styles.moreSub}>Veja onde você mandou bem e no que focar hoje</span>
-              </span>
+              <strong className={styles.moreTitle}>Resumo diário</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>
 
-            <Link to="/evolucao?tab=nutrition" className={styles.moreRow}>
-              <span className={`${styles.moreIcon} ${styles.moreIconBlue}`} aria-hidden="true">
-                <TrendingUp size={18} />
+            <Link to="/calculadora" className={styles.moreRow}>
+              <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                <Target size={18} />
               </span>
-              <span className={styles.moreText}>
-                <strong className={styles.moreTitle}>Progresso / Gráficos</strong>
-                <span className={styles.moreSub}>Peso corporal, nutrição e hábitos</span>
-              </span>
+              <strong className={styles.moreTitle}>Metas Nutricionais</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </Link>
 
@@ -217,10 +179,7 @@ export function ProfilePage() {
               <span className={`${styles.moreIcon} ${styles.moreIconMuted}`} aria-hidden="true">
                 <Settings size={18} />
               </span>
-              <span className={styles.moreText}>
-                <strong className={styles.moreTitle}>Configurações</strong>
-                <span className={styles.moreSub}>Modo Simplificado, tema, metas e preferências</span>
-              </span>
+              <strong className={styles.moreTitle}>Configurações</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </Link>
 
@@ -232,10 +191,7 @@ export function ProfilePage() {
               <span className={`${styles.moreIcon} ${styles.moreIconAmber}`} aria-hidden="true">
                 <Database size={18} />
               </span>
-              <span className={styles.moreText}>
-                <strong className={styles.moreTitle}>Backup e dados</strong>
-                <span className={styles.moreSub}>Exportar ou restaurar dados em arquivo JSON</span>
-              </span>
+              <strong className={styles.moreTitle}>Backup e dados</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>
 
@@ -247,10 +203,7 @@ export function ProfilePage() {
               <span className={`${styles.moreIcon} ${styles.moreIconDanger}`} aria-hidden="true">
                 <LogOut size={18} />
               </span>
-              <span className={styles.moreText}>
-                <strong className={styles.moreTitleDanger}>Sair</strong>
-                <span className={styles.moreSub}>Encerrar sessão atual neste navegador</span>
-              </span>
+              <strong className={styles.moreTitleDanger}>Sair</strong>
               <ChevronRight size={16} className={styles.navChevronDanger} aria-hidden="true" />
             </button>
           </div>
@@ -262,16 +215,11 @@ export function ProfilePage() {
       )}
 
       {backupModalOpen && (
-        <Modal
+        <AccountBackupModal
           title="Backup e dados"
           titleId="profile-backup-modal-title"
-          closeLabel="Fechar"
-          size="md"
-          mobileMode="sheet"
           onClose={() => setBackupModalOpen(false)}
-        >
-          <BackupSection />
-        </Modal>
+        />
       )}
     </div>
   );

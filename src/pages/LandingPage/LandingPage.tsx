@@ -1,13 +1,49 @@
-import { Activity, ArrowRight, BookOpen, Target, TrendingUp, Utensils } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Dumbbell,
+  SlidersHorizontal,
+  Target,
+  TrendingUp,
+  Utensils,
+} from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import { Badge, Card } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonStyles';
-import { VixInteractiveAvatar } from '@/components/Vix/VixInteractiveAvatar';
-import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './LandingPage.module.css';
+
+const MOBILE_FEATURE_CARDS = [
+  {
+    id: 'simplified',
+    icon: SlidersHorizontal,
+    title: 'Tema Simplificado',
+    description: 'Visual direto e sem distrações para registrar suas refeições em segundos.',
+  },
+  {
+    id: 'catalog',
+    icon: Utensils,
+    title: 'Catálogo Extenso',
+    description: 'Mais de 3.000 alimentos com porções e medidas caseiras prontas para o seu dia.',
+  },
+  {
+    id: 'exercises',
+    icon: Dumbbell,
+    title: 'Exercícios Catalogados',
+    description: 'Atividades com estimativas reais de gasto em kcal por intensidade e duração.',
+  },
+  {
+    id: 'score',
+    icon: Award,
+    title: 'Score de Alimentos',
+    description: 'Nota nutricional clara para comparar escolhas e montar refeições mais equilibradas.',
+  },
+] as const;
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -79,6 +115,69 @@ const METHODOLOGY_PILLS = [
 export function LandingPage() {
   const { user, isLoading } = useAuth();
   const isMobileLanding = useMediaQuery('(max-width: 1023px)');
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const userInteractedRef = useRef(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    if (!isMobileLanding) return;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const timer = window.setInterval(() => {
+      if (userInteractedRef.current) return;
+      const track = carouselRef.current;
+      if (!track || typeof track.scrollTo !== 'function') return;
+      setActiveSlide((prev) => {
+        const next = (prev + 1) % MOBILE_FEATURE_CARDS.length;
+        const cardEl = track.children[next] as HTMLElement | undefined;
+        if (cardEl) {
+          track.scrollTo({
+            left: cardEl.offsetLeft - track.offsetLeft,
+            behavior: 'smooth',
+          });
+        }
+        return next;
+      });
+    }, 4200);
+
+    return () => window.clearInterval(timer);
+  }, [isMobileLanding]);
+
+  function handleCarouselScroll() {
+    const track = carouselRef.current;
+    if (!track || track.children.length === 0) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let closestIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    Array.from(track.children).forEach((child, idx) => {
+      const el = child as HTMLElement;
+      const elCenter = el.offsetLeft - track.offsetLeft + el.clientWidth / 2;
+      const distance = Math.abs(elCenter - center);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = idx;
+      }
+    });
+    setActiveSlide(closestIndex);
+  }
+
+  function handleSelectSlide(index: number) {
+    userInteractedRef.current = true;
+    setActiveSlide(index);
+    const track = carouselRef.current;
+    if (!track || typeof track.scrollTo !== 'function') return;
+    const cardEl = track.children[index] as HTMLElement | undefined;
+    if (cardEl) {
+      track.scrollTo({
+        left: cardEl.offsetLeft - track.offsetLeft,
+        behavior: 'smooth',
+      });
+    }
+  }
 
   if (isLoading) {
     return null;
@@ -89,39 +188,92 @@ export function LandingPage() {
   }
 
   if (isMobileLanding) {
-    const vixOriginal = getVixAvatarById('vix_original');
     return (
       <div className={styles.mobileLanding}>
         <div className={styles.mobileLandingGlow} aria-hidden="true" />
         <div className={styles.mobileLandingInner}>
-          <BrandLogo size="lg" />
+          <div className={styles.mobileHeroCenter}>
+            <div className={styles.mobileBrandSpotlight}>
+              <BrandLogo size="lg" />
+            </div>
 
-          <div className={styles.mobileVixStage}>
-            <VixInteractiveAvatar avatar={vixOriginal} size="md" interactive={false} />
-          </div>
+            <div className={styles.mobileCopy}>
+              <h1 className={styles.mobileTitle}>
+                Nutrição clara para a sua <span className={styles.mobileHighlight}>rotina real</span>
+              </h1>
+              <p className={styles.mobileSubtitle}>
+                Metas diárias, refeições em medidas caseiras, hábitos e evolução em um só app.
+              </p>
+            </div>
 
-          <div className={styles.mobileCopy}>
-            <h1 className={styles.mobileTitle}>
-              Nutrição clara para a sua <span className={styles.highlight}>rotina real</span>
-            </h1>
-            <p className={styles.mobileSubtitle}>
-              Metas diárias, refeições em medidas caseiras, hábitos e evolução em um só app.
-            </p>
+            <div className={styles.carouselSection} aria-label="Destaques do aplicativo">
+              <div
+                ref={carouselRef}
+                className={styles.featureCarouselTrack}
+                onScroll={handleCarouselScroll}
+                onTouchStart={() => {
+                  userInteractedRef.current = true;
+                }}
+                onPointerDown={() => {
+                  userInteractedRef.current = true;
+                }}
+              >
+                {MOBILE_FEATURE_CARDS.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <article key={card.id} className={styles.featureSlideCard}>
+                      <div className={styles.featureCardHeader}>
+                        <span className={styles.featureCardIcon} aria-hidden="true">
+                          <Icon size={18} />
+                        </span>
+                        <h2 className={styles.featureCardTitle}>{card.title}</h2>
+                      </div>
+                      <p className={styles.featureCardDesc}>{card.description}</p>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className={styles.carouselDots} role="tablist" aria-label="Funcionalidades">
+                {MOBILE_FEATURE_CARDS.map((card, index) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSlide === index}
+                    aria-label={card.title}
+                    className={`${styles.carouselDot} ${
+                      activeSlide === index ? styles.carouselDotActive : ''
+                    }`}
+                    onClick={() => handleSelectSlide(index)}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className={styles.mobileActions}>
             <Link
               to="/onboarding"
-              className={buttonClassName({ size: 'lg', fullWidth: true })}
+              className={buttonClassName({
+                size: 'lg',
+                fullWidth: true,
+                className: styles.mobilePrimaryCta,
+              })}
             >
-              Criar conta
+              Começar agora
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
             <Link
               to="/login"
-              className={buttonClassName({ variant: 'secondary', size: 'lg', fullWidth: true })}
+              className={buttonClassName({
+                variant: 'secondary',
+                size: 'lg',
+                fullWidth: true,
+                className: styles.mobileSecondaryCta,
+              })}
             >
-              Entrar
+              Já possuo uma conta
             </Link>
           </div>
         </div>

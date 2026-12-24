@@ -93,32 +93,40 @@ describe('Etapa 1 (v1.8.0) — Onboarding e Jornada Inicial', () => {
     expect(trackerCalorieBar).toHaveAttribute('aria-valuetext', 'Sem meta definida');
   });
 
-  it('Calculadora (1º acesso): inicia sem valores fictícios, valida campos vazios e exibe CTAs de próximo passo após ativação', async () => {
+  it('Calculadora (1º acesso): orienta preencher dados corporais em Editar Perfil e exibe CTAs após ativação', async () => {
     renderApp(bundle, ['/calculadora']);
 
-    const ageInput = (await screen.findByLabelText(/^Idade$/i)) as HTMLInputElement;
-    const weightInput = screen.getByLabelText(/Peso atual/i) as HTMLInputElement;
-    const heightInput = screen.getByLabelText(/Altura/i) as HTMLInputElement;
+    expect(await screen.findByText(/Dados corporais pendentes/i)).toBeInTheDocument();
 
-    expect(ageInput.value).toBe('');
-    expect(weightInput.value).toBe('');
-    expect(heightInput.value).toBe('');
-
-    // Tentar atualizar sem preencher exibe orientação clara
+    // Tentar atualizar sem dados corporais orienta ir para /perfil/editar
     fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Preencha sua idade, peso atual e altura/i,
+      /Complete seus dados corporais em Editar Perfil/i,
     );
 
-    // Preenche dados reais, escolhe Emagrecer e atualiza metas
-    fireEvent.change(ageInput, { target: { value: '29' } });
-    fireEvent.change(weightInput, { target: { value: '68' } });
-    fireEvent.change(heightInput, { target: { value: '165' } });
+    // Preenche altura em Editar Perfil para inicializar dados corporais
+    fireEvent.click(screen.getAllByRole('link', { name: /Atualizar dados corporais/i })[0]);
+    expect(await screen.findByRole('heading', { name: /^Editar Perfil$/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Altura/i }));
+    const heightDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(heightDialog).getByLabelText(/Altura \(cm\)/i), {
+      target: { value: '165' },
+    });
+    fireEvent.click(within(heightDialog).getByRole('button', { name: /^Salvar$/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Altura atualizada/i);
+
+    // Retorna para /calculadora, escolhe Emagrecer e atualiza metas
+    fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
+    fireEvent.click(await screen.findByRole('link', { name: /Meta Nutricional/i }));
+
+    expect(await screen.findByRole('button', { name: /Ver detalhes do cálculo/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Emagrecer/i }));
     fireEvent.click(screen.getByRole('button', { name: /Atualizar metas/i }));
 
-    const statusBanner = await screen.findByRole('status');
-    expect(statusBanner).toHaveTextContent(/Emagrecimento gradual/i);
+    const bannerHeadline = await screen.findByText(/Metas atualizadas!.*Emagrecimento gradual/i);
+    const statusBanner = bannerHeadline.closest('[role="status"]') as HTMLElement;
+    expect(statusBanner).not.toBeNull();
     expect(
       within(statusBanner).getByRole('link', { name: /Ir para Refeições/i }),
     ).toBeInTheDocument();

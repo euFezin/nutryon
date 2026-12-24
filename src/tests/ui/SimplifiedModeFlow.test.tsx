@@ -263,7 +263,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     // Em Configurações no desktop, o seletor de Modo Simplificado fica oculto
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
     fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
-    expect(await screen.findByRole('heading', { name: /Minhas Preferências/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Preferências do App/i })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: /^Modo Simplificado$/i })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('switch', { name: /Porções Caseiras/i }),

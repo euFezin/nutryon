@@ -285,37 +285,121 @@
 
 /* ====== Step 1 (Conta) ====== */
 
-.stepOneFields {
+.stepOneCentered {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: center;
+  padding-block: 0.25rem;
+}
+
+.accountCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 1.15rem;
+  border-radius: 22px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+}
+
+.accountInput {
+  min-height: 48px !important;
+  border-radius: 14px !important;
+  background-color: var(--bg-elevated) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+.accountInput:focus {
+  border-color: var(--color-brand-primary) !important;
 }
 
 .fieldsGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 520px) {
+  .fieldsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+.passwordToggleBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.passwordToggleBtn:hover {
+  color: var(--color-text-primary);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 .termsRow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   margin-top: 2px;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
   cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.termsRow:hover {
+  border-color: var(--border-hover);
 }
 
 .termsCheckbox {
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  accent-color: var(--color-brand-primary);
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--color-border-default);
+  background: var(--bg-elevated);
+  cursor: pointer;
   flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.termsCheckbox:checked {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+}
+
+.termsCheckbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-brand-text-on-primary);
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg);
 }
 
 .termsLabel {
-  font-size: 0.82rem;
-  line-height: 1.4;
+  font-size: 0.8rem;
+  line-height: 1.38;
   color: var(--color-text-muted);
 }
 
@@ -1359,6 +1443,14 @@
   border-radius: 999px !important;
   font-size: 1rem;
   font-weight: 800;
+  background: var(--color-brand-primary) !important;
+  color: var(--color-brand-text-on-primary) !important;
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.22) !important;
+}
+
+.pillPrimaryBtn:hover:not(:disabled) {
+  background: var(--color-brand-primary-hover) !important;
+  filter: none !important;
 }
 
 @media (max-width: 380px) {

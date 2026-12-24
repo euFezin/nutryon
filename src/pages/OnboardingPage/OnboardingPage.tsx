@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Eye,
+  EyeOff,
   Flame,
   Footprints,
   Scale,
@@ -126,7 +128,7 @@ const EXPERIENCE_DESCRIPTIONS: Record<InterfaceMode, string> = {
 };
 
 const SPEECH_BUBBLE_BY_STEP: Record<string, string> = {
-  account: 'Olá! Eu sou o VIX. Como você quer ser chamado?',
+  account: 'Olá! Eu sou o VIX. Vamos criar sua conta!',
   goal: 'Qual é o seu objetivo principal?',
   identity: 'Qual é o seu sexo biológico?',
   age: 'Qual é a sua idade?',
@@ -200,6 +202,8 @@ export function OnboardingPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   const [goal, setGoal] = useState<GoalType>('cutting');
@@ -560,6 +564,14 @@ export function OnboardingPage() {
                 >
                   <ArrowLeft size={18} aria-hidden="true" />
                 </button>
+              ) : !user ? (
+                <Link
+                  to="/"
+                  className={styles.circleBackBtn}
+                  aria-label="Voltar para o início"
+                >
+                  <ArrowLeft size={18} aria-hidden="true" />
+                </Link>
               ) : (
                 <span className={styles.backPlaceholder} aria-hidden="true" />
               )}
@@ -662,71 +674,109 @@ export function OnboardingPage() {
             }`}
           >
             {currentStepId === 'account' && (
-              <div className={styles.stepOneFields}>
-                <Input
-                  label="Como você prefere ser chamado?"
-                  type="text"
-                  autoComplete="name"
-                  placeholder="Seu nome"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  required
-                />
+              <div className={styles.stepOneCentered}>
+                <div className={styles.accountCard}>
+                  <Input
+                    label="Como você prefere ser chamado?"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Seu nome"
+                    className={styles.accountInput}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
 
-                {!user && (
-                  <>
-                    <Input
-                      label="E-mail"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="voce@exemplo.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-
-                    <div className={styles.fieldsGrid}>
+                  {!user && (
+                    <>
                       <Input
-                        label="Senha"
-                        type="password"
-                        autoComplete="new-password"
-                        placeholder={`Mín. ${MIN_PASSWORD_LENGTH} caracteres`}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        label="E-mail"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="voce@exemplo.com"
+                        className={styles.accountInput}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         required
                       />
-                      <Input
-                        label="Confirmar senha"
-                        type="password"
-                        autoComplete="new-password"
-                        placeholder="Repita a senha"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                      />
-                    </div>
 
-                    <label className={styles.termsRow}>
-                      <input
-                        type="checkbox"
-                        className={styles.termsCheckbox}
-                        checked={acceptTerms}
-                        onChange={(e) => setAcceptTerms(e.target.checked)}
-                      />
-                      <span className={styles.termsLabel}>
-                        Li e aceito os{' '}
-                        <Link to="/termos" className={styles.termsLink}>
-                          Termos de Uso
-                        </Link>{' '}
-                        e a{' '}
-                        <Link to="/privacidade" className={styles.termsLink}>
-                          Política de Privacidade
-                        </Link>
-                        .
-                      </span>
-                    </label>
-                  </>
-                )}
+                      <div className={styles.fieldsGrid}>
+                        <Input
+                          label="Senha"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder={`Mín. ${MIN_PASSWORD_LENGTH} caracteres`}
+                          className={styles.accountInput}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          endAdornment={
+                            <button
+                              type="button"
+                              className={styles.passwordToggleBtn}
+                              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                              onClick={() => setShowPassword((prev) => !prev)}
+                            >
+                              {showPassword ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                              ) : (
+                                <Eye size={17} aria-hidden="true" />
+                              )}
+                            </button>
+                          }
+                          required
+                        />
+                        <Input
+                          label="Confirmar senha"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder="Repita a senha"
+                          className={styles.accountInput}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          endAdornment={
+                            <button
+                              type="button"
+                              className={styles.passwordToggleBtn}
+                              aria-label={
+                                showConfirmPassword
+                                  ? 'Ocultar confirmação de senha'
+                                  : 'Mostrar confirmação de senha'
+                              }
+                              onClick={() => setShowConfirmPassword((prev) => !prev)}
+                            >
+                              {showConfirmPassword ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                              ) : (
+                                <Eye size={17} aria-hidden="true" />
+                              )}
+                            </button>
+                          }
+                          required
+                        />
+                      </div>
+
+                      <label className={styles.termsRow}>
+                        <input
+                          type="checkbox"
+                          className={styles.termsCheckbox}
+                          checked={acceptTerms}
+                          onChange={(e) => setAcceptTerms(e.target.checked)}
+                        />
+                        <span className={styles.termsLabel}>
+                          Li e aceito os{' '}
+                          <Link to="/termos" className={styles.termsLink}>
+                            Termos de Uso
+                          </Link>{' '}
+                          e a{' '}
+                          <Link to="/privacidade" className={styles.termsLink}>
+                            Política de Privacidade
+                          </Link>
+                          .
+                        </span>
+                      </label>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
