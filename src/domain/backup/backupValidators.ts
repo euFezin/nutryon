@@ -91,6 +91,7 @@ const VALID_FOOD_SOURCES = new Set<FoodSource>([
   'taco',
   'tbca',
   'ai_estimated',
+  'tnib',
   'supplement',
   'custom',
 ]);

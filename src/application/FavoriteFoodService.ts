@@ -1,4 +1,8 @@
-import { getDefaultAiCatalog, resolveCatalogFoodFromSources } from '@/application/resolveCatalogFood';
+import {
+  getDefaultAiCatalog,
+  getDefaultTnibCatalog,
+  resolveCatalogFoodFromSources,
+} from '@/application/resolveCatalogFood';
 import { buildFoodFavoriteKey } from '@/domain/tracker/foodSearch';
 import type { CatalogFood, CustomFood, FavoriteFoodRef, FoodSource } from '@/domain/types';
 import type {
@@ -7,6 +11,7 @@ import type {
   FoodCatalogRepository,
   PreferencesRepository,
   TbcaCatalogRepository,
+  TnibFoodCatalogRepository,
 } from '@/persistence/contracts';
 
 export const MAX_FAVORITE_FOODS_PER_USER = 100;
@@ -29,6 +34,7 @@ export class FavoriteFoodService {
   private readonly customFoods?: CustomFoodRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
   private readonly aiCatalog: AiFoodCatalogRepository;
+  private readonly tnibCatalog: TnibFoodCatalogRepository;
 
   constructor(
     preferences: PreferencesRepository,
@@ -36,12 +42,14 @@ export class FavoriteFoodService {
     customFoods?: CustomFoodRepository,
     tbcaCatalog?: TbcaCatalogRepository,
     aiCatalog?: AiFoodCatalogRepository,
+    tnibCatalog?: TnibFoodCatalogRepository,
   ) {
     this.preferences = preferences;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.tbcaCatalog = tbcaCatalog;
     this.aiCatalog = aiCatalog ?? getDefaultAiCatalog();
+    this.tnibCatalog = tnibCatalog ?? getDefaultTnibCatalog();
   }
 
   private async resolveCatalogFood(
@@ -57,6 +65,7 @@ export class FavoriteFoodService {
       foodCatalog: this.foodCatalog,
       tbcaCatalog: this.tbcaCatalog,
       aiCatalog: this.aiCatalog,
+      tnibCatalog: this.tnibCatalog,
       customFoods: this.customFoods,
       customById,
     });

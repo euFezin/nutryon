@@ -15,6 +15,7 @@ import type { ProfilePlanRepository } from './ProfilePlanRepository';
 import type { SavedMealRepository } from './SavedMealRepository';
 import type { SessionRepository } from './SessionRepository';
 import type { TbcaCatalogRepository, TbcaSearchResult } from './TbcaCatalogRepository';
+import type { TnibFoodCatalogRepository, TnibSearchResult } from './TnibFoodCatalogRepository';
 import type {
   UserBackupDomainSnapshot,
   UserDataBackupRepository,
@@ -39,6 +40,8 @@ export type {
   TacoSearchResult,
   TbcaCatalogRepository,
   TbcaSearchResult,
+  TnibFoodCatalogRepository,
+  TnibSearchResult,
   ToastPreferenceMode,
   UserBackupDomainSnapshot,
   UserDataBackupRepository,
@@ -64,4 +67,5 @@ export interface PersistenceRepositories {
   foodCatalog: FoodCatalogRepository;
   tbcaCatalog: TbcaCatalogRepository;
   aiCatalog?: AiFoodCatalogRepository;
+  tnibCatalog?: TnibFoodCatalogRepository;
 }

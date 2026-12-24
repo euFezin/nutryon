@@ -186,11 +186,6 @@ export function ShopItemDetailPage() {
         <section className={styles.detailsSection}>
           <div className={styles.titleBlock}>
             <h1 className={styles.itemTitle}>{item.title}</h1>
-            <div className={styles.priceBadge}>
-              <img src={NUTRYCOIN_IMAGE_PATH} alt="" width={18} height={18} aria-hidden="true" />
-              <strong>{item.costCoins.toLocaleString('pt-BR')}</strong>
-              <span>NutryCoins</span>
-            </div>
           </div>
 
           <p className={styles.description}>{item.description}</p>
@@ -215,57 +210,67 @@ export function ShopItemDetailPage() {
         </section>
 
         <footer className={styles.footerAction}>
-          <button
-            type="button"
-            disabled={loading || busy || uiState.isEquipped || uiState.isMutedBuy}
-            aria-label={
-              uiState.isEquipped
-                ? `${item.title} equipado`
-                : uiState.isPurchased
-                  ? `Equipar ${item.title}`
-                  : uiState.isStockFull
-                    ? `${item.title} com estoque máximo`
-                    : `Comprar ${item.title} por ${item.costCoins} NutryCoins`
-            }
-            className={`${styles.primaryActionBtn} ${
-              uiState.isEquipped
-                ? styles.actionBtnEquipped
-                : uiState.isPurchased
-                  ? styles.actionBtnEquip
-                  : uiState.isMutedBuy
-                    ? styles.actionBtnMuted
-                    : styles.actionBtnBuy
-            }`}
-            onClick={() => {
-              if (uiState.isPurchased) {
-                void handleEquip(item);
-              } else {
-                setConfirmOpen(true);
-              }
-            }}
-          >
-            {busy ? (
-              <span>Processando...</span>
-            ) : uiState.isEquipped ? (
-              <>
-                <Check size={18} aria-hidden="true" />
-                <span>Equipado</span>
-              </>
-            ) : uiState.isPurchased ? (
-              <span>Equipar</span>
-            ) : uiState.isStockFull ? (
-              <span>Estoque cheio ({uiState.currentStock}/{uiState.stockMax})</span>
-            ) : !uiState.canAfford ? (
-              <span>
-                Saldo insuficiente ({item.costCoins.toLocaleString('pt-BR')} NutryCoins)
-              </span>
-            ) : (
-              <>
+          <div className={styles.footerInner}>
+            <div className={styles.footerPriceRow}>
+              <span className={styles.footerPriceLabel}>Valor do item</span>
+              <div className={styles.priceBadge}>
                 <img src={NUTRYCOIN_IMAGE_PATH} alt="" width={18} height={18} aria-hidden="true" />
-                <span>Comprar por {item.costCoins.toLocaleString('pt-BR')} NutryCoins</span>
-              </>
-            )}
-          </button>
+                <strong>{item.costCoins.toLocaleString('pt-BR')}</strong>
+                <span>NutryCoins</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={loading || busy || uiState.isEquipped || uiState.isMutedBuy}
+              aria-label={
+                uiState.isEquipped
+                  ? `${item.title} equipado`
+                  : uiState.isPurchased
+                    ? `Equipar ${item.title}`
+                    : uiState.isStockFull
+                      ? `${item.title} com estoque máximo`
+                      : `Comprar ${item.title} por ${item.costCoins} NutryCoins`
+              }
+              className={`${styles.primaryActionBtn} ${
+                uiState.isEquipped
+                  ? styles.actionBtnEquipped
+                  : uiState.isPurchased
+                    ? styles.actionBtnEquip
+                    : uiState.isMutedBuy
+                      ? styles.actionBtnMuted
+                      : styles.actionBtnBuy
+              }`}
+              onClick={() => {
+                if (uiState.isPurchased) {
+                  void handleEquip(item);
+                } else {
+                  setConfirmOpen(true);
+                }
+              }}
+            >
+              {busy ? (
+                <span>Processando...</span>
+              ) : uiState.isEquipped ? (
+                <>
+                  <Check size={18} aria-hidden="true" />
+                  <span>Equipado</span>
+                </>
+              ) : uiState.isPurchased ? (
+                <span>Equipar</span>
+              ) : uiState.isStockFull ? (
+                <span>Estoque cheio ({uiState.currentStock}/{uiState.stockMax})</span>
+              ) : !uiState.canAfford ? (
+                <span>
+                  Saldo insuficiente ({item.costCoins.toLocaleString('pt-BR')} NutryCoins)
+                </span>
+              ) : (
+                <>
+                  <img src={NUTRYCOIN_IMAGE_PATH} alt="" width={18} height={18} aria-hidden="true" />
+                  <span>Comprar por {item.costCoins.toLocaleString('pt-BR')} NutryCoins</span>
+                </>
+              )}
+            </button>
+          </div>
         </footer>
       </div>
 

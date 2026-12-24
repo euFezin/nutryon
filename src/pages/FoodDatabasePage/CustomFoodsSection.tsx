@@ -89,6 +89,7 @@ export function CustomFoodsSection({
         repositories.customFoods,
         repositories.tbcaCatalog,
         repositories.aiCatalog,
+        repositories.tnibCatalog,
       ),
     [
       repositories.mealLogs,
@@ -96,6 +97,7 @@ export function CustomFoodsSection({
       repositories.customFoods,
       repositories.tbcaCatalog,
       repositories.aiCatalog,
+      repositories.tnibCatalog,
     ],
   );
 

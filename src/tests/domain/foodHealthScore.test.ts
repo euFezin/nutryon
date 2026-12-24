@@ -376,4 +376,69 @@ describe('calculateFoodHealthScore & resolveMicronutrientDailyValues', () => {
     expect(nachoChips.score!).toBeGreaterThanOrEqual(20);
     expect(nachoChips.score!).toBeLessThanOrEqual(39);
   });
+
+  it('calibra corretamente sobremesas, lanches e rosquinhas integrais da base TNIB sem inflar nota', () => {
+    const casquinhaTnib = calculateFoodHealthScore(
+      makeFood(
+        {
+          kcal: 162,
+          proteinG: 3.1,
+          carbsG: 26,
+          fatG: 5,
+          fiberG: 0.4,
+          sodiumMg: 60,
+          saturatedFatG: 3.1,
+        },
+        {
+          id: 'habibs-casquinha',
+          source: 'tnib',
+          name: 'Casquinha',
+          category: 'Sobremesas e sorvetes',
+        },
+      ),
+    );
+    expect(casquinhaTnib.score!).toBeLessThanOrEqual(39);
+
+    const burgerTnib = calculateFoodHealthScore(
+      makeFood(
+        {
+          kcal: 248,
+          proteinG: 14,
+          carbsG: 22,
+          fatG: 11,
+          fiberG: 1.4,
+          sodiumMg: 510,
+          saturatedFatG: 3.2,
+        },
+        {
+          id: 'mcd-mccrispy-chicken-deluxe',
+          source: 'tnib',
+          name: 'McCrispy Chicken Deluxe',
+          category: 'Lanches e pizzas',
+        },
+      ),
+    );
+    expect(burgerTnib.score!).toBeLessThanOrEqual(54);
+
+    const rosquinhaAveiaTnib = calculateFoodHealthScore(
+      makeFood(
+        {
+          kcal: 412,
+          proteinG: 7.4,
+          carbsG: 67,
+          fatG: 12,
+          fiberG: 5.5,
+          sodiumMg: 195,
+          saturatedFatG: 2.1,
+        },
+        {
+          id: 'kelloggs-rosquinha-integral-banana-aveia-e-canela',
+          source: 'tnib',
+          name: 'Rosquinha Integral Banana, Aveia e Canela',
+          category: 'Alimentos industrializados',
+        },
+      ),
+    );
+    expect(rosquinhaAveiaTnib.score!).toBeLessThanOrEqual(39);
+  });
 });

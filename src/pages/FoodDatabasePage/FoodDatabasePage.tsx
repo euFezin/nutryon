@@ -73,17 +73,33 @@ function readCustomPrefillFromParams(params: URLSearchParams): CustomPrefillStat
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
-  const { mealLogs, foodCatalog, tbcaCatalog, aiCatalog, customFoods, preferences } =
+  const { mealLogs, foodCatalog, tbcaCatalog, aiCatalog, tnibCatalog, customFoods, preferences } =
     useRepositories();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const trackerService = useMemo(
-    () => new CalorieTrackerService(mealLogs, foodCatalog, customFoods, tbcaCatalog, aiCatalog),
-    [mealLogs, foodCatalog, customFoods, tbcaCatalog, aiCatalog],
+    () =>
+      new CalorieTrackerService(
+        mealLogs,
+        foodCatalog,
+        customFoods,
+        tbcaCatalog,
+        aiCatalog,
+        tnibCatalog,
+      ),
+    [mealLogs, foodCatalog, customFoods, tbcaCatalog, aiCatalog, tnibCatalog],
   );
   const favoriteService = useMemo(
-    () => new FavoriteFoodService(preferences, foodCatalog, customFoods, tbcaCatalog, aiCatalog),
-    [preferences, foodCatalog, customFoods, tbcaCatalog, aiCatalog],
+    () =>
+      new FavoriteFoodService(
+        preferences,
+        foodCatalog,
+        customFoods,
+        tbcaCatalog,
+        aiCatalog,
+        tnibCatalog,
+      ),
+    [preferences, foodCatalog, customFoods, tbcaCatalog, aiCatalog, tnibCatalog],
   );
   const [favoriteKeys, setFavoriteKeys] = useState<Set<string>>(() => new Set());
 
@@ -433,6 +449,8 @@ export function FoodDatabasePage() {
                 <Badge variant="neutral">{food.category}</Badge>
                 {food.source === 'ai_estimated' || food.source === 'supplement' ? (
                   <Badge variant="info">Estimado por IA</Badge>
+                ) : food.source === 'tnib' ? (
+                  <Badge variant="brand">TNIB</Badge>
                 ) : food.source === 'tbca' ? (
                   <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
                 ) : (
@@ -927,6 +945,8 @@ export function FoodDatabasePage() {
                               <span className={styles.foodTopRight}>
                                 {food.source === 'ai_estimated' || food.source === 'supplement' ? (
                                   <Badge variant="info">Estimado por IA</Badge>
+                                ) : food.source === 'tnib' ? (
+                                  <span className={styles.foodCode}>TNIB</span>
                                 ) : (
                                   <span className={styles.foodCode}>
                                     {food.source === 'tbca'
@@ -1008,9 +1028,11 @@ export function FoodDatabasePage() {
                 subtitle={`${selectedFood.category} · ${
                   selectedFood.source === 'ai_estimated' || selectedFood.source === 'supplement'
                     ? 'Estimado por IA'
-                    : selectedFood.source === 'tbca'
-                      ? `TBCA ${selectedFood.tbcaCode}`
-                      : `TACO #${selectedFood.tacoCode}`
+                    : selectedFood.source === 'tnib'
+                      ? 'TNIB'
+                      : selectedFood.source === 'tbca'
+                        ? `TBCA ${selectedFood.tbcaCode}`
+                        : `TACO #${selectedFood.tacoCode}`
                 }`}
                 size="md"
                 mobileMode="sheet"

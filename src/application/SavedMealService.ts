@@ -1,4 +1,8 @@
-import { getDefaultAiCatalog, resolveCatalogFoodFromSources } from '@/application/resolveCatalogFood';
+import {
+  getDefaultAiCatalog,
+  getDefaultTnibCatalog,
+  resolveCatalogFoodFromSources,
+} from '@/application/resolveCatalogFood';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
@@ -35,6 +39,7 @@ import type {
   MealLogRepository,
   SavedMealRepository,
   TbcaCatalogRepository,
+  TnibFoodCatalogRepository,
 } from '@/persistence/contracts';
 
 export class SavedMealError extends Error {
@@ -51,6 +56,7 @@ export class SavedMealService {
   private readonly mealLogs: MealLogRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
   private readonly aiCatalog: AiFoodCatalogRepository;
+  private readonly tnibCatalog: TnibFoodCatalogRepository;
 
   constructor(
     savedMeals: SavedMealRepository,
@@ -59,6 +65,7 @@ export class SavedMealService {
     mealLogs: MealLogRepository,
     tbcaCatalog?: TbcaCatalogRepository,
     aiCatalog?: AiFoodCatalogRepository,
+    tnibCatalog?: TnibFoodCatalogRepository,
   ) {
     this.savedMeals = savedMeals;
     this.foodCatalog = foodCatalog;
@@ -66,6 +73,7 @@ export class SavedMealService {
     this.mealLogs = mealLogs;
     this.tbcaCatalog = tbcaCatalog;
     this.aiCatalog = aiCatalog ?? getDefaultAiCatalog();
+    this.tnibCatalog = tnibCatalog ?? getDefaultTnibCatalog();
   }
 
   private async resolveCatalogFood(
@@ -80,6 +88,7 @@ export class SavedMealService {
       foodCatalog: this.foodCatalog,
       tbcaCatalog: this.tbcaCatalog,
       aiCatalog: this.aiCatalog,
+      tnibCatalog: this.tnibCatalog,
       customFoods: this.customFoods,
     });
   }

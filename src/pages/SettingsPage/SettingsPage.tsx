@@ -10,6 +10,8 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, Input, Modal, useToast } from '@/components/ui';
+import { PwaIosInstallModal } from '@/components/PwaInstall/PwaIosInstallModal';
+import { usePwaInstall } from '@/hooks/usePwaInstall';
 import {
   DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS,
   DEFAULT_STANDARD_BOTTOM_NAV_ITEMS,
@@ -71,6 +73,13 @@ export function SettingsPage() {
   } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
+  const {
+    isInstallable: canInstallPwa,
+    isIosSafari: isIosSafariPwa,
+    iosModalOpen: pwaIosModalOpen,
+    closeIosModal: closePwaIosModal,
+    triggerInstall: triggerPwaInstall,
+  } = usePwaInstall();
 
   const nutritionService = useMemo(
     () => new ProfileNutritionService(repositories.profilePlans),
@@ -446,6 +455,22 @@ export function SettingsPage() {
                 <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
               </span>
             </button>
+
+            {canInstallPwa && (
+              <button
+                type="button"
+                className={styles.listRow}
+                onClick={() => void triggerPwaInstall()}
+              >
+                <span className={styles.rowLabel}>Instalar aplicativo</span>
+                <span className={styles.rowRight}>
+                  <span className={styles.rowValue}>
+                    {isIosSafariPwa ? 'Ver passos (iOS)' : 'Adicionar ao aparelho'}
+                  </span>
+                  <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
+                </span>
+              </button>
+            )}
           </div>
         </section>
 
@@ -729,6 +754,8 @@ export function SettingsPage() {
             onClose={() => setActiveSheet(null)}
           />
         )}
+
+        {pwaIosModalOpen && <PwaIosInstallModal onClose={closePwaIosModal} />}
       </div>
     </div>
   );

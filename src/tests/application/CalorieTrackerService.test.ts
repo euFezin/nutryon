@@ -392,6 +392,7 @@ describe('CalorieTrackerService', () => {
       wheySearch.tacoMatches +
         wheySearch.tbcaMatches +
         wheySearch.aiMatches +
+        (wheySearch.tnibMatches ?? 0) +
         wheySearch.customMatches,
     );
     // Personalizado do usuário aparece no topo sem ocultar os estimados por IA

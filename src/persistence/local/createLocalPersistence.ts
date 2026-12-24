@@ -15,6 +15,7 @@ import { LocalUserRepository } from './LocalUserRepository';
 import { LocalWeightRepository } from './LocalWeightRepository';
 import { TacoFoodRepository } from './TacoFoodRepository';
 import { TbcaFoodRepository } from './TbcaFoodRepository';
+import { TnibFoodRepository } from './TnibFoodRepository';
 
 export interface LocalPersistenceBundle {
   repositories: PersistenceRepositories;
@@ -45,6 +46,7 @@ export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalP
     foodCatalog: new TacoFoodRepository(),
     tbcaCatalog: new TbcaFoodRepository(),
     aiCatalog: new AiFoodRepository(),
+    tnibCatalog: new TnibFoodRepository(),
   };
 
   return { repositories, dbClient };

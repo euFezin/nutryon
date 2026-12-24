@@ -8,6 +8,7 @@ import type {
   GenericSupplementFood,
   TacoFood,
   TbcaFood,
+  TnibFood,
 } from '@/domain/types';
 
 export interface ParsedFoodSearchQuery {
@@ -591,6 +592,29 @@ export function indexAiFood(food: AiFood): FoodSearchIndexEntry {
   return entry;
 }
 
+export function indexTnibFood(food: TnibFood): FoodSearchIndexEntry {
+  const existing = sharedCatalogIndex.get(food.id);
+  if (existing) return existing;
+
+  const aliases = [
+    ...(food.aliases ?? []),
+    ...(food.brandOrNotes ? [food.brandOrNotes] : []),
+  ];
+  const entry = buildFoodSearchIndexEntry({
+    id: food.id,
+    source: 'tnib',
+    name: food.name,
+    category: food.category,
+    preparation: food.preparation,
+    brandOrNotes: food.brandOrNotes,
+    servingLabel: food.servingLabel,
+    extraAliases: aliases.length > 0 ? aliases : undefined,
+    isLoggable: resolveFoodEnergy(food).isLoggable,
+  });
+  sharedCatalogIndex.set(food.id, entry);
+  return entry;
+}
+
 export function indexGenericSupplement(supplement: GenericSupplementFood): FoodSearchIndexEntry {
   const existing = sharedCatalogIndex.get(supplement.id);
   if (existing) return existing;
@@ -797,9 +821,11 @@ export function scoreFoodSearchEntry(
           ? 20
           : entry.source === 'ai_estimated'
             ? 15
-            : entry.source === 'tbca'
-              ? 10
-              : 5;
+            : entry.source === 'tnib'
+              ? 13
+              : entry.source === 'tbca'
+                ? 10
+                : 5;
     return sourceOrder + (isFavorite ? 10 : 0) + availabilityBoost;
   }
 
@@ -863,9 +889,9 @@ export function scoreFoodSearchEntry(
   let tierScore = 100; // Nível 6: descrições/informações complementares/categoria/código
 
   if (isExactPrimary) {
-    tierScore = 600;
+    tierScore = entry.source === 'tnib' ? 420 : 600;
   } else if (isExactFull) {
-    tierScore = 500;
+    tierScore = entry.source === 'tnib' ? 420 : 500;
   } else if (startsPrimary) {
     tierScore = isCompositePenaltyActive ? 360 : 420;
   } else if (allInPrimary) {
@@ -950,6 +976,9 @@ export function scoreFoodSearchEntry(
 
   if (entry.source === 'custom') {
     fineBonus += 5;
+  } else if (entry.source === 'tnib') {
+    // Itens industrializados/de rede ficam discretamente abaixo de alimentos base TACO/TBCA no mesmo nível
+    fineBonus -= 70;
   }
 
   // Bônus fino para favoritos dentro do mesmo nível de relevância (jamais inverte exato vs. composto)

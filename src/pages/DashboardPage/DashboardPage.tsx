@@ -21,6 +21,7 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
+import { PwaInstallBanner } from '@/components/PwaInstall/PwaInstallBanner';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { useToast } from '@/components/ui';
 import { isNightlySummaryWindow } from '@/domain/summary/summarySchedule';
@@ -137,6 +138,7 @@ export function DashboardPage() {
         repositories.customFoods,
         repositories.tbcaCatalog,
         repositories.aiCatalog,
+        repositories.tnibCatalog,
       ),
     [
       repositories.mealLogs,
@@ -144,6 +146,7 @@ export function DashboardPage() {
       repositories.customFoods,
       repositories.tbcaCatalog,
       repositories.aiCatalog,
+      repositories.tnibCatalog,
     ],
   );
   const favoriteService = useMemo(
@@ -154,6 +157,7 @@ export function DashboardPage() {
         repositories.customFoods,
         repositories.tbcaCatalog,
         repositories.aiCatalog,
+        repositories.tnibCatalog,
       ),
     [
       repositories.preferences,
@@ -161,6 +165,7 @@ export function DashboardPage() {
       repositories.customFoods,
       repositories.tbcaCatalog,
       repositories.aiCatalog,
+      repositories.tnibCatalog,
     ],
   );
   const habitService = useMemo(
@@ -848,6 +853,8 @@ export function DashboardPage() {
             </div>
           )}
         </header>
+
+        <PwaInstallBanner />
 
         {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
 

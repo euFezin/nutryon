@@ -8,6 +8,7 @@ import type {
   GenericSupplementFood,
   TacoFood,
   TbcaFood,
+  TnibFood,
 } from '@/domain/types';
 
 export type CustomFoodEntryMode = 'per100g' | 'perServing';
@@ -268,6 +269,7 @@ export function getAtwaterDiscrepancyWarning(
 const tacoToCatalogCache = new WeakMap<TacoFood, CatalogFood>();
 const tbcaToCatalogCache = new WeakMap<TbcaFood, CatalogFood>();
 const aiToCatalogCache = new WeakMap<AiFood, CatalogFood>();
+const tnibToCatalogCache = new WeakMap<TnibFood, CatalogFood>();
 
 export function tacoFoodToCatalogFood(food: TacoFood): CatalogFood {
   const cached = tacoToCatalogCache.get(food);
@@ -331,6 +333,28 @@ export function aiFoodToCatalogFood(food: AiFood): CatalogFood {
     per100g: food.per100g,
   };
   aiToCatalogCache.set(food, converted);
+  return converted;
+}
+
+export function tnibFoodToCatalogFood(food: TnibFood): CatalogFood {
+  const cached = tnibToCatalogCache.get(food);
+  if (cached) return cached;
+
+  const converted: CatalogFood = {
+    id: food.id,
+    source: 'tnib',
+    tacoCode: null,
+    tbcaCode: null,
+    name: food.name,
+    category: food.category,
+    unit: food.unit === 'ml' ? 'ml' : 'g',
+    preparation: food.preparation,
+    brandOrNotes: food.brandOrNotes ?? null,
+    servingLabel: food.servingLabel,
+    servingGrams: food.servingGrams,
+    per100g: food.per100g,
+  };
+  tnibToCatalogCache.set(food, converted);
   return converted;
 }
 

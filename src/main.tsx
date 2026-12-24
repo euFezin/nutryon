@@ -5,8 +5,10 @@ import '@/styles/reset.css';
 import '@/styles/layout.css';
 import { App } from '@/app/App';
 import { syncAndroidStandaloneDataset } from '@/app/platform/androidSafeArea';
+import { initPwaInstallListener } from '@/hooks/usePwaInstall';
 
 syncAndroidStandaloneDataset();
+initPwaInstallListener();
 
 const rootElement = document.getElementById('root');
 

@@ -4,6 +4,24 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.32.0] - 2026-12-24 — Tabela TNIB (1.328 itens), Prompt PWA (Android/iOS) e Rodapé Fixo na Lojinha
+
+### Adicionado
+- **Integração completa do catálogo TNIB (`src/data/tnib/tnib-foods.json`, `TnibFoodRepository`):**
+  - Incorporados **1.328 alimentos industrializados e de redes brasileiras** (`1.165` em `g` e `163` líquidos em `ml`), excluindo os 2 combos vazios `0/0/0/0`, `66` duplicatas de loja/gramatura e sufixos `-2`, removendo indicações de peso/volume dos nomes comerciais (preservando teores proteicos como `15g` e `21g` e explicitando sabores ausentes em `104` suplementos/proteicos) e anulando (`null`) 10 campos fisicamente impossíveis (`saturatedFatG > fatG` e `fiberG > 100`) sem alterar os valores válidos originais.
+  - Preservação estrita dos nomes originais limpos (`food.name`) e exibição discreta da marca inferida pelo prefixo na segunda linha (`brandOrNotes`), além de indexação por marca na busca unificada (`foodSearch.ts`).
+  - Adicionado selo próprio **`tnib-seal.png`** ao detalhe do alimento (`AddFoodModal`) e badges `TNIB`, mantendo `verified-seal.png` exclusivo para TACO/TBCA e `ai-seal.png` para `ai_estimated`/`supplement`.
+  - Mantida compatibilidade total com o **IndexedDB `v5`** (zero migração de schema) e validação de backup JSON (`FoodSource = 'tnib'`).
+- **Instalação PWA nativa e guia iOS (`usePwaInstall`, `PwaInstallBanner`, `PwaIosInstallModal`):**
+  - Detecção automática de execução já instalada (`standalone` / `fullscreen`), suprimindo avisos quando o app já está na Tela de Início.
+  - Captura global de `beforeinstallprompt` e `appinstalled` para Android/navegadores compatíveis + instruções visuais para Safari no iOS, com banner discreto no topo do Painel (dispensável via `localStorage`) e atalho permanente **`Instalar aplicativo`** em `Configurações`.
+
+### Alterado / Corrigido
+- **Detalhe de item na Lojinha (`ShopItemDetailPage.tsx`):**
+  - Bloco de preço em NutryCoins e botão principal (`Comprar` / `Equipar` / `Equipado` / `Estoque cheio` / `Saldo insuficiente`) movidos para rodapé fixo translúcido com `backdrop-filter`, borda superior sutil e `env(safe-area-inset-bottom)`, com `padding-bottom` compensado no conteúdo principal.
+- **Calibração do Health Score (`foodHealthScore.ts`):**
+  - Estendida a classificação para cobrir categorias e itens da TNIB (`Sobremesas e sorvetes`, `Lanches e pizzas`, sementes adoçadas e biscoitos/rosquinhas integrais), garantindo coerência entre alimentos industrializados e in natura.
+
 ## [1.31.1] - 2026-12-24 — Detalhes da Lojinha, Bônus Passivos de Fogos, Busca Limpável, Login Midnight e Pop-up Dinâmico de Streak
 
 ### Adicionado

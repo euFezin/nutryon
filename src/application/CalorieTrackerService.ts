@@ -1,6 +1,7 @@
 import { enrichLegacyMealLogsQuality } from '@/application/legacyMealQualityEnricher';
 import {
   getDefaultAiCatalog,
+  getDefaultTnibCatalog,
   inferFoodSource,
   resolveCatalogFoodFromSources,
 } from '@/application/resolveCatalogFood';
@@ -10,6 +11,7 @@ import {
   customFoodToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
+  tnibFoodToCatalogFood,
   type CustomFoodDraftInput,
 } from '@/domain/tracker/customFoodValidators';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
@@ -43,6 +45,7 @@ import type {
   FoodSearchOptions,
   MealLogRepository,
   TbcaCatalogRepository,
+  TnibFoodCatalogRepository,
 } from '@/persistence/contracts';
 
 export class CalorieTrackerError extends Error {
@@ -69,6 +72,7 @@ export interface UnifiedCatalogSearchResult {
   tacoMatches: number;
   tbcaMatches: number;
   aiMatches: number;
+  tnibMatches?: number;
   supplementMatches: number;
   customMatches: number;
   hasMore: boolean;
@@ -122,6 +126,7 @@ export class CalorieTrackerService {
   private readonly customFoods?: CustomFoodRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
   private readonly aiCatalog: AiFoodCatalogRepository;
+  private readonly tnibCatalog: TnibFoodCatalogRepository;
   private readonly pendingMutations = new Map<string, Promise<unknown>>();
 
   constructor(
@@ -130,12 +135,14 @@ export class CalorieTrackerService {
     customFoods?: CustomFoodRepository,
     tbcaCatalog?: TbcaCatalogRepository,
     aiCatalog?: AiFoodCatalogRepository,
+    tnibCatalog?: TnibFoodCatalogRepository,
   ) {
     this.mealLogs = mealLogs;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.tbcaCatalog = tbcaCatalog;
     this.aiCatalog = aiCatalog ?? getDefaultAiCatalog();
+    this.tnibCatalog = tnibCatalog ?? getDefaultTnibCatalog();
   }
 
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -180,6 +187,7 @@ export class CalorieTrackerService {
       foodCatalog: this.foodCatalog,
       tbcaCatalog: this.tbcaCatalog,
       aiCatalog: this.aiCatalog,
+      tnibCatalog: this.tnibCatalog,
       customFoods: this.customFoods,
     });
   }
@@ -192,6 +200,7 @@ export class CalorieTrackerService {
         foodCatalog: this.foodCatalog,
         tbcaCatalog: this.tbcaCatalog,
         aiCatalog: this.aiCatalog,
+        tnibCatalog: this.tnibCatalog,
         customFoods: this.customFoods,
       });
       return enriched;
@@ -762,7 +771,7 @@ export class CalorieTrackerService {
         ? Math.max(limit * 2, 120)
         : Number.MAX_SAFE_INTEGER;
 
-    const [customAll, tacoRes, tbcaRes, aiRes] = await Promise.all([
+    const [customAll, tacoRes, tbcaRes, aiRes, tnibRes] = await Promise.all([
       source === 'all' || source === 'custom'
         ? options.preloadedCustomFoods !== undefined
           ? Promise.resolve(options.preloadedCustomFoods)
@@ -788,6 +797,14 @@ export class CalorieTrackerService {
         : Promise.resolve({ items: [], totalMatches: 0 }),
       source === 'all' || source === 'ai_estimated' || source === 'supplement'
         ? this.aiCatalog.searchWithCount({
+            query: options.query,
+            category: category || undefined,
+            limit: perSourceLimit,
+            skipSort: true,
+          })
+        : Promise.resolve({ items: [], totalMatches: 0 }),
+      source === 'all' || source === 'tnib'
+        ? this.tnibCatalog.searchWithCount({
             query: options.query,
             category: category || undefined,
             limit: perSourceLimit,
@@ -858,6 +875,17 @@ export class CalorieTrackerService {
       });
     }
 
+    for (const tnibFood of tnibRes.items) {
+      const food = tnibFoodToCatalogFood(tnibFood);
+      seenResultKeys.add(`tnib:${food.id}`);
+      const entry = getCatalogFoodIndexEntry(food);
+      combinedScored.push({
+        food,
+        entry,
+        score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
+      });
+    }
+
     // Garante que favoritos além do recorte inicial apareçam no topo mesmo sem query digitada
     if (!hasQuery && perSourceLimit < Number.MAX_SAFE_INTEGER && favoriteKeys && favoriteKeys.size > 0) {
       const missingLookups: Promise<CatalogFood | null>[] = [];
@@ -887,6 +915,10 @@ export class CalorieTrackerService {
           missingLookups.push(
             this.aiCatalog.getById(favId).then((item) => (item ? aiFoodToCatalogFood(item) : null)),
           );
+        } else if (favSource === 'tnib' && (source === 'all' || source === 'tnib')) {
+          missingLookups.push(
+            this.tnibCatalog.getById(favId).then((item) => (item ? tnibFoodToCatalogFood(item) : null)),
+          );
         }
       }
       if (missingLookups.length > 0) {
@@ -911,7 +943,7 @@ export class CalorieTrackerService {
 
     const totalMatches = hasQuery
       ? combinedScored.length
-      : customMatches + aiMatches + tacoRes.totalMatches + tbcaRes.totalMatches;
+      : customMatches + aiMatches + tnibRes.totalMatches + tacoRes.totalMatches + tbcaRes.totalMatches;
     const sliced = combinedScored.slice(0, limit).map((row) => row.food);
 
     return {
@@ -920,6 +952,7 @@ export class CalorieTrackerService {
       tacoMatches: tacoRes.totalMatches,
       tbcaMatches: tbcaRes.totalMatches,
       aiMatches,
+      tnibMatches: tnibRes.totalMatches,
       supplementMatches: source === 'supplement' ? aiMatches : 0,
       customMatches,
       hasMore: totalMatches > sliced.length,
@@ -960,7 +993,7 @@ export class CalorieTrackerService {
     source: 'all' | FoodSource,
     preloadedCustomFoods?: readonly CustomFood[],
   ): Promise<string[]> {
-    const [tacoCats, tbcaCats, aiCats, customCats] = await Promise.all([
+    const [tacoCats, tbcaCats, aiCats, tnibCats, customCats] = await Promise.all([
       source === 'all' || source === 'taco'
         ? this.foodCatalog.listCategories()
         : Promise.resolve<string[]>([]),
@@ -969,6 +1002,9 @@ export class CalorieTrackerService {
         : Promise.resolve<string[]>([]),
       source === 'all' || source === 'ai_estimated' || source === 'supplement'
         ? this.aiCatalog.listCategories()
+        : Promise.resolve<string[]>([]),
+      source === 'all' || source === 'tnib'
+        ? this.tnibCatalog.listCategories()
         : Promise.resolve<string[]>([]),
       source === 'all' || source === 'custom'
         ? preloadedCustomFoods !== undefined
@@ -980,18 +1016,21 @@ export class CalorieTrackerService {
     ]);
 
     return Array.from(
-      new Set([...tacoCats, ...tbcaCats, ...aiCats, ...customCats]),
+      new Set([...tacoCats, ...tbcaCats, ...aiCats, ...tnibCats, ...customCats]),
     ).sort((a, b) => ptBrCollator.compare(a, b));
   }
 
   async listFoodCategories(userId?: string): Promise<string[]> {
     if (!userId) {
-      const [tacoCategories, tbcaCategories, aiCategories] = await Promise.all([
+      const [tacoCategories, tbcaCategories, aiCategories, tnibCategories] = await Promise.all([
         this.foodCatalog.listCategories(),
         this.tbcaCatalog ? this.tbcaCatalog.listCategories() : Promise.resolve<string[]>([]),
         this.aiCatalog.listCategories(),
+        this.tnibCatalog.listCategories(),
       ]);
-      return Array.from(new Set([...tacoCategories, ...tbcaCategories, ...aiCategories])).sort(
+      return Array.from(
+        new Set([...tacoCategories, ...tbcaCategories, ...aiCategories, ...tnibCategories]),
+      ).sort(
         (a, b) => ptBrCollator.compare(a, b),
       );
     }

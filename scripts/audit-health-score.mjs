@@ -27,6 +27,7 @@ async function loadDomainHelpers() {
           tacoFoodToCatalogFood,
           tbcaFoodToCatalogFood,
           aiFoodToCatalogFood,
+          tnibFoodToCatalogFood,
         } from '@/domain/tracker/customFoodValidators';
       `,
       resolveDir: root,
@@ -51,6 +52,7 @@ function loadUnifiedCatalog(helpers) {
   const tacoRaw = JSON.parse(readFileSync(resolve(root, 'src/data/taco/taco-foods.json'), 'utf8'));
   const tbcaRaw = JSON.parse(readFileSync(resolve(root, 'src/data/tbca/tbca-foods.json'), 'utf8'));
   const aiRaw = JSON.parse(readFileSync(resolve(root, 'src/data/ai/ai-foods.json'), 'utf8'));
+  const tnibRaw = JSON.parse(readFileSync(resolve(root, 'src/data/tnib/tnib-foods.json'), 'utf8'));
 
   const foods = [];
 
@@ -100,6 +102,10 @@ function loadUnifiedCatalog(helpers) {
 
   for (const item of aiRaw) {
     foods.push(helpers.aiFoodToCatalogFood(item));
+  }
+
+  for (const item of tnibRaw) {
+    foods.push(helpers.tnibFoodToCatalogFood(item));
   }
 
   return foods;

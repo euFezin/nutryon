@@ -84,7 +84,7 @@ const PURE_SUGAR_OR_CANDY_RE =
   /(^acucar\b|\b(balas?|pirulito|goma de mascar|chiclete|marshmallow|algodao doce|rapadura|melado|xarope)\b)/;
 
 const CANDY_OR_ULTRA_SWEET_RE =
-  /\b(biscoito.*rechead[oa]?s?|bolacha.*rechead[oa]?s?|wafer|brigadeiro|beijinho|bombom|trufas?|trufad[oa]?s?|chocolat[ea]?s?|nutella|creme de avela|doce de leite|leite condensado|chantilly|pacoca|pe de moleque|cocada|pudim|mousse|pave|torta doce|sorvete|picole|sundae|milkshake|milk-shake|sonho|churros|donut|brownie|cupcake|cheesecake|banoffee|chocotone|panetone|rabanada|caramelizad[oa]?s?|glacead[oa]?s?|confeitad[oa]?s?)\b/;
+  /\b(biscoito.*rechead[oa]?s?|bolacha.*rechead[oa]?s?|wafer|brigadeiro|beijinho|bombom|trufas?|trufad[oa]?s?|chocolat[ea]?s?|nutella|creme de avela|doce de leite|leite condensado|chantilly|pacoca|pe de moleque|cocada|pudim|mousse|pave|torta doce|sorvete|picole|sundae|milkshake|milk-shake|mcshake|mcflurry|casquinha|cascao|caldo&freddo|sonho|churros|donuts?|brownie|cupcake|cheesecake|banoffee|chocotone|panetone|rabanada|kit\s*kat|oreo|ovomaltine|caramelizad[oa]?s?|glacead[oa]?s?|confeitad[oa]?s?)\b/;
 
 const SIMPLE_CAKE_RE =
   /\b(bolo\b|bolinho\b|panqueca doce|panqueca americana|waffle)\b/;
@@ -93,7 +93,7 @@ const SWEET_BAKERY_OR_SNACK_RE =
   /\b(biscoito|bolacha|cookie|rosquinha|doce em barra|doce de|goiabada|bananada|marmelada|geleia|cereal matinal|sucrilhos|barra de cereal|mel\b)\b/;
 
 const SAVORY_BREADED_OR_READY_RE =
-  /\b(empanad[oa]?s?|milanesa|a parmegiana|nuggets|pizza|esfiha|hamburguer|cheeseburger|sandwich|sanduiche|misto quente|pao de queijo|pao de alho)\b/;
+  /\b(empanad[oa]?s?|milanesa|a parmegiana|nuggets|pizza|esfiha|bib.?sfiha|hamburguer|cheeseburger|sandwich|sanduiche|misto quente|pao de queijo|pao de alho|beirute|panini|folhado|calzone|brotinho|x-salada|mcchicken|tasty|supermc)\b/;
 
 const FRIED_OR_SAVORY_SNACK_RE =
   /\b(salgadinho|chips|tortilha de milho|doritos|cheetos|fandangos|batata palha|batata frita|mandioca frita|polenta frita|coxinha|pastel\b|empada|empadao|kibe frito|quibe frito|bolinho frito|bolinha de queijo|risole|hot dog|cachorro-quente|cachorro quente|miojo|macarrao instantaneo|tempero pronto|caldo em cubo)\b/;
@@ -200,6 +200,8 @@ function classifyFoodProcessing(
     !isPureSugarOrCandy &&
     !isZeroSugarVariant &&
     (CANDY_OR_ULTRA_SWEET_RE.test(text) ||
+      category.includes('sobremesas') ||
+      category.includes('sorvetes') ||
       (category.includes('produtos acucarados') &&
         !isWholeDishSweetOverride &&
         !/\bmel\b/.test(name) &&
@@ -207,7 +209,11 @@ function classifyFoodProcessing(
         !SWEET_BAKERY_OR_SNACK_RE.test(name)));
 
   const isWholeGrainHealthyCake =
-    /\bintegral\b/.test(name) && /\baveia\b/.test(name) && macros.fiberG >= 3.5;
+    /\bintegral\b/.test(name) &&
+    /\baveia\b/.test(name) &&
+    SIMPLE_CAKE_RE.test(text) &&
+    !/\b(biscoito|bolacha|cookie|rosquinha)\b/.test(text) &&
+    macros.fiberG >= 3.5;
 
   const isSimpleCake =
     !isCandyOrUltraSweet &&
@@ -230,7 +236,7 @@ function classifyFoodProcessing(
     !isZeroSugarVariant &&
     !isWholeDishSweetOverride &&
     (SWEET_BAKERY_OR_SNACK_RE.test(text) || category.includes('produtos acucarados')) &&
-    !(/\baveia\b/.test(name) && !/\bdoce|mel|acucar|biscoito|cookie\b/.test(text));
+    !(/\baveia\b/.test(name) && !/\b(doce|mel|acucar|biscoito|bolacha|cookie|rosquinha|muffin)\b/.test(text));
 
   const isFriedOrSavorySnack =
     FRIED_OR_SAVORY_SNACK_RE.test(text) ||
@@ -241,7 +247,9 @@ function classifyFoodProcessing(
     !isFriedOrSavorySnack &&
     !isProcessedMeat &&
     !isCandyOrUltraSweet &&
-    SAVORY_BREADED_OR_READY_RE.test(text);
+    (SAVORY_BREADED_OR_READY_RE.test(text) ||
+      category.includes('lanches') ||
+      category.includes('pizzas'));
 
   const isPlainSupplement =
     SUPPLEMENT_POWDER_RE.test(name) &&
@@ -280,7 +288,8 @@ function classifyFoodProcessing(
     (category.includes('leguminosas') ||
       category.includes('ovos') ||
       category.includes('pescados') ||
-      (category.includes('sementes') && !/\bsalgad|temperad|caramelizad\b/.test(text)) ||
+      (category.includes('sementes') &&
+        !/\b(salgad|temperad|caramelizad|doce|praline|acucar|chocolate|crocante)\b/.test(text)) ||
       /\b(aveia|quinoa|arroz integral)\b/.test(name)) &&
     !/\b(amendoim japones|casca crocante)\b/.test(text);
 

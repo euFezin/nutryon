@@ -5,6 +5,7 @@ import {
   genericSupplementToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
+  tnibFoodToCatalogFood,
 } from '@/domain/tracker/customFoodValidators';
 import type { CatalogFood, CustomFood, FoodSource } from '@/domain/types';
 import type {
@@ -12,13 +13,20 @@ import type {
   CustomFoodRepository,
   FoodCatalogRepository,
   TbcaCatalogRepository,
+  TnibFoodCatalogRepository,
 } from '@/persistence/contracts';
 import { AiFoodRepository } from '@/persistence/local/AiFoodRepository';
+import { TnibFoodRepository } from '@/persistence/local/TnibFoodRepository';
 
 const defaultAiCatalog = new AiFoodRepository();
+const defaultTnibCatalog = new TnibFoodRepository();
 
 export function getDefaultAiCatalog(): AiFoodCatalogRepository {
   return defaultAiCatalog;
+}
+
+export function getDefaultTnibCatalog(): TnibFoodCatalogRepository {
+  return defaultTnibCatalog;
 }
 
 export function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
@@ -26,6 +34,7 @@ export function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSour
   if (foodId.startsWith('custom-')) return 'custom';
   if (foodId.startsWith('ai-') || foodId.startsWith('supp-')) return 'ai_estimated';
   if (foodId.startsWith('tbca-')) return 'tbca';
+  if (foodId.startsWith('tnib-')) return 'tnib';
   return 'taco';
 }
 
@@ -36,13 +45,14 @@ export interface ResolveCatalogFoodParams {
   foodCatalog?: FoodCatalogRepository;
   tbcaCatalog?: TbcaCatalogRepository;
   aiCatalog?: AiFoodCatalogRepository;
+  tnibCatalog?: TnibFoodCatalogRepository;
   customFoods?: CustomFoodRepository;
   customById?: ReadonlyMap<string, CustomFood>;
 }
 
 /**
- * Resolve um `CatalogFood` em todas as origens (personalizado, TACO, TBCA, IA estimada
- * e registros históricos `supplement`), preservando compatibilidade retroativa.
+ * Resolve um `CatalogFood` em todas as origens (personalizado, TACO, TBCA, IA estimada,
+ * TNIB e registros históricos `supplement`), preservando compatibilidade retroativa.
  */
 export async function resolveCatalogFoodFromSources({
   userId,
@@ -51,6 +61,7 @@ export async function resolveCatalogFoodFromSources({
   foodCatalog,
   tbcaCatalog,
   aiCatalog = defaultAiCatalog,
+  tnibCatalog = defaultTnibCatalog,
   customFoods,
   customById,
 }: ResolveCatalogFoodParams): Promise<CatalogFood | null> {
@@ -76,6 +87,11 @@ export async function resolveCatalogFoodFromSources({
     return null;
   }
 
+  if (source === 'tnib') {
+    const tnibFood = await tnibCatalog.getById(foodId);
+    return tnibFood ? tnibFoodToCatalogFood(tnibFood) : null;
+  }
+
   if (source === 'supplement') {
     const migrated = await aiCatalog.getById(foodId);
     if (migrated) return aiFoodToCatalogFood(migrated);
@@ -89,7 +105,14 @@ export async function resolveCatalogFoodFromSources({
     return tbca ? tbcaFoodToCatalogFood(tbca) : null;
   }
 
-  if (!foodCatalog) return null;
-  const taco = await foodCatalog.getById(foodId);
-  return taco ? tacoFoodToCatalogFood(taco) : null;
+  const taco = foodCatalog ? await foodCatalog.getById(foodId) : null;
+  if (taco) return tacoFoodToCatalogFood(taco);
+
+  // Fallback seguro para IDs da TNIB caso algum registro antigo tenha omitido foodSource explícito
+  if (!foodSource && !foodId.startsWith('taco-') && !/^\d+$/.test(foodId)) {
+    const tnibFallback = await tnibCatalog.getById(foodId);
+    if (tnibFallback) return tnibFoodToCatalogFood(tnibFallback);
+  }
+
+  return null;
 }

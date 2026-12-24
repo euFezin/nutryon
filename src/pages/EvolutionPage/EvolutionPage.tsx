@@ -69,6 +69,7 @@ export function EvolutionPage() {
           foodCatalog: repositories.foodCatalog,
           tbcaCatalog: repositories.tbcaCatalog,
           aiCatalog: repositories.aiCatalog,
+          tnibCatalog: repositories.tnibCatalog,
           customFoods: repositories.customFoods,
         },
       ),
@@ -79,6 +80,7 @@ export function EvolutionPage() {
       repositories.foodCatalog,
       repositories.tbcaCatalog,
       repositories.aiCatalog,
+      repositories.tnibCatalog,
       repositories.customFoods,
     ],
   );

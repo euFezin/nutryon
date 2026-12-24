@@ -187,9 +187,11 @@ const FoodResultRow = memo(function FoodResultRow({
   const detailParts =
     food.source === 'ai_estimated' || food.source === 'supplement'
       ? [prepText, display.secondaryDetails, 'Estimativa IA'].filter(Boolean)
-      : food.source === 'custom'
-        ? ['Personalizado', display.secondaryDetails].filter(Boolean)
-        : [prepText, display.secondaryDetails].filter(Boolean);
+      : food.source === 'tnib'
+        ? [prepText, display.secondaryDetails, 'TNIB'].filter(Boolean)
+        : food.source === 'custom'
+          ? ['Personalizado', display.secondaryDetails].filter(Boolean)
+          : [prepText, display.secondaryDetails].filter(Boolean);
 
   const baseSubtitle = detailParts.length > 0 ? detailParts.join(' · ') : food.category;
 
@@ -592,6 +594,7 @@ export function AddFoodModal({
     tacoMatches: 0,
     tbcaMatches: 0,
     aiMatches: 0,
+    tnibMatches: 0,
     supplementMatches: 0,
     customMatches: 0,
     hasMore: false,
@@ -632,6 +635,7 @@ export function AddFoodModal({
       persistenceCtx.mealLogs,
       persistenceCtx.tbcaCatalog,
       persistenceCtx.aiCatalog,
+      persistenceCtx.tnibCatalog,
     );
   }, [persistenceCtx, savedMealServiceProp]);
 
@@ -2323,6 +2327,15 @@ export function AddFoodModal({
                                 src="/assets/badges/ai-seal.png"
                                 alt="Estimado por IA"
                                 title="Estimado por IA"
+                                className={styles.verifiedSealImg}
+                                draggable={false}
+                              />
+                            )}
+                            {selectedFood.source === 'tnib' && (
+                              <img
+                                src="/assets/badges/tnib-seal.png"
+                                alt="TNIB"
+                                title="TNIB — Tabela Nutricional de Industrializados Brasileiros"
                                 className={styles.verifiedSealImg}
                                 draggable={false}
                               />

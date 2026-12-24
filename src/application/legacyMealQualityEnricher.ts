@@ -1,5 +1,6 @@
 import {
   getDefaultAiCatalog,
+  getDefaultTnibCatalog,
   inferFoodSource,
   resolveCatalogFoodFromSources,
 } from '@/application/resolveCatalogFood';
@@ -16,12 +17,14 @@ import type {
   CustomFoodRepository,
   FoodCatalogRepository,
   TbcaCatalogRepository,
+  TnibFoodCatalogRepository,
 } from '@/persistence/contracts';
 
 export interface MealQualityCatalogSources {
   foodCatalog?: FoodCatalogRepository;
   tbcaCatalog?: TbcaCatalogRepository;
   aiCatalog?: AiFoodCatalogRepository;
+  tnibCatalog?: TnibFoodCatalogRepository;
   customFoods?: CustomFoodRepository;
 }
 
@@ -87,6 +90,7 @@ export async function enrichLegacyMealLogsQuality(
       foodCatalog: sources.foodCatalog,
       tbcaCatalog: sources.tbcaCatalog,
       aiCatalog: sources.aiCatalog ?? getDefaultAiCatalog(),
+      tnibCatalog: sources.tnibCatalog ?? getDefaultTnibCatalog(),
       customById: customFoodMap,
     });
 
