@@ -4,6 +4,17 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.30.1] - 2026-12-23 — Centralização do Card de Intensidade e Remoção do Espaço Superior Excessivo no Android
+
+### Corrigido
+- **Card de intensidade centralizado (`LogExerciseModal.module.css`):**
+  - Reorganizados `.controlInlineRow` e `.intensityPillGroup` (`Leve | Moderada | Intensa`) em layout centralizado (`flex-direction: column; align-items: center; margin-inline: auto; max-width: 320px`) em ambos os modos (**Padrão** e **Simplificado**), eliminando o alinhamento à esquerda quando ocorria quebra em telas estreitas.
+- **Espaço superior excessivo no Android PWA (`tokens.css`):**
+  - Removida a regra `html[data-android-standalone='true'] { --safe-top: max(env(safe-area-inset-top, 0px), 38px); }` que forçava `38px` artificiais de recuo no topo mesmo quando o Android WebAPK já posiciona o viewport abaixo da barra de status (`env(safe-area-inset-top) === 0px`), mantendo `--safe-top: env(safe-area-inset-top, 0px);` fiel ao sistema operacional em iOS e Android.
+
+### Testes
+- Adicionada verificação em `themePreference.test.ts` garantindo ausência do override fixo de `38px` para `--safe-top` em `tokens.css`.
+
 ## [1.30.0] - 2026-12-23 — Catálogo IA (`ai_estimated`), Filtro de Crus, Health Score Recalibrado e Modo Simplificado nos Detalhes
 
 ### Adicionado

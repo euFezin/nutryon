@@ -153,6 +153,10 @@ describe('themePreference (v1.29.0 Etapa 1)', () => {
     const resetCss = readFileSync(join(process.cwd(), 'src/styles/reset.css'), 'utf8');
     expect(resetCss).toMatch(/html\s*\{[^}]*background-color:\s*var\(--color-bg-base\)/);
 
+    const tokensCss = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
+    expect(tokensCss).toContain('--safe-top: env(safe-area-inset-top, 0px);');
+    expect(tokensCss).not.toMatch(/data-android-standalone/);
+
     const glowFiles = [
       'src/pages/StreaksPage/StreaksPage.module.css',
       'src/pages/CalorieTrackerPage/AddFoodModal.module.css',

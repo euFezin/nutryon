@@ -351,9 +351,3 @@ html[data-theme='light'][data-ui-mode='simplified'] {
   --semantic-goals-inner-border: #e0e7ff;
   --semantic-goals-accent: #4f46e5;
 }
-
-@media (max-width: 1023px) {
-  html[data-android-standalone='true'] {
-    --safe-top: max(env(safe-area-inset-top, 0px), 38px);
-  }
-}

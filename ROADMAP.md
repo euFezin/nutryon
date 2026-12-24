@@ -8,6 +8,10 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.30.1` — Centralização do Card de Intensidade e Remoção do Recuo Excessivo no Topo (Android)
+- **Detalhes do Exercício (`LogExerciseModal.module.css`):** centralizado o seletor **`Intensidade`** (`Leve · Moderada · Intensa`) horizontalmente em ambos os modos (**Padrão** e **Simplificado**).
+- **Android PWA (`tokens.css`):** removido o fallback forçado de `38px` em `--safe-top` para `data-android-standalone`, eliminando o vão vazio no topo de todas as telas e modais quando o sistema já reserva a barra de status acima do viewport.
+
 ### `v1.30.0` — Catálogo IA (`433` itens), Curadoria de Crus, Health Score Recalibrado e Modo Simplificado nos Detalhes
 - **Catálogo unificado (`3.079` alimentos) & Selo `IA+`:** integração de **433 alimentos** `ai_estimated` (`ai-foods.json` + migração dos 5 suplementos `supp-*` com retrocompatibilidade) e remoção de alimentos crus não consumidos crus em `taco-foods.json` (`494`) e `tbca-foods.json` (`2.152`), sem migração do IndexedDB `v5`.
 - **Health Score calibrado (`foodHealthScore.ts`):** decaimento suave de penalidades combinadas, preservação estrita de `null`, tetos realistas por categoria/processamento e tratamento dedicado para versões `zero açúcar`/`fit`, sobremesas, lanches e bebidas.
