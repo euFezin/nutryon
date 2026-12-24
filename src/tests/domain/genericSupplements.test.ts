@@ -24,8 +24,8 @@ describe('genericSupplements (Etapa 3A — 1.9.0)', () => {
     ]);
 
     // Garante separação absoluta das bases oficiais
-    expect(tacoFoodsJson).toHaveLength(597);
-    expect(tbcaFoodsJson.rows).toHaveLength(2389);
+    expect(tacoFoodsJson).toHaveLength(494);
+    expect(tbcaFoodsJson.rows).toHaveLength(2152);
     expect(tacoFoodsJson.some((item) => item.id.startsWith('supp-'))).toBe(false);
     expect(tbcaFoodsJson.rows.some((row) => String(row[0]).startsWith('supp-'))).toBe(false);
 

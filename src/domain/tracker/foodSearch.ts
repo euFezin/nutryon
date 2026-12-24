@@ -1,6 +1,7 @@
 import { formatFoodDisplay, type FoodDisplayInfo } from '@/domain/tracker/foodPresentation';
 import { resolveFoodEnergy } from '@/domain/tracker/tacoCalculator';
 import type {
+  AiFood,
   CatalogFood,
   CustomFood,
   FoodSource,
@@ -572,6 +573,24 @@ export function indexTbcaFood(food: TbcaFood): FoodSearchIndexEntry {
   return entry;
 }
 
+export function indexAiFood(food: AiFood): FoodSearchIndexEntry {
+  const existing = sharedCatalogIndex.get(food.id);
+  if (existing) return existing;
+
+  const entry = buildFoodSearchIndexEntry({
+    id: food.id,
+    source: 'ai_estimated',
+    name: food.name,
+    category: food.category,
+    preparation: food.preparation,
+    servingLabel: food.servingLabel,
+    extraAliases: food.aliases,
+    isLoggable: resolveFoodEnergy(food).isLoggable,
+  });
+  sharedCatalogIndex.set(food.id, entry);
+  return entry;
+}
+
 export function indexGenericSupplement(supplement: GenericSupplementFood): FoodSearchIndexEntry {
   const existing = sharedCatalogIndex.get(supplement.id);
   if (existing) return existing;
@@ -755,7 +774,8 @@ export function matchesFoodSearchEntry(
  * 6. Correspondências em informações complementares, categoria, marca ou código (`100`)
  */
 export function buildFoodFavoriteKey(source: FoodSource, foodId: string): string {
-  return `${source}:${foodId}`;
+  const canonicalSource = source === 'supplement' ? 'ai_estimated' : source;
+  return `${canonicalSource}:${foodId}`;
 }
 
 export function scoreFoodSearchEntry(
@@ -775,9 +795,11 @@ export function scoreFoodSearchEntry(
         ? 30
         : entry.source === 'taco'
           ? 20
-          : entry.source === 'tbca'
-            ? 10
-            : 5;
+          : entry.source === 'ai_estimated'
+            ? 15
+            : entry.source === 'tbca'
+              ? 10
+              : 5;
     return sourceOrder + (isFavorite ? 10 : 0) + availabilityBoost;
   }
 

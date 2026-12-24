@@ -1,10 +1,4 @@
-import { getGenericSupplementById } from '@/data/supplements/genericSupplements';
-import {
-  customFoodToCatalogFood,
-  genericSupplementToCatalogFood,
-  tacoFoodToCatalogFood,
-  tbcaFoodToCatalogFood,
-} from '@/domain/tracker/customFoodValidators';
+import { getDefaultAiCatalog, resolveCatalogFoodFromSources } from '@/application/resolveCatalogFood';
 import { isValidISODate } from '@/domain/tracker/dateUtils';
 import { resolveFoodUnit } from '@/domain/tracker/foodUnit';
 import { createDefaultMealSections } from '@/domain/tracker/mealAggregator';
@@ -35,6 +29,7 @@ import type {
   SavedMealItem,
 } from '@/domain/types';
 import type {
+  AiFoodCatalogRepository,
   CustomFoodRepository,
   FoodCatalogRepository,
   MealLogRepository,
@@ -55,6 +50,7 @@ export class SavedMealService {
   private readonly customFoods: CustomFoodRepository;
   private readonly mealLogs: MealLogRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
+  private readonly aiCatalog: AiFoodCatalogRepository;
 
   constructor(
     savedMeals: SavedMealRepository,
@@ -62,12 +58,14 @@ export class SavedMealService {
     customFoods: CustomFoodRepository,
     mealLogs: MealLogRepository,
     tbcaCatalog?: TbcaCatalogRepository,
+    aiCatalog?: AiFoodCatalogRepository,
   ) {
     this.savedMeals = savedMeals;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.mealLogs = mealLogs;
     this.tbcaCatalog = tbcaCatalog;
+    this.aiCatalog = aiCatalog ?? getDefaultAiCatalog();
   }
 
   private async resolveCatalogFood(
@@ -75,25 +73,15 @@ export class SavedMealService {
     foodId: string,
     foodSource: FoodSource,
   ): Promise<CatalogFood | null> {
-    if (foodSource === 'custom') {
-      const custom = await this.customFoods.getById(foodId);
-      if (!custom || custom.userId !== userId) return null;
-      return customFoodToCatalogFood(custom);
-    }
-
-    if (foodSource === 'supplement') {
-      const supplement = getGenericSupplementById(foodId);
-      return supplement ? genericSupplementToCatalogFood(supplement) : null;
-    }
-
-    if (foodSource === 'tbca') {
-      if (!this.tbcaCatalog) return null;
-      const tbca = await this.tbcaCatalog.getById(foodId);
-      return tbca ? tbcaFoodToCatalogFood(tbca) : null;
-    }
-
-    const taco = await this.foodCatalog.getById(foodId);
-    return taco ? tacoFoodToCatalogFood(taco) : null;
+    return resolveCatalogFoodFromSources({
+      userId,
+      foodId,
+      foodSource,
+      foodCatalog: this.foodCatalog,
+      tbcaCatalog: this.tbcaCatalog,
+      aiCatalog: this.aiCatalog,
+      customFoods: this.customFoods,
+    });
   }
 
   private async buildSavedMealItems(

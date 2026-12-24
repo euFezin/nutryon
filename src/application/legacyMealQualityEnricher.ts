@@ -1,10 +1,8 @@
-import { getGenericSupplementById } from '@/data/supplements/genericSupplements';
 import {
-  customFoodToCatalogFood,
-  genericSupplementToCatalogFood,
-  tacoFoodToCatalogFood,
-  tbcaFoodToCatalogFood,
-} from '@/domain/tracker/customFoodValidators';
+  getDefaultAiCatalog,
+  inferFoodSource,
+  resolveCatalogFoodFromSources,
+} from '@/application/resolveCatalogFood';
 import { calculatePortionNutrients } from '@/domain/tracker/tacoCalculator';
 import type {
   CatalogFood,
@@ -14,6 +12,7 @@ import type {
   MealFoodItem,
 } from '@/domain/types';
 import type {
+  AiFoodCatalogRepository,
   CustomFoodRepository,
   FoodCatalogRepository,
   TbcaCatalogRepository,
@@ -22,15 +21,8 @@ import type {
 export interface MealQualityCatalogSources {
   foodCatalog?: FoodCatalogRepository;
   tbcaCatalog?: TbcaCatalogRepository;
+  aiCatalog?: AiFoodCatalogRepository;
   customFoods?: CustomFoodRepository;
-}
-
-function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
-  if (explicit) return explicit;
-  if (foodId.startsWith('custom-')) return 'custom';
-  if (foodId.startsWith('supp-')) return 'supplement';
-  if (foodId.startsWith('tbca-')) return 'tbca';
-  return 'taco';
 }
 
 function isLegacyItemMissingQuality(item: MealFoodItem): boolean {
@@ -88,22 +80,15 @@ export async function enrichLegacyMealLogsQuality(
       return resolvedCache.get(cacheKey) ?? null;
     }
 
-    let food: CatalogFood | null = null;
-    if (source === 'custom') {
-      const custom = customFoodMap.get(foodId);
-      food = custom ? customFoodToCatalogFood(custom) : null;
-    } else if (source === 'supplement') {
-      const supp = getGenericSupplementById(foodId);
-      food = supp ? genericSupplementToCatalogFood(supp) : null;
-    } else if (source === 'tbca') {
-      if (sources.tbcaCatalog) {
-        const tbca = await sources.tbcaCatalog.getById(foodId);
-        food = tbca ? tbcaFoodToCatalogFood(tbca) : null;
-      }
-    } else if (sources.foodCatalog) {
-      const taco = await sources.foodCatalog.getById(foodId);
-      food = taco ? tacoFoodToCatalogFood(taco) : null;
-    }
+    const food = await resolveCatalogFoodFromSources({
+      userId,
+      foodId,
+      foodSource: source,
+      foodCatalog: sources.foodCatalog,
+      tbcaCatalog: sources.tbcaCatalog,
+      aiCatalog: sources.aiCatalog ?? getDefaultAiCatalog(),
+      customById: customFoodMap,
+    });
 
     resolvedCache.set(cacheKey, food);
     return food;

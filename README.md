@@ -15,8 +15,8 @@ Construído com **Tema Escuro (*midnight*)** e **Tema Claro (`Escuro · Claro ·
   - **Modo Simplificado (`<= 768px`):** interface enxuta de alto contraste laranja, macro principal alternável no topo, adição rápida de refeições com gaveta sob demanda e navegação otimizada (`BottomNav` personalizável).
   - **Menus Rápidos na Dashboard:** ajuste direto de **Peso** (`±0,1 kg`), **Sono** (`h`/`min` e atalhos) e **Passos** (`±500` e somas rápidas) tanto no Tema Escuro quanto no Tema Claro.
 
-- **Catálogo Nutricional Verificado, Medidas Caseiras & Adição em Lote:**
-  - Combina a **Tabela TACO (4ª ed. — 597 alimentos)**, seleção curada da **TBCA/USP (v7.2 — 2.389 alimentos)**, **suplementos esportivos genéricos** (com aviso explícito de referência) e **Meus alimentos** personalizados (`g` ou `ml`, duplicação rápida e favoritos), identificados por selo **Verificado**.
+- **Catálogo Nutricional Verificado & Estimado (`3.079` alimentos), Medidas Caseiras & Adição em Lote:**
+  - Combina a **Tabela TACO (4ª ed. — 494 alimentos curados)**, seleção curada da **TBCA/USP (v7.2 — 2.152 alimentos)**, **catálogo estimado por IA (`433` itens cotidianos e suplementos esportivos com selo `IA+`)** e **Meus alimentos** personalizados (`g` ou `ml`, criação em 2 etapas, receitas com rendimento por porção e favoritos), com selo azul **Verificado** exclusivo para TACO e TBCA.
   - Medidas caseiras calibradas (`Caseira | Manual`) com multiplicadores rápidos e precedência estrita pelo alimento principal, listagem limpa em 1 toque, **listinha em lote**, cópia de refeições do dia anterior e modelos de **Refeições salvas**.
 
 - **Sequência Diária (Streaks), Mascote Interativo VIX & Lojinha `NutryCoin`:**

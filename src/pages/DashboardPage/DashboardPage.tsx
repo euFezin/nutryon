@@ -130,12 +130,14 @@ export function DashboardPage() {
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.mealLogs,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
   const favoriteService = useMemo(
@@ -145,12 +147,14 @@ export function DashboardPage() {
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.preferences,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
   const habitService = useMemo(

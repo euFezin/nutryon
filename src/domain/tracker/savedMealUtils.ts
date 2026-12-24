@@ -301,6 +301,7 @@ export function validateSavedMealDraft(
       !item.foodId ||
       (item.foodSource !== 'taco' &&
         item.foodSource !== 'tbca' &&
+        item.foodSource !== 'ai_estimated' &&
         item.foodSource !== 'supplement' &&
         item.foodSource !== 'custom')
     ) {

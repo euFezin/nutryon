@@ -8,7 +8,7 @@ import type { ISODateString } from './habit';
  */
 export type TacoNutrientValue = number | 'Tr' | null;
 
-export type FoodSource = 'taco' | 'tbca' | 'supplement' | 'custom';
+export type FoodSource = 'taco' | 'tbca' | 'ai_estimated' | 'supplement' | 'custom';
 
 export type FoodUnit = 'g' | 'ml';
 
@@ -55,6 +55,19 @@ export interface TbcaFood {
   name: string;
   category: string;
   preparation: string | null;
+  per100g: TacoNutrientsPer100g;
+}
+
+export interface AiFood {
+  id: string;
+  source: 'ai_estimated';
+  name: string;
+  category: string;
+  unit: FoodUnit;
+  preparation: string | null;
+  servingLabel: string | null;
+  servingGrams: number | null;
+  aliases?: readonly string[];
   per100g: TacoNutrientsPer100g;
 }
 

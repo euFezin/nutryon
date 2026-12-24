@@ -5,12 +5,12 @@ import { TacoFoodRepository } from '@/persistence/local/TacoFoodRepository';
 describe('TacoFoodRepository & integridade do catálogo TACO 4ª ed.', () => {
   const repo = new TacoFoodRepository();
 
-  it('contém os 597 alimentos oficiais em 15 grupos sem dados corrompidos ou negativos', async () => {
+  it('contém os 494 alimentos oficiais curados em 15 grupos sem dados corrompidos ou negativos', async () => {
     const all = await repo.search({ limit: 1000 });
     const categories = await repo.listCategories();
 
     expect(all).toHaveLength(TACO_METADATA.totalFoods);
-    expect(all).toHaveLength(597);
+    expect(all).toHaveLength(494);
     expect(categories).toHaveLength(15);
     expect(categories).not.toContain('Legenda');
 

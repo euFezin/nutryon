@@ -73,16 +73,17 @@ function readCustomPrefillFromParams(params: URLSearchParams): CustomPrefillStat
 
 export function FoodDatabasePage() {
   const { user } = useAuth();
-  const { mealLogs, foodCatalog, tbcaCatalog, customFoods, preferences } = useRepositories();
+  const { mealLogs, foodCatalog, tbcaCatalog, aiCatalog, customFoods, preferences } =
+    useRepositories();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const trackerService = useMemo(
-    () => new CalorieTrackerService(mealLogs, foodCatalog, customFoods, tbcaCatalog),
-    [mealLogs, foodCatalog, customFoods, tbcaCatalog],
+    () => new CalorieTrackerService(mealLogs, foodCatalog, customFoods, tbcaCatalog, aiCatalog),
+    [mealLogs, foodCatalog, customFoods, tbcaCatalog, aiCatalog],
   );
   const favoriteService = useMemo(
-    () => new FavoriteFoodService(preferences, foodCatalog, customFoods, tbcaCatalog),
-    [preferences, foodCatalog, customFoods, tbcaCatalog],
+    () => new FavoriteFoodService(preferences, foodCatalog, customFoods, tbcaCatalog, aiCatalog),
+    [preferences, foodCatalog, customFoods, tbcaCatalog, aiCatalog],
   );
   const [favoriteKeys, setFavoriteKeys] = useState<Set<string>>(() => new Set());
 
@@ -430,8 +431,8 @@ export function FoodDatabasePage() {
             <div className={styles.detailHeaderTop}>
               <div className={styles.foodMeta}>
                 <Badge variant="neutral">{food.category}</Badge>
-                {food.source === 'supplement' ? (
-                  <Badge variant="info">Genérico · Estimativa</Badge>
+                {food.source === 'ai_estimated' || food.source === 'supplement' ? (
+                  <Badge variant="info">Estimado por IA</Badge>
                 ) : food.source === 'tbca' ? (
                   <Badge variant="brand">TBCA {food.tbcaCode}</Badge>
                 ) : (
@@ -924,8 +925,8 @@ export function FoodDatabasePage() {
                             <div className={styles.foodTop}>
                               <span className={styles.foodName}>{display.primaryName}</span>
                               <span className={styles.foodTopRight}>
-                                {food.source === 'supplement' ? (
-                                  <Badge variant="info">Genérico · Estimativa</Badge>
+                                {food.source === 'ai_estimated' || food.source === 'supplement' ? (
+                                  <Badge variant="info">Estimado por IA</Badge>
                                 ) : (
                                   <span className={styles.foodCode}>
                                     {food.source === 'tbca'
@@ -1005,8 +1006,8 @@ export function FoodDatabasePage() {
               <Modal
                 title={formatFoodDisplay(selectedFood).primaryName}
                 subtitle={`${selectedFood.category} · ${
-                  selectedFood.source === 'supplement'
-                    ? 'Genérico · Estimativa'
+                  selectedFood.source === 'ai_estimated' || selectedFood.source === 'supplement'
+                    ? 'Estimado por IA'
                     : selectedFood.source === 'tbca'
                       ? `TBCA ${selectedFood.tbcaCode}`
                       : `TACO #${selectedFood.tacoCode}`

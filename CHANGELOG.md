@@ -4,6 +4,30 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.30.0] - 2026-12-23 — Catálogo IA (`ai_estimated`), Filtro de Crus, Health Score Recalibrado e Modo Simplificado nos Detalhes
+
+### Adicionado
+- **Expansão do Catálogo com Estimativas por IA (`src/data/ai/ai-foods.json`, `AiFoodRepository.ts`, `resolveCatalogFood.ts`, selo `IA+`):**
+  - Integrados **433 alimentos** em `ai_estimated` sem migração do IndexedDB `v5`: base curada de pratos cotidianos brasileiros, lanches, sobremesas, bebidas e os 5 suplementos esportivos migrados com seus IDs originais (`supp-*`) para preservar histórico, favoritos e receitas salvas.
+  - Novo selo visual **`IA+`** (`public/assets/badges/ai-seal.png`, alinhado ao tamanho do selo azul **Verificado** exclusivo da TACO e TBCA) com fallback compatível para registros históricos `source === 'supplement'`.
+- **Scripts de Auditoria e Curadoria (`scripts/foods-audit-and-integrate.mjs`, `scripts/filter-raw-foods.mjs`, `scripts/audit-health-score.mjs`):**
+  - Validação automatizada de schema, duplicatas, consistência de Atwater e distribuição do Health Score sobre todo o catálogo unificado (**3.079 itens**).
+
+### Alterado / Corrigido
+- **Curadoria de Alimentos Crus (`taco-foods.json`, `tbca-foods.json`, `metadata.ts`):**
+  - Removidas variações cruas não consumidas cruas (carnes, aves, peixes/frutos do mar exceto sashimi/carpaccio/ceviche, grãos/leguminosas/massas que exigem cocção e tubérculos/raízes crus), mantendo frutas, hortaliças/verduras de salada, oleaginosas, sementes, aveia e farinhas. Catálogo oficial curado: **494 TACO** + **2.152 TBCA/USP**.
+- **Recalibração do Health Score (`foodHealthScore.ts`):**
+  - Curva suave no acúmulo de penalidades com preservação estrita de `null` neutro e tetos calibrados por processamento (frutas/in natura `75–98`, equilibrados `60–79`, moderados `40–59`, ultraprocessados doces/salgados/embutidos `20–39`, refrigerantes/balas concentradas `5–19`).
+  - Correção de falsos positivos e consistência entre variantes (`Sorvete sabor passas ao rum`, versões `zero açúcar`/`fit`, `Açaí`, `Crepioca`, `Pasta de amendoim com whey`, `Bolo integral de banana com aveia`, `Amendoim japonês`, `Tortilha de milho crocante` e `Milkshakes`).
+- **Detalhes de Alimento e Exercício no Modo Simplificado (`AddFoodModal.tsx`, `AddFoodModal.module.css`, `LogExerciseModal.tsx`):**
+  - Tela de detalhes do alimento no Modo Simplificado alinhada ao tema laranja, com grade `3×1` de medidas caseiras + multiplicadores, controle manual ampliado e remoção de tags abaixo do score, fibra no card calórico, gordura saturada/açúcares/sódio e vitaminas/minerais.
+  - Tela de detalhes do exercício no Modo Simplificado com ocultação da pill `MET`, da linha `Fator MET` e dos 3 cards inferiores (`Batimento Est.`, `Impacto`, `Tipo`), preservando o Modo Padrão intacto.
+- **Barra de Status e Glows no Android PWA (`index.html`, `vite.config.ts`, `UiPreferencesProvider.tsx`, `reset.css` e CSS Modules):**
+  - Alinhados `<meta name="theme-color">` e o manifesto PWA (`background_color` e `theme_color`) a `#0f172a` (`--color-bg-base`), aplicado `background-color: var(--color-bg-base)` em `html` e removidas máscaras de atenuação no topo para glows contínuos até `top: 0`.
+
+### Testes
+- Atualizadas e ampliadas as suítes `foodHealthScore.test.ts`, `foodPresentation.test.ts`, `tacoFoodRepository.test.ts`, `CalorieTrackerService.test.ts`, `ExerciseFlow.test.tsx`, `SimplifiedModeFlow.test.tsx`, `FoodSelectionUx.test.tsx`, `FoodDatabasePage.test.tsx`, `themePreference.test.ts` e `VixProfileFlow.test.tsx`.
+
 ## [1.29.1] - 2026-12-23 — Correção das Bordas dos Cards (`--border-card-midnight`) e Contraste dos Switches
 
 ### Corrigido

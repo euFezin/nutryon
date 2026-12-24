@@ -80,7 +80,7 @@ describe('FavoriteFoodService (Etapa 2 — v1.11.0)', () => {
     const foods = await favoriteService.listFavoriteCatalogFoods(user.id);
     expect(foods.map((f) => `${f.source}:${f.id}`)).toEqual([
       `custom:${custom.id}`,
-      'supplement:supp-wpc',
+      'ai_estimated:supp-wpc',
       `tbca:${tbcaId}`,
       'taco:taco-1',
     ]);

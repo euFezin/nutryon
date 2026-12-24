@@ -1,3 +1,4 @@
+import type { AiFoodCatalogRepository, AiSearchResult } from './AiFoodCatalogRepository';
 import type { CustomExerciseRepository } from './CustomExerciseRepository';
 import type { CustomFoodRepository } from './CustomFoodRepository';
 import type { DailyHabitRepository } from './DailyHabitRepository';
@@ -22,6 +23,8 @@ import type { UserRepository } from './UserRepository';
 import type { WeightRepository } from './WeightRepository';
 
 export type {
+  AiFoodCatalogRepository,
+  AiSearchResult,
   CustomExerciseRepository,
   CustomFoodRepository,
   DailyHabitRepository,
@@ -60,4 +63,5 @@ export interface PersistenceRepositories {
   preferences: PreferencesRepository;
   foodCatalog: FoodCatalogRepository;
   tbcaCatalog: TbcaCatalogRepository;
+  aiCatalog?: AiFoodCatalogRepository;
 }

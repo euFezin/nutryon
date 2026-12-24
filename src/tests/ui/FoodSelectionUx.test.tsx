@@ -410,7 +410,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
         expect(within(listbox).getByText('Whey Protein Isolado (WPI)')).toBeInTheDocument();
         expect(within(listbox).getByText('Whey Protein Hidrolisado (WPH)')).toBeInTheDocument();
         expect(
-          within(listbox).getAllByText('Genérico · Estimativa').length,
+          within(listbox).getAllByText('Estimativa IA').length,
         ).toBeGreaterThanOrEqual(3);
       },
       { timeout: 3000 },

@@ -132,4 +132,37 @@ describe('themePreference (v1.29.0 Etapa 1)', () => {
     expect(syncAndroidStandaloneDataset(androidBrowserWin, makeDoc())).toBe(false);
     expect(syncAndroidStandaloneDataset(androidBrowserWin, makeDoc('android-app://com.nutryon'))).toBe(true);
   });
+
+  it('mantém theme-color alinhado a --color-bg-base (#0f172a) e glows contínuos até o topo no Android', () => {
+    const indexHtml = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('viewport-fit=cover');
+    expect(indexHtml).toContain('content="#0f172a"');
+    expect(indexHtml).not.toContain('#090a14');
+
+    const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+    expect(viteConfig).toContain("background_color: '#0f172a'");
+    expect(viteConfig).toContain("theme_color: '#0f172a'");
+
+    const providerSource = readFileSync(
+      join(process.cwd(), 'src/app/providers/UiPreferencesProvider.tsx'),
+      'utf8',
+    );
+    expect(providerSource).not.toContain('#090a14');
+    expect(providerSource).toContain('#0f172a');
+
+    const resetCss = readFileSync(join(process.cwd(), 'src/styles/reset.css'), 'utf8');
+    expect(resetCss).toMatch(/html\s*\{[^}]*background-color:\s*var\(--color-bg-base\)/);
+
+    const glowFiles = [
+      'src/pages/StreaksPage/StreaksPage.module.css',
+      'src/pages/CalorieTrackerPage/AddFoodModal.module.css',
+      'src/pages/CalorieTrackerPage/RecipeBuilderModal.module.css',
+      'src/components/SummaryModal/DailyWeeklySummaryModal.module.css',
+      'src/pages/ExercisesPage/LogExerciseModal.module.css',
+    ];
+    for (const relPath of glowFiles) {
+      const css = readFileSync(join(process.cwd(), relPath), 'utf8');
+      expect(css).not.toMatch(/data-android-standalone/);
+    }
+  });
 });

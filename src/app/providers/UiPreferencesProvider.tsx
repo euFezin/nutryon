@@ -95,12 +95,12 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
     document.documentElement.dataset.theme = resolvedTheme;
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', resolvedTheme === 'light' ? '#F4F6F9' : '#090a14');
+      metaThemeColor.setAttribute('content', resolvedTheme === 'light' ? '#F4F6F9' : '#0f172a');
     }
     return () => {
       delete document.documentElement.dataset.theme;
       if (metaThemeColor) {
-        metaThemeColor.setAttribute('content', '#090a14');
+        metaThemeColor.setAttribute('content', '#0f172a');
       }
     };
   }, [resolvedTheme]);

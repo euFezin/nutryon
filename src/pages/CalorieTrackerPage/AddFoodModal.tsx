@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   ChefHat,
   ChevronDown,
   ChevronUp,
@@ -24,7 +23,6 @@ import {
   Minus,
   Pencil,
   Plus,
-  Scale,
   Search,
   ShoppingBasket,
   Star,
@@ -187,8 +185,8 @@ const FoodResultRow = memo(function FoodResultRow({
         : '—';
 
   const detailParts =
-    food.source === 'supplement'
-      ? ['Genérico · Estimativa']
+    food.source === 'ai_estimated' || food.source === 'supplement'
+      ? [prepText, display.secondaryDetails, 'Estimativa IA'].filter(Boolean)
       : food.source === 'custom'
         ? ['Personalizado', display.secondaryDetails].filter(Boolean)
         : [prepText, display.secondaryDetails].filter(Boolean);
@@ -573,6 +571,7 @@ export function AddFoodModal({
     totalMatches: 0,
     tacoMatches: 0,
     tbcaMatches: 0,
+    aiMatches: 0,
     supplementMatches: 0,
     customMatches: 0,
     hasMore: false,
@@ -602,8 +601,6 @@ export function AddFoodModal({
   const [recipeServingsById, setRecipeServingsById] = useState<Record<string, number>>({});
   const [applyingRecipeId, setApplyingRecipeId] = useState<string | null>(null);
   const searchSeqRef = useRef(0);
-  const drawerTouchStartYRef = useRef<number | null>(null);
-  const [drawerDragOffsetY, setDrawerDragOffsetY] = useState(0);
 
   const resolvedSavedMealService = useMemo(() => {
     if (savedMealServiceProp) return savedMealServiceProp;
@@ -614,6 +611,7 @@ export function AddFoodModal({
       persistenceCtx.customFoods,
       persistenceCtx.mealLogs,
       persistenceCtx.tbcaCatalog,
+      persistenceCtx.aiCatalog,
     );
   }, [persistenceCtx, savedMealServiceProp]);
 
@@ -638,13 +636,8 @@ export function AddFoodModal({
   }, [draftItems.length, onClose, saving]);
 
   useModalBackHistory({
-    active: !useSimplifiedModal && isMobileLayout && mobileStep === 'confirm' && Boolean(selectedFood) && !showQuickCreate,
+    active: isMobileLayout && mobileStep === 'confirm' && Boolean(selectedFood) && !showQuickCreate,
     onBack: () => setMobileStep('browse'),
-  });
-
-  useModalBackHistory({
-    active: Boolean(useSimplifiedModal && !showQuickCreate && selectedFood),
-    onBack: () => setSelectedFood(null),
   });
 
   useModalBackHistory({
@@ -1127,7 +1120,7 @@ export function AddFoodModal({
       setGramsInput(String(initialGrams));
       gramsTouchedRef.current = created.servingGrams !== null;
       setError(null);
-      if (!useSimplifiedModalRef.current && isMobileLayoutRef.current) {
+      if (isMobileLayoutRef.current) {
         setHasVisitedConfirmStep(true);
         setMobileStep('confirm');
       }
@@ -1138,31 +1131,6 @@ export function AddFoodModal({
 
   const handleSelectFood = useCallback(
     (food: CatalogFood) => {
-      if (useSimplifiedModalRef.current) {
-        let deselected = false;
-        setSelectedFood((prev) => {
-          if (prev && prev.id === food.id && prev.source === food.source) {
-            deselected = true;
-            return null;
-          }
-          return food;
-        });
-        setEditingDraftId(null);
-        setDrawerDragOffsetY(0);
-        if (deselected) {
-          setError(null);
-          return;
-        }
-        setSelectedMeasureId(null);
-        setMeasureMultiplier(1);
-        setMultiplierInput('1');
-        setError(null);
-        const initialGrams = resolveInitialGramsForFood(food);
-        setGramsInput(String(initialGrams));
-        gramsTouchedRef.current = false;
-        return;
-      }
-
       setSelectedFood(food);
       setEditingDraftId(null);
       setSelectedMeasureId(null);
@@ -1220,7 +1188,8 @@ export function AddFoodModal({
       gramsTouchedRef.current = true;
       setReviewListOpen(false);
       setError(null);
-      if (isMobileLayoutRef.current && !useSimplifiedModalRef.current) {
+      if (isMobileLayoutRef.current) {
+        setHasVisitedConfirmStep(true);
         setMobileStep('confirm');
       }
     },
@@ -1453,18 +1422,13 @@ export function AddFoodModal({
 
     setError(null);
 
-    if (useSimplifiedModal) {
-      upsertDraftItem(selectedFood, validGrams, editingDraftId);
-      setSelectedFood(null);
-      setEditingDraftId(null);
-      return;
-    }
-
     upsertDraftItem(selectedFood, validGrams, editingDraftId);
     setEditingDraftId(null);
 
     if (isMobileLayout && mobileStep === 'confirm') {
       setMobileStep('browse');
+    } else if (useSimplifiedModal) {
+      setSelectedFood(null);
     }
   }
 
@@ -1673,9 +1637,9 @@ export function AddFoodModal({
     }
   }
 
-  const showBrowseArea = useSimplifiedModal || !isMobileLayout || mobileStep === 'browse';
+  const showBrowseArea = !isMobileLayout || mobileStep === 'browse';
   const showConfirmArea =
-    !useSimplifiedModal && sourceFilter !== 'recipes' && (!isMobileLayout || mobileStep === 'confirm');
+    sourceFilter !== 'recipes' && (!isMobileLayout || mobileStep === 'confirm');
 
   const mealTargetSection =
     meals && onCreateMeal ? (
@@ -1759,7 +1723,6 @@ export function AddFoodModal({
 
   const isCreateFullscreen = createStep === 'choose' || createStep === 'food';
   const isImmersiveMobileDetail =
-    !useSimplifiedModal &&
     isMobileLayout &&
     mobileStep === 'confirm' &&
     Boolean(selectedFood) &&
@@ -1777,17 +1740,19 @@ export function AddFoodModal({
       hideHeader={isImmersiveMobileDetail || isCreateFullscreen}
       closeOnEscape={false}
       className={`${styles.modalDialog} ${useSimplifiedModal ? styles.modalDialogSimplified : ''} ${
+        isImmersiveMobileDetail ? styles.modalDialogImmersiveDetail : ''
+      } ${
         isCreateFullscreen ? styles.modalDialogFullscreenCreate : ''
       }`}
       onClose={handleRequestClose}
     >
       <div
         className={`${styles.modalInner} ${
-          useSimplifiedModal
-            ? styles.modalInnerSimplified
-            : isMobileLayout && mobileStep === 'browse'
-              ? styles.modalInnerMobileBrowse
-              : ''
+          useSimplifiedModal ? styles.modalInnerSimplified : ''
+        } ${
+          isMobileLayout && mobileStep === 'browse'
+            ? styles.modalInnerMobileBrowse
+            : ''
         }`}
       >
         {createStep === 'choose' ? (
@@ -2195,8 +2160,7 @@ export function AddFoodModal({
                 />
               )}
 
-              {!useSimplifiedModal &&
-                isMobileLayout &&
+              {isMobileLayout &&
                 hasVisitedConfirmStep &&
                 selectedFood &&
                 selectedDisplay &&
@@ -2301,7 +2265,7 @@ export function AddFoodModal({
 
                         <strong className={styles.healthScoreLabel}>{healthScore.label}</strong>
 
-                        {healthScore.tags.length > 0 && (
+                        {!useSimplifiedModal && healthScore.tags.length > 0 && (
                           <div className={styles.healthTagsRow}>
                             {healthScore.tags.map((tag) => (
                               <span key={tag} className={styles.healthTagPill}>
@@ -2329,6 +2293,16 @@ export function AddFoodModal({
                                 src="/assets/badges/verified-seal.png"
                                 alt="Verificado"
                                 title="Verificado"
+                                className={styles.verifiedSealImg}
+                                draggable={false}
+                              />
+                            )}
+                            {(selectedFood.source === 'ai_estimated' ||
+                              selectedFood.source === 'supplement') && (
+                              <img
+                                src="/assets/badges/ai-seal.png"
+                                alt="Estimado por IA"
+                                title="Estimado por IA"
                                 className={styles.verifiedSealImg}
                                 draggable={false}
                               />
@@ -2377,12 +2351,6 @@ export function AddFoodModal({
                             </button>
                           )}
                         </div>
-
-                        {selectedFood.source === 'supplement' && (
-                          <div className={styles.selectedMetaLine}>
-                            <span>Genérico · Estimativa</span>
-                          </div>
-                        )}
                       </div>
 
                       {preview && !preview.isLoggable && (
@@ -2430,7 +2398,22 @@ export function AddFoodModal({
 
                       <div className={styles.portionStrip}>
                         <div className={styles.portionStripTop}>
-                          <span className={styles.portionStripTitle}>Porção</span>
+                          <div className={styles.portionTitleGroup}>
+                            <span className={styles.portionStripTitle}>Porção</span>
+                            {isExclusiveHousehold && (
+                              <button
+                                type="button"
+                                className={styles.portionHelpBtn}
+                                aria-label="Guia de porções"
+                                title="Guia de porções"
+                                aria-expanded={showVisualGuide}
+                                aria-controls="household-visual-guide"
+                                onClick={() => setShowVisualGuide((open) => !open)}
+                              >
+                                <HelpCircle size={15} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                           {householdMeasures.length > 0 ? (
                             <div
                               className={styles.portionModeSwitch}
@@ -2469,14 +2452,84 @@ export function AddFoodModal({
 
                         {isExclusiveHousehold && activeHouseholdMeasure ? (
                           <div className={styles.householdSection}>
-                            <div className={styles.householdSummaryBar}>
-                              <div className={styles.householdSummaryText}>
-                                <strong className={styles.householdSummaryTitle}>
-                                  {activeHouseholdMeasure.label}
-                                </strong>
-                                <span className={styles.householdEstimateNote} aria-live="polite">
-                                  Estimativa: ~{formatNutrientValue(validGrams, selectedUnit)}
-                                </span>
+                            {showVisualGuide && (
+                              <div
+                                id="household-visual-guide"
+                                className={styles.visualGuideCard}
+                                role="note"
+                              >
+                                <div className={styles.visualGuideItem}>
+                                  <strong>Palma da mão:</strong> ~120 g (bife, filé ou posta média)
+                                </div>
+                                <div className={styles.visualGuideItem}>
+                                  <strong>Punho fechado:</strong> ~1 xícara ou escumadeira (arroz,
+                                  massa, legumes)
+                                </div>
+                                <div className={styles.visualGuideItem}>
+                                  <strong>Polegar:</strong> ~1 colher de sopa (pasta de amendoim,
+                                  azeite, requeijão)
+                                </div>
+                              </div>
+                            )}
+
+                            <div
+                              className={`${styles.simplifiedMeasureGrid} ${
+                                householdMeasures.length > 3
+                                  ? styles.simplifiedMeasureGridScroll
+                                  : styles.simplifiedMeasureGridThree
+                              }`}
+                              role="group"
+                              aria-label="Medidas caseiras calibradas"
+                            >
+                              {householdMeasures.map((measure) => {
+                                const isSelectedMeasure = activeHouseholdMeasure?.id === measure.id;
+                                return (
+                                  <button
+                                    key={measure.id}
+                                    type="button"
+                                    aria-pressed={isSelectedMeasure}
+                                    className={`${styles.simplifiedMeasurePill} ${
+                                      isSelectedMeasure ? styles.simplifiedMeasurePillActive : ''
+                                    }`}
+                                    onClick={() => {
+                                      setSelectedMeasureId(measure.id);
+                                      setMeasureMultiplier(1);
+                                      setMultiplierInput('1');
+                                      setGramsInput(String(measure.amount));
+                                      gramsTouchedRef.current = true;
+                                    }}
+                                  >
+                                    {isSelectedMeasure && (
+                                      <span className={styles.simplifiedMeasureCheck} aria-hidden="true">
+                                        <Check size={11} />
+                                      </span>
+                                    )}
+                                    <span className={styles.simplifiedMeasureLabel}>
+                                      {measure.label}
+                                    </span>
+                                    <span className={styles.simplifiedMeasureAmt}>
+                                      ({measure.amount} {measure.unit})
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div className={styles.multiplierQuickRow}>
+                              <div className={styles.multiplierQuickGroup}>
+                                {MEASURE_MULTIPLIERS.map((mult) => (
+                                  <button
+                                    key={mult}
+                                    type="button"
+                                    aria-pressed={measureMultiplier === mult}
+                                    className={`${styles.multiplierBtn} ${
+                                      measureMultiplier === mult ? styles.multiplierBtnActive : ''
+                                    }`}
+                                    onClick={() => applyMeasureMultiplier(mult)}
+                                  >
+                                    {mult}×
+                                  </button>
+                                ))}
                               </div>
 
                               <div className={styles.multiplierStepper}>
@@ -2553,87 +2606,9 @@ export function AddFoodModal({
                               </div>
                             </div>
 
-                            <div
-                              className={styles.householdChips}
-                              role="group"
-                              aria-label="Medidas caseiras calibradas"
-                            >
-                              {householdMeasures.map((measure) => {
-                                const isSelectedMeasure = activeHouseholdMeasure?.id === measure.id;
-                                return (
-                                  <button
-                                    key={measure.id}
-                                    type="button"
-                                    aria-pressed={isSelectedMeasure}
-                                    className={`${styles.householdChip} ${
-                                      isSelectedMeasure ? styles.householdChipActive : ''
-                                    }`}
-                                    onClick={() => {
-                                      setSelectedMeasureId(measure.id);
-                                      setMeasureMultiplier(1);
-                                      setMultiplierInput('1');
-                                      setGramsInput(String(measure.amount));
-                                      gramsTouchedRef.current = true;
-                                    }}
-                                  >
-                                    <span className={styles.householdChipLabel}>{measure.label}</span>
-                                    <span className={styles.householdChipAmount}>
-                                      {measure.amount} {measure.unit}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            <div className={styles.multiplierQuickRow}>
-                              <div className={styles.multiplierQuickGroup}>
-                                {MEASURE_MULTIPLIERS.map((mult) => (
-                                  <button
-                                    key={mult}
-                                    type="button"
-                                    aria-pressed={measureMultiplier === mult}
-                                    className={`${styles.multiplierBtn} ${
-                                      measureMultiplier === mult ? styles.multiplierBtnActive : ''
-                                    }`}
-                                    onClick={() => applyMeasureMultiplier(mult)}
-                                  >
-                                    {mult}×
-                                  </button>
-                                ))}
-                              </div>
-
-                              <button
-                                type="button"
-                                className={styles.visualGuideTrigger}
-                                aria-label="Guia de porções"
-                                aria-expanded={showVisualGuide}
-                                aria-controls="household-visual-guide"
-                                onClick={() => setShowVisualGuide((open) => !open)}
-                              >
-                                <HelpCircle size={13} aria-hidden="true" />
-                                Guia
-                              </button>
-                            </div>
-
-                            {showVisualGuide && (
-                              <div
-                                id="household-visual-guide"
-                                className={styles.visualGuideCard}
-                                role="note"
-                              >
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Palma da mão:</strong> ~120 g (bife, filé ou posta média)
-                                </div>
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Punho fechado:</strong> ~1 xícara ou escumadeira (arroz,
-                                  massa, legumes)
-                                </div>
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Polegar:</strong> ~1 colher de sopa (pasta de amendoim,
-                                  azeite, requeijão)
-                                </div>
-                              </div>
-                            )}
+                            <span className={styles.householdEstimateNote} aria-live="polite">
+                              Estimativa: ~{formatNutrientValue(validGrams, selectedUnit)}
+                            </span>
                           </div>
                         ) : (
                           <div className={styles.manualFocusBlock}>
@@ -2738,12 +2713,16 @@ export function AddFoodModal({
                                   refMax: 30,
                                   fillClass: styles.barFillFat,
                                 },
-                                {
-                                  label: 'Fibra',
-                                  val: preview.nutrients.fiberG,
-                                  refMax: 15,
-                                  fillClass: styles.barFillFiber,
-                                },
+                                ...(useSimplifiedModal
+                                  ? []
+                                  : [
+                                      {
+                                        label: 'Fibra',
+                                        val: preview.nutrients.fiberG,
+                                        refMax: 15,
+                                        fillClass: styles.barFillFiber,
+                                      },
+                                    ]),
                               ].map((row) => {
                                 const numVal = typeof row.val === 'number' ? row.val : 0;
                                 const pct = Math.min(100, Math.round((numVal / row.refMax) * 100));
@@ -2767,37 +2746,39 @@ export function AddFoodModal({
                             </div>
                           </div>
 
-                          <div className={styles.subNutrientsGrid}>
-                            <div className={styles.subNutrientCard}>
-                              <span className={styles.subNutrientLabel}>Gordura Sat.</span>
-                              <strong className={styles.subNutrientValue}>
-                                {preview.nutrients.saturatedFatG !== null &&
-                                preview.nutrients.saturatedFatG !== undefined
-                                  ? formatNutrientValue(preview.nutrients.saturatedFatG, 'g', 2)
-                                  : '—'}
-                              </strong>
+                          {!useSimplifiedModal && (
+                            <div className={styles.subNutrientsGrid}>
+                              <div className={styles.subNutrientCard}>
+                                <span className={styles.subNutrientLabel}>Gordura Sat.</span>
+                                <strong className={styles.subNutrientValue}>
+                                  {preview.nutrients.saturatedFatG !== null &&
+                                  preview.nutrients.saturatedFatG !== undefined
+                                    ? formatNutrientValue(preview.nutrients.saturatedFatG, 'g', 2)
+                                    : '—'}
+                                </strong>
+                              </div>
+                              <div className={styles.subNutrientCard}>
+                                <span className={styles.subNutrientLabel}>Açúcares</span>
+                                <strong className={styles.subNutrientValue}>
+                                  {preview.nutrients.sugarG !== null &&
+                                  preview.nutrients.sugarG !== undefined
+                                    ? formatNutrientValue(preview.nutrients.sugarG, 'g')
+                                    : '—'}
+                                </strong>
+                              </div>
+                              <div className={styles.subNutrientCard}>
+                                <span className={styles.subNutrientLabel}>Sódio</span>
+                                <strong className={styles.subNutrientValue}>
+                                  {preview.nutrients.sodiumMg !== null &&
+                                  preview.nutrients.sodiumMg !== undefined
+                                    ? formatNutrientValue(preview.nutrients.sodiumMg, 'mg')
+                                    : '—'}
+                                </strong>
+                              </div>
                             </div>
-                            <div className={styles.subNutrientCard}>
-                              <span className={styles.subNutrientLabel}>Açúcares</span>
-                              <strong className={styles.subNutrientValue}>
-                                {preview.nutrients.sugarG !== null &&
-                                preview.nutrients.sugarG !== undefined
-                                  ? formatNutrientValue(preview.nutrients.sugarG, 'g')
-                                  : '—'}
-                              </strong>
-                            </div>
-                            <div className={styles.subNutrientCard}>
-                              <span className={styles.subNutrientLabel}>Sódio</span>
-                              <strong className={styles.subNutrientValue}>
-                                {preview.nutrients.sodiumMg !== null &&
-                                preview.nutrients.sodiumMg !== undefined
-                                  ? formatNutrientValue(preview.nutrients.sodiumMg, 'mg')
-                                  : '—'}
-                              </strong>
-                            </div>
-                          </div>
+                          )}
 
-                          {micronutrientDailyValues.length > 0 && (
+                          {!useSimplifiedModal && micronutrientDailyValues.length > 0 && (
                             <section
                               className={styles.microSection}
                               aria-label="Vitaminas e minerais (% VD)"
@@ -2878,13 +2859,15 @@ export function AddFoodModal({
                       <div className={styles.detailFooterRow}>
                         <Button
                           type="submit"
-                          variant="secondary"
+                          variant={draftItems.length > 0 ? 'primary' : 'secondary'}
                           aria-label="Incluir na listinha"
-                          className={styles.detailBatchBtn}
+                          className={`${styles.detailBatchBtn} ${
+                            draftItems.length > 0 ? styles.detailPrimaryBtn : ''
+                          }`}
                           disabled={saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
                         >
                           <Plus size={14} aria-hidden="true" />
-                          Listinha
+                          {draftItems.length > 0 ? 'Incluir na listinha' : 'Listinha'}
                         </Button>
 
                         {draftItems.length === 0 && (
@@ -2921,357 +2904,8 @@ export function AddFoodModal({
           )}
         </div>
 
-        {useSimplifiedModal && !showQuickCreate && selectedFood && selectedDisplay && (
-          <form
-            className={`${styles.simplifiedDrawer} ${
-              showVisualGuide && isExclusiveHousehold ? styles.simplifiedDrawerGuideOpen : ''
-            }`}
-            style={
-              drawerDragOffsetY > 0
-                ? { transform: `translateY(${drawerDragOffsetY}px)`, transition: 'none' }
-                : undefined
-            }
-            onSubmit={handleSubmit}
-            aria-label="Selecionar porção e confirmar"
-            noValidate
-          >
-            <div
-              className={styles.simplifiedDrawerDragArea}
-              onTouchStart={(event) => {
-                drawerTouchStartYRef.current = event.touches[0]?.clientY ?? null;
-                setDrawerDragOffsetY(0);
-              }}
-              onTouchMove={(event) => {
-                if (drawerTouchStartYRef.current === null) return;
-                const deltaY = (event.touches[0]?.clientY ?? 0) - drawerTouchStartYRef.current;
-                if (deltaY > 0) {
-                  setDrawerDragOffsetY(Math.min(140, deltaY));
-                }
-              }}
-              onTouchEnd={() => {
-                if (drawerDragOffsetY >= 55) {
-                  setSelectedFood(null);
-                }
-                drawerTouchStartYRef.current = null;
-                setDrawerDragOffsetY(0);
-              }}
-            >
-              <button
-                type="button"
-                className={styles.simplifiedDrawerHandleBtn}
-                aria-label="Recolher seleção de porção"
-                onClick={() => setSelectedFood(null)}
-              >
-                <span className={styles.simplifiedDrawerHandle} aria-hidden="true" />
-              </button>
-
-              <div className={styles.simplifiedDrawerHeader}>
-                <strong className={styles.simplifiedDrawerTitle}>
-                  Porção para {selectedDisplay.primaryName}
-                </strong>
-                <div className={styles.simplifiedDrawerHeaderActions}>
-                  {favoriteService && (
-                    <button
-                      type="button"
-                      className={`${styles.simplifiedFavoriteBtn} ${
-                        favoriteKeys.has(
-                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
-                        )
-                          ? styles.favoriteBtnActive
-                          : ''
-                      }`}
-                      aria-pressed={favoriteKeys.has(
-                        buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
-                      )}
-                      aria-label={
-                        favoriteKeys.has(
-                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
-                        )
-                          ? `Remover ${selectedDisplay.primaryName} dos favoritos`
-                          : `Adicionar ${selectedDisplay.primaryName} aos favoritos`
-                      }
-                      title={
-                        favoriteKeys.has(
-                          buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
-                        )
-                          ? 'Remover dos favoritos'
-                          : 'Salvar nos favoritos'
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void handleToggleFavorite(selectedFood);
-                      }}
-                    >
-                      <Star
-                        size={17}
-                        fill={
-                          favoriteKeys.has(
-                            buildFoodFavoriteKey(selectedFood.source, selectedFood.id),
-                          )
-                            ? 'currentColor'
-                            : 'none'
-                        }
-                        aria-hidden="true"
-                      />
-                    </button>
-                  )}
-                  {householdMeasures.length > 0 && (
-                    <button
-                      type="button"
-                      aria-pressed={householdEnabled}
-                      className={`${styles.simplifiedModeQuickBtn} ${
-                        householdEnabled ? styles.simplifiedModeQuickBtnActive : ''
-                      }`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleToggleHouseholdMode();
-                      }}
-                    >
-                      <Scale size={13} aria-hidden="true" />
-                      <span>{householdEnabled ? 'Caseira' : selectedUnit}</span>
-                    </button>
-                  )}
-                  {isExclusiveHousehold && (
-                    <button
-                      type="button"
-                      className={styles.visualGuideTrigger}
-                      aria-expanded={showVisualGuide}
-                      aria-controls="simplified-visual-guide"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setShowVisualGuide((open) => !open);
-                      }}
-                    >
-                      Guia de porções
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {error && (
-              <div className={styles.alertError} role="alert">
-                {error}
-              </div>
-            )}
-
-            {showVisualGuide && isExclusiveHousehold && (
-              <div id="simplified-visual-guide" className={styles.visualGuideCard} role="note">
-                <div className={styles.visualGuideItem}>
-                  <strong>Palma da mão:</strong> ~120 g (bife/filé médio)
-                </div>
-                <div className={styles.visualGuideItem}>
-                  <strong>Punho fechado:</strong> ~1 xícara ou escumadeira
-                </div>
-                <div className={styles.visualGuideItem}>
-                  <strong>Polegar:</strong> ~1 colher de sopa
-                </div>
-              </div>
-            )}
-
-            {preview && !preview.isLoggable ? (
-              <div className={styles.alertWarning} role="alert">
-                <span>
-                  Este item não possui dados nutricionais completos na fonte. Escolha outro
-                  equivalente.
-                </span>
-              </div>
-            ) : isExclusiveHousehold ? (
-              <>
-                <div
-                  className={`${styles.simplifiedMeasureGrid} ${
-                    householdMeasures.length > 3
-                      ? styles.simplifiedMeasureGridScroll
-                      : styles.simplifiedMeasureGridThree
-                  }`}
-                  role="group"
-                  aria-label="Medidas caseiras calibradas"
-                >
-                  {householdMeasures.map((measure) => {
-                    const isSelectedMeasure = activeHouseholdMeasure?.id === measure.id;
-                    return (
-                      <button
-                        key={measure.id}
-                        type="button"
-                        aria-pressed={isSelectedMeasure}
-                        className={`${styles.simplifiedMeasurePill} ${
-                          isSelectedMeasure ? styles.simplifiedMeasurePillActive : ''
-                        }`}
-                        onClick={() => {
-                          setSelectedMeasureId(measure.id);
-                          setMeasureMultiplier(1);
-                          setMultiplierInput('1');
-                          setGramsInput(String(measure.amount));
-                          gramsTouchedRef.current = true;
-                        }}
-                      >
-                        {isSelectedMeasure && (
-                          <span className={styles.simplifiedMeasureCheck} aria-hidden="true">
-                            <Check size={11} />
-                          </span>
-                        )}
-                        <span className={styles.simplifiedMeasureLabel}>{measure.label}</span>
-                        <span className={styles.simplifiedMeasureAmt}>
-                          ({measure.amount} {measure.unit})
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeHouseholdMeasure && (
-                  <div
-                    className={styles.simplifiedQtyRow}
-                    role="group"
-                    aria-label="Multiplicador da medida caseira"
-                  >
-                    <span className={styles.simplifiedQtyLabel}>Qtd.</span>
-                    <div className={styles.simplifiedQtyControls}>
-                      <div className={styles.multiplierQuickGroup}>
-                        {MEASURE_MULTIPLIERS.map((mult) => (
-                          <button
-                            key={mult}
-                            type="button"
-                            aria-pressed={measureMultiplier === mult}
-                            className={`${styles.multiplierBtn} ${
-                              measureMultiplier === mult ? styles.multiplierBtnActive : ''
-                            }`}
-                            onClick={() => applyMeasureMultiplier(mult)}
-                          >
-                            {mult}×
-                          </button>
-                        ))}
-                      </div>
-                      <div className={styles.multiplierStepper}>
-                        <button
-                          type="button"
-                          className={styles.stepperBtn}
-                          aria-label="Diminuir porções"
-                          disabled={measureMultiplier <= MIN_MEASURE_MULTIPLIER}
-                          onClick={() =>
-                            applyMeasureMultiplier(
-                              measureMultiplier <= 1
-                                ? measureMultiplier - 0.5
-                                : measureMultiplier - 1,
-                            )
-                          }
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          enterKeyHint="done"
-                          min={MIN_MEASURE_MULTIPLIER}
-                          max={MAX_MEASURE_MULTIPLIER}
-                          step="0.5"
-                          aria-label="Quantidade de porções"
-                          className={styles.multiplierInput}
-                          value={multiplierInput}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            setMultiplierInput(raw);
-                            const parsed = Number(raw.replace(',', '.'));
-                            if (
-                              Number.isFinite(parsed) &&
-                              parsed >= MIN_MEASURE_MULTIPLIER &&
-                              parsed <= MAX_MEASURE_MULTIPLIER
-                            ) {
-                              setMeasureMultiplier(parsed);
-                              setGramsInput(
-                                String(
-                                  Math.max(1, Math.round(activeHouseholdMeasure.amount * parsed)),
-                                ),
-                              );
-                              gramsTouchedRef.current = true;
-                            }
-                          }}
-                          onBlur={() => {
-                            const parsed = Number(multiplierInput.replace(',', '.'));
-                            if (!Number.isFinite(parsed) || parsed < MIN_MEASURE_MULTIPLIER) {
-                              applyMeasureMultiplier(1);
-                            } else {
-                              applyMeasureMultiplier(parsed);
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className={styles.stepperBtn}
-                          aria-label="Aumentar porções"
-                          disabled={measureMultiplier >= MAX_MEASURE_MULTIPLIER}
-                          onClick={() =>
-                            applyMeasureMultiplier(
-                              measureMultiplier < 1
-                                ? measureMultiplier + 0.5
-                                : measureMultiplier + 1,
-                            )
-                          }
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className={styles.simplifiedManualRow}>
-                <Input
-                  label="Quantidade consumida"
-                  type="number"
-                  inputMode="decimal"
-                  enterKeyHint="done"
-                  min={1}
-                  max={5000}
-                  step="1"
-                  unit={selectedUnit}
-                  value={gramsInput}
-                  onChange={(e) => {
-                    setGramsInput(e.target.value);
-                    gramsTouchedRef.current = true;
-                  }}
-                  required
-                />
-                {selectedFood.servingGrams !== null && (
-                  <button
-                    type="button"
-                    className={`${styles.quickBtn} ${
-                      validGrams === selectedFood.servingGrams ? styles.quickBtnActive : ''
-                    }`}
-                    onClick={() => {
-                      setGramsInput(String(selectedFood.servingGrams));
-                      gramsTouchedRef.current = true;
-                    }}
-                  >
-                    {selectedFood.servingLabel ?? '1 porção'} ({selectedFood.servingGrams}{' '}
-                    {selectedUnit})
-                  </button>
-                )}
-              </div>
-            )}
-
-            <p className={styles.simplifiedEstimateLine} aria-live="polite">
-              Estimativa: ~{formatNutrientValue(validGrams, selectedUnit)}
-              {preview && typeof preview.nutrients.kcal === 'number'
-                ? ` · ${Math.round(preview.nutrients.kcal).toLocaleString('pt-BR')} kcal`
-                : ''}
-            </p>
-
-            <button
-              type="submit"
-              className={styles.simplifiedConfirmBtn}
-              disabled={saving || validGrams <= 0 || Boolean(preview && !preview.isLoggable)}
-            >
-              <CheckCircle2 size={19} aria-hidden="true" />
-              <span>{editingDraftId ? 'Atualizar na listinha' : 'Incluir na listinha'}</span>
-            </button>
-          </form>
-        )}
-
         {!showQuickCreate &&
           draftItems.length > 0 &&
-          !(useSimplifiedModal && selectedFood) &&
           !isImmersiveMobileDetail && (
           <div className={styles.batchDock} aria-label="Listinha de alimentos selecionados">
             {reviewListOpen && (

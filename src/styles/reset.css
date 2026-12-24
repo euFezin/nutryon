@@ -7,6 +7,7 @@
 html {
   font-size: 16px;
   color-scheme: dark;
+  background-color: var(--color-bg-base);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   touch-action: manipulation;

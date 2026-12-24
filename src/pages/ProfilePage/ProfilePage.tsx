@@ -59,6 +59,7 @@ export function ProfilePage() {
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     );
     const habitService = new DailyHabitService(
       repositories.dailyHabits,

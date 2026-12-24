@@ -152,16 +152,22 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     const riceSimpleOption = (
       await within(addDialog).findAllByRole('option', { name: /Arroz cozido/i }, { timeout: 3000 })
     )[0];
-    // Tocar seleciona e abre gaveta; tocar novamente fecha; tocar outra vez reabre
+    // Tocar abre tela cheia de detalhe do alimento no Modo Simplificado (sem tags abaixo do score, sem fibra/subnutrientes/vitaminas)
     fireEvent.click(riceSimpleOption);
-    expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
-    fireEvent.click(riceSimpleOption);
-    expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
-    fireEvent.click(riceSimpleOption);
+    expect(within(addDialog).getByText(/Score de saúde/i)).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /Voltar aos resultados/i })).toBeInTheDocument();
+    expect(within(addDialog).queryByText(/Baixo em sódio/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/Baixa gordura sat\./i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/^Fibra$/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/^Gordura Sat\.$/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/^Açúcares$/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/^Sódio$/i)).not.toBeInTheDocument();
+    expect(within(addDialog).queryByText(/Vitaminas e minerais/i)).not.toBeInTheDocument();
 
-    // Gaveta ancorada exibe medidas caseiras sem campo manual de gramas, toggle rápido Caseira/g, botão de favoritar e CTA "Incluir na listinha"
+    // Exibe 3 cards lado a lado + multiplicador e oculta campo manual enquanto Caseira estiver ativo
     expect(within(addDialog).queryByLabelText(/Quantidade consumida/i)).not.toBeInTheDocument();
-    expect(within(addDialog).getByText(/Porção para/i)).toBeInTheDocument();
+    expect(within(addDialog).getByRole('group', { name: /Medidas caseiras calibradas/i })).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: /^Caseira$/i })).toHaveAttribute('aria-pressed', 'true');
     const favBtn = within(addDialog).getByRole('button', { name: /Adicionar .* aos favoritos/i });
     fireEvent.click(favBtn);
     expect(
@@ -169,8 +175,8 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     ).toBeInTheDocument();
     fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
 
-    // Gaveta fecha, modal permanece aberta com barra fixa inferior e só fecha ao confirmar lote
-    expect(within(addDialog).queryByText(/Porção para/i)).not.toBeInTheDocument();
+    // Volta para a busca com barra fixa inferior e só fecha ao confirmar lote
+    expect(within(addDialog).queryByText(/Score de saúde/i)).not.toBeInTheDocument();
     expect(within(addDialog).getByRole('button', { name: /1 item ·/i })).toBeInTheDocument();
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));
     await waitFor(() => {
@@ -307,10 +313,10 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     )[0];
     fireEvent.click(riceOption);
 
-    // Com porções caseiras desligadas, a gaveta exibe entrada direta em gramas (e sem guia de porções) e permite religar em 1 toque
-    expect(within(addDialog).getByLabelText(/Quantidade/i)).toBeInTheDocument();
+    // Com porções caseiras desligadas, o detalhe abre em modo Manual (sem guia de porções) e permite religar Caseira em 1 toque
+    expect(within(addDialog).getByLabelText(/Quantidade consumida/i)).toBeInTheDocument();
     expect(within(addDialog).queryByRole('button', { name: /Guia de porções/i })).not.toBeInTheDocument();
-    fireEvent.click(within(addDialog).getByRole('button', { name: /^g$/i }));
+    fireEvent.click(within(addDialog).getByRole('button', { name: /^Caseira$/i }));
     expect(within(addDialog).getByRole('button', { name: /Guia de porções/i })).toBeInTheDocument();
     fireEvent.click(within(addDialog).getByRole('button', { name: /Incluir na listinha/i }));
     fireEvent.click(within(addDialog).getByRole('button', { name: /Adicionar à refeição/i }));

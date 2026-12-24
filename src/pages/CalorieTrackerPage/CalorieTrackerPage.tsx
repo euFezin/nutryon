@@ -145,12 +145,14 @@ export function CalorieTrackerPage() {
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.mealLogs,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
 
@@ -167,6 +169,7 @@ export function CalorieTrackerPage() {
         repositories.customFoods,
         repositories.mealLogs,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.savedMeals,
@@ -174,6 +177,7 @@ export function CalorieTrackerPage() {
       repositories.customFoods,
       repositories.mealLogs,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
 
@@ -184,12 +188,14 @@ export function CalorieTrackerPage() {
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.preferences,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
 

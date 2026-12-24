@@ -1269,8 +1269,8 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
   const originalName = input.name;
   const prepInfo = detectPreparationInfo(originalName, input.preparation);
 
-  // Alimentos personalizados e suplementos genéricos: preserva integralmente o nome curado
-  if (input.source === 'custom' || input.source === 'supplement') {
+  // Alimentos personalizados, suplementos legados e itens estimados por IA: preserva integralmente o nome curado
+  if (input.source === 'custom' || input.source === 'supplement' || input.source === 'ai_estimated') {
     const trimmedName = originalName.trim();
     const notes = input.brandOrNotes?.trim() || null;
     return {
@@ -1280,7 +1280,7 @@ function computeFoodDisplay(input: FoodPresentationInput): FoodDisplayInfo {
       originalName,
       isPreparedComposite: false,
       preparationState: input.source === 'supplement' ? 'neutral' : prepInfo.state,
-      preparationLabel: null,
+      preparationLabel: input.source === 'ai_estimated' ? prepInfo.label : null,
     };
   }
 

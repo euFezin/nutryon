@@ -87,7 +87,13 @@ const VALID_MACRO_MODES = new Set<MacroCustomizationMode>([
   'grams',
   'grams_locked_calories',
 ]);
-const VALID_FOOD_SOURCES = new Set<FoodSource>(['taco', 'tbca', 'supplement', 'custom']);
+const VALID_FOOD_SOURCES = new Set<FoodSource>([
+  'taco',
+  'tbca',
+  'ai_estimated',
+  'supplement',
+  'custom',
+]);
 const VALID_EXERCISE_SOURCES = new Set<ExerciseSource>(['compendium_2024', 'custom']);
 const VALID_EXERCISE_WEIGHT_SOURCES = new Set<ExerciseWeightSource>([
   'weight_log',

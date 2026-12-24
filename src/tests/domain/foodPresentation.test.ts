@@ -254,7 +254,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
     ).toBeNull();
   });
 
-  it('audita invariantes conservadores sobre todos os 2.986 alimentos reais (TACO + TBCA)', () => {
+  it('audita invariantes conservadores sobre todos os 2.646 alimentos curados (TACO + TBCA)', () => {
     const tacoItems = tacoRaw as TacoFood[];
     const tbcaPayload = tbcaRaw as unknown as {
       rows: Array<[string, string, number, string | null]>;
@@ -273,7 +273,7 @@ describe('foodPresentation (formatação conservadora e não destrutiva)', () =>
       })),
     ];
 
-    expect(allInputs.length).toBe(2986);
+    expect(allInputs.length).toBe(2646);
 
     for (const item of allInputs) {
       const display = formatFoodDisplay(item);

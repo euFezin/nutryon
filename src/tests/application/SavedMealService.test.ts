@@ -118,10 +118,10 @@ describe('SavedMealService', () => {
     expect(await savedMealService.listByUser(userA.id)).toHaveLength(0);
   });
 
-  it('suporta suplementos genéricos em refeições salvas, preservando foodSource supplement ao criar e aplicar', async () => {
+  it('suporta suplementos migrados em refeições salvas, preservando compatibilidade com foodSource supplement ao criar e aplicar', async () => {
     const created = await savedMealService.create('user-1', {
       name: 'Shake pós-treino',
-      notes: 'Whey genérico com banana',
+      notes: 'Whey com banana',
       items: [
         { foodId: 'supp-wpc', foodSource: 'supplement', grams: 30 },
         { foodId: 'taco-1', foodSource: 'taco', grams: 100 },
@@ -129,7 +129,7 @@ describe('SavedMealService', () => {
     });
 
     expect(created.items).toHaveLength(2);
-    expect(created.items[0].foodSource).toBe('supplement');
+    expect(created.items[0].foodSource).toBe('ai_estimated');
     expect(created.items[0].foodName).toBe('Whey Protein Concentrado (WPC)');
 
     // Aplica ao lanche com multiplicador 1.5x (30 g -> 45 g)
@@ -143,7 +143,7 @@ describe('SavedMealService', () => {
     const snack = appliedLog.meals.find((m) => m.id === 'meal-snack')!;
     expect(snack.items).toHaveLength(2);
     expect(snack.items[0].foodId).toBe('supp-wpc');
-    expect(snack.items[0].foodSource).toBe('supplement');
+    expect(snack.items[0].foodSource).toBe('ai_estimated');
     expect(snack.items[0].grams).toBe(45);
     expect(snack.items[0].kcal).toBe(181.8);
 
@@ -156,7 +156,7 @@ describe('SavedMealService', () => {
       },
       'Shake reforçado',
     );
-    expect(clonedFromSection.items[0].foodSource).toBe('supplement');
+    expect(clonedFromSection.items[0].foodSource).toBe('ai_estimated');
     expect(clonedFromSection.items[0].foodId).toBe('supp-wpc');
 
     // Cria uma receita que rende 4 porções e lança 1 porção (1/4 de cada ingrediente)

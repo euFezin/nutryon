@@ -104,7 +104,7 @@ describe('CalorieTrackerService.listRecentCatalogFoods (Etapa 3 — v1.16.0)', (
     expect(recentsA.map((r) => `${r.food.source}:${r.food.id}`)).toEqual([
       'taco:taco-53',
       `custom:${customActive.id}`,
-      'supplement:supp-wpc',
+      'ai_estimated:supp-wpc',
     ]);
     expect(recentsA[0].lastGrams).toBe(75);
     expect(recentsA[0].lastUsedDate).toBe('2026-12-14');

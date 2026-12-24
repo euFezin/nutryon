@@ -368,6 +368,20 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       expect(await screen.findByText(/\/10 grupos/i)).toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'Recuperação' })).not.toBeInTheDocument();
       expect(screen.queryByText('Peitoral médio e superior')).not.toBeInTheDocument();
+
+      // Detalhes do exercício no Modo Simplificado ocultam pill MET, Fator MET e os 3 cards inferiores
+      fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
+      const simpleLogDialog = await screen.findByRole('dialog');
+      fireEvent.click(within(simpleLogDialog).getAllByRole('option')[0]);
+
+      expect(within(simpleLogDialog).getByText('Gasto por minuto')).toBeInTheDocument();
+      expect(within(simpleLogDialog).getByText('Duração total')).toBeInTheDocument();
+      expect(within(simpleLogDialog).getByText('Nível de esforço')).toBeInTheDocument();
+      expect(within(simpleLogDialog).queryByText(/\bMET\b/i)).not.toBeInTheDocument();
+      expect(within(simpleLogDialog).queryByText(/Fator MET/i)).not.toBeInTheDocument();
+      expect(within(simpleLogDialog).queryByText(/Batimento Est\./i)).not.toBeInTheDocument();
+      expect(within(simpleLogDialog).queryByText(/^Impacto$/i)).not.toBeInTheDocument();
+      expect(within(simpleLogDialog).queryByText(/^Tipo$/i)).not.toBeInTheDocument();
     } finally {
       Object.defineProperty(window, 'matchMedia', {
         writable: true,

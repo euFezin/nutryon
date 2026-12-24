@@ -122,7 +122,9 @@ describe('CalorieTrackerService', () => {
     expect(meta.items).toHaveLength(5);
     expect(meta.tacoMatches).toBeGreaterThan(0);
     expect(meta.tbcaMatches).toBeGreaterThan(0);
-    expect(meta.totalMatches).toBe(meta.tacoMatches + meta.tbcaMatches + meta.customMatches);
+    expect(meta.totalMatches).toBe(
+      meta.tacoMatches + meta.tbcaMatches + meta.aiMatches + meta.customMatches,
+    );
     expect(meta.hasMore).toBe(meta.totalMatches > 5);
   });
 
@@ -254,15 +256,15 @@ describe('CalorieTrackerService', () => {
     expect(arrozBrancoRes.items[0]?.name.toLowerCase()).toContain('cozid');
     expect(arrozBrancoRes.items[0]?.name.toLowerCase()).not.toContain('cru');
 
-    // Preparo contextual nos 2.986 alimentos reais: cozido/grelhado acima de cru
-    const [arrozInt, feijao, peito, patinho, batataDoce, ovo, arrozCru] = await Promise.all([
+    // Preparo contextual após remoção de crus não comestíveis: cozido/grelhado e itens crus válidos (ex.: aveia crua)
+    const [arrozInt, feijao, peito, patinho, batataDoce, ovo, aveiaCrua] = await Promise.all([
       service.searchCatalogWithMeta('user-1', { query: 'arroz integral', source: 'all', limit: 5 }),
       service.searchCatalogWithMeta('user-1', { query: 'feijão carioca', source: 'all', limit: 5 }),
       service.searchCatalogWithMeta('user-1', { query: 'peito de frango', source: 'all', limit: 5 }),
       service.searchCatalogWithMeta('user-1', { query: 'patinho', source: 'all', limit: 5 }),
       service.searchCatalogWithMeta('user-1', { query: 'batata doce', source: 'all', limit: 5 }),
       service.searchCatalogWithMeta('user-1', { query: 'ovo', source: 'all', limit: 5 }),
-      service.searchCatalogWithMeta('user-1', { query: 'arroz integral cru', source: 'all', limit: 5 }),
+      service.searchCatalogWithMeta('user-1', { query: 'aveia crua', source: 'all', limit: 5 }),
     ]);
 
     expect(arrozInt.items[0]?.name.toLowerCase()).toContain('cozid');
@@ -277,7 +279,8 @@ describe('CalorieTrackerService', () => {
     expect(patinho.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
     expect(batataDoce.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
     expect(ovo.items[0]?.name.toLowerCase()).not.toMatch(/\bcru[ao]?\b/);
-    expect(arrozCru.items[0]?.name.toLowerCase()).toMatch(/\bcru[ao]?\b/);
+    expect(aveiaCrua.items[0]?.name.toLowerCase()).toMatch(/\bcru[ao]?\b/);
+    expect(await bundle.repositories.foodCatalog.getById('taco-2')).toBeNull();
 
     // Eliminação de ruído por substring ("mel" sem "vermelho"; "maçã" acima de "macarrão")
     const melRes = await service.searchCatalogWithMeta('user-1', {
@@ -347,17 +350,21 @@ describe('CalorieTrackerService', () => {
     expect(afterRecovery.meals.find((m) => m.id === 'meal-lunch')?.items).toHaveLength(2);
   });
 
-  it('integra os 5 suplementos genéricos na busca, coexistindo com personalizados e registrando/editando no diário', async () => {
-    // Filtro exclusivo de suplementos retorna os 5 itens auditados
-    const onlySupps = await service.searchCatalogWithMeta('user-1', {
-      source: 'supplement',
-      limit: 20,
+  it('integra os suplementos migrados para ai_estimated na busca, coexistindo com personalizados e registrando/editando no diário', async () => {
+    // Filtro exclusivo de estimativas IA (source === 'ai_estimated' e compatibilidade source === 'supplement')
+    const onlyAi = await service.searchCatalogWithMeta('user-1', {
+      source: 'ai_estimated',
+      limit: 500,
     });
-    expect(onlySupps.supplementMatches).toBe(5);
-    expect(onlySupps.totalMatches).toBe(5);
-    expect(onlySupps.items.every((item) => item.source === 'supplement' && item.isGenericEstimate)).toBe(
-      true,
-    );
+    expect(onlyAi.aiMatches).toBe(433);
+    expect(onlyAi.totalMatches).toBe(433);
+    expect(onlyAi.items.every((item) => item.source === 'ai_estimated')).toBe(true);
+
+    const legacySuppFilter = await service.searchCatalogWithMeta('user-1', {
+      source: 'supplement',
+      limit: 300,
+    });
+    expect(legacySuppFilter.supplementMatches).toBe(5);
 
     // Busca unificada por "whey" retorna WPC, WPI e WPH; produto personalizado do usuário coexiste com prioridade
     const now = new Date().toISOString();
@@ -380,14 +387,14 @@ describe('CalorieTrackerService', () => {
       limit: 10,
     });
     expect(wheySearch.customMatches).toBe(1);
-    expect(wheySearch.supplementMatches).toBe(3);
+    expect(wheySearch.aiMatches).toBeGreaterThanOrEqual(3);
     expect(wheySearch.totalMatches).toBe(
       wheySearch.tacoMatches +
         wheySearch.tbcaMatches +
-        wheySearch.supplementMatches +
+        wheySearch.aiMatches +
         wheySearch.customMatches,
     );
-    // Personalizado do usuário aparece no topo sem ocultar os genéricos
+    // Personalizado do usuário aparece no topo sem ocultar os estimados por IA
     expect(wheySearch.items[0]?.id).toBe('custom-whey-meu');
     expect(wheySearch.items.some((item) => item.id === 'supp-wpc')).toBe(true);
     expect(wheySearch.items.some((item) => item.id === 'supp-wpi')).toBe(true);
@@ -403,11 +410,11 @@ describe('CalorieTrackerService', () => {
     expect(albuminaRes.items[0]?.id).toBe('supp-albumina');
     expect(hiperRes.items[0]?.id).toBe('supp-hipercalorico');
 
-    // Categorias incluem "Suplementos (genéricos)" quando source é 'all' ou 'supplement'
-    const suppCats = await service.listCategoriesBySource('user-1', 'supplement');
-    expect(suppCats).toEqual(['Suplementos (genéricos)']);
+    // Categorias de estimativas IA incluem "Industrializados e suplementos"
+    const aiCats = await service.listCategoriesBySource('user-1', 'ai_estimated');
+    expect(aiCats).toContain('Industrializados e suplementos');
 
-    // Registro no diário alimentar + edição de gramas preservando foodSource === 'supplement'
+    // Registro no diário alimentar + edição de gramas com foodSource === 'ai_estimated'
     const afterAdd = await service.addFoodToMeal(
       'user-1',
       '2026-12-10',
@@ -417,7 +424,7 @@ describe('CalorieTrackerService', () => {
     );
     const snack = afterAdd.meals.find((m) => m.id === 'meal-snack')!;
     expect(snack.items).toHaveLength(1);
-    expect(snack.items[0].foodSource).toBe('supplement');
+    expect(snack.items[0].foodSource).toBe('ai_estimated');
     expect(snack.items[0].grams).toBe(30);
     expect(snack.items[0].kcal).toBe(121.2);
     expect(snack.items[0].proteinG).toBe(20.8);
@@ -430,7 +437,7 @@ describe('CalorieTrackerService', () => {
       45,
     );
     const editedItem = afterEdit.meals.find((m) => m.id === 'meal-snack')!.items[0];
-    expect(editedItem.foodSource).toBe('supplement');
+    expect(editedItem.foodSource).toBe('ai_estimated');
     expect(editedItem.grams).toBe(45);
     expect(editedItem.kcal).toBe(181.8);
     expect(editedItem.proteinG).toBe(31.1);
@@ -501,8 +508,8 @@ describe('CalorieTrackerService', () => {
     for (const copied of todayBreakfast.items.slice(1)) {
       expect(yesterdayIds.has(copied.id)).toBe(false);
     }
-    // Suplemento e fallback de personalizado excluído preservados
-    expect(todayBreakfast.items.some((i) => i.foodSource === 'supplement' && i.grams === 30)).toBe(true);
+    // Suplemento migrado para ai_estimated e fallback de personalizado excluído preservados
+    expect(todayBreakfast.items.some((i) => i.foodId === 'supp-wpc' && i.grams === 30)).toBe(true);
     expect(
       todayBreakfast.items.some(
         (i) => i.foodId === 'custom-temp-copy' && i.grams === 60 && i.kcal === 150,

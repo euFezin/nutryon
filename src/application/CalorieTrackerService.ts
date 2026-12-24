@@ -1,13 +1,13 @@
 import { enrichLegacyMealLogsQuality } from '@/application/legacyMealQualityEnricher';
+import {
+  getDefaultAiCatalog,
+  inferFoodSource,
+  resolveCatalogFoodFromSources,
+} from '@/application/resolveCatalogFood';
 import { CustomFoodService } from '@/application/CustomFoodService';
 import {
-  GENERIC_SUPPLEMENT_CATEGORY,
-  GENERIC_SUPPLEMENTS,
-  getGenericSupplementById,
-} from '@/data/supplements/genericSupplements';
-import {
+  aiFoodToCatalogFood,
   customFoodToCatalogFood,
-  genericSupplementToCatalogFood,
   tacoFoodToCatalogFood,
   tbcaFoodToCatalogFood,
   type CustomFoodDraftInput,
@@ -18,7 +18,6 @@ import {
   compareScoredFoodEntries,
   getCatalogFoodIndexEntry,
   indexCustomFood,
-  indexGenericSupplement,
   matchesFoodSearchEntry,
   parseFoodSearchQuery,
   scoreFoodSearchEntry,
@@ -38,6 +37,7 @@ import type {
   TacoFood,
 } from '@/domain/types';
 import type {
+  AiFoodCatalogRepository,
   CustomFoodRepository,
   FoodCatalogRepository,
   FoodSearchOptions,
@@ -68,6 +68,7 @@ export interface UnifiedCatalogSearchResult {
   totalMatches: number;
   tacoMatches: number;
   tbcaMatches: number;
+  aiMatches: number;
   supplementMatches: number;
   customMatches: number;
   hasMore: boolean;
@@ -115,19 +116,12 @@ const MIN_MEAL_NAME_LENGTH = 2;
 const MAX_MEAL_NAME_LENGTH = 60;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
-function inferFoodSource(foodId: string, explicit?: FoodSource): FoodSource {
-  if (explicit) return explicit;
-  if (foodId.startsWith('custom-')) return 'custom';
-  if (foodId.startsWith('supp-')) return 'supplement';
-  if (foodId.startsWith('tbca-')) return 'tbca';
-  return 'taco';
-}
-
 export class CalorieTrackerService {
   private readonly mealLogs: MealLogRepository;
   private readonly foodCatalog: FoodCatalogRepository;
   private readonly customFoods?: CustomFoodRepository;
   private readonly tbcaCatalog?: TbcaCatalogRepository;
+  private readonly aiCatalog: AiFoodCatalogRepository;
   private readonly pendingMutations = new Map<string, Promise<unknown>>();
 
   constructor(
@@ -135,11 +129,13 @@ export class CalorieTrackerService {
     foodCatalog: FoodCatalogRepository,
     customFoods?: CustomFoodRepository,
     tbcaCatalog?: TbcaCatalogRepository,
+    aiCatalog?: AiFoodCatalogRepository,
   ) {
     this.mealLogs = mealLogs;
     this.foodCatalog = foodCatalog;
     this.customFoods = customFoods;
     this.tbcaCatalog = tbcaCatalog;
+    this.aiCatalog = aiCatalog ?? getDefaultAiCatalog();
   }
 
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -177,28 +173,15 @@ export class CalorieTrackerService {
     foodId: string,
     foodSource?: FoodSource,
   ): Promise<CatalogFood | null> {
-    const inferredSource = inferFoodSource(foodId, foodSource);
-
-    if (inferredSource === 'custom') {
-      if (!this.customFoods) return null;
-      const custom = await this.customFoods.getById(foodId);
-      if (!custom || custom.userId !== userId) return null;
-      return customFoodToCatalogFood(custom);
-    }
-
-    if (inferredSource === 'supplement') {
-      const supplement = getGenericSupplementById(foodId);
-      return supplement ? genericSupplementToCatalogFood(supplement) : null;
-    }
-
-    if (inferredSource === 'tbca') {
-      if (!this.tbcaCatalog) return null;
-      const tbca = await this.tbcaCatalog.getById(foodId);
-      return tbca ? tbcaFoodToCatalogFood(tbca) : null;
-    }
-
-    const taco = await this.foodCatalog.getById(foodId);
-    return taco ? tacoFoodToCatalogFood(taco) : null;
+    return resolveCatalogFoodFromSources({
+      userId,
+      foodId,
+      foodSource,
+      foodCatalog: this.foodCatalog,
+      tbcaCatalog: this.tbcaCatalog,
+      aiCatalog: this.aiCatalog,
+      customFoods: this.customFoods,
+    });
   }
 
   async getDailyLog(userId: string, date: ISODateString): Promise<DailyMealLog> {
@@ -208,6 +191,7 @@ export class CalorieTrackerService {
       const [enriched] = await enrichLegacyMealLogsQuality(userId, [existing], {
         foodCatalog: this.foodCatalog,
         tbcaCatalog: this.tbcaCatalog,
+        aiCatalog: this.aiCatalog,
         customFoods: this.customFoods,
       });
       return enriched;
@@ -735,22 +719,15 @@ export class CalorieTrackerService {
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
 
-        let food: CatalogFood | null = null;
-        if (inferredSource === 'custom') {
-          const custom = customMap.get(item.foodId);
-          food = custom ? customFoodToCatalogFood(custom) : null;
-        } else if (inferredSource === 'supplement') {
-          const supp = getGenericSupplementById(item.foodId);
-          food = supp ? genericSupplementToCatalogFood(supp) : null;
-        } else if (inferredSource === 'tbca') {
-          if (this.tbcaCatalog) {
-            const tbca = await this.tbcaCatalog.getById(item.foodId);
-            food = tbca ? tbcaFoodToCatalogFood(tbca) : null;
-          }
-        } else {
-          const taco = await this.foodCatalog.getById(item.foodId);
-          food = taco ? tacoFoodToCatalogFood(taco) : null;
-        }
+        const food = await resolveCatalogFoodFromSources({
+          userId,
+          foodId: item.foodId,
+          foodSource: inferredSource,
+          foodCatalog: this.foodCatalog,
+          tbcaCatalog: this.tbcaCatalog,
+          aiCatalog: this.aiCatalog,
+          customById: customMap,
+        });
 
         if (!food) continue;
 
@@ -785,7 +762,7 @@ export class CalorieTrackerService {
         ? Math.max(limit * 2, 120)
         : Number.MAX_SAFE_INTEGER;
 
-    const [customAll, tacoRes, tbcaRes] = await Promise.all([
+    const [customAll, tacoRes, tbcaRes, aiRes] = await Promise.all([
       source === 'all' || source === 'custom'
         ? options.preloadedCustomFoods !== undefined
           ? Promise.resolve(options.preloadedCustomFoods)
@@ -803,6 +780,14 @@ export class CalorieTrackerService {
         : Promise.resolve({ items: [], totalMatches: 0 }),
       (source === 'all' || source === 'tbca') && this.tbcaCatalog
         ? this.tbcaCatalog.searchWithCount({
+            query: options.query,
+            category: category || undefined,
+            limit: perSourceLimit,
+            skipSort: true,
+          })
+        : Promise.resolve({ items: [], totalMatches: 0 }),
+      source === 'all' || source === 'ai_estimated' || source === 'supplement'
+        ? this.aiCatalog.searchWithCount({
             query: options.query,
             category: category || undefined,
             limit: perSourceLimit,
@@ -835,21 +820,20 @@ export class CalorieTrackerService {
       });
     }
 
-    let supplementMatches = 0;
-    if (source === 'all' || source === 'supplement') {
-      for (const supplement of GENERIC_SUPPLEMENTS) {
-        if (category && supplement.category !== category) continue;
-        const entry = indexGenericSupplement(supplement);
-        if (hasQuery && !matchesFoodSearchEntry(entry, parsedQuery)) continue;
-        supplementMatches += 1;
-        const catalogFood = genericSupplementToCatalogFood(supplement);
-        seenResultKeys.add(`supplement:${catalogFood.id}`);
-        combinedScored.push({
-          food: catalogFood,
-          entry,
-          score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
-        });
-      }
+    const aiItems =
+      source === 'supplement'
+        ? aiRes.items.filter((item) => item.id.startsWith('supp-'))
+        : aiRes.items;
+    const aiMatches = source === 'supplement' ? aiItems.length : aiRes.totalMatches;
+    for (const aiFood of aiItems) {
+      const food = aiFoodToCatalogFood(aiFood);
+      seenResultKeys.add(`ai_estimated:${food.id}`);
+      const entry = getCatalogFoodIndexEntry(food);
+      combinedScored.push({
+        food,
+        entry,
+        score: scoreFoodSearchEntry(entry, parsedQuery, favoriteKeys),
+      });
     }
 
     for (const tacoFood of tacoRes.items) {
@@ -882,7 +866,8 @@ export class CalorieTrackerService {
         if (sep <= 0) continue;
         const favSource = favKey.slice(0, sep);
         const favId = favKey.slice(sep + 1);
-        if (seenResultKeys.has(`${favSource}:${favId}`)) continue;
+        const lookupSource = favSource === 'supplement' ? 'ai_estimated' : favSource;
+        if (seenResultKeys.has(`${lookupSource}:${favId}`)) continue;
         if (favSource === 'taco' && (source === 'all' || source === 'taco')) {
           missingLookups.push(
             this.foodCatalog.getById(favId).then((item) => (item ? tacoFoodToCatalogFood(item) : null)),
@@ -894,6 +879,13 @@ export class CalorieTrackerService {
         ) {
           missingLookups.push(
             this.tbcaCatalog.getById(favId).then((item) => (item ? tbcaFoodToCatalogFood(item) : null)),
+          );
+        } else if (
+          (favSource === 'ai_estimated' || favSource === 'supplement') &&
+          (source === 'all' || source === 'ai_estimated' || source === 'supplement')
+        ) {
+          missingLookups.push(
+            this.aiCatalog.getById(favId).then((item) => (item ? aiFoodToCatalogFood(item) : null)),
           );
         }
       }
@@ -919,7 +911,7 @@ export class CalorieTrackerService {
 
     const totalMatches = hasQuery
       ? combinedScored.length
-      : customMatches + supplementMatches + tacoRes.totalMatches + tbcaRes.totalMatches;
+      : customMatches + aiMatches + tacoRes.totalMatches + tbcaRes.totalMatches;
     const sliced = combinedScored.slice(0, limit).map((row) => row.food);
 
     return {
@@ -927,14 +919,16 @@ export class CalorieTrackerService {
       totalMatches,
       tacoMatches: tacoRes.totalMatches,
       tbcaMatches: tbcaRes.totalMatches,
-      supplementMatches,
+      aiMatches,
+      supplementMatches: source === 'supplement' ? aiMatches : 0,
       customMatches,
       hasMore: totalMatches > sliced.length,
     };
   }
 
-  listGenericSupplements(): CatalogFood[] {
-    return GENERIC_SUPPLEMENTS.map(genericSupplementToCatalogFood);
+  async listGenericSupplements(): Promise<CatalogFood[]> {
+    const items = await this.aiCatalog.search({ limit: 500 });
+    return items.filter((item) => item.id.startsWith('supp-')).map(aiFoodToCatalogFood);
   }
 
   canCreateCustomFood(): boolean {
@@ -966,12 +960,15 @@ export class CalorieTrackerService {
     source: 'all' | FoodSource,
     preloadedCustomFoods?: readonly CustomFood[],
   ): Promise<string[]> {
-    const [tacoCats, tbcaCats, customCats] = await Promise.all([
+    const [tacoCats, tbcaCats, aiCats, customCats] = await Promise.all([
       source === 'all' || source === 'taco'
         ? this.foodCatalog.listCategories()
         : Promise.resolve<string[]>([]),
       (source === 'all' || source === 'tbca') && this.tbcaCatalog
         ? this.tbcaCatalog.listCategories()
+        : Promise.resolve<string[]>([]),
+      source === 'all' || source === 'ai_estimated' || source === 'supplement'
+        ? this.aiCatalog.listCategories()
         : Promise.resolve<string[]>([]),
       source === 'all' || source === 'custom'
         ? preloadedCustomFoods !== undefined
@@ -982,22 +979,20 @@ export class CalorieTrackerService {
         : Promise.resolve<string[]>([]),
     ]);
 
-    const supplementCats =
-      source === 'all' || source === 'supplement' ? [GENERIC_SUPPLEMENT_CATEGORY] : [];
-
     return Array.from(
-      new Set([...tacoCats, ...tbcaCats, ...supplementCats, ...customCats]),
+      new Set([...tacoCats, ...tbcaCats, ...aiCats, ...customCats]),
     ).sort((a, b) => ptBrCollator.compare(a, b));
   }
 
   async listFoodCategories(userId?: string): Promise<string[]> {
     if (!userId) {
-      const [tacoCategories, tbcaCategories] = await Promise.all([
+      const [tacoCategories, tbcaCategories, aiCategories] = await Promise.all([
         this.foodCatalog.listCategories(),
         this.tbcaCatalog ? this.tbcaCatalog.listCategories() : Promise.resolve<string[]>([]),
+        this.aiCatalog.listCategories(),
       ]);
-      return Array.from(new Set([...tacoCategories, ...tbcaCategories])).sort((a, b) =>
-        ptBrCollator.compare(a, b),
+      return Array.from(new Set([...tacoCategories, ...tbcaCategories, ...aiCategories])).sort(
+        (a, b) => ptBrCollator.compare(a, b),
       );
     }
     return this.listCategoriesBySource(userId, 'all');

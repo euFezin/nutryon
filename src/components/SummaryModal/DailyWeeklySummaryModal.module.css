@@ -39,23 +39,6 @@
   );
 }
 
-:global(html[data-android-standalone='true']) .ambientGlow {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(0, 0, 0, 0.65) var(--safe-top),
-    #000 calc(var(--safe-top) + 32px),
-    #000 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(0, 0, 0, 0.65) var(--safe-top),
-    #000 calc(var(--safe-top) + 32px),
-    #000 100%
-  );
-}
-
 .sheet {
   position: relative;
   z-index: 1;

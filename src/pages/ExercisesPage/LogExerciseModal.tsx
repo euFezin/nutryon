@@ -851,7 +851,7 @@ export function LogExerciseModal({
                   {getExerciseIntensityLabel(intensity)}
                 </strong>
 
-                {activeMet !== null && (
+                {!isSimplifiedActive && activeMet !== null && (
                   <div className={styles.heroMetaPills}>
                     <span className={styles.heroMetaPill}>
                       {activeMet.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MET
@@ -1026,7 +1026,7 @@ export function LogExerciseModal({
                         pct: detailMetrics.effortScore * 10,
                         fillClass: styles.barGreen,
                       },
-                      ...(activeMet !== null
+                      ...(activeMet !== null && !isSimplifiedActive
                         ? [
                             {
                               label: 'Fator MET',
@@ -1055,26 +1055,28 @@ export function LogExerciseModal({
                   </div>
                 </div>
 
-                <div className={styles.subMetricsGrid}>
-                  <div className={styles.subMetricCard}>
-                    <span className={styles.subMetricLabel}>Batimento Est.</span>
-                    <strong className={styles.subMetricValue}>{detailMetrics.estimatedHrLabel}</strong>
+                {!isSimplifiedActive && (
+                  <div className={styles.subMetricsGrid}>
+                    <div className={styles.subMetricCard}>
+                      <span className={styles.subMetricLabel}>Batimento Est.</span>
+                      <strong className={styles.subMetricValue}>{detailMetrics.estimatedHrLabel}</strong>
+                    </div>
+                    <div className={styles.subMetricCard}>
+                      <span className={styles.subMetricLabel}>Impacto</span>
+                      <strong className={styles.subMetricValue}>
+                        {detailMetrics.goalImpactPct !== null
+                          ? `${detailMetrics.goalImpactPct}% da meta`
+                          : '—'}
+                      </strong>
+                    </div>
+                    <div className={styles.subMetricCard}>
+                      <span className={styles.subMetricLabel}>Tipo</span>
+                      <strong className={styles.subMetricValue}>
+                        {detailMetrics.categoryTypeLabel}
+                      </strong>
+                    </div>
                   </div>
-                  <div className={styles.subMetricCard}>
-                    <span className={styles.subMetricLabel}>Impacto</span>
-                    <strong className={styles.subMetricValue}>
-                      {detailMetrics.goalImpactPct !== null
-                        ? `${detailMetrics.goalImpactPct}% da meta`
-                        : '—'}
-                    </strong>
-                  </div>
-                  <div className={styles.subMetricCard}>
-                    <span className={styles.subMetricLabel}>Tipo</span>
-                    <strong className={styles.subMetricValue}>
-                      {detailMetrics.categoryTypeLabel}
-                    </strong>
-                  </div>
-                </div>
+                )}
 
                 <button
                   type="button"

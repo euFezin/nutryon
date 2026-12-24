@@ -9,11 +9,16 @@ export interface HouseholdMeasureOption {
 }
 
 export interface HouseholdMeasureInput {
+  id?: string;
   name: string;
   category?: string | null;
   source?: FoodSource;
   unit?: FoodUnit | null;
   preparation?: string | null;
+}
+
+function isSupplementFood(food: HouseholdMeasureInput): boolean {
+  return food.source === 'supplement' || Boolean(food.id && food.id.startsWith('supp-'));
 }
 
 function normalize(value: string): string {
@@ -333,7 +338,7 @@ function resolveIngredientProfile(name: string, category: string): MeasureProfil
  * intactos os atalhos de scoop atuais.
  */
 export function suggestHouseholdMeasures(food: HouseholdMeasureInput): HouseholdMeasureOption[] {
-  if (food.source === 'supplement') {
+  if (isSupplementFood(food)) {
     return [];
   }
 
@@ -435,7 +440,7 @@ export function formatHouseholdMeasureSummary(
   const roundedGrams = Math.round(grams * 10) / 10;
   const gramsLabel = `${roundedGrams.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${unit}`;
 
-  if (food.source === 'supplement' || !Number.isFinite(grams) || grams <= 0) {
+  if (isSupplementFood(food) || !Number.isFinite(grams) || grams <= 0) {
     return gramsLabel;
   }
 

@@ -1,4 +1,5 @@
 import type { PersistenceRepositories } from '@/persistence/contracts';
+import { AiFoodRepository } from './AiFoodRepository';
 import { IndexedDbClient, NUTRYON_DB_NAME } from './indexedDbClient';
 import { LocalCustomExerciseRepository } from './LocalCustomExerciseRepository';
 import { LocalCustomFoodRepository } from './LocalCustomFoodRepository';
@@ -43,6 +44,7 @@ export function createLocalPersistence(dbName: string = NUTRYON_DB_NAME): LocalP
     preferences: new LocalPreferencesRepository(),
     foodCatalog: new TacoFoodRepository(),
     tbcaCatalog: new TbcaFoodRepository(),
+    aiCatalog: new AiFoodRepository(),
   };
 
   return { repositories, dbClient };

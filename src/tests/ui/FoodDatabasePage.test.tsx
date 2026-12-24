@@ -108,7 +108,8 @@ describe('Catálogo de Alimentos integrado ao Rastreador (v1.25.2 — ocultaçã
       { timeout: 3000 },
     );
     fireEvent.click(wpcOption);
-    expect(within(dialog).getAllByText('Genérico · Estimativa').length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByAltText('Estimado por IA')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Genérico · Estimativa')).not.toBeInTheDocument();
     expect(within(dialog).getByText(/121,2 kcal/i)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Incluir na listinha/i }));
@@ -117,5 +118,6 @@ describe('Catálogo de Alimentos integrado ao Rastreador (v1.25.2 — ocultaçã
     const loggedItem = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(30 g\)/i);
     expect(loggedItem).toBeInTheDocument();
     expect(loggedItem).not.toHaveTextContent('Genérico · Estimativa');
+    expect(loggedItem).not.toHaveTextContent('Estimativa IA');
   });
 });

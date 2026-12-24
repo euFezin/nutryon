@@ -358,14 +358,6 @@ export function SavedMealsSection({
                           {item.foodSource === 'custom' && (
                             <Badge variant="warning">Personalizado</Badge>
                           )}
-                          {item.foodSource === 'supplement' && (
-                            <Badge
-                              variant="info"
-                              title="Referência genérica estimada a partir da média de rótulos comerciais."
-                            >
-                              Genérico · Estimativa
-                            </Badge>
-                          )}
                           {item.foodSource === 'tbca' && (
                             <Badge variant="brand">TBCA/USP</Badge>
                           )}
@@ -546,14 +538,6 @@ export function SavedMealsSection({
                               {display.primaryName} ({item.grams} {itemUnit}){' '}
                               {item.foodSource === 'custom' && (
                                 <Badge variant="warning">Personalizado</Badge>
-                              )}
-                              {item.foodSource === 'supplement' && (
-                                <Badge
-                                  variant="info"
-                                  title="Referência genérica estimada a partir da média de rótulos comerciais."
-                                >
-                                  Genérico · Estimativa
-                                </Badge>
                               )}
                             </span>
                             {display.secondaryDetails && (

@@ -165,7 +165,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
   it('alterna Tema (Escuro, Claro, Sistema) em /perfil/editar atualizando data-theme e theme-color imediatamente', async () => {
     const themeMeta = document.createElement('meta');
     themeMeta.setAttribute('name', 'theme-color');
-    themeMeta.setAttribute('content', '#090a14');
+    themeMeta.setAttribute('content', '#0f172a');
     document.head.appendChild(themeMeta);
 
     const originalMatchMedia = window.matchMedia;
@@ -222,7 +222,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
 
       await waitFor(() => {
         expect(document.documentElement.dataset.theme).toBe('dark');
-        expect(themeMeta.getAttribute('content')).toBe('#090a14');
+        expect(themeMeta.getAttribute('content')).toBe('#0f172a');
       });
 
       fireEvent.click(screen.getByRole('button', { name: /^Tema/i }));

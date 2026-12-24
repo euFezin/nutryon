@@ -86,8 +86,8 @@ describe('CustomFoodService + integração com CalorieTrackerService', () => {
     );
     expect(calculateDailyTotals(logAfterEdit.meals).kcal).toBe(300);
 
-    // Garante que TACO oficial permanece intacta (597 itens)
-    expect((await bundle.repositories.foodCatalog.search({ limit: 1000 })).length).toBe(597);
+    // Garante que TACO curada permanece intacta (494 itens)
+    expect((await bundle.repositories.foodCatalog.search({ limit: 1000 })).length).toBe(494);
   });
 
   it('impede edição/exclusão por outro usuário e apaga alimentos personalizados ao excluir conta', async () => {

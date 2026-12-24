@@ -290,23 +290,6 @@
   );
 }
 
-:global(html[data-android-standalone='true']) .exerciseHeroGlow {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(0, 0, 0, 0.65) var(--safe-top),
-    #000 calc(var(--safe-top) + 30px),
-    #000 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(0, 0, 0, 0.65) var(--safe-top),
-    #000 calc(var(--safe-top) + 30px),
-    #000 100%
-  );
-}
-
 .detailsScroll {
   position: relative;
   z-index: 1;

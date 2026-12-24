@@ -8,6 +8,11 @@ Este documento apresenta o estado atual do **Nutryon** e a evolução planejada 
 
 ## 1. Funcionalidades Concluídas
 
+### `v1.30.0` — Catálogo IA (`433` itens), Curadoria de Crus, Health Score Recalibrado e Modo Simplificado nos Detalhes
+- **Catálogo unificado (`3.079` alimentos) & Selo `IA+`:** integração de **433 alimentos** `ai_estimated` (`ai-foods.json` + migração dos 5 suplementos `supp-*` com retrocompatibilidade) e remoção de alimentos crus não consumidos crus em `taco-foods.json` (`494`) e `tbca-foods.json` (`2.152`), sem migração do IndexedDB `v5`.
+- **Health Score calibrado (`foodHealthScore.ts`):** decaimento suave de penalidades combinadas, preservação estrita de `null`, tetos realistas por categoria/processamento e tratamento dedicado para versões `zero açúcar`/`fit`, sobremesas, lanches e bebidas.
+- **Modo Simplificado & Android PWA:** tela de detalhes do alimento simplificada (laranja, 3 cards de porção caseira e foco nos macros principais), detalhes do exercício simplificados (sem `MET` nem os 3 cards inferiores) e alinhamento definitivo de `theme-color`/`manifest` (`#0f172a`) + glows contínuos no Android.
+
 ### `v1.29.1` — Correção das Bordas dos Cards (`--border-card-midnight`), Superfície `#0F1726` e Contraste dos Switches
 - **Bordas uniformes e tom *midnight* calibrado (`tokens.css`, `Card.module.css`):** corrigidas 38 ocorrências de CSS inválido (`border: 1px solid var(--border-card-midnight)` e `border-color: var(--border-card-midnight)`) para `border: var(--border-card-midnight)` em 21 CSS Modules, unificado `Card.module.css` e calibrado `--surface-card-midnight` para `#0F1726` com borda sutil (`rgba(148, 163, 184, 0.14)`), restaurando o contorno uniforme em **Hábitos**, **Perfil**, **Meu VIX**, **Lojinha**, **Configurações**, **Evolução** e demais rotas nos temas Escuro e Claro.
 - **Switches e guarda de regressão:** restaurado `background: #ffffff` em `.switchThumb` no tema escuro e adicionado teste automatizado em `themePreference.test.ts` impedindo regressão do *shorthand* `--border-card-midnight`.

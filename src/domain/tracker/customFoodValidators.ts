@@ -1,5 +1,6 @@
 import { roundNutrient } from '@/domain/tracker/tacoCalculator';
 import type {
+  AiFood,
   CatalogFood,
   CustomFood,
   CustomFoodNutrientsPer100g,
@@ -266,6 +267,7 @@ export function getAtwaterDiscrepancyWarning(
 
 const tacoToCatalogCache = new WeakMap<TacoFood, CatalogFood>();
 const tbcaToCatalogCache = new WeakMap<TbcaFood, CatalogFood>();
+const aiToCatalogCache = new WeakMap<AiFood, CatalogFood>();
 
 export function tacoFoodToCatalogFood(food: TacoFood): CatalogFood {
   const cached = tacoToCatalogCache.get(food);
@@ -306,6 +308,29 @@ export function tbcaFoodToCatalogFood(food: TbcaFood): CatalogFood {
     per100g: food.per100g,
   };
   tbcaToCatalogCache.set(food, converted);
+  return converted;
+}
+
+export function aiFoodToCatalogFood(food: AiFood): CatalogFood {
+  const cached = aiToCatalogCache.get(food);
+  if (cached) return cached;
+
+  const converted: CatalogFood = {
+    id: food.id,
+    source: 'ai_estimated',
+    tacoCode: null,
+    tbcaCode: null,
+    name: food.name,
+    category: food.category,
+    unit: food.unit === 'ml' ? 'ml' : 'g',
+    preparation: food.preparation,
+    brandOrNotes: null,
+    servingLabel: food.servingLabel,
+    servingGrams: food.servingGrams,
+    isGenericEstimate: true,
+    per100g: food.per100g,
+  };
+  aiToCatalogCache.set(food, converted);
   return converted;
 }
 

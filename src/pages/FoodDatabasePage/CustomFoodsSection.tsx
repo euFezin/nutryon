@@ -88,12 +88,14 @@ export function CustomFoodsSection({
         repositories.foodCatalog,
         repositories.customFoods,
         repositories.tbcaCatalog,
+        repositories.aiCatalog,
       ),
     [
       repositories.mealLogs,
       repositories.foodCatalog,
       repositories.customFoods,
       repositories.tbcaCatalog,
+      repositories.aiCatalog,
     ],
   );
 

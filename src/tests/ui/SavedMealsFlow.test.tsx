@@ -165,7 +165,8 @@ describe('Fluxo Refeições Salvas (/rastreador)', () => {
     fireEvent.click(savedTab);
 
     const savedRow = await screen.findByText(/Whey Protein Concentrado \(WPC\) \(45 g\)/i);
-    expect(savedRow).toHaveTextContent('Genérico · Estimativa');
+    expect(savedRow).toBeInTheDocument();
+    expect(savedRow).not.toHaveTextContent('Genérico · Estimativa');
 
     // 4. Aplica o modelo no Jantar e confirma preservação do item no diário
     fireEvent.click(screen.getByRole('tab', { name: /Registro do dia/i }));
