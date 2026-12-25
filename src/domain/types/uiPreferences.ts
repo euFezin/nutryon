@@ -70,6 +70,196 @@ export const MAX_STREAK_SHIELDS = 10;
 export const MAX_REINFORCED_SHIELDS = 5;
 export const MAX_FAVORITE_EXERCISES = 150;
 
+export const DEFAULT_WATER_QUICK_SHORTCUTS_ML: readonly [number, number] = [250, 500];
+export const DEFAULT_STEPS_QUICK_SHORTCUTS: readonly [number, number] = [500, 1000];
+export const MIN_WATER_SHORTCUT_ML = 50;
+export const MAX_WATER_SHORTCUT_ML = 3000;
+export const MIN_STEPS_SHORTCUT = 100;
+export const MAX_STEPS_SHORTCUT = 25000;
+
+export type FastingProtocolId =
+  | '12:12'
+  | '14:10'
+  | '16:8'
+  | '18:6'
+  | '20:4'
+  | 'omad'
+  | 'custom';
+
+export interface ActiveFastingSession {
+  id: string;
+  protocolId: FastingProtocolId;
+  targetHours: number;
+  startedAtIso: string;
+}
+
+export interface FastingHistoryEntry {
+  id: string;
+  protocolId: FastingProtocolId;
+  targetHours: number;
+  startedAtIso: string;
+  endedAtIso: string;
+  durationMinutes: number;
+  completedTarget: boolean;
+}
+
+export interface FastingState {
+  selectedProtocolId: FastingProtocolId;
+  customTargetHours: number;
+  activeSession: ActiveFastingSession | null;
+  history: FastingHistoryEntry[];
+}
+
+const VALID_FASTING_PROTOCOLS = new Set<FastingProtocolId>([
+  '12:12',
+  '14:10',
+  '16:8',
+  '18:6',
+  '20:4',
+  'omad',
+  'custom',
+]);
+
+export function sanitizeWaterQuickShortcuts(raw: unknown): [number, number] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [...DEFAULT_WATER_QUICK_SHORTCUTS_ML];
+  }
+  const clean: number[] = [];
+  for (let i = 0; i < 2; i += 1) {
+    const fallback = DEFAULT_WATER_QUICK_SHORTCUTS_ML[i];
+    const candidate = raw[i];
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
+      const clamped = Math.min(
+        MAX_WATER_SHORTCUT_ML,
+        Math.max(MIN_WATER_SHORTCUT_ML, Math.round(candidate / 10) * 10),
+      );
+      clean.push(clamped);
+    } else {
+      clean.push(fallback);
+    }
+  }
+  return [clean[0], clean[1]];
+}
+
+export function sanitizeStepsQuickShortcuts(raw: unknown): [number, number] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [...DEFAULT_STEPS_QUICK_SHORTCUTS];
+  }
+  const clean: number[] = [];
+  for (let i = 0; i < 2; i += 1) {
+    const fallback = DEFAULT_STEPS_QUICK_SHORTCUTS[i];
+    const candidate = raw[i];
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
+      const clamped = Math.min(
+        MAX_STEPS_SHORTCUT,
+        Math.max(MIN_STEPS_SHORTCUT, Math.round(candidate / 50) * 50),
+      );
+      clean.push(clamped);
+    } else {
+      clean.push(fallback);
+    }
+  }
+  return [clean[0], clean[1]];
+}
+
+export function formatWaterShortcutLabel(ml: number): string {
+  if (ml >= 1000 && ml % 1000 === 0) {
+    return `${ml / 1000} L`;
+  }
+  if (ml >= 1000 && ml % 100 === 0) {
+    return `${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
+  }
+  return `${ml.toLocaleString('pt-BR')} ml`;
+}
+
+export function formatStepsShortcutLabel(steps: number): string {
+  return steps.toLocaleString('pt-BR');
+}
+
+export function sanitizeFastingState(raw: unknown): FastingState | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  const selectedProtocolId: FastingProtocolId =
+    typeof obj.selectedProtocolId === 'string' &&
+    VALID_FASTING_PROTOCOLS.has(obj.selectedProtocolId as FastingProtocolId)
+      ? (obj.selectedProtocolId as FastingProtocolId)
+      : '16:8';
+  const customTargetHours =
+    typeof obj.customTargetHours === 'number' && Number.isFinite(obj.customTargetHours)
+      ? Math.round(Math.min(48, Math.max(8, obj.customTargetHours)))
+      : 16;
+
+  let activeSession: ActiveFastingSession | null = null;
+  if (obj.activeSession && typeof obj.activeSession === 'object' && !Array.isArray(obj.activeSession)) {
+    const s = obj.activeSession as Record<string, unknown>;
+    const startValid = typeof s.startedAtIso === 'string' && Number.isFinite(Date.parse(s.startedAtIso));
+    const protoValid =
+      typeof s.protocolId === 'string' &&
+      VALID_FASTING_PROTOCOLS.has(s.protocolId as FastingProtocolId);
+    if (typeof s.id === 'string' && s.id.trim() && startValid && protoValid) {
+      const targetHours =
+        typeof s.targetHours === 'number' && Number.isFinite(s.targetHours)
+          ? Math.round(Math.min(48, Math.max(8, s.targetHours)))
+          : customTargetHours;
+      activeSession = {
+        id: s.id.trim().slice(0, 80),
+        protocolId: s.protocolId as FastingProtocolId,
+        targetHours,
+        startedAtIso: s.startedAtIso as string,
+      };
+    }
+  }
+
+  const history: FastingHistoryEntry[] = [];
+  if (Array.isArray(obj.history)) {
+    for (const item of obj.history) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const entry = item as Record<string, unknown>;
+      const startValid =
+        typeof entry.startedAtIso === 'string' && Number.isFinite(Date.parse(entry.startedAtIso));
+      const endValid =
+        typeof entry.endedAtIso === 'string' && Number.isFinite(Date.parse(entry.endedAtIso));
+      const protoValid =
+        typeof entry.protocolId === 'string' &&
+        VALID_FASTING_PROTOCOLS.has(entry.protocolId as FastingProtocolId);
+      if (
+        typeof entry.id === 'string' &&
+        entry.id.trim() &&
+        startValid &&
+        endValid &&
+        protoValid &&
+        typeof entry.durationMinutes === 'number' &&
+        Number.isFinite(entry.durationMinutes) &&
+        entry.durationMinutes >= 0
+      ) {
+        const targetHours =
+          typeof entry.targetHours === 'number' && Number.isFinite(entry.targetHours)
+            ? Math.round(Math.min(48, Math.max(8, entry.targetHours)))
+            : 16;
+        history.push({
+          id: entry.id.trim().slice(0, 80),
+          protocolId: entry.protocolId as FastingProtocolId,
+          targetHours,
+          startedAtIso: entry.startedAtIso as string,
+          endedAtIso: entry.endedAtIso as string,
+          durationMinutes: Math.round(entry.durationMinutes),
+          completedTarget: Boolean(entry.completedTarget),
+        });
+        if (history.length >= 30) break;
+      }
+    }
+  }
+
+  return {
+    selectedProtocolId,
+    customTargetHours,
+    activeSession,
+    history,
+  };
+}
+
 export function sanitizeFavoriteExerciseIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const deduped = new Set<string>();
@@ -276,6 +466,9 @@ export interface UserUiPreferences {
   protectedStreakDates?: ISODateString[];
   favoriteExerciseIds?: string[];
   weeklyExerciseRoutine?: WeeklyExerciseRoutine;
+  waterQuickShortcutsMl?: number[];
+  stepsQuickShortcuts?: number[];
+  fastingState?: FastingState | null;
 }
 
 export interface ResolvedUserUiPreferences {
@@ -304,6 +497,9 @@ export interface ResolvedUserUiPreferences {
   protectedStreakDates: ISODateString[];
   favoriteExerciseIds: string[];
   weeklyExerciseRoutine: WeeklyExerciseRoutine;
+  waterQuickShortcutsMl: [number, number];
+  stepsQuickShortcuts: [number, number];
+  fastingState: FastingState | null;
 }
 
 export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
@@ -332,6 +528,9 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   protectedStreakDates: [],
   favoriteExerciseIds: [],
   weeklyExerciseRoutine: {},
+  waterQuickShortcutsMl: [...DEFAULT_WATER_QUICK_SHORTCUTS_ML],
+  stepsQuickShortcuts: [...DEFAULT_STEPS_QUICK_SHORTCUTS],
+  fastingState: null,
 };
 
 export function resolveUserUiPreferences(
@@ -410,5 +609,8 @@ export function resolveUserUiPreferences(
     protectedStreakDates: sanitizeProtectedStreakDates(raw?.protectedStreakDates),
     favoriteExerciseIds: sanitizeFavoriteExerciseIds(raw?.favoriteExerciseIds),
     weeklyExerciseRoutine: sanitizeWeeklyExerciseRoutine(raw?.weeklyExerciseRoutine),
+    waterQuickShortcutsMl: sanitizeWaterQuickShortcuts(raw?.waterQuickShortcutsMl),
+    stepsQuickShortcuts: sanitizeStepsQuickShortcuts(raw?.stepsQuickShortcuts),
+    fastingState: sanitizeFastingState(raw?.fastingState),
   };
 }

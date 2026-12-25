@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -25,6 +26,7 @@ import styles from './MeuVixPage.module.css';
 const CATEGORY_ORDER: readonly VixCategory[] = ['common', 'habits', 'legendary', 'shop'];
 
 export function MeuVixPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { selectedVixAvatarId, purchasedShopItems, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
@@ -132,7 +134,13 @@ export function MeuVixPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Meu Vix" streakRefreshKey={streakDays} />
+        <InternalPageHeader
+          title="Meu Vix"
+          streakRefreshKey={streakDays}
+          hideStatusPill
+          onExit={() => navigate('/perfil')}
+          exitLabel="Fechar Meu Vix"
+        />
 
         <section className={styles.showcase} aria-label="VIX selecionado">
           <VixInteractiveAvatar

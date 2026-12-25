@@ -4,6 +4,34 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.33.0] - 2026-12-25 — Scores Semanais (`/scores`), Jejum Intermitente, Medalhas (`/medalhas`), Auditoria de Exercícios e Atalhos Configuráveis
+
+### Adicionado
+- **Tela dedicada de Scores em "Mais opções" (`/scores`, `ScoresPage.tsx`, `weeklyScores.ts`):**
+  - Cálculo determinístico dos últimos 7 dias para **Score de Nutrição (0–100)** (aderência calórica respeitando dias flexíveis `40%`, qualidade média dos alimentos `30%`, equilíbrio de macros/proteína `20%` e hidratação/consistência `10%`) e **Score de Exercícios (0–100)** (frequência semanal vs. meta/rotina `45%`, consistência sem longos hiatos `30%`, duração/gasto energético `15%` e variedade `10%`), com anel circular e detalhamento dos pilares.
+- **Jejum Intermitente em Hábitos (`FastingHabitCard.tsx`, `intermittentFasting.ts`):**
+  - Suporte aos protocolos `12:12`, `14:10`, `16:8`, `18:6`, `20:4`, `OMAD 23:1` e `Personalizado` (`8h–48h`), cronômetro circular em tempo real, fase metabólica, horário previsto de término, início retroativo, encerramento/cancelamento e histórico recente persistido via `UserUiPreferences` sem alterar o IndexedDB `v5`.
+- **Medalhas e Customização no Perfil (`/medalhas`, `medalsCatalog.ts`, `ProfilePage.tsx`):**
+  - Catálogo declarativo de **9 medalhas evolutivas** em 4 níveis (`Bronze → Prata → Ouro → Platina`) com brasões SVG octogonais exclusivos, desbloqueio e progresso determinístico e detalhamento de níveis no modal, acessível pelo card **Medalhas** da grade `2×2` de `/perfil`.
+  - Novo botão circular de **cabide** posicionado no canto superior esquerdo de `/perfil` levando diretamente para `/meu-vix`.
+- **Atalho de adição rápida na Rotina (`WeeklyRoutineModal.tsx`, `ExercisesPage.tsx`):**
+  - Permite registrar o treino da rotina semanal para hoje informando apenas duração e intensidade.
+- **Atalhos rápidos configuráveis de Água e Passos (`SettingsPage.tsx`, `uiPreferences.ts`):**
+  - Padrões `[250 ml, 500 ml]` para Água e `[500, 1.000]` para Passos, personalizáveis nos modais de metas em Configurações escolhendo qual dos 2 botões pré-definidos substituir e refletidos imediatamente no Painel e em Hábitos.
+
+### Alterado / Corrigido
+- **Auditoria do catálogo de Exercícios (`exercise-compendium.json`):**
+  - Padronizados nomes, capitalizações e coerência de intensidade nos 75 itens preservando todos os IDs e códigos originais.
+- **Card de Sugestão (`SuggestionCard.tsx`):**
+  - Renomeado para **"Sugestão do dia"**, removendo o mascote VIX, o ícone de patinha e o link **"Ver em Memórias"**.
+- **Telas internas imersivas (`App.tsx`, `InternalPageHeader.tsx`, `SettingsPage.tsx`, `ScoresPage.tsx`, `MedalsPage.tsx`, `EvolutionPage.tsx`, `EditProfilePage.tsx`, `MeuVixPage.tsx`, `CalculatorPage.tsx`):**
+  - Removidas a barra de navegação inferior (`BottomNav`) e a pílula de status/streak, substituídas pelo botão circular de saída **`×`** no topo direito das telas de `Configurações`, `Scores`, `Medalhas`, `Evolução`, `Editar Perfil`, `Meu Vix` e `Metas Nutricionais`.
+  - Removida a opção redundante de **Porções Caseiras** das preferências em `Configurações`.
+- **Animações, Lojinha e Pop-up de Streak (`Modal.module.css`, `HabitsPage.module.css`, `ShopItemDetailPage.tsx`, `ShopPage.module.css`, `StreakCelebrationModal.module.css`):**
+  - Adicionada animação vertical de subida suave (*slide-up*) nos menus suspensos/sheets do Painel, Hábitos, Perfil e Configurações.
+  - Removido o rótulo redundante **"Valor do item"** acima do botão de compra na tela de detalhes da Lojinha e padronizado o tamanho do título `Lojinha`.
+  - Aplicada a cor da chama equipada no botão **`Continuar`** do pop-up de ativação de streak.
+
 ## [1.32.0] - 2026-12-24 — Tabela TNIB (1.328 itens), Prompt PWA (Android/iOS) e Rodapé Fixo na Lojinha
 
 ### Adicionado

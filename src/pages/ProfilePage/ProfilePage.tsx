@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
+  Award,
   BarChart3,
   ChevronRight,
   Database,
+  Gauge,
   LogOut,
   Settings,
   Target,
@@ -105,6 +107,27 @@ export function ProfilePage() {
         <InternalPageHeader title="Perfil" streakRefreshKey={speechContext.streakDays ?? 0} />
 
         <section className={styles.hero} aria-label="Seu mascote VIX">
+          <Link
+            to="/meu-vix"
+            className={styles.vixCustomizeBtn}
+            aria-label="Personalizar VIX"
+            title="Personalizar VIX"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 7a2 2 0 1 0-2-2c0 1.1.9 2 2 2v1.6L3.4 14.3A2 2 0 0 0 4.5 18h15a2 2 0 0 0 1.1-3.7L12 8.6" />
+            </svg>
+          </Link>
+
           <div className={styles.vixHeroGlowWrap}>
             <VixInteractiveAvatar
               avatar={activeAvatar}
@@ -118,11 +141,11 @@ export function ProfilePage() {
         </section>
 
         <nav className={styles.quickActionsGrid} aria-label="Atalhos do perfil">
-          <Link to="/meu-vix" className={styles.quickCard}>
-            <span className={`${styles.quickIconMedia} ${styles.quickIconNeutral}`} aria-hidden="true">
-              <img src={activeAvatar.imagePath} alt="" />
+          <Link to="/medalhas" className={styles.quickCard}>
+            <span className={styles.quickIconCircle} aria-hidden="true">
+              <Award size={18} />
             </span>
-            <strong className={styles.quickTitle}>Meu VIX</strong>
+            <strong className={styles.quickTitle}>Medalhas</strong>
             <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
           </Link>
 
@@ -167,6 +190,14 @@ export function ProfilePage() {
               <strong className={styles.moreTitle}>Resumo diário</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>
+
+            <Link to="/scores" className={styles.moreRow}>
+              <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                <Gauge size={18} />
+              </span>
+              <strong className={styles.moreTitle}>Scores</strong>
+              <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+            </Link>
 
             <Link to="/calculadora" className={styles.moreRow}>
               <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">

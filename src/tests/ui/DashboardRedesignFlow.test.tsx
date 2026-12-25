@@ -204,19 +204,19 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
       await screen.findByLabelText(/Sequência atual: 1 dia\. Recorde histórico: 1 dia\./i),
     ).toBeInTheDocument();
 
-    // Passos via modal rápido (+2.500 e +1.000): mantém o modal aberto para múltiplas adições até fechamento manual
+    // Passos via modal rápido (+1.000 e +500): mantém o modal aberto para múltiplas adições até fechamento manual
     fireEvent.click(within(habitsSection).getByRole('button', { name: /Atualizar passos/i }));
     const stepsDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(stepsDialog).getByRole('button', { name: '+2.500' }));
-    expect(await within(stepsDialog).findByText('2.500 passos')).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
     fireEvent.click(within(stepsDialog).getByRole('button', { name: '+1.000' }));
-    expect(await within(stepsDialog).findByText('3.500 passos')).toBeInTheDocument();
+    expect(await within(stepsDialog).findByText('1.000 passos')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(within(stepsDialog).getByRole('button', { name: '+500' }));
+    expect(await within(stepsDialog).findByText('1.500 passos')).toBeInTheDocument();
     fireEvent.click(within(stepsDialog).getByRole('button', { name: /Fechar atualização de passos/i }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(within(habitsSection).getByText('3.500')).toBeInTheDocument();
+    expect(within(habitsSection).getByText('1.500')).toBeInTheDocument();
 
     // Peso via modal rápido inline -> atualiza gráfico de Evolução de peso
     fireEvent.click(within(habitsSection).getByRole('button', { name: /Registrar peso/i }));

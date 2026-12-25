@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Button, Modal } from '@/components/ui';
+import { formatStepsShortcutLabel } from '@/domain/types';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './QuickHabitModals.module.css';
 
@@ -203,6 +205,7 @@ export interface QuickStepsModalProps {
   steps: number;
   stepsTarget: number;
   stepsInput: string;
+  stepsShortcuts?: readonly [number, number];
   onStepsInputChange: (value: string) => void;
   onQuickDelta: (delta: number) => Promise<void>;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -216,6 +219,7 @@ export function QuickStepsModal({
   steps,
   stepsTarget,
   stepsInput,
+  stepsShortcuts,
   onStepsInputChange,
   onQuickDelta,
   onSubmit,
@@ -224,6 +228,8 @@ export function QuickStepsModal({
   error,
   subtitle,
 }: QuickStepsModalProps) {
+  const { stepsQuickShortcuts } = useUiPreferences();
+  const resolvedShortcuts = stepsShortcuts ?? stepsQuickShortcuts;
   function stepBy(delta: number) {
     triggerHaptic('light');
     const parsed = parseLocalizedNumber(stepsInput);
@@ -299,10 +305,10 @@ export function QuickStepsModal({
             className={styles.stepShortcutBtn}
             onClick={() => {
               triggerHaptic('light');
-              void onQuickDelta(1000);
+              void onQuickDelta(resolvedShortcuts[0]);
             }}
           >
-            +1.000
+            +{formatStepsShortcutLabel(resolvedShortcuts[0])}
           </button>
           <button
             type="button"
@@ -310,10 +316,10 @@ export function QuickStepsModal({
             className={styles.stepShortcutBtn}
             onClick={() => {
               triggerHaptic('light');
-              void onQuickDelta(2500);
+              void onQuickDelta(resolvedShortcuts[1]);
             }}
           >
-            +2.500
+            +{formatStepsShortcutLabel(resolvedShortcuts[1])}
           </button>
         </div>
 

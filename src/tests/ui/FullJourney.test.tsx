@@ -107,9 +107,9 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     fireEvent.click(screen.getByRole('link', { name: /^Hábitos$/i }));
     expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /\+ Garrafa \(500 ml\)/i }));
-    fireEvent.click(screen.getByRole('button', { name: /\+ 2\.500 passos/i }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ 1\.000 passos/i }));
     expect(await screen.findByText('500 ml')).toBeInTheDocument();
-    expect(await screen.findByText(/2\.500 passos/i)).toBeInTheDocument();
+    expect(await screen.findByText(/1\.000 passos/i)).toBeInTheDocument();
 
     // 5. Logout do Usuário A e cadastro do Usuário B
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
@@ -159,6 +159,6 @@ describe('Jornada completa ponta a ponta e isolamento multiusuário (Nutryon v1)
     expect(await screen.findByText(/Arroz integral cozido/i)).toBeInTheDocument();
     expect(screen.queryByText(/Sem meta calórica ativa/i)).not.toBeInTheDocument();
     expect(screen.getByText('500 ml')).toBeInTheDocument();
-    expect(screen.getByText('2.500')).toBeInTheDocument();
+    expect(screen.getByText('1.000')).toBeInTheDocument();
   });
 });

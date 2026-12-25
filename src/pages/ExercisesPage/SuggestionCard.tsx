@@ -34,7 +34,6 @@ export interface SuggestionCardProps {
   onStartTodayWorkout: (muscles: MuscleGroup[]) => void;
   onRegisterNeutral: () => void;
   onOpenRoutine: () => void;
-  onInspectTodayEntries: () => void;
 }
 
 export function SuggestionCard({
@@ -51,7 +50,6 @@ export function SuggestionCard({
   onStartTodayWorkout,
   onRegisterNeutral,
   onOpenRoutine,
-  onInspectTodayEntries,
 }: SuggestionCardProps) {
   const goalPct =
     weeklyDaysGoal > 0 ? Math.min(100, Math.round((weekActiveDays / weeklyDaysGoal) * 100)) : 0;
@@ -89,13 +87,6 @@ export function SuggestionCard({
               </span>
 
               <div className={styles.routineLinksGroup}>
-                <button
-                  type="button"
-                  className={styles.footerTextBtn}
-                  onClick={onInspectTodayEntries}
-                >
-                  Ver em Memórias
-                </button>
                 <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
                   <CalendarCog size={13} aria-hidden="true" />
                   Rotina
@@ -173,17 +164,10 @@ export function SuggestionCard({
   };
 
   return (
-    <section className={styles.card} aria-label="Sugestão do VIX e resumo semanal">
+    <section className={styles.card} aria-label="Sugestão do dia e resumo semanal">
       <div className={styles.headerBar}>
         <div className={styles.titleCluster}>
-          <img
-            src="/assets/badges/vix-paw.png"
-            alt=""
-            aria-hidden="true"
-            className={styles.pawIcon}
-            draggable={false}
-          />
-          <h2 className={styles.cardTitle}>Sugestão do VIX</h2>
+          <h2 className={styles.cardTitle}>Sugestão do dia</h2>
         </div>
 
         <button
@@ -199,15 +183,6 @@ export function SuggestionCard({
 
       <div className={styles.heroBand}>
         <div className={styles.heroGlow} aria-hidden="true" />
-
-        <div className={styles.vixVisualCol}>
-          <img
-            src="/assets/vix/vix-trainer-suggestion.png"
-            alt="Mascote VIX treinador"
-            className={styles.vixMascotImg}
-            draggable={false}
-          />
-        </div>
 
         <div className={styles.heroContentCol}>
           <strong className={styles.suggestionHeadline}>{suggestion.headline}</strong>

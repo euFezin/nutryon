@@ -187,7 +187,7 @@ export function formatExercisePickerDisplayName(rawName: string): string {
 function stripIntensityFromName(rawName: string): string {
   let cleaned = rawName
     .replace(
-      /\s*\([^)]*(?:leve|moderad[ao]|vigoros[ao]|intens[ao]|hipertrofia geral|trote|passeio|circuito|km\/h|esfor[cç]o|ritmo|suave)[^)]*\)/gi,
+      /\s*\([^)]*(?:leve|moderad[ao]|vigoros[ao]|intens[ao]|hipertrofia geral|treino de for[cç]a|trote|passeio|circuito|km\/h|esfor[cç]o|ritmo|suave)[^)]*\)/gi,
       '',
     )
     .replace(

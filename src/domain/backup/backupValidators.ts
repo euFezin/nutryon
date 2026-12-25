@@ -33,11 +33,14 @@ import {
   isValidThemePreference,
   isValidToastDuration,
   sanitizeBottomNavItems,
+  sanitizeFastingState,
   sanitizeFavoriteExerciseIds,
   sanitizeNonNegativeInt,
   sanitizeProtectedStreakDates,
   sanitizePurchasedShopItems,
+  sanitizeStepsQuickShortcuts,
   sanitizeStreakGoalDays,
+  sanitizeWaterQuickShortcuts,
   sanitizeWeeklyExerciseRoutine,
   sanitizeWeeklyFlexBonusKcal,
   sanitizeWeeklyFlexDays,
@@ -1039,6 +1042,9 @@ function validatePreferences(
     const rawProtectedStreakDates = raw.uiPreferences.protectedStreakDates;
     const rawFavoriteExerciseIds = raw.uiPreferences.favoriteExerciseIds;
     const rawWeeklyExerciseRoutine = raw.uiPreferences.weeklyExerciseRoutine;
+    const rawWaterQuickShortcutsMl = raw.uiPreferences.waterQuickShortcutsMl;
+    const rawStepsQuickShortcuts = raw.uiPreferences.stepsQuickShortcuts;
+    const rawFastingState = raw.uiPreferences.fastingState;
 
     if (
       (rawToast !== undefined &&
@@ -1072,7 +1078,10 @@ function validatePreferences(
       (rawPurchasedShopItems !== undefined && !Array.isArray(rawPurchasedShopItems)) ||
       (rawProtectedStreakDates !== undefined && !Array.isArray(rawProtectedStreakDates)) ||
       (rawFavoriteExerciseIds !== undefined && !Array.isArray(rawFavoriteExerciseIds)) ||
-      (rawWeeklyExerciseRoutine !== undefined && !isRecord(rawWeeklyExerciseRoutine))
+      (rawWeeklyExerciseRoutine !== undefined && !isRecord(rawWeeklyExerciseRoutine)) ||
+      (rawWaterQuickShortcutsMl !== undefined && !Array.isArray(rawWaterQuickShortcutsMl)) ||
+      (rawStepsQuickShortcuts !== undefined && !Array.isArray(rawStepsQuickShortcuts)) ||
+      (rawFastingState !== undefined && rawFastingState !== null && !isRecord(rawFastingState))
     ) {
       return { value: empty, error: 'Preferências de interface inválidas no backup.' };
     }
@@ -1192,6 +1201,15 @@ function validatePreferences(
         : {}),
       ...(rawWeeklyExerciseRoutine !== undefined
         ? { weeklyExerciseRoutine: sanitizeWeeklyExerciseRoutine(rawWeeklyExerciseRoutine) }
+        : {}),
+      ...(rawWaterQuickShortcutsMl !== undefined
+        ? { waterQuickShortcutsMl: sanitizeWaterQuickShortcuts(rawWaterQuickShortcutsMl) }
+        : {}),
+      ...(rawStepsQuickShortcuts !== undefined
+        ? { stepsQuickShortcuts: sanitizeStepsQuickShortcuts(rawStepsQuickShortcuts) }
+        : {}),
+      ...(rawFastingState !== undefined
+        ? { fastingState: sanitizeFastingState(rawFastingState) }
         : {}),
     };
   }

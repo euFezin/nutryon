@@ -35,7 +35,10 @@ import {
 import { MemoriesCard } from './MemoriesCard';
 import { PerformanceCard } from './PerformanceCard';
 import { SuggestionCard } from './SuggestionCard';
-import { WeeklyRoutineModal } from './WeeklyRoutineModal';
+import {
+  WeeklyRoutineModal,
+  type RoutineQuickLogPayload,
+} from './WeeklyRoutineModal';
 import styles from './ExercisesPage.module.css';
 
 const WEEKLY_GOAL_PRESETS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -364,6 +367,35 @@ export function ExercisesPage() {
     showToast({ message: 'Rotina semanal salva!', tone: 'success' });
   }
 
+  async function handleQuickLogRoutineWorkout(payload: RoutineQuickLogPayload) {
+    if (!user) return;
+    setError(null);
+    try {
+      const entry = await exerciseService.logCompendiumExercise({
+        userId: user.id,
+        date: today,
+        compendiumCode: '02054',
+        durationMinutes: payload.durationMinutes,
+        intensityOverride: payload.intensity,
+        muscleGroups: payload.muscles,
+        notes: payload.label ? `Rotina: ${payload.label}` : 'Rotina semanal',
+      });
+      await loadData();
+      notifyStreakRefresh();
+      triggerHaptic('success');
+      showToast({
+        message: `Treino "${entry.name}" registrado para hoje!`,
+        tone: 'success',
+      });
+    } catch (err) {
+      setError(
+        err instanceof ExerciseValidationError
+          ? err.message
+          : 'Não foi possível registrar o treino pela rotina.',
+      );
+    }
+  }
+
   const weekActiveDays = week7Metrics?.activeDays ?? 0;
   const weekMinutes = week7Metrics?.totalDurationMinutes ?? 0;
   const weekEstimatedKcal = week7Metrics?.totalEstimatedKcal ?? 0;
@@ -417,10 +449,6 @@ export function ExercisesPage() {
                 })
               }
               onOpenRoutine={() => setRoutineModalOpen(true)}
-              onInspectTodayEntries={() => {
-                setSelectedDate(today);
-                memoriesAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              }}
             />
           </div>
 
@@ -502,8 +530,10 @@ export function ExercisesPage() {
           <WeeklyRoutineModal
             routine={weeklyExerciseRoutine}
             initialDay={todayWeekday}
+            todayWeekday={todayWeekday}
             simplifiedMode={isSimplifiedActive}
             onSave={handleSaveRoutine}
+            onQuickLogWorkout={handleQuickLogRoutineWorkout}
             onClose={() => setRoutineModalOpen(false)}
           />
         )}

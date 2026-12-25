@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DailyHabitService, HabitValidationError } from '@/application/DailyHabitService';
 import { ExerciseService, ExerciseValidationError } from '@/application/ExerciseService';
 import { HabitMetricsError, HabitMetricsService } from '@/application/HabitMetricsService';
@@ -15,6 +15,12 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import {
   DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS,
   DEFAULT_STANDARD_BOTTOM_NAV_ITEMS,
+  MAX_STEPS_SHORTCUT,
+  MAX_WATER_SHORTCUT_ML,
+  MIN_STEPS_SHORTCUT,
+  MIN_WATER_SHORTCUT_ML,
+  formatStepsShortcutLabel,
+  formatWaterShortcutLabel,
   type BottomNavRouteId,
   type NutritionPlan,
   type ThemePreference,
@@ -58,15 +64,20 @@ const BOTTOM_NAV_OPTION_LABELS: ReadonlyArray<{ id: BottomNavRouteId; label: str
   { id: 'evolution', label: 'Evolução', desc: 'Peso, nutrição e métricas' },
 ];
 
+const WATER_SHORTCUT_PRESETS = [250, 500, 1000, 2000] as const;
+const STEPS_SHORTCUT_PRESETS = [500, 1000, 2000, 2500] as const;
+
 export function SettingsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const {
     toastDuration,
     interfaceMode,
     themePreference,
-    simplifiedHouseholdMeasuresEnabled,
     streakPopupEnabled,
     bottomNavItems,
+    waterQuickShortcutsMl,
+    stepsQuickShortcuts,
     isMobileViewport,
     isSimplifiedActive,
     updateUiPreferences,
@@ -138,6 +149,16 @@ export function SettingsPage() {
 
   const [waterInput, setWaterInput] = useState('2000');
   const [stepsInput, setStepsInput] = useState('8000');
+  const [waterShortcutsDraft, setWaterShortcutsDraft] = useState<[number, number]>(() => [
+    ...waterQuickShortcutsMl,
+  ]);
+  const [waterCustomizeOpen, setWaterCustomizeOpen] = useState(false);
+  const [waterCustomShortcutInput, setWaterCustomShortcutInput] = useState('1000');
+  const [stepsShortcutsDraft, setStepsShortcutsDraft] = useState<[number, number]>(() => [
+    ...stepsQuickShortcuts,
+  ]);
+  const [stepsCustomizeOpen, setStepsCustomizeOpen] = useState(false);
+  const [stepsCustomShortcutInput, setStepsCustomShortcutInput] = useState('2000');
   const [navDraft, setNavDraft] = useState<BottomNavRouteId[]>([]);
 
   const [sheetError, setSheetError] = useState<string | null>(null);
@@ -176,10 +197,52 @@ export function SettingsPage() {
 
   function openSheet(sheet: SettingsSheet) {
     setSheetError(null);
-    if (sheet === 'waterGoal') setWaterInput(String(waterGoalMl));
-    if (sheet === 'stepsGoal') setStepsInput(String(stepsGoal));
+    if (sheet === 'waterGoal') {
+      setWaterInput(String(waterGoalMl));
+      setWaterShortcutsDraft([...waterQuickShortcutsMl]);
+      setWaterCustomizeOpen(false);
+      setWaterCustomShortcutInput('1000');
+    }
+    if (sheet === 'stepsGoal') {
+      setStepsInput(String(stepsGoal));
+      setStepsShortcutsDraft([...stepsQuickShortcuts]);
+      setStepsCustomizeOpen(false);
+      setStepsCustomShortcutInput('2000');
+    }
     if (sheet === 'bottomNav') setNavDraft([...effectiveBottomNavItems]);
     setActiveSheet(sheet);
+  }
+
+  function handleReplaceWaterShortcut(slotIndex: 0 | 1) {
+    setSheetError(null);
+    const parsed = Math.round(Number(waterCustomShortcutInput));
+    if (!Number.isFinite(parsed) || parsed < MIN_WATER_SHORTCUT_ML || parsed > MAX_WATER_SHORTCUT_ML) {
+      setSheetError(
+        `O atalho de água deve ficar entre ${MIN_WATER_SHORTCUT_ML} e ${MAX_WATER_SHORTCUT_ML} ml.`,
+      );
+      return;
+    }
+    setWaterShortcutsDraft((prev) => {
+      const next: [number, number] = [prev[0], prev[1]];
+      next[slotIndex] = parsed;
+      return next;
+    });
+  }
+
+  function handleReplaceStepsShortcut(slotIndex: 0 | 1) {
+    setSheetError(null);
+    const parsed = Math.round(Number(stepsCustomShortcutInput));
+    if (!Number.isFinite(parsed) || parsed < MIN_STEPS_SHORTCUT || parsed > MAX_STEPS_SHORTCUT) {
+      setSheetError(
+        `O atalho de passos deve ficar entre ${MIN_STEPS_SHORTCUT} e ${MAX_STEPS_SHORTCUT.toLocaleString('pt-BR')} passos.`,
+      );
+      return;
+    }
+    setStepsShortcutsDraft((prev) => {
+      const next: [number, number] = [prev[0], prev[1]];
+      next[slotIndex] = parsed;
+      return next;
+    });
   }
 
   async function handleSaveWaterGoal(event: FormEvent) {
@@ -189,6 +252,7 @@ export function SettingsPage() {
     setSaving(true);
     try {
       const updated = await habitService.setWaterSuggestion(user.id, Number(waterInput));
+      await updateUiPreferences({ waterQuickShortcutsMl: waterShortcutsDraft });
       setWaterGoalMl(updated.ml);
       setActiveSheet(null);
       showToast({ message: `Meta de água atualizada para ${updated.ml} ml.`, tone: 'success' });
@@ -209,6 +273,7 @@ export function SettingsPage() {
         sleepTargetHours: sleepGoalHours,
         stepsTarget: Number(stepsInput),
       });
+      await updateUiPreferences({ stepsQuickShortcuts: stepsShortcutsDraft });
       setStepsGoal(updated.steps.steps);
       setActiveSheet(null);
       showToast({
@@ -290,7 +355,12 @@ export function SettingsPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Configurações" />
+        <InternalPageHeader
+          title="Configurações"
+          hideStatusPill
+          onExit={() => navigate('/perfil')}
+          exitLabel="Fechar configurações"
+        />
 
         <section className={styles.section} aria-labelledby="section-goals">
           <h2 id="section-goals" className={styles.sectionHeading}>
@@ -375,51 +445,27 @@ export function SettingsPage() {
             </button>
 
             {isMobileViewport && (
-              <>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={simplifiedHouseholdMeasuresEnabled}
-                  className={styles.listRow}
-                  onClick={() =>
-                    void updateUiPreferences({
-                      simplifiedHouseholdMeasuresEnabled: !simplifiedHouseholdMeasuresEnabled,
-                    })
-                  }
+              <button
+                type="button"
+                role="switch"
+                aria-checked={interfaceMode === 'simplified'}
+                className={styles.listRow}
+                onClick={() =>
+                  void updateUiPreferences({
+                    interfaceMode: interfaceMode === 'simplified' ? 'standard' : 'simplified',
+                  })
+                }
+              >
+                <span className={styles.rowLabel}>Modo Simplificado</span>
+                <span
+                  className={`${styles.switchTrack} ${
+                    interfaceMode === 'simplified' ? styles.switchTrackOn : ''
+                  }`}
+                  aria-hidden="true"
                 >
-                  <span className={styles.rowLabel}>Porções Caseiras (Modo Simplificado)</span>
-                  <span
-                    className={`${styles.switchTrack} ${
-                      simplifiedHouseholdMeasuresEnabled ? styles.switchTrackOn : ''
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <span className={styles.switchThumb} />
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={interfaceMode === 'simplified'}
-                  className={styles.listRow}
-                  onClick={() =>
-                    void updateUiPreferences({
-                      interfaceMode: interfaceMode === 'simplified' ? 'standard' : 'simplified',
-                    })
-                  }
-                >
-                  <span className={styles.rowLabel}>Modo Simplificado</span>
-                  <span
-                    className={`${styles.switchTrack} ${
-                      interfaceMode === 'simplified' ? styles.switchTrackOn : ''
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <span className={styles.switchThumb} />
-                  </span>
-                </button>
-              </>
+                  <span className={styles.switchThumb} />
+                </span>
+              </button>
             )}
 
             <button
@@ -572,6 +618,85 @@ export function SettingsPage() {
                 onChange={(e) => setWaterInput(e.target.value)}
                 required
               />
+
+              <div className={styles.shortcutSection}>
+                <div className={styles.shortcutHeaderRow}>
+                  <span className={styles.shortcutTitle}>Atalhos rápidos</span>
+                  <button
+                    type="button"
+                    className={styles.shortcutCustomizeBtn}
+                    onClick={() => setWaterCustomizeOpen((prev) => !prev)}
+                  >
+                    {waterCustomizeOpen ? 'Fechar ajuste' : 'Personalizar'}
+                  </button>
+                </div>
+
+                <div className={styles.shortcutCurrentGrid}>
+                  <div className={styles.shortcutCurrentPill}>
+                    <span>Botão 1</span>
+                    <strong>+{formatWaterShortcutLabel(waterShortcutsDraft[0])}</strong>
+                  </div>
+                  <div className={styles.shortcutCurrentPill}>
+                    <span>Botão 2</span>
+                    <strong>+{formatWaterShortcutLabel(waterShortcutsDraft[1])}</strong>
+                  </div>
+                </div>
+
+                {waterCustomizeOpen && (
+                  <div className={styles.shortcutEditorBox}>
+                    <div className={styles.shortcutPresetsRow}>
+                      {WATER_SHORTCUT_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          className={`${styles.shortcutPresetChip} ${
+                            Number(waterCustomShortcutInput) === preset
+                              ? styles.shortcutPresetChipActive
+                              : ''
+                          }`}
+                          onClick={() => setWaterCustomShortcutInput(String(preset))}
+                        >
+                          {formatWaterShortcutLabel(preset)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <Input
+                      label="Novo valor do atalho"
+                      type="number"
+                      min={MIN_WATER_SHORTCUT_ML}
+                      max={MAX_WATER_SHORTCUT_ML}
+                      step={50}
+                      unit="ml"
+                      value={waterCustomShortcutInput}
+                      onChange={(e) => setWaterCustomShortcutInput(e.target.value)}
+                    />
+
+                    <div className={styles.shortcutReplacePrompt}>
+                      <span className={styles.shortcutReplaceLabel}>
+                        Qual botão pré-definido você deseja substituir?
+                      </span>
+                      <div className={styles.shortcutReplaceGrid}>
+                        <button
+                          type="button"
+                          className={styles.shortcutReplaceBtn}
+                          onClick={() => handleReplaceWaterShortcut(0)}
+                        >
+                          Substituir Botão 1 ({formatWaterShortcutLabel(waterShortcutsDraft[0])})
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.shortcutReplaceBtn}
+                          onClick={() => handleReplaceWaterShortcut(1)}
+                        >
+                          Substituir Botão 2 ({formatWaterShortcutLabel(waterShortcutsDraft[1])})
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className={styles.modalActions}>
                 <Button type="button" variant="ghost" onClick={() => setActiveSheet(null)}>
                   Cancelar
@@ -606,6 +731,85 @@ export function SettingsPage() {
                 onChange={(e) => setStepsInput(e.target.value)}
                 required
               />
+
+              <div className={styles.shortcutSection}>
+                <div className={styles.shortcutHeaderRow}>
+                  <span className={styles.shortcutTitle}>Atalhos rápidos</span>
+                  <button
+                    type="button"
+                    className={styles.shortcutCustomizeBtn}
+                    onClick={() => setStepsCustomizeOpen((prev) => !prev)}
+                  >
+                    {stepsCustomizeOpen ? 'Fechar ajuste' : 'Personalizar'}
+                  </button>
+                </div>
+
+                <div className={styles.shortcutCurrentGrid}>
+                  <div className={styles.shortcutCurrentPill}>
+                    <span>Botão 1</span>
+                    <strong>+{formatStepsShortcutLabel(stepsShortcutsDraft[0])}</strong>
+                  </div>
+                  <div className={styles.shortcutCurrentPill}>
+                    <span>Botão 2</span>
+                    <strong>+{formatStepsShortcutLabel(stepsShortcutsDraft[1])}</strong>
+                  </div>
+                </div>
+
+                {stepsCustomizeOpen && (
+                  <div className={styles.shortcutEditorBox}>
+                    <div className={styles.shortcutPresetsRow}>
+                      {STEPS_SHORTCUT_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          className={`${styles.shortcutPresetChip} ${
+                            Number(stepsCustomShortcutInput) === preset
+                              ? styles.shortcutPresetChipActive
+                              : ''
+                          }`}
+                          onClick={() => setStepsCustomShortcutInput(String(preset))}
+                        >
+                          +{formatStepsShortcutLabel(preset)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <Input
+                      label="Novo valor do atalho"
+                      type="number"
+                      min={MIN_STEPS_SHORTCUT}
+                      max={MAX_STEPS_SHORTCUT}
+                      step={100}
+                      unit="passos"
+                      value={stepsCustomShortcutInput}
+                      onChange={(e) => setStepsCustomShortcutInput(e.target.value)}
+                    />
+
+                    <div className={styles.shortcutReplacePrompt}>
+                      <span className={styles.shortcutReplaceLabel}>
+                        Qual botão pré-definido você deseja substituir?
+                      </span>
+                      <div className={styles.shortcutReplaceGrid}>
+                        <button
+                          type="button"
+                          className={styles.shortcutReplaceBtn}
+                          onClick={() => handleReplaceStepsShortcut(0)}
+                        >
+                          Substituir Botão 1 ({formatStepsShortcutLabel(stepsShortcutsDraft[0])})
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.shortcutReplaceBtn}
+                          onClick={() => handleReplaceStepsShortcut(1)}
+                        >
+                          Substituir Botão 2 ({formatStepsShortcutLabel(stepsShortcutsDraft[1])})
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className={styles.modalActions}>
                 <Button type="button" variant="ghost" onClick={() => setActiveSheet(null)}>
                   Cancelar

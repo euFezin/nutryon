@@ -29,6 +29,7 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
 import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
+import { FastingHabitCard } from '@/components/habits/FastingHabitCard';
 import { QuickWeightModal } from '@/components/habits/QuickHabitModals';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, Input, useToast } from '@/components/ui';
@@ -36,6 +37,14 @@ import {
   DEFAULT_HABIT_GOALS,
   formatSleepDuration,
 } from '@/domain/habits/habitMetricsCalculator';
+import {
+  formatStepsShortcutLabel,
+  formatWaterShortcutLabel,
+  type DailyHabitRecord,
+  type FastingState,
+  type ISODateString,
+  type PhysicalProfile,
+} from '@/domain/types';
 import {
   clearSleepUndo,
   clearStepsUndo,
@@ -53,7 +62,6 @@ import {
   formatStepsBurnLabel,
 } from '@/domain/habits/stepCalories';
 import { isValidISODate, shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
-import type { DailyHabitRecord, ISODateString, PhysicalProfile } from '@/domain/types';
 import { scrollToElement } from '@/utils/scrollToElement';
 import { SimplifiedHabitsView } from './SimplifiedHabitsView';
 import styles from './HabitsPage.module.css';
@@ -118,7 +126,14 @@ function splitSleepHours(hours: number | null): { wholeHours: number; minutes: n
 
 export function HabitsPage() {
   const { user } = useAuth();
-  const { isSimplifiedActive, includeStepsInSummary, updateUiPreferences } = useUiPreferences();
+  const {
+    isSimplifiedActive,
+    includeStepsInSummary,
+    waterQuickShortcutsMl,
+    stepsQuickShortcuts,
+    fastingState,
+    updateUiPreferences,
+  } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
   const { showHabitUndoToast } = useHabitUndoToast();
@@ -744,6 +759,17 @@ export function HabitsPage() {
     />
   ) : null;
 
+  function formatWaterPillText(ml: number): string {
+    if (ml === 250) return '+ Copo (250 ml)';
+    if (ml === 500) return '+ Garrafa (500 ml)';
+    if (ml === 2000) return '+ Galão (2 L)';
+    return `+ ${formatWaterShortcutLabel(ml)}`;
+  }
+
+  async function handleUpdateFastingState(next: FastingState) {
+    await updateUiPreferences({ fastingState: next });
+  }
+
   if (isSimplifiedActive) {
     return (
       <>
@@ -757,6 +783,10 @@ export function HabitsPage() {
           stepsGoal={stepsGoal}
           stepsBurnedKcal={stepsEstimate.kcal}
           includeStepsInSummary={includeStepsInSummary}
+          waterShortcutsMl={waterQuickShortcutsMl}
+          stepsShortcuts={stepsQuickShortcuts}
+          fastingState={fastingState}
+          onUpdateFastingState={handleUpdateFastingState}
           canUndoWater={waterUndoStack.length > 0}
           canUndoSteps={stepsUndoStack.length > 0}
           canUndoSleep={sleepUndoStack.length > 0}
@@ -899,16 +929,16 @@ export function HabitsPage() {
                 <button
                   type="button"
                   className={styles.pillBtnEmerald}
-                  onClick={() => void handleAddWater(250)}
+                  onClick={() => void handleAddWater(waterQuickShortcutsMl[0])}
                 >
-                  + Copo (250 ml)
+                  {formatWaterPillText(waterQuickShortcutsMl[0])}
                 </button>
                 <button
                   type="button"
                   className={styles.pillBtnNeutral}
-                  onClick={() => void handleAddWater(500)}
+                  onClick={() => void handleAddWater(waterQuickShortcutsMl[1])}
                 >
-                  + Garrafa (500 ml)
+                  {formatWaterPillText(waterQuickShortcutsMl[1])}
                 </button>
                 <button
                   type="button"
@@ -1067,16 +1097,16 @@ export function HabitsPage() {
                 <button
                   type="button"
                   className={styles.pillBtnNeutral}
-                  onClick={() => void handleAddSteps(1000)}
+                  onClick={() => void handleAddSteps(stepsQuickShortcuts[0])}
                 >
-                  + 1.000 passos
+                  + {formatStepsShortcutLabel(stepsQuickShortcuts[0])} passos
                 </button>
                 <button
                   type="button"
                   className={styles.pillBtnNeutral}
-                  onClick={() => void handleAddSteps(2500)}
+                  onClick={() => void handleAddSteps(stepsQuickShortcuts[1])}
                 >
-                  + 2.500 passos
+                  + {formatStepsShortcutLabel(stepsQuickShortcuts[1])} passos
                 </button>
                 <button
                   type="button"
@@ -1436,6 +1466,13 @@ export function HabitsPage() {
               </button>
             </section>
           </div>
+        </div>
+
+        <div id="jejum" className={styles.fastingSectionWrap}>
+          <FastingHabitCard
+            fastingState={fastingState}
+            onUpdateFastingState={handleUpdateFastingState}
+          />
         </div>
 
         {/* Histórico recente por data — exibido apenas no Desktop */}

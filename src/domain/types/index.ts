@@ -10,3 +10,4 @@ export * from './weight';
 export * from './streak';
 export * from './uiPreferences';
 export * from './backup';
+export * from './scores';

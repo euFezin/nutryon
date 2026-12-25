@@ -211,14 +211,6 @@ export function ShopItemDetailPage() {
 
         <footer className={styles.footerAction}>
           <div className={styles.footerInner}>
-            <div className={styles.footerPriceRow}>
-              <span className={styles.footerPriceLabel}>Valor do item</span>
-              <div className={styles.priceBadge}>
-                <img src={NUTRYCOIN_IMAGE_PATH} alt="" width={18} height={18} aria-hidden="true" />
-                <strong>{item.costCoins.toLocaleString('pt-BR')}</strong>
-                <span>NutryCoins</span>
-              </div>
-            </div>
             <button
               type="button"
               disabled={loading || busy || uiState.isEquipped || uiState.isMutedBuy}

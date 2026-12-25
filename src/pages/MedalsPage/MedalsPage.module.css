@@ -1,0 +1,334 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--app-content-max, 1280px);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1.15rem;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+}
+
+.summaryTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.summaryTitle {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.summaryPct {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-brand-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.summaryFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+  transition: width 260ms ease;
+}
+
+.tabsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tabBtn {
+  min-height: 2.1rem;
+  padding: 0.34rem 0.82rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tabBtnActive {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
+}
+
+.loadingState {
+  padding: 2rem 1rem;
+  border-radius: 1.15rem;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.medalsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .medalsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.medalCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 1.05rem 0.9rem 0.95rem;
+  border-radius: 1.15rem;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.medalCard:hover {
+  border-color: var(--color-border-accent);
+  transform: translateY(-1px);
+}
+
+.medalCardUnlocked {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.medalCardLocked {
+  opacity: 0.78;
+}
+
+.medalEmblemCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.medalText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.medalTitle {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1.25;
+}
+
+.medalCategory {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.medalProgressTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.medalProgressFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+}
+
+.detailBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.detailEmblemRow {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.detailStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tierPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1px solid var(--border-subtle);
+}
+
+.tierPill_locked {
+  background: var(--surface-pill-neutral);
+  color: var(--color-text-muted);
+}
+
+.tierPill_bronze {
+  background: rgba(217, 119, 69, 0.16);
+  border-color: rgba(217, 119, 69, 0.45);
+  color: #fdba74;
+}
+
+.tierPill_silver {
+  background: rgba(203, 213, 225, 0.16);
+  border-color: rgba(203, 213, 225, 0.45);
+  color: #e2e8f0;
+}
+
+.tierPill_gold {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fcd34d;
+}
+
+.tierPill_platinum {
+  background: rgba(103, 232, 249, 0.16);
+  border-color: rgba(103, 232, 249, 0.48);
+  color: #67e8f9;
+}
+
+:global(html[data-theme='light']) .tierPill_bronze {
+  color: #9a3412;
+}
+
+:global(html[data-theme='light']) .tierPill_silver {
+  color: #334155;
+}
+
+:global(html[data-theme='light']) .tierPill_gold {
+  color: #92400e;
+}
+
+:global(html[data-theme='light']) .tierPill_platinum {
+  color: #0e7490;
+}
+
+.detailCount {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.detailNextHint {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.detailDesc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.tiersLadder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.tierRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.56rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.tierRowDone {
+  border-color: var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-text-primary);
+}
+
+.tierRowLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52rem;
+}
+
+.tierDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.tierDot_bronze {
+  background: #d97745;
+}
+
+.tierDot_silver {
+  background: #cbd5e1;
+}
+
+.tierDot_gold {
+  background: #fbbf24;
+}
+
+.tierDot_platinum {
+  background: #67e8f9;
+}
+
+.tierRowRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-weight: 700;
+}
+
+.tierCheckIcon {
+  color: var(--color-brand-accent-text);
+}
+
+.tierLockIcon {
+  color: var(--color-text-subtle);
+}

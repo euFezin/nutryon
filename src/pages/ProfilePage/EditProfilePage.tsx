@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -34,6 +34,7 @@ function formatBrDate(iso: string): string {
 }
 
 export function EditProfilePage() {
+  const navigate = useNavigate();
   const { user, updateAccount, changePassword } = useAuth();
   const { selectedVixAvatarId, birthDate, city, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
@@ -265,7 +266,12 @@ export function EditProfilePage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Editar Perfil" />
+        <InternalPageHeader
+          title="Editar Perfil"
+          hideStatusPill
+          onExit={() => navigate('/perfil')}
+          exitLabel="Fechar editar perfil"
+        />
 
         <Link to="/meu-vix" className={styles.vixBanner}>
           <span className={styles.vixBannerThumb} aria-hidden="true">

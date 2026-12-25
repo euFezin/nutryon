@@ -216,6 +216,14 @@
   min-height: 52px;
   font-size: 1rem;
   font-weight: 800;
+  background: var(--celebration-accent, #fb923c) !important;
+  border-color: var(--celebration-accent, #fb923c) !important;
+  color: #090d16 !important;
+  box-shadow: 0 10px 26px rgba(var(--celebration-glow-rgb, 249, 115, 22), 0.3);
+}
+
+.continueBtn:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

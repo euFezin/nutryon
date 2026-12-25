@@ -75,4 +75,27 @@ describe('uiPreferences (v1.22.0)', () => {
     expect(resolved.purchasedShopItems).toEqual(['flame_cosmic', 'vix_sombrio']);
     expect(resolved.protectedStreakDates).toEqual(['2026-12-19', '2026-12-20']);
   });
+
+  it('sanitiza atalhos configuráveis de água, passos e estado de jejum intermitente', () => {
+    const resolved = resolveUserUiPreferences({
+      waterQuickShortcutsMl: [350, 2000],
+      stepsQuickShortcuts: [750, 2500],
+      fastingState: {
+        selectedProtocolId: '18:6',
+        customTargetHours: 20,
+        activeSession: {
+          id: 'fast-1',
+          protocolId: '18:6',
+          targetHours: 18,
+          startedAtIso: '2026-12-25T08:00:00.000Z',
+        },
+        history: [],
+      },
+    });
+
+    expect(resolved.waterQuickShortcutsMl).toEqual([350, 2000]);
+    expect(resolved.stepsQuickShortcuts).toEqual([750, 2500]);
+    expect(resolved.fastingState?.selectedProtocolId).toBe('18:6');
+    expect(resolved.fastingState?.activeSession?.targetHours).toBe(18);
+  });
 });

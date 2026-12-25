@@ -8,6 +8,7 @@
 }
 
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -21,6 +22,34 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.vixCustomizeBtn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: var(--border-card-midnight);
+  background: var(--surface-card-midnight);
+  color: var(--color-brand-accent-text);
+  box-shadow: var(--shadow-card-midnight);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 4;
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.vixCustomizeBtn:hover {
+  transform: scale(1.05);
+  border-color: var(--color-border-accent);
+  background: var(--color-brand-soft);
 }
 
 .userName {

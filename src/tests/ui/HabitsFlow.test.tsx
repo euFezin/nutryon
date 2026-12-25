@@ -71,10 +71,10 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Desfazer último incremento de água/i }));
     expect(await screen.findByText('250 ml')).toBeInTheDocument();
 
-    // Passos: + 2.500 passos -> exibe gasto estimado (~100 kcal no fallback 0,04 kcal/passo)
-    fireEvent.click(screen.getByRole('button', { name: /\+ 2\.500 passos/i }));
-    expect(await screen.findByText(/^2\.500 passos$/i)).toBeInTheDocument();
-    expect(await screen.findByText(/~100 kcal gastas/i)).toBeInTheDocument();
+    // Passos: + 1.000 passos -> exibe gasto estimado (~40 kcal no fallback 0,04 kcal/passo)
+    fireEvent.click(screen.getByRole('button', { name: /\+ 1\.000 passos/i }));
+    expect(await screen.findByText(/^1\.000 passos$/i)).toBeInTheDocument();
+    expect(await screen.findByText(/~40 kcal gastas/i)).toBeInTheDocument();
 
     // Sono: atalho 7h30 salva imediatamente e exibe 7h 30min + Meta atingida
     const preset730 = screen.getByRole('button', { name: /Registrar 7h30 de sono/i });
@@ -115,9 +115,9 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     fireEvent.click(screen.getAllByRole('link', { name: /^Painel$/i })[0]);
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect((await screen.findAllByText('250 ml')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('2.500').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('1.000').length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByRole('link', { name: /Calorias gastas \(informativo\): 100 kcal/i }),
+      screen.getByRole('link', { name: /Calorias gastas \(informativo\): 40 kcal/i }),
     ).toBeInTheDocument();
   });
 
@@ -194,8 +194,8 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
 
     fireEvent.click(within(habitsRegion).getByRole('button', { name: /Atualizar passos/i }));
     const stepsDialog = await screen.findByRole('dialog');
-    fireEvent.click(within(stepsDialog).getByRole('button', { name: '+2.500' }));
-    expect(await within(stepsDialog).findByText('2.500 passos')).toBeInTheDocument();
+    fireEvent.click(within(stepsDialog).getByRole('button', { name: '+1.000' }));
+    expect(await within(stepsDialog).findByText('1.000 passos')).toBeInTheDocument();
     fireEvent.click(within(stepsDialog).getByRole('button', { name: /Fechar atualização de passos/i }));
 
     fireEvent.click(within(habitsRegion).getByRole('button', { name: /Registrar sono/i }));
@@ -207,7 +207,7 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     fireEvent.click(screen.getAllByRole('link', { name: /^Hábitos$/i })[0]);
     expect(await screen.findByRole('heading', { name: /^Hábitos$/i })).toBeInTheDocument();
     expect((await screen.findAllByText('250 ml')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/^2\.500 passos$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^1\.000 passos$/i)).toBeInTheDocument();
     expect(screen.getAllByText('7h').length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole('button', { name: /Desfazer último incremento de água/i }));

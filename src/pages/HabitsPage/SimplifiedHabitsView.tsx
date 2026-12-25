@@ -1,11 +1,18 @@
 import { useRef } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, RotateCcw, Scale } from 'lucide-react';
+import { FastingHabitCard } from '@/components/habits/FastingHabitCard';
 import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
 import { formatStepsBurnLabel } from '@/domain/habits/stepCalories';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
-import type { DailyHabitRecord, ISODateString } from '@/domain/types';
+import {
+  formatStepsShortcutLabel,
+  formatWaterShortcutLabel,
+  type DailyHabitRecord,
+  type FastingState,
+  type ISODateString,
+} from '@/domain/types';
 import styles from './SimplifiedHabitsView.module.css';
 
 export interface SimplifiedHabitsViewProps {
@@ -18,6 +25,10 @@ export interface SimplifiedHabitsViewProps {
   stepsGoal: number;
   stepsBurnedKcal: number;
   includeStepsInSummary: boolean;
+  waterShortcutsMl: readonly [number, number];
+  stepsShortcuts: readonly [number, number];
+  fastingState: FastingState | null;
+  onUpdateFastingState: (next: FastingState) => Promise<void>;
   canUndoWater: boolean;
   canUndoSteps: boolean;
   canUndoSleep: boolean;
@@ -85,6 +96,10 @@ export function SimplifiedHabitsView({
   stepsGoal,
   stepsBurnedKcal,
   includeStepsInSummary,
+  waterShortcutsMl,
+  stepsShortcuts,
+  fastingState,
+  onUpdateFastingState,
   canUndoWater,
   canUndoSteps,
   canUndoSleep,
@@ -240,16 +255,28 @@ export function SimplifiedHabitsView({
             <button
               type="button"
               className={styles.primaryActionBtn}
-              onClick={() => void onAddWater(250)}
+              onClick={() => void onAddWater(waterShortcutsMl[0])}
             >
-              + Copo (250 ml)
+              {waterShortcutsMl[0] === 250
+                ? '+ Copo (250 ml)'
+                : waterShortcutsMl[0] === 500
+                  ? '+ Garrafa (500 ml)'
+                  : waterShortcutsMl[0] === 2000
+                    ? '+ Galão (2 L)'
+                    : `+ ${formatWaterShortcutLabel(waterShortcutsMl[0])}`}
             </button>
             <button
               type="button"
               className={styles.secondaryActionBtn}
-              onClick={() => void onAddWater(500)}
+              onClick={() => void onAddWater(waterShortcutsMl[1])}
             >
-              + Garrafa (500 ml)
+              {waterShortcutsMl[1] === 250
+                ? '+ Copo (250 ml)'
+                : waterShortcutsMl[1] === 500
+                  ? '+ Garrafa (500 ml)'
+                  : waterShortcutsMl[1] === 2000
+                    ? '+ Galão (2 L)'
+                    : `+ ${formatWaterShortcutLabel(waterShortcutsMl[1])}`}
             </button>
           </div>
 
@@ -298,16 +325,16 @@ export function SimplifiedHabitsView({
             <button
               type="button"
               className={styles.secondaryActionBtn}
-              onClick={() => void onAddSteps(1000)}
+              onClick={() => void onAddSteps(stepsShortcuts[0])}
             >
-              + 1.000 passos
+              + {formatStepsShortcutLabel(stepsShortcuts[0])} passos
             </button>
             <button
               type="button"
               className={styles.secondaryActionBtn}
-              onClick={() => void onAddSteps(2500)}
+              onClick={() => void onAddSteps(stepsShortcuts[1])}
             >
-              + 2.500 passos
+              + {formatStepsShortcutLabel(stepsShortcuts[1])} passos
             </button>
           </div>
 
@@ -504,6 +531,13 @@ export function SimplifiedHabitsView({
             <span>Registrar peso</span>
           </button>
         </section>
+
+        {/* 5. Jejum Intermitente */}
+        <FastingHabitCard
+          fastingState={fastingState}
+          simplifiedMode
+          onUpdateFastingState={onUpdateFastingState}
+        />
       </div>
     </div>
   );

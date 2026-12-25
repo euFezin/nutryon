@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Moon, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
 import { WeightTrendChart } from '@/components/charts/WeightTrendChart';
@@ -16,7 +17,12 @@ import {
 } from '@/components/habits/QuickHabitModals';
 import { Button, ProgressBar } from '@/components/ui';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
-import type { DailyHabitRecord, ISODateString, WeightEntry } from '@/domain/types';
+import {
+  formatWaterShortcutLabel,
+  type DailyHabitRecord,
+  type ISODateString,
+  type WeightEntry,
+} from '@/domain/types';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './DashboardHabitsBodySection.module.css';
 
@@ -86,6 +92,7 @@ export function DashboardHabitsBodySection({
   onSaveWeight,
 }: DashboardHabitsBodySectionProps) {
   const isCompactViewport = useMediaQuery('(max-width: 1023px)');
+  const { waterQuickShortcutsMl } = useUiPreferences();
 
   const [activeModal, setActiveModal] = useState<ActiveQuickModal>(null);
   const [stepsInput, setStepsInput] = useState('');
@@ -263,11 +270,15 @@ export function DashboardHabitsBodySection({
                 </div>
 
                 <div className={styles.waterActions}>
-                  <Button size="sm" onClick={() => void onQuickAddWater(250)}>
-                    +250 ml
+                  <Button size="sm" onClick={() => void onQuickAddWater(waterQuickShortcutsMl[0])}>
+                    +{formatWaterShortcutLabel(waterQuickShortcutsMl[0])}
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => void onQuickAddWater(500)}>
-                    +500 ml
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void onQuickAddWater(waterQuickShortcutsMl[1])}
+                  >
+                    +{formatWaterShortcutLabel(waterQuickShortcutsMl[1])}
                   </Button>
                 </div>
               </div>
@@ -421,16 +432,16 @@ export function DashboardHabitsBodySection({
                 <button
                   type="button"
                   className={styles.pillOutlineBtn}
-                  onClick={() => void onQuickAddWater(250)}
+                  onClick={() => void onQuickAddWater(waterQuickShortcutsMl[0])}
                 >
-                  +250 ml
+                  +{formatWaterShortcutLabel(waterQuickShortcutsMl[0])}
                 </button>
                 <button
                   type="button"
                   className={styles.pillOutlineBtn}
-                  onClick={() => void onQuickAddWater(500)}
+                  onClick={() => void onQuickAddWater(waterQuickShortcutsMl[1])}
                 >
-                  +500 ml
+                  +{formatWaterShortcutLabel(waterQuickShortcutsMl[1])}
                 </button>
               </div>
             </div>

@@ -55,7 +55,11 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     expect(screen.getByText(/Toque no VIX para interagir/i)).toBeInTheDocument();
 
     const quickNav = screen.getByRole('navigation', { name: /Atalhos do perfil/i });
-    expect(within(quickNav).getByRole('link', { name: /Meu VIX/i })).toHaveAttribute(
+    expect(within(quickNav).getByRole('link', { name: /Medalhas/i })).toHaveAttribute(
+      'href',
+      '/medalhas',
+    );
+    expect(screen.getByRole('link', { name: /Personalizar VIX/i })).toHaveAttribute(
       'href',
       '/meu-vix',
     );
@@ -76,6 +80,10 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     // Lista limpa Mais opções
     const moreSection = screen.getByRole('region', { name: /Mais opções/i });
     expect(within(moreSection).getByRole('button', { name: /Resumo diário/i })).toBeInTheDocument();
+    expect(within(moreSection).getByRole('link', { name: /^Scores$/i })).toHaveAttribute(
+      'href',
+      '/scores',
+    );
     expect(within(moreSection).getByRole('link', { name: /Metas Nutricionais/i })).toHaveAttribute(
       'href',
       '/calculadora',

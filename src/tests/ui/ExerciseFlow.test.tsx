@@ -69,7 +69,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(burnedLink);
 
     expect(await screen.findByRole('heading', { name: 'Exercícios', level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Sugestão do VIX/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sugestão do dia/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Memórias' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeInTheDocument();
     expect(screen.queryByText(/Ref\. OMS: ≥ 150 min\/sem/i)).not.toBeInTheDocument();

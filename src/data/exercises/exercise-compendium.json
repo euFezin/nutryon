@@ -3,12 +3,18 @@
     "id": "comp-02054",
     "compendiumCode": "02054",
     "category": "strength",
-    "namePtBr": "Musculação moderada (hipertrofia geral)",
+    "namePtBr": "Musculação (hipertrofia geral)",
     "originalDescriptionEn": "Resistance (weight) training, multiple exercises, 8-15 reps at varied resistance",
     "met": 3.5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["academia", "treino de força", "pesos", "hipertrofia", "musculacao"]
+    "searchAliases": [
+      "academia",
+      "treino de força",
+      "pesos",
+      "hipertrofia",
+      "musculacao"
+    ]
   },
   {
     "id": "comp-02052",
@@ -16,21 +22,33 @@
     "category": "strength",
     "namePtBr": "Treino de força (agachamento e levantamento terra)",
     "originalDescriptionEn": "Resistance (weight) training, squats, deadlift, slow or explosive effort",
-    "met": 5.0,
+    "met": 5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["agachamento", "terra", "levantamento", "força", "musculacao"]
+    "searchAliases": [
+      "agachamento",
+      "terra",
+      "levantamento",
+      "força",
+      "musculacao"
+    ]
   },
   {
     "id": "comp-02050",
     "compendiumCode": "02050",
     "category": "strength",
-    "namePtBr": "Musculação vigorosa / treino de força intenso",
+    "namePtBr": "Musculação (treino de força)",
     "originalDescriptionEn": "Resistance (weight lifting - free weight, nautilus or universal-type), power lifting or body building, vigorous effort",
-    "met": 6.0,
+    "met": 6,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["academia", "powerlifting", "bodybuilding", "pesos livres", "treino pesado"]
+    "searchAliases": [
+      "academia",
+      "powerlifting",
+      "bodybuilding",
+      "pesos livres",
+      "treino pesado"
+    ]
   },
   {
     "id": "comp-02055",
@@ -41,40 +59,64 @@
     "met": 5.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["circuito", "superset", "biset", "academia", "musculacao"]
+    "searchAliases": [
+      "circuito",
+      "superset",
+      "biset",
+      "academia",
+      "musculacao"
+    ]
   },
   {
     "id": "comp-02024",
     "compendiumCode": "02024",
     "category": "strength",
-    "namePtBr": "Abdominais, prancha e core (esforço leve)",
+    "namePtBr": "Abdominais, prancha e core",
     "originalDescriptionEn": "Calisthenics (e.g., curl ups, abdominal crunches, plank), light effort",
     "met": 2.8,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["abdominal", "abdominais", "prancha", "core", "barriga"]
+    "searchAliases": [
+      "abdominal",
+      "abdominais",
+      "prancha",
+      "core",
+      "barriga"
+    ]
   },
   {
     "id": "comp-02022",
     "compendiumCode": "02022",
     "category": "strength",
-    "namePtBr": "Calistenia moderada (flexões, barra, afundo)",
+    "namePtBr": "Calistenia (flexões, barra, afundo)",
     "originalDescriptionEn": "Calisthenics (e.g., pushups, sit ups, pull-ups, lunges), moderate effort",
     "met": 3.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["peso corporal", "flexao", "barra fixa", "afundo", "agachamento"]
+    "searchAliases": [
+      "peso corporal",
+      "flexao",
+      "barra fixa",
+      "afundo",
+      "agachamento"
+    ]
   },
   {
     "id": "comp-02020",
     "compendiumCode": "02020",
     "category": "strength",
-    "namePtBr": "Calistenia vigorosa (burpees, barra, corda naval)",
+    "namePtBr": "Calistenia (burpees, barra, corda naval)",
     "originalDescriptionEn": "Calisthenics (e.g., pushups, sit ups, pull-ups, jumping jacks, burpees, battling ropes), vigorous effort",
     "met": 7.5,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["burpee", "polichinelo", "corda naval", "peso corporal", "intenso"]
+    "searchAliases": [
+      "burpee",
+      "polichinelo",
+      "corda naval",
+      "peso corporal",
+      "intenso"
+    ]
   },
   {
     "id": "comp-02105",
@@ -85,84 +127,125 @@
     "met": 2.8,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["pilates", "studio", "solo", "postura", "core"]
+    "searchAliases": [
+      "pilates",
+      "studio",
+      "solo",
+      "postura",
+      "core"
+    ]
   },
   {
     "id": "comp-02150",
     "compendiumCode": "02150",
     "category": "strength",
-    "namePtBr": "Yoga Hatha (leve)",
+    "namePtBr": "Yoga Hatha",
     "originalDescriptionEn": "Yoga, Hatha",
     "met": 2.3,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["ioga", "yoga", "hatha", "relaxamento", "flexibilidade"]
+    "searchAliases": [
+      "ioga",
+      "yoga",
+      "hatha",
+      "relaxamento",
+      "flexibilidade"
+    ]
   },
   {
     "id": "comp-02160",
     "compendiumCode": "02160",
     "category": "strength",
-    "namePtBr": "Power Yoga / Yoga vigorosa",
+    "namePtBr": "Power Yoga / Vinyasa",
     "originalDescriptionEn": "Yoga, Power",
-    "met": 4.0,
+    "met": 4,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["ioga", "power yoga", "vinyasa", "ashtanga"]
+    "searchAliases": [
+      "ioga",
+      "power yoga",
+      "vinyasa",
+      "ashtanga"
+    ]
   },
   {
     "id": "comp-02101",
     "compendiumCode": "02101",
     "category": "strength",
-    "namePtBr": "Alongamento leve / mobilidade",
+    "namePtBr": "Alongamento e mobilidade",
     "originalDescriptionEn": "Stretching, mild",
     "met": 2.3,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["alongamento", "mobilidade", "flexibilidade", "aquecimento"]
+    "searchAliases": [
+      "alongamento",
+      "mobilidade",
+      "flexibilidade",
+      "aquecimento"
+    ]
   },
   {
     "id": "comp-17152",
     "compendiumCode": "17152",
     "category": "walking",
-    "namePtBr": "Caminhada leve (3,2–3,9 km/h)",
+    "namePtBr": "Caminhada (3,2–3,9 km/h)",
     "originalDescriptionEn": "Walking, 2.0 to 2.4 mph, level, slow pace, firm surface",
     "met": 2.8,
     "intensity": "light",
     "supportsDistance": true,
-    "searchAliases": ["andar", "passeio", "caminhada devagar", "esteira"]
+    "searchAliases": [
+      "andar",
+      "passeio",
+      "caminhada devagar",
+      "esteira"
+    ]
   },
   {
     "id": "comp-17190",
     "compendiumCode": "17190",
     "category": "walking",
-    "namePtBr": "Caminhada moderada (4,5–5,5 km/h)",
+    "namePtBr": "Caminhada (4,5–5,5 km/h)",
     "originalDescriptionEn": "Walking, 2.8 to 3.4 mph, level, moderate pace, firm surface",
     "met": 3.8,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["andar", "caminhada", "esteira", "parque"]
+    "searchAliases": [
+      "andar",
+      "caminhada",
+      "esteira",
+      "parque"
+    ]
   },
   {
     "id": "comp-17200",
     "compendiumCode": "17200",
     "category": "walking",
-    "namePtBr": "Caminhada rápida para exercício (5,6–6,3 km/h)",
+    "namePtBr": "Caminhada de exercício (5,6–6,3 km/h)",
     "originalDescriptionEn": "Walking, 3.5 to 3.9 mph, level, brisk, firm surface, walking for exercise",
     "met": 4.8,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["caminhada acelerada", "ritmo forte", "esteira", "andar rapido"]
+    "searchAliases": [
+      "caminhada acelerada",
+      "ritmo forte",
+      "esteira",
+      "andar rapido"
+    ]
   },
   {
     "id": "comp-17220",
     "compendiumCode": "17220",
     "category": "walking",
-    "namePtBr": "Caminhada muito rápida (6,4–7,1 km/h)",
+    "namePtBr": "Caminhada esportiva / marcha (6,4–7,1 km/h)",
     "originalDescriptionEn": "Walking, 4.0 to 4.4 mph, level, firm surface, very brisk pace",
     "met": 5.5,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["marcha", "caminhada intensa", "esteira"]
+    "searchAliases": [
+      "marcha",
+      "caminhada intensa",
+      "esteira"
+    ]
   },
   {
     "id": "comp-17210",
@@ -173,7 +256,12 @@
     "met": 5.3,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["inclinacao", "ladeira", "esteira inclinada", "subida"]
+    "searchAliases": [
+      "inclinacao",
+      "ladeira",
+      "esteira inclinada",
+      "subida"
+    ]
   },
   {
     "id": "comp-17165",
@@ -181,10 +269,15 @@
     "category": "walking",
     "namePtBr": "Passear com cachorro",
     "originalDescriptionEn": "Walking the dog",
-    "met": 3.0,
+    "met": 3,
     "intensity": "light",
     "supportsDistance": true,
-    "searchAliases": ["cachorro", "pet", "cao", "passeio"]
+    "searchAliases": [
+      "cachorro",
+      "pet",
+      "cao",
+      "passeio"
+    ]
   },
   {
     "id": "comp-17080",
@@ -192,10 +285,16 @@
     "category": "walking",
     "namePtBr": "Trilha / caminhada em terreno natural (hiking)",
     "originalDescriptionEn": "Hiking, cross country",
-    "met": 6.0,
+    "met": 6,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["trilha", "hiking", "trekking", "montanha", "ecoturismo"]
+    "searchAliases": [
+      "trilha",
+      "hiking",
+      "trekking",
+      "montanha",
+      "ecoturismo"
+    ]
   },
   {
     "id": "comp-17035",
@@ -203,10 +302,15 @@
     "category": "walking",
     "namePtBr": "Subida de morro / trilha íngreme (6–10% inclinação)",
     "originalDescriptionEn": "Climbing hills, no load, 6 to 10% grade, moderate-to-brisk pace",
-    "met": 7.0,
+    "met": 7,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["morro", "ladeira", "subida", "trilha ingreme"]
+    "searchAliases": [
+      "morro",
+      "ladeira",
+      "subida",
+      "trilha ingreme"
+    ]
   },
   {
     "id": "comp-12010",
@@ -214,43 +318,65 @@
     "category": "running",
     "namePtBr": "Caminhada intercalada com trote (iniciante)",
     "originalDescriptionEn": "Jog/walk combination (jogging component of less than 10 minutes)",
-    "met": 6.0,
+    "met": 6,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["trote", "iniciante", "correr e andar", "esteira"]
+    "searchAliases": [
+      "trote",
+      "iniciante",
+      "correr e andar",
+      "esteira"
+    ]
   },
   {
     "id": "comp-12020",
     "compendiumCode": "12020",
     "category": "running",
-    "namePtBr": "Trote leve (ritmo confortável)",
+    "namePtBr": "Trote (ritmo confortável)",
     "originalDescriptionEn": "Jogging, general, self-selected pace",
     "met": 7.5,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["jogging", "trote", "corrida leve", "esteira"]
+    "searchAliases": [
+      "jogging",
+      "trote",
+      "corrida leve",
+      "esteira"
+    ]
   },
   {
     "id": "comp-12030",
     "compendiumCode": "12030",
     "category": "running",
-    "namePtBr": "Corrida leve a moderada (~8 km/h · pace 7:30/km)",
+    "namePtBr": "Corrida (~8 km/h · pace 7:30/km)",
     "originalDescriptionEn": "Running, 5.0 to 5.2 mph (12 min/mile)",
     "met": 8.5,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["correr", "corrida rua", "esteira", "8 km/h"]
+    "searchAliases": [
+      "correr",
+      "corrida rua",
+      "esteira",
+      "8 km/h"
+    ]
   },
   {
     "id": "comp-12050",
     "compendiumCode": "12050",
     "category": "running",
-    "namePtBr": "Corrida em ritmo constante (~10 km/h · pace 6:00/km)",
+    "namePtBr": "Corrida contínua (~10 km/h · pace 6:00/km)",
     "originalDescriptionEn": "Running, 6.0 to 6.3 mph (10 min/mile)",
     "met": 9.3,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["correr", "corrida moderada", "esteira", "10 km/h", "5k", "10k"]
+    "searchAliases": [
+      "correr",
+      "corrida moderada",
+      "esteira",
+      "10 km/h",
+      "5k",
+      "10k"
+    ]
   },
   {
     "id": "comp-12060",
@@ -261,29 +387,44 @@
     "met": 10.5,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["correr", "tempo run", "corrida forte", "esteira"]
+    "searchAliases": [
+      "correr",
+      "tempo run",
+      "corrida forte",
+      "esteira"
+    ]
   },
   {
     "id": "comp-12070",
     "compendiumCode": "12070",
     "category": "running",
-    "namePtBr": "Corrida rápida (~11,3 km/h · pace 5:15/km)",
+    "namePtBr": "Corrida (~11,3 km/h · pace 5:15/km)",
     "originalDescriptionEn": "Running, 7 mph (8.5 min/mile)",
-    "met": 11.0,
+    "met": 11,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["correr", "velocidade", "prova", "esteira"]
+    "searchAliases": [
+      "correr",
+      "velocidade",
+      "prova",
+      "esteira"
+    ]
   },
   {
     "id": "comp-12080",
     "compendiumCode": "12080",
     "category": "running",
-    "namePtBr": "Corrida forte (~12 km/h · pace 5:00/km)",
+    "namePtBr": "Corrida (~12 km/h · pace 5:00/km)",
     "originalDescriptionEn": "Running, 7.5 mph (8 min/mile)",
     "met": 11.8,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["correr", "tiro", "alta velocidade", "12 km/h"]
+    "searchAliases": [
+      "correr",
+      "tiro",
+      "alta velocidade",
+      "12 km/h"
+    ]
   },
   {
     "id": "comp-12140",
@@ -294,7 +435,12 @@
     "met": 9.3,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["trail", "trilha", "cross country", "terra"]
+    "searchAliases": [
+      "trail",
+      "trilha",
+      "cross country",
+      "terra"
+    ]
   },
   {
     "id": "comp-01010",
@@ -302,43 +448,65 @@
     "category": "cycling",
     "namePtBr": "Bicicleta passeio / deslocamento urbano (<16 km/h)",
     "originalDescriptionEn": "Bicycling, <10 mph, leisure, to work or for pleasure",
-    "met": 4.0,
+    "met": 4,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["bike", "pedalar", "bicicleta", "trabalho", "passeio"]
+    "searchAliases": [
+      "bike",
+      "pedalar",
+      "bicicleta",
+      "trabalho",
+      "passeio"
+    ]
   },
   {
     "id": "comp-01020",
     "compendiumCode": "01020",
     "category": "cycling",
-    "namePtBr": "Ciclismo recreativo leve (16–19 km/h)",
+    "namePtBr": "Ciclismo recreativo (16–19 km/h)",
     "originalDescriptionEn": "Bicycling, 10-11.9 mph, leisure, slow, light effort",
     "met": 6.8,
-    "intensity": "vigorous",
+    "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["bike", "pedalar", "bicicleta", "ciclovia"]
+    "searchAliases": [
+      "bike",
+      "pedalar",
+      "bicicleta",
+      "ciclovia"
+    ]
   },
   {
     "id": "comp-01030",
     "compendiumCode": "01030",
     "category": "cycling",
-    "namePtBr": "Ciclismo moderado (19–22 km/h)",
+    "namePtBr": "Ciclismo de estrada (19–22 km/h)",
     "originalDescriptionEn": "Bicycling, 12-13.9 mph, leisure, moderate effort",
-    "met": 8.0,
-    "intensity": "vigorous",
+    "met": 8,
+    "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["bike", "pedalar", "speed", "estrada"]
+    "searchAliases": [
+      "bike",
+      "pedalar",
+      "speed",
+      "estrada"
+    ]
   },
   {
     "id": "comp-01040",
     "compendiumCode": "01040",
     "category": "cycling",
-    "namePtBr": "Ciclismo rápido / treino vigoroso (22–25 km/h)",
+    "namePtBr": "Ciclismo esportivo (22–25 km/h)",
     "originalDescriptionEn": "Bicycling, 14-15.9 mph, racing or leisure, fast, vigorous effort",
-    "met": 10.0,
+    "met": 10,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["bike", "pedalar", "speed", "estrada", "intenso"]
+    "searchAliases": [
+      "bike",
+      "pedalar",
+      "speed",
+      "estrada",
+      "intenso"
+    ]
   },
   {
     "id": "comp-01009",
@@ -349,29 +517,44 @@
     "met": 8.5,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["mtb", "mountain bike", "trilha", "bike"]
+    "searchAliases": [
+      "mtb",
+      "mountain bike",
+      "trilha",
+      "bike"
+    ]
   },
   {
     "id": "comp-01214",
     "compendiumCode": "01214",
     "category": "cycling",
-    "namePtBr": "Bicicleta ergométrica leve (50 W)",
+    "namePtBr": "Bicicleta ergométrica (50 W)",
     "originalDescriptionEn": "Bicycling, stationary, 50 watts, light effort",
-    "met": 4.0,
+    "met": 4,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["ergometrica", "bike academia", "bicicleta fixa", "leve"]
+    "searchAliases": [
+      "ergometrica",
+      "bike academia",
+      "bicicleta fixa",
+      "leve"
+    ]
   },
   {
     "id": "comp-01220",
     "compendiumCode": "01220",
     "category": "cycling",
-    "namePtBr": "Bicicleta ergométrica moderada (90–100 W)",
+    "namePtBr": "Bicicleta ergométrica (90–100 W)",
     "originalDescriptionEn": "Bicycling, stationary, 90-100 watts, moderate to vigorous",
-    "met": 6.0,
+    "met": 6,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["ergometrica", "bike academia", "bicicleta fixa", "cardio"]
+    "searchAliases": [
+      "ergometrica",
+      "bike academia",
+      "bicicleta fixa",
+      "cardio"
+    ]
   },
   {
     "id": "comp-01270",
@@ -379,43 +562,65 @@
     "category": "cycling",
     "namePtBr": "Spinning / aula de bike indoor",
     "originalDescriptionEn": "Bicycling, stationary, RPM/Spin bike class",
-    "met": 9.0,
+    "met": 9,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["spinning", "rpm", "bike indoor", "aula bike"]
+    "searchAliases": [
+      "spinning",
+      "rpm",
+      "bike indoor",
+      "aula bike"
+    ]
   },
   {
     "id": "comp-18240",
     "compendiumCode": "18240",
     "category": "swimming",
-    "namePtBr": "Natação crawl recreativa (ritmo leve)",
+    "namePtBr": "Natação crawl recreativa",
     "originalDescriptionEn": "Swimming laps, freestyle, slow, recreational",
     "met": 5.8,
-    "intensity": "moderate",
+    "intensity": "light",
     "supportsDistance": true,
-    "searchAliases": ["nadar", "piscina", "crawl", "livre", "natacao"]
+    "searchAliases": [
+      "nadar",
+      "piscina",
+      "crawl",
+      "livre",
+      "natacao"
+    ]
   },
   {
     "id": "comp-18290",
     "compendiumCode": "18290",
     "category": "swimming",
-    "namePtBr": "Natação crawl em ritmo moderado",
+    "namePtBr": "Natação crawl contínua",
     "originalDescriptionEn": "Swimming, crawl, medium speed, ~50 yards/minute, vigorous effort",
-    "met": 8.0,
-    "intensity": "vigorous",
+    "met": 8,
+    "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["nadar", "piscina", "crawl", "treino natacao"]
+    "searchAliases": [
+      "nadar",
+      "piscina",
+      "crawl",
+      "treino natacao"
+    ]
   },
   {
     "id": "comp-18230",
     "compendiumCode": "18230",
     "category": "swimming",
-    "namePtBr": "Natação crawl rápida / treino intenso",
+    "namePtBr": "Natação crawl (velocidade)",
     "originalDescriptionEn": "Swimming laps, freestyle, fast, vigorous effort",
     "met": 9.8,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["nadar", "piscina", "crawl", "veloz", "competicao"]
+    "searchAliases": [
+      "nadar",
+      "piscina",
+      "crawl",
+      "veloz",
+      "competicao"
+    ]
   },
   {
     "id": "comp-18260",
@@ -426,7 +631,12 @@
     "met": 10.3,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["nadar", "peito", "piscina", "natacao"]
+    "searchAliases": [
+      "nadar",
+      "peito",
+      "piscina",
+      "natacao"
+    ]
   },
   {
     "id": "comp-18300",
@@ -434,10 +644,16 @@
     "category": "swimming",
     "namePtBr": "Natação em águas abertas (mar, lago ou rio)",
     "originalDescriptionEn": "Swimming, lake, ocean, river",
-    "met": 6.0,
+    "met": 6,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["mar", "praia", "lago", "travessia", "nadar"]
+    "searchAliases": [
+      "mar",
+      "praia",
+      "lago",
+      "travessia",
+      "nadar"
+    ]
   },
   {
     "id": "comp-18355",
@@ -448,7 +664,12 @@
     "met": 5.5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["hidro", "hidroginastica", "piscina", "aquatico"]
+    "searchAliases": [
+      "hidro",
+      "hidroginastica",
+      "piscina",
+      "aquatico"
+    ]
   },
   {
     "id": "comp-18220",
@@ -456,10 +677,15 @@
     "category": "swimming",
     "namePtBr": "Surfe recreativo",
     "originalDescriptionEn": "Surfing",
-    "met": 3.0,
+    "met": 3,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["surf", "surfe", "praia", "ondas"]
+    "searchAliases": [
+      "surf",
+      "surfe",
+      "praia",
+      "ondas"
+    ]
   },
   {
     "id": "comp-15610",
@@ -467,21 +693,33 @@
     "category": "sports",
     "namePtBr": "Futebol recreativo / pelada",
     "originalDescriptionEn": "Soccer, casual, general",
-    "met": 7.0,
+    "met": 7,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["futebol", "pelada", "society", "futsal", "bola"]
+    "searchAliases": [
+      "futebol",
+      "pelada",
+      "society",
+      "futsal",
+      "bola"
+    ]
   },
   {
     "id": "comp-15605",
     "compendiumCode": "15605",
     "category": "sports",
-    "namePtBr": "Futebol competitivo / ritmo intenso",
+    "namePtBr": "Futebol competitivo",
     "originalDescriptionEn": "Soccer, competitive",
     "met": 9.5,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["futebol", "campeonato", "futsal", "society", "jogo"]
+    "searchAliases": [
+      "futebol",
+      "campeonato",
+      "futsal",
+      "society",
+      "jogo"
+    ]
   },
   {
     "id": "comp-15055",
@@ -492,7 +730,11 @@
     "met": 7.5,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["basquete", "quadra", "cesta"]
+    "searchAliases": [
+      "basquete",
+      "quadra",
+      "cesta"
+    ]
   },
   {
     "id": "comp-15710",
@@ -500,10 +742,14 @@
     "category": "sports",
     "namePtBr": "Vôlei (quadra)",
     "originalDescriptionEn": "Volleyball",
-    "met": 4.0,
+    "met": 4,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["volei", "voleibol", "quadra"]
+    "searchAliases": [
+      "volei",
+      "voleibol",
+      "quadra"
+    ]
   },
   {
     "id": "comp-15725",
@@ -511,10 +757,15 @@
     "category": "sports",
     "namePtBr": "Vôlei de praia (na areia)",
     "originalDescriptionEn": "Volleyball, beach, in sand",
-    "met": 8.0,
+    "met": 8,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["volei de praia", "areia", "futevolei", "beach"]
+    "searchAliases": [
+      "volei de praia",
+      "areia",
+      "futevolei",
+      "beach"
+    ]
   },
   {
     "id": "comp-15320",
@@ -522,43 +773,60 @@
     "category": "sports",
     "namePtBr": "Handebol",
     "originalDescriptionEn": "Handball, general",
-    "met": 12.0,
+    "met": 12,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["handebol", "handball", "quadra"]
+    "searchAliases": [
+      "handebol",
+      "handball",
+      "quadra"
+    ]
   },
   {
     "id": "comp-15675",
     "compendiumCode": "15675",
     "category": "sports",
-    "namePtBr": "Tênis (geral / ritmo moderado)",
+    "namePtBr": "Tênis (geral)",
     "originalDescriptionEn": "Tennis, general, moderate effort",
     "met": 6.8,
-    "intensity": "vigorous",
+    "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["tenis", "raquete", "beach tennis", "padel"]
+    "searchAliases": [
+      "tenis",
+      "raquete",
+      "beach tennis",
+      "padel"
+    ]
   },
   {
     "id": "comp-15660",
     "compendiumCode": "15660",
     "category": "sports",
-    "namePtBr": "Tênis de mesa / ping-pong",
+    "namePtBr": "Tênis de mesa / Ping-pong",
     "originalDescriptionEn": "Table tennis, ping pong",
-    "met": 4.0,
+    "met": 4,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["ping pong", "ping-pong", "tenis de mesa"]
+    "searchAliases": [
+      "ping pong",
+      "ping-pong",
+      "tenis de mesa"
+    ]
   },
   {
     "id": "comp-15580",
     "compendiumCode": "15580",
     "category": "sports",
-    "namePtBr": "Skate (ritmo moderado)",
+    "namePtBr": "Skate",
     "originalDescriptionEn": "Skateboarding, general, moderate effort",
-    "met": 5.0,
+    "met": 5,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["skate", "longboard", "pista"]
+    "searchAliases": [
+      "skate",
+      "longboard",
+      "pista"
+    ]
   },
   {
     "id": "comp-15590",
@@ -566,32 +834,52 @@
     "category": "sports",
     "namePtBr": "Patinação / patins",
     "originalDescriptionEn": "Skating, roller",
-    "met": 7.0,
+    "met": 7,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["patins", "roller", "patinacao"]
+    "searchAliases": [
+      "patins",
+      "roller",
+      "patinacao"
+    ]
   },
   {
     "id": "comp-15425",
     "compendiumCode": "15425",
     "category": "martial_arts",
-    "namePtBr": "Artes marciais — treino técnico / iniciante",
+    "namePtBr": "Artes marciais / treino técnico (iniciante)",
     "originalDescriptionEn": "Martial Arts, different types, slower pace, novice performers, practice",
     "met": 5.3,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["luta", "jiu-jitsu", "judo", "karate", "muay thai", "treino tecnico"]
+    "searchAliases": [
+      "luta",
+      "jiu-jitsu",
+      "judo",
+      "karate",
+      "muay thai",
+      "treino tecnico"
+    ]
   },
   {
     "id": "comp-15430",
     "compendiumCode": "15430",
     "category": "martial_arts",
-    "namePtBr": "Artes marciais (jiu-jitsu, judô, muay thai, karatê)",
+    "namePtBr": "Artes marciais (Jiu-Jitsu, Judô, Muay Thai, Karatê)",
     "originalDescriptionEn": "Martial Arts, different types, moderate pace (e.g., judo, jujitsu, karate, kick boxing, tae kwon do, Muay Thai boxing)",
     "met": 10.3,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["jiu jitsu", "bjj", "judo", "karate", "muay thai", "kickboxing", "taekwondo", "luta"]
+    "searchAliases": [
+      "jiu jitsu",
+      "bjj",
+      "judo",
+      "karate",
+      "muay thai",
+      "kickboxing",
+      "taekwondo",
+      "luta"
+    ]
   },
   {
     "id": "comp-15110",
@@ -602,18 +890,28 @@
     "met": 5.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["boxe", "saco", "luvas", "luta"]
+    "searchAliases": [
+      "boxe",
+      "saco",
+      "luvas",
+      "luta"
+    ]
   },
   {
     "id": "comp-15120",
     "compendiumCode": "15120",
     "category": "martial_arts",
-    "namePtBr": "Boxe (sparring / treino intenso)",
+    "namePtBr": "Boxe (sparring / treino)",
     "originalDescriptionEn": "Boxing, sparring",
     "met": 7.8,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["boxe", "sparring", "luta", "ringue"]
+    "searchAliases": [
+      "boxe",
+      "sparring",
+      "luta",
+      "ringue"
+    ]
   },
   {
     "id": "comp-15670",
@@ -624,18 +922,27 @@
     "met": 3.3,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["tai chi", "qigong", "equilibrio"]
+    "searchAliases": [
+      "tai chi",
+      "qigong",
+      "equilibrio"
+    ]
   },
   {
     "id": "comp-02048",
     "compendiumCode": "02048",
     "category": "cardio_dance",
-    "namePtBr": "Elíptico / transport (ritmo moderado)",
+    "namePtBr": "Elíptico / transport",
     "originalDescriptionEn": "Elliptical trainer, moderate effort",
-    "met": 5.0,
+    "met": 5,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["eliptico", "transport", "cardio", "academia"]
+    "searchAliases": [
+      "eliptico",
+      "transport",
+      "cardio",
+      "academia"
+    ]
   },
   {
     "id": "comp-02065",
@@ -646,29 +953,44 @@
     "met": 9.3,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["escada", "stairmaster", "cardio", "academia"]
+    "searchAliases": [
+      "escada",
+      "stairmaster",
+      "cardio",
+      "academia"
+    ]
   },
   {
     "id": "comp-02071",
     "compendiumCode": "02071",
     "category": "cardio_dance",
-    "namePtBr": "Remo ergométrico moderado (<100 W)",
+    "namePtBr": "Remo ergométrico (<100 W)",
     "originalDescriptionEn": "Rowing, stationary ergometer, general, <100 watts, moderate effort",
-    "met": 5.0,
+    "met": 5,
     "intensity": "moderate",
     "supportsDistance": true,
-    "searchAliases": ["remo seco", "ergometro", "cardio", "academia"]
+    "searchAliases": [
+      "remo seco",
+      "ergometro",
+      "cardio",
+      "academia"
+    ]
   },
   {
     "id": "comp-02070",
     "compendiumCode": "02070",
     "category": "cardio_dance",
-    "namePtBr": "Remo ergométrico vigoroso",
+    "namePtBr": "Remo ergométrico (>=100 W)",
     "originalDescriptionEn": "Rowing, stationary ergometer, general, vigorous effort",
     "met": 7.3,
     "intensity": "vigorous",
     "supportsDistance": true,
-    "searchAliases": ["remo seco", "ergometro", "crossfit", "cardio"]
+    "searchAliases": [
+      "remo seco",
+      "ergometro",
+      "crossfit",
+      "cardio"
+    ]
   },
   {
     "id": "comp-02068",
@@ -676,21 +998,32 @@
     "category": "cardio_dance",
     "namePtBr": "Pular corda (geral)",
     "originalDescriptionEn": "Rope skipping exercise, general",
-    "met": 11.0,
+    "met": 11,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["corda", "pular corda", "cardio", "hiit"]
+    "searchAliases": [
+      "corda",
+      "pular corda",
+      "cardio",
+      "hiit"
+    ]
   },
   {
     "id": "comp-02040",
     "compendiumCode": "02040",
     "category": "cardio_dance",
-    "namePtBr": "Treino em circuito / funcional / kettlebell vigoroso",
+    "namePtBr": "Treino funcional / circuito / Kettlebell",
     "originalDescriptionEn": "Circuit training, including kettlebells, some aerobic movement with minimal rest, general, vigorous intensity",
     "met": 7.5,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["funcional", "crossfit", "kettlebell", "circuito", "hiit"]
+    "searchAliases": [
+      "funcional",
+      "crossfit",
+      "kettlebell",
+      "circuito",
+      "hiit"
+    ]
   },
   {
     "id": "comp-02062",
@@ -701,7 +1034,13 @@
     "met": 7.8,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["hiit", "gap", "aula coletiva", "funcional", "academia"]
+    "searchAliases": [
+      "hiit",
+      "gap",
+      "aula coletiva",
+      "funcional",
+      "academia"
+    ]
   },
   {
     "id": "comp-02064",
@@ -712,73 +1051,109 @@
     "met": 3.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["casa", "treino em casa", "exercicio domestico", "video"]
+    "searchAliases": [
+      "casa",
+      "treino em casa",
+      "exercicio domestico",
+      "video"
+    ]
   },
   {
     "id": "comp-03020",
     "compendiumCode": "03020",
     "category": "cardio_dance",
-    "namePtBr": "Dança aeróbica / zumba (baixo impacto)",
+    "namePtBr": "Dança aeróbica / Zumba (baixo impacto)",
     "originalDescriptionEn": "Aerobic, low impact",
-    "met": 5.0,
+    "met": 5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["danca", "zumba", "fitdance", "aerobica"]
+    "searchAliases": [
+      "danca",
+      "zumba",
+      "fitdance",
+      "aerobica"
+    ]
   },
   {
     "id": "comp-03021",
     "compendiumCode": "03021",
     "category": "cardio_dance",
-    "namePtBr": "Dança aeróbica / fitdance (alto impacto)",
+    "namePtBr": "Dança aeróbica / FitDance (alto impacto)",
     "originalDescriptionEn": "Aerobic, high impact",
     "met": 7.3,
     "intensity": "vigorous",
     "supportsDistance": false,
-    "searchAliases": ["danca", "zumba", "fitdance", "aerobica intensa"]
+    "searchAliases": [
+      "danca",
+      "zumba",
+      "fitdance",
+      "aerobica intensa"
+    ]
   },
   {
     "id": "comp-03025",
     "compendiumCode": "03025",
     "category": "cardio_dance",
-    "namePtBr": "Dança de salão / ritmos (salsa, forró, samba)",
+    "namePtBr": "Dança de salão / ritmos (Salsa, Forró, Samba)",
     "originalDescriptionEn": "Ethnic or cultural dancing (e.g., salsa, merengue, flamenco, swing)",
     "met": 4.5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["forro", "samba", "salsa", "danca de salao", "ritmos"]
+    "searchAliases": [
+      "forro",
+      "samba",
+      "salsa",
+      "danca de salao",
+      "ritmos"
+    ]
   },
   {
     "id": "comp-05040",
     "compendiumCode": "05040",
     "category": "daily_activities",
-    "namePtBr": "Limpeza doméstica leve / organização da casa",
+    "namePtBr": "Limpeza doméstica / organização da casa",
     "originalDescriptionEn": "Cleaning, general (straightening up, changing linen, carrying out trash), light effort",
     "met": 2.5,
     "intensity": "light",
     "supportsDistance": false,
-    "searchAliases": ["arrumar casa", "limpeza", "faxina leve", "domestica"]
+    "searchAliases": [
+      "arrumar casa",
+      "limpeza",
+      "faxina leve",
+      "domestica"
+    ]
   },
   {
     "id": "comp-05030",
     "compendiumCode": "05030",
     "category": "daily_activities",
-    "namePtBr": "Faxina geral da casa (esforço moderado)",
+    "namePtBr": "Faxina geral da casa",
     "originalDescriptionEn": "Cleaning, house or cabin, general, moderate effort",
     "met": 3.3,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["faxina", "limpar casa", "passar pano", "varrer"]
+    "searchAliases": [
+      "faxina",
+      "limpar casa",
+      "passar pano",
+      "varrer"
+    ]
   },
   {
     "id": "comp-05020",
     "compendiumCode": "05020",
     "category": "daily_activities",
-    "namePtBr": "Limpeza pesada (lavar carro, garagem ou quintal)",
+    "namePtBr": "Limpeza externa (lavar carro, garagem ou quintal)",
     "originalDescriptionEn": "Cleaning heavy or major (e.g., wash car, clean garage), moderate effort",
     "met": 3.5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["lavar carro", "garagem", "quintal", "faxina pesada"]
+    "searchAliases": [
+      "lavar carro",
+      "garagem",
+      "quintal",
+      "faxina pesada"
+    ]
   },
   {
     "id": "comp-05060",
@@ -789,7 +1164,12 @@
     "met": 3.3,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["mercado", "supermercado", "compras", "sacolas"]
+    "searchAliases": [
+      "mercado",
+      "supermercado",
+      "compras",
+      "sacolas"
+    ]
   },
   {
     "id": "comp-05120",
@@ -800,28 +1180,43 @@
     "met": 5.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["mudanca", "caixas", "moveis", "carregar peso"]
+    "searchAliases": [
+      "mudanca",
+      "caixas",
+      "moveis",
+      "carregar peso"
+    ]
   },
   {
     "id": "comp-08245",
     "compendiumCode": "08245",
     "category": "daily_activities",
-    "namePtBr": "Jardinagem geral (esforço moderado)",
+    "namePtBr": "Jardinagem geral",
     "originalDescriptionEn": "Gardening, general, moderate effort",
     "met": 3.8,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["jardim", "jardinagem", "plantas", "quintal"]
+    "searchAliases": [
+      "jardim",
+      "jardinagem",
+      "plantas",
+      "quintal"
+    ]
   },
   {
     "id": "comp-17133",
     "compendiumCode": "17133",
     "category": "daily_activities",
-    "namePtBr": "Subir escadas em ritmo moderado",
+    "namePtBr": "Subir escadas",
     "originalDescriptionEn": "Stair climbing, slow pace",
     "met": 4.5,
     "intensity": "moderate",
     "supportsDistance": false,
-    "searchAliases": ["escada", "escadas", "degraus", "subir"]
+    "searchAliases": [
+      "escada",
+      "escadas",
+      "degraus",
+      "subir"
+    ]
   }
 ]

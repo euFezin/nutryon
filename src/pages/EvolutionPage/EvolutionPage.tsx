@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Info, Pencil, Scale, Trash2 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { NutritionReportService } from '@/application/NutritionReportService';
@@ -48,6 +48,8 @@ export function EvolutionPage() {
   const { isSimplifiedActive } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const weightService = useMemo(
     () =>
@@ -316,7 +318,18 @@ export function EvolutionPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Evolução" />
+        <InternalPageHeader
+          title="Evolução"
+          hideStatusPill
+          onExit={() => {
+            if (location.key !== 'default') {
+              navigate(-1);
+            } else {
+              navigate('/perfil');
+            }
+          }}
+          exitLabel="Fechar evolução"
+        />
 
         <div className={styles.tabRow}>
           <div className={styles.tabBar} role="tablist" aria-label="Seções de evolução">

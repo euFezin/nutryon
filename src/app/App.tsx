@@ -27,10 +27,12 @@ import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
 import { LandingPage } from '@/pages/LandingPage/LandingPage';
+import { MedalsPage } from '@/pages/MedalsPage/MedalsPage';
 import { MeuVixPage } from '@/pages/MeuVixPage/MeuVixPage';
 import { OnboardingPage } from '@/pages/OnboardingPage/OnboardingPage';
 import { EditProfilePage } from '@/pages/ProfilePage/EditProfilePage';
 import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
+import { ScoresPage } from '@/pages/ScoresPage/ScoresPage';
 import { SettingsPage } from '@/pages/SettingsPage/SettingsPage';
 import { ShopItemDetailPage } from '@/pages/ShopPage/ShopItemDetailPage';
 import { ShopPage } from '@/pages/ShopPage/ShopPage';
@@ -60,7 +62,15 @@ function AppShellRoutes() {
     location.pathname === '/termos' ||
     location.pathname === '/privacidade';
   const isImmersiveSubRoute =
-    location.pathname.startsWith('/streaks') || location.pathname.startsWith('/loja');
+    location.pathname.startsWith('/streaks') ||
+    location.pathname.startsWith('/loja') ||
+    location.pathname.startsWith('/configuracoes') ||
+    location.pathname.startsWith('/scores') ||
+    location.pathname.startsWith('/medalhas') ||
+    location.pathname.startsWith('/evolucao') ||
+    location.pathname.startsWith('/perfil/editar') ||
+    location.pathname.startsWith('/meu-vix') ||
+    location.pathname.startsWith('/calculadora');
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
   const isGuestMobileLanding =
     !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
@@ -201,6 +211,22 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <MeuVixPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/medalhas"
+            element={
+              <ProtectedRoute>
+                <MedalsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/scores"
+            element={
+              <ProtectedRoute>
+                <ScoresPage />
               </ProtectedRoute>
             }
           />

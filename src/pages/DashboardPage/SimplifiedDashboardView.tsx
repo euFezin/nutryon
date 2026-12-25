@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Scale, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import type { DailyExerciseSummary } from '@/application/ExerciseService';
 import type { WeightOverview } from '@/application/WeightTrackingService';
 import {
@@ -19,13 +20,14 @@ import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalcul
 import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
 import { isValidISODate, shiftISODate } from '@/domain/tracker/dateUtils';
 import type { DailyNutritionBalance } from '@/domain/tracker/mealAggregator';
-import type {
-  DailyHabitRecord,
-  DailyStreakSummary,
-  ISODateString,
-  PublicUser,
-  SimplifiedFocusMacro,
-  WeightEntry,
+import {
+  formatWaterShortcutLabel,
+  type DailyHabitRecord,
+  type DailyStreakSummary,
+  type ISODateString,
+  type PublicUser,
+  type SimplifiedFocusMacro,
+  type WeightEntry,
 } from '@/domain/types';
 import styles from './SimplifiedDashboardView.module.css';
 
@@ -155,6 +157,7 @@ export function SimplifiedDashboardView({
 
   const dayHeadingLabel = formatDayHeading(selectedDate, today);
   const fullSelectedDateLabel = formatFullPtBrDate(selectedDate);
+  const { waterQuickShortcutsMl } = useUiPreferences();
   const isToday = selectedDate === today;
 
   const [macroPickerOpen, setMacroPickerOpen] = useState(false);
@@ -589,9 +592,15 @@ export function SimplifiedDashboardView({
             <button
               type="button"
               className={styles.waterCupBtn}
-              onClick={() => void onQuickAddWater(250)}
+              onClick={() => void onQuickAddWater(waterQuickShortcutsMl[0])}
             >
-              + Copo (250 ml)
+              {waterQuickShortcutsMl[0] === 250
+                ? '+ Copo (250 ml)'
+                : waterQuickShortcutsMl[0] === 500
+                  ? '+ Garrafa (500 ml)'
+                  : waterQuickShortcutsMl[0] === 2000
+                    ? '+ Galão (2 L)'
+                    : `+ ${formatWaterShortcutLabel(waterQuickShortcutsMl[0])}`}
             </button>
           </div>
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { useAuth } from '@/app/providers/useAuth';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -11,6 +12,9 @@ export interface InternalPageHeaderProps {
   capitalizeSubtitle?: boolean;
   rightSlot?: ReactNode;
   streakRefreshKey?: string | number | null;
+  hideStatusPill?: boolean;
+  onExit?: () => void;
+  exitLabel?: string;
 }
 
 export function InternalPageHeader({
@@ -20,6 +24,9 @@ export function InternalPageHeader({
   capitalizeSubtitle = false,
   rightSlot,
   streakRefreshKey,
+  hideStatusPill = false,
+  onExit,
+  exitLabel = 'Fechar',
 }: InternalPageHeaderProps) {
   const { user } = useAuth();
   const isMobile = useMediaQuery('(max-width: 768px)');
@@ -30,8 +37,21 @@ export function InternalPageHeader({
         <div className={styles.titleBlock}>
           <div className={styles.titleLine}>
             <h1 className={styles.title}>{title}</h1>
-            {isMobile && user && (
-              <UnifiedStatusPill user={user} streakRefreshKey={streakRefreshKey} compact />
+            {onExit ? (
+              <button
+                type="button"
+                className={styles.circleExitBtn}
+                aria-label={exitLabel}
+                onClick={onExit}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              isMobile &&
+              user &&
+              !hideStatusPill && (
+                <UnifiedStatusPill user={user} streakRefreshKey={streakRefreshKey} compact />
+              )
             )}
           </div>
 

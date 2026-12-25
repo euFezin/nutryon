@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ExerciseService } from '@/application/ExerciseService';
 import {
   NutritionValidationError,
@@ -91,6 +91,7 @@ export function CalculatorPage() {
   } = useUiPreferences();
   const repositories = useRepositories();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const service = useMemo(
     () => new ProfileNutritionService(repositories.profilePlans),
@@ -479,7 +480,18 @@ export function CalculatorPage() {
   return (
     <div className="container">
       <div className={styles.wrapper}>
-        <InternalPageHeader title="Metas" />
+        <InternalPageHeader
+          title="Metas"
+          hideStatusPill
+          onExit={() => {
+            if (location.key !== 'default') {
+              navigate(-1);
+            } else {
+              navigate('/perfil');
+            }
+          }}
+          exitLabel="Fechar metas"
+        />
 
         {displaySummary && (
           <GoalsSummaryCard

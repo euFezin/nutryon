@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Minus, Plus, Zap } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
 import {
   DETAILED_MUSCLE_CLUSTERS,
@@ -9,12 +10,20 @@ import {
   getMuscleDisplayLabel,
 } from '@/domain/exercises/muscleGroups';
 import type {
+  ExerciseIntensity,
   MuscleGroup,
   WeekdayIndex,
   WeeklyExerciseDayPlan,
   WeeklyExerciseRoutine,
 } from '@/domain/types';
 import styles from './WeeklyRoutineModal.module.css';
+
+const QUICK_DURATION_PRESETS = [30, 45, 60, 75] as const;
+const QUICK_INTENSITY_OPTIONS: ReadonlyArray<{ value: ExerciseIntensity; label: string }> = [
+  { value: 'light', label: 'Leve' },
+  { value: 'moderate', label: 'Moderada' },
+  { value: 'vigorous', label: 'Intensa' },
+];
 
 const WEEKDAY_ITEMS: ReadonlyArray<{ day: WeekdayIndex; short: string; full: string }> = [
   { day: 1, short: 'Seg', full: 'Segunda-feira' },
@@ -26,25 +35,41 @@ const WEEKDAY_ITEMS: ReadonlyArray<{ day: WeekdayIndex; short: string; full: str
   { day: 0, short: 'Dom', full: 'Domingo' },
 ] as const;
 
+export interface RoutineQuickLogPayload {
+  muscles: MuscleGroup[];
+  label?: string;
+  durationMinutes: number;
+  intensity: ExerciseIntensity;
+}
+
 export interface WeeklyRoutineModalProps {
   routine: WeeklyExerciseRoutine;
   initialDay?: WeekdayIndex;
+  todayWeekday?: WeekdayIndex;
   simplifiedMode: boolean;
   onSave: (routine: WeeklyExerciseRoutine) => Promise<void> | void;
+  onQuickLogWorkout?: (payload: RoutineQuickLogPayload) => Promise<void> | void;
   onClose: () => void;
 }
 
 export function WeeklyRoutineModal({
   routine,
   initialDay = 1,
+  todayWeekday = initialDay,
   simplifiedMode,
   onSave,
+  onQuickLogWorkout,
   onClose,
 }: WeeklyRoutineModalProps) {
   const [draft, setDraft] = useState<WeeklyExerciseRoutine>(() => ({ ...routine }));
   const [selectedDay, setSelectedDay] = useState<WeekdayIndex>(initialDay);
   const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickDuration, setQuickDuration] = useState(45);
+  const [quickIntensity, setQuickIntensity] = useState<ExerciseIntensity>('moderate');
+  const [quickLogging, setQuickLogging] = useState(false);
+  const [quickLoggedFeedback, setQuickLoggedFeedback] = useState(false);
 
   const activePlan: WeeklyExerciseDayPlan | undefined = draft[selectedDay];
   const dayMode: 'none' | 'rest' | 'workout' =
@@ -185,6 +210,7 @@ export function WeeklyRoutineModal({
                 onClick={() => {
                   setSelectedDay(item.day);
                   setSavedFeedback(false);
+                  setQuickLoggedFeedback(false);
                 }}
               >
                 <span>{item.short}</span>
@@ -288,6 +314,125 @@ export function WeeklyRoutineModal({
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {onQuickLogWorkout && selectedMuscles.length > 0 && (
+                <div className={styles.quickLogCard}>
+                  <div className={styles.quickLogHeader}>
+                    <div>
+                      <strong className={styles.quickLogTitle}>Atalho de adição rápida</strong>
+                      <span className={styles.quickLogSub}>
+                        {selectedDay === todayWeekday
+                          ? 'Registrar este treino para hoje informando duração e intensidade.'
+                          : `Plano de ${activeDayMeta.full} · será registrado na data de hoje.`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.quickToggleBtn}
+                      aria-expanded={quickOpen}
+                      onClick={() => {
+                        setQuickOpen((prev) => !prev);
+                        setQuickLoggedFeedback(false);
+                      }}
+                    >
+                      <Zap size={14} aria-hidden="true" />
+                      <span>{quickOpen ? 'Recolher' : 'Registrar rápido'}</span>
+                    </button>
+                  </div>
+
+                  {quickOpen && (
+                    <div className={styles.quickLogBody}>
+                      <div className={styles.quickField}>
+                        <span className={styles.groupLabel}>Duração</span>
+                        <div className={styles.quickDurationRow}>
+                          <button
+                            type="button"
+                            className={styles.quickStepBtn}
+                            aria-label="Diminuir 5 minutos"
+                            onClick={() => setQuickDuration((prev) => Math.max(5, prev - 5))}
+                          >
+                            <Minus size={14} aria-hidden="true" />
+                          </button>
+                          <strong className={styles.quickDurationValue}>{quickDuration} min</strong>
+                          <button
+                            type="button"
+                            className={styles.quickStepBtn}
+                            aria-label="Aumentar 5 minutos"
+                            onClick={() => setQuickDuration((prev) => Math.min(360, prev + 5))}
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                          </button>
+                          <div className={styles.quickPresets}>
+                            {QUICK_DURATION_PRESETS.map((mins) => (
+                              <button
+                                key={mins}
+                                type="button"
+                                className={`${styles.quickPresetPill} ${
+                                  quickDuration === mins ? styles.quickPresetPillActive : ''
+                                }`}
+                                onClick={() => setQuickDuration(mins)}
+                              >
+                                {mins}m
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className={styles.quickField}>
+                        <span className={styles.groupLabel}>Intensidade</span>
+                        <div className={styles.quickIntensityRow} role="radiogroup" aria-label="Intensidade do treino rápido">
+                          {QUICK_INTENSITY_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={quickIntensity === opt.value}
+                              className={`${styles.quickIntensityBtn} ${
+                                quickIntensity === opt.value ? styles.quickIntensityBtnActive : ''
+                              }`}
+                              onClick={() => setQuickIntensity(opt.value)}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className={styles.quickSubmitRow}>
+                        {quickLoggedFeedback && (
+                          <span className={styles.savedStatus} role="status">
+                            Registrado para hoje!
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={quickLogging}
+                          onClick={async () => {
+                            setQuickLogging(true);
+                            setQuickLoggedFeedback(false);
+                            try {
+                              await onQuickLogWorkout({
+                                muscles: selectedMuscles,
+                                label:
+                                  activePlan?.kind === 'workout' ? activePlan.label : undefined,
+                                durationMinutes: quickDuration,
+                                intensity: quickIntensity,
+                              });
+                              setQuickLoggedFeedback(true);
+                            } finally {
+                              setQuickLogging(false);
+                            }
+                          }}
+                        >
+                          {quickLogging ? 'Registrando...' : 'Confirmar treino hoje'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

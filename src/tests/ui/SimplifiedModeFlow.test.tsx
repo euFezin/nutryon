@@ -90,8 +90,12 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       expect(document.documentElement.dataset.uiMode).toBe('simplified');
     });
 
-    // BottomNav no Modo Simplificado possui 4 abas: Painel, Refeições, Hábitos e Perfil (sem Mais)
-    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    // /configuracoes oculta BottomNav e exibe botão X para fechar
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar configurações/i }));
+
+    // Em /perfil, BottomNav no Modo Simplificado possui 4 abas: Painel, Refeições, Hábitos e Perfil (sem Mais)
+    const bottomNav = await screen.findByRole('navigation', { name: /Navegação móvel/i });
     expect(within(bottomNav).getByRole('link', { name: /^Painel$/i })).toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
     expect(within(bottomNav).getByRole('link', { name: /^Hábitos$/i })).toBeInTheDocument();
@@ -213,8 +217,10 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     await waitFor(() => {
       expect(document.documentElement.dataset.uiMode).toBeUndefined();
     });
-    expect(within(bottomNav).getByRole('link', { name: /^Exercícios$/i })).toBeInTheDocument();
-    expect(within(bottomNav).queryByRole('link', { name: /^Refeições$/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar configurações/i }));
+    const restoredNav = await screen.findByRole('navigation', { name: /Navegação móvel/i });
+    expect(within(restoredNav).getByRole('link', { name: /^Exercícios$/i })).toBeInTheDocument();
+    expect(within(restoredNav).queryByRole('link', { name: /^Refeições$/i })).not.toBeInTheDocument();
   });
 
   it('Desktop (> 768px): mantém sempre a interface padrão e oculta seletor de Modo Simplificado em Configurações', async () => {
@@ -271,7 +277,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(screen.getByRole('button', { name: /Tempo de Avisos Rápidos/i })).toBeInTheDocument();
   });
 
-  it('permite desligar "Usar porções caseiras no Modo Simplificado" e usar entrada direta em gramas/ml no AddFoodModal', async () => {
+  it('remove "Porções Caseiras" de Configurações e permite alternar entre Caseira e Manual direto no AddFoodModal', async () => {
     mockMobileViewport();
 
     render(
@@ -290,16 +296,10 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       expect(document.documentElement.dataset.uiMode).toBe('simplified');
     });
 
-    const householdSwitch = await screen.findByRole('switch', {
-      name: /Porções Caseiras/i,
-    });
-    expect(householdSwitch).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(householdSwitch);
-    await waitFor(() => {
-      expect(householdSwitch).toHaveAttribute('aria-checked', 'false');
-    });
+    expect(screen.queryByRole('switch', { name: /Porções Caseiras/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar configurações/i }));
 
-    const bottomNav = screen.getByRole('navigation', { name: /Navegação móvel/i });
+    const bottomNav = await screen.findByRole('navigation', { name: /Navegação móvel/i });
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Painel$/i }));
     expect(await screen.findByText(/kcal restantes/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Registrar Refeição/i }));
@@ -313,7 +313,9 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     )[0];
     fireEvent.click(riceOption);
 
-    // Com porções caseiras desligadas, o detalhe abre em modo Manual (sem guia de porções) e permite religar Caseira em 1 toque
+    // No Modo Simplificado abre em Caseira e alterna direto para Manual e de volta para Caseira
+    expect(within(addDialog).getByRole('button', { name: /Guia de porções/i })).toBeInTheDocument();
+    fireEvent.click(within(addDialog).getByRole('button', { name: /^Manual$/i }));
     expect(within(addDialog).getByLabelText(/Quantidade consumida/i)).toBeInTheDocument();
     expect(within(addDialog).queryByRole('button', { name: /Guia de porções/i })).not.toBeInTheDocument();
     fireEvent.click(within(addDialog).getByRole('button', { name: /^Caseira$/i }));
