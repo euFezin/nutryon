@@ -315,3 +315,100 @@
 .emptyMonthSlot {
   min-height: 2.95rem;
 }
+
+.routineShortcutCard {
+  border-radius: 12px;
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  overflow: hidden;
+}
+
+.routineShortcutBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.58rem 0.72rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.routineShortcutIcon {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--color-brand-accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.routineShortcutText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.routineShortcutText strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.routineShortcutText span {
+  font-size: 0.73rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.routineShortcutArrow {
+  color: var(--color-brand-accent-text);
+  flex-shrink: 0;
+}
+
+.routineShortcutFallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+  padding: 0.58rem 0.72rem;
+}
+
+.routineShortcutHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.routineShortcutAccent {
+  color: var(--color-brand-accent-text);
+}
+
+.routineDayPillsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.routineDayPill {
+  min-height: 1.75rem;
+  padding: 0.18rem 0.56rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-accent);
+  background: var(--surface-card-midnight);
+  color: var(--color-brand-accent-text);
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}

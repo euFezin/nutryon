@@ -158,6 +158,14 @@
   overflow: hidden;
 }
 
+@media (max-width: 1023px), (hover: none) {
+  .circleExitBtn,
+  .insightsCard {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 .insightRow {
   display: flex;
   align-items: center;

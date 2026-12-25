@@ -1,0 +1,98 @@
+.section {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+
+.bannerCard {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.56rem;
+  padding: 0.78rem 0.9rem;
+  border-radius: 16px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.bannerCard:hover {
+  border-color: var(--color-border-accent);
+}
+
+.bannerCard:active {
+  transform: scale(0.992);
+}
+
+.textCol {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.protocolBadge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-brand-accent-text);
+  line-height: 1.1;
+}
+
+.endClock {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  line-height: 1.1;
+}
+
+.headline {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--color-text-primary);
+}
+
+.progressTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-panel-inset);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+  transition: width 300ms ease;
+}
+
+.progressFillScheduled {
+  background: var(--color-text-muted);
+}
+
+.sectionSimplified .protocolBadge {
+  color: var(--color-simplified-accent);
+}
+
+.sectionSimplified .progressFill:not(.progressFillScheduled) {
+  background: var(--color-simplified-primary);
+}
+
+.sectionSimplified .bannerCard:hover {
+  border-color: var(--color-simplified-border);
+}

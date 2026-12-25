@@ -10,6 +10,7 @@ import {
   WaterGlassIcon,
 } from '@/components/icons/NutryonIcons';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
+import { ActiveFastingBanner } from '@/components/habits/ActiveFastingBanner';
 import { PwaInstallBanner } from '@/components/PwaInstall/PwaInstallBanner';
 import {
   QuickSleepModal,
@@ -408,6 +409,8 @@ export function SimplifiedDashboardView({
       </header>
 
       <PwaInstallBanner />
+
+      <ActiveFastingBanner simplified />
 
       {showNightlySummaryCard && onOpenSummary && (
         <section className={styles.nightlySummarySection} aria-label="Resumo noturno do dia">

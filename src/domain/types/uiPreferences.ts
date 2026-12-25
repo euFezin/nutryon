@@ -103,11 +103,26 @@ export interface FastingHistoryEntry {
   completedTarget: boolean;
 }
 
+export type FastingComfortBand = 'up_to_4h' | '5_to_8h' | '9_to_12h' | '12h_plus';
+export type FastingExperienceLevel = 'beginner' | 'intermediate' | 'experienced';
+export type FastingOnboardingGoal = 'routine' | 'appetite_control' | 'compact_window';
+
+export interface FastingOnboardingAnswers {
+  firstMealTime: string;
+  lastMealTime: string;
+  comfortBand: FastingComfortBand;
+  experienceLevel: FastingExperienceLevel;
+  primaryGoal: FastingOnboardingGoal;
+}
+
 export interface FastingState {
   selectedProtocolId: FastingProtocolId;
   customTargetHours: number;
   activeSession: ActiveFastingSession | null;
   history: FastingHistoryEntry[];
+  onboardingCompleted?: boolean;
+  recommendedProtocolId?: FastingProtocolId;
+  onboardingAnswers?: FastingOnboardingAnswers;
 }
 
 const VALID_FASTING_PROTOCOLS = new Set<FastingProtocolId>([
@@ -252,11 +267,74 @@ export function sanitizeFastingState(raw: unknown): FastingState | null {
     }
   }
 
+function sanitizeTimeHHMM(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(trimmed);
+  return match ? `${match[1]}:${match[2]}` : fallback;
+}
+
+const LEGACY_COMFORT_MAP: Readonly<Record<string, FastingComfortBand>> = {
+  up_to_4h: 'up_to_4h',
+  '5_to_8h': '5_to_8h',
+  '9_to_12h': '9_to_12h',
+  '12h_plus': '12h_plus',
+  up_to_12h: 'up_to_4h',
+  '13_to_15h': '5_to_8h',
+  '16_to_18h': '9_to_12h',
+  '19h_plus': '12h_plus',
+};
+const VALID_EXPERIENCE_LEVELS = new Set<FastingExperienceLevel>([
+  'beginner',
+  'intermediate',
+  'experienced',
+]);
+const VALID_ONBOARDING_GOALS = new Set<FastingOnboardingGoal>([
+  'routine',
+  'appetite_control',
+  'compact_window',
+]);
+
+function sanitizeFastingOnboardingAnswers(raw: unknown): FastingOnboardingAnswers | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const comfortBand =
+    typeof obj.comfortBand === 'string' && LEGACY_COMFORT_MAP[obj.comfortBand]
+      ? LEGACY_COMFORT_MAP[obj.comfortBand]
+      : '5_to_8h';
+  const experienceLevel = VALID_EXPERIENCE_LEVELS.has(obj.experienceLevel as FastingExperienceLevel)
+    ? (obj.experienceLevel as FastingExperienceLevel)
+    : 'beginner';
+  const primaryGoal = VALID_ONBOARDING_GOALS.has(obj.primaryGoal as FastingOnboardingGoal)
+    ? (obj.primaryGoal as FastingOnboardingGoal)
+    : 'routine';
+
+  return {
+    firstMealTime: sanitizeTimeHHMM(obj.firstMealTime, '08:00'),
+    lastMealTime: sanitizeTimeHHMM(obj.lastMealTime, '20:00'),
+    comfortBand,
+    experienceLevel,
+    primaryGoal,
+  };
+}
+
+  const onboardingCompleted =
+    typeof obj.onboardingCompleted === 'boolean' ? obj.onboardingCompleted : undefined;
+  const recommendedProtocolId =
+    typeof obj.recommendedProtocolId === 'string' &&
+    VALID_FASTING_PROTOCOLS.has(obj.recommendedProtocolId as FastingProtocolId)
+      ? (obj.recommendedProtocolId as FastingProtocolId)
+      : undefined;
+  const onboardingAnswers = sanitizeFastingOnboardingAnswers(obj.onboardingAnswers);
+
   return {
     selectedProtocolId,
     customTargetHours,
     activeSession,
     history,
+    ...(onboardingCompleted !== undefined ? { onboardingCompleted } : {}),
+    ...(recommendedProtocolId !== undefined ? { recommendedProtocolId } : {}),
+    ...(onboardingAnswers !== undefined ? { onboardingAnswers } : {}),
   };
 }
 

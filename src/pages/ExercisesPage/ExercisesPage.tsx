@@ -9,9 +9,12 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { CompactWeeklyScoreCard } from '@/components/scores/CompactWeeklyScoreCard';
 import { Modal, useToast } from '@/components/ui';
 import { DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL } from '@/domain/exercises/exerciseCalculator';
+import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import { buildDailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
+import { buildExerciseWeeklyScore, buildWeeklyWindowDates } from '@/domain/scores/weeklyScores';
 import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type {
   CustomExercise,
@@ -110,6 +113,7 @@ export function ExercisesPage() {
   const [logInitialFilter, setLogInitialFilter] = useState<QuickFilterKey>('all');
   const [logInitialMuscles, setLogInitialMuscles] = useState<MuscleGroup[]>([]);
   const [logInitialActivityId, setLogInitialActivityId] = useState<string | null>(null);
+  const [logInitialStep, setLogInitialStep] = useState<'pick' | 'details'>('pick');
   const [logTargetDate, setLogTargetDate] = useState<ISODateString>(selectedDate);
   const [editingEntry, setEditingEntry] = useState<ExerciseEntry | null>(null);
   const [savingLog, setSavingLog] = useState(false);
@@ -185,11 +189,13 @@ export function ExercisesPage() {
     muscles?: MuscleGroup[];
     activityId?: string | null;
     targetDate?: ISODateString;
+    initialStep?: 'pick' | 'details';
   }) {
     setEditingEntry(null);
     setLogInitialFilter(options?.filter ?? 'all');
     setLogInitialMuscles(options?.muscles ?? []);
     setLogInitialActivityId(options?.activityId ?? null);
+    setLogInitialStep(options?.initialStep ?? 'pick');
     setLogTargetDate(options?.targetDate ?? selectedDate);
     setModalError(null);
     setLogModalOpen(true);
@@ -200,6 +206,7 @@ export function ExercisesPage() {
     setLogInitialFilter('all');
     setLogInitialMuscles([]);
     setLogInitialActivityId(null);
+    setLogInitialStep('details');
     setLogTargetDate(entry.date);
     setModalError(null);
     setLogModalOpen(true);
@@ -400,12 +407,36 @@ export function ExercisesPage() {
   const weekMinutes = week7Metrics?.totalDurationMinutes ?? 0;
   const weekEstimatedKcal = week7Metrics?.totalEstimatedKcal ?? 0;
 
+  const exerciseWeeklyScore = useMemo(() => {
+    const windowDates = buildWeeklyWindowDates(today);
+    return buildExerciseWeeklyScore({
+      todayIso: today,
+      windowDates,
+      entries: allEntries,
+      weeklyDaysGoal,
+      weeklyExerciseRoutine,
+    });
+  }, [allEntries, today, weeklyDaysGoal, weeklyExerciseRoutine]);
+
   return (
     <div className="container">
       <div className={styles.wrapper} data-selected-day-count={daySummary?.sessionsCount ?? 0}>
         <InternalPageHeader
           title="Exercícios"
           streakRefreshKey={allEntries.length}
+        />
+
+        <CompactWeeklyScoreCard
+          variant="exercises"
+          score={exerciseWeeklyScore.score}
+          tier={exerciseWeeklyScore.tier}
+          tierLabel={exerciseWeeklyScore.tierLabel}
+          simplified={isSimplifiedActive}
+          subtitle={
+            exerciseWeeklyScore.sessionsCount > 0
+              ? `${exerciseWeeklyScore.activeDaysCount} de ${exerciseWeeklyScore.weeklyGoalDays} dias · ${formatExerciseDuration(exerciseWeeklyScore.totalMinutes)}`
+              : 'Registre seus treinos da semana para ver seu score'
+          }
         />
 
         {error && (
@@ -461,6 +492,16 @@ export function ExercisesPage() {
               simplifiedMode={isSimplifiedActive}
               onSelectDate={setSelectedDate}
               onOpenNewLog={() => openNewLogModal({ targetDate: selectedDate })}
+              onStartRoutineWorkout={(muscles, targetDate) =>
+                openNewLogModal({
+                  filter: 'strength',
+                  muscles,
+                  activityId: 'comp-02054',
+                  targetDate,
+                  initialStep: 'details',
+                })
+              }
+              onOpenRoutine={() => setRoutineModalOpen(true)}
               onEditEntry={openEditLogModal}
               onDeleteEntry={(item) => void handleDeleteEntry(item)}
             />
@@ -483,10 +524,17 @@ export function ExercisesPage() {
             initialFilter={logInitialFilter}
             initialMuscleGroups={logInitialMuscles}
             initialActivityId={logInitialActivityId}
+            initialStep={logInitialStep}
+            routine={weeklyExerciseRoutine}
+            targetDate={logTargetDate}
             editingEntry={editingEntry}
             saving={savingLog}
             error={modalError}
             onCreateCustomActivity={handleCreateCustomActivity}
+            onOpenRoutine={() => {
+              setLogModalOpen(false);
+              setRoutineModalOpen(true);
+            }}
             onSave={handleSaveLog}
             onClose={() => {
               setLogModalOpen(false);

@@ -198,9 +198,10 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     fireEvent.click(screen.getByRole('button', { name: /Aumentar 5 minutos de sono/i }));
     expect(await screen.findByText('7h 35min')).toBeInTheDocument();
 
-    // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro e itens sem linha P/C/G
+    // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro, Score de Nutrição no topo e itens sem linha P/C/G
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Refeições$/i }));
     expect(await screen.findByText(/Resumo do Dia/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Score de Nutrição/i })).toHaveAttribute('href', '/scores');
     expect(screen.getByRole('heading', { name: /Refeições de Hoje/i })).toBeInTheDocument();
     expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     expect(screen.queryByText(/P: .* · C: .* · G:/i)).not.toBeInTheDocument();

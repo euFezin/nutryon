@@ -275,6 +275,7 @@ export function ShopPage() {
                       alt={item.title}
                       className={styles.itemArt}
                       loading="lazy"
+                      decoding="async"
                     />
                     <span className={styles.itemTag}>{item.tag}</span>
                   </div>

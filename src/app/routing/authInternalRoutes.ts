@@ -2,6 +2,8 @@ const AUTH_INTERNAL_ROUTES = new Set([
   '/dashboard',
   '/rastreador',
   '/habitos',
+  '/jejum',
+  '/jejum/configurar',
   '/evolucao',
   '/exercicios',
   '/calculadora',

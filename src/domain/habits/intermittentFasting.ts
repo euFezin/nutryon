@@ -1,12 +1,32 @@
-import type { FastingProtocolId, FastingState } from '@/domain/types';
+import type {
+  FastingOnboardingAnswers,
+  FastingProtocolId,
+  FastingState,
+} from '@/domain/types';
+
+export type FastingDifficultyTier =
+  | 'Iniciante'
+  | 'Intermediário'
+  | 'Avançado'
+  | 'Experiente'
+  | 'Personalizado';
 
 export interface FastingProtocolMeta {
   id: FastingProtocolId;
   label: string;
   shortLabel: string;
   defaultTargetHours: number;
+  difficultyTier: FastingDifficultyTier;
   windowSummary: string;
   description: string;
+}
+
+export interface FastingProtocolRecommendation {
+  protocolId: FastingProtocolId;
+  difficultyTier: FastingDifficultyTier;
+  naturalFastHours: number;
+  suggestedWindowLabel: string;
+  reason: string;
 }
 
 export interface FastingPhaseMeta {
@@ -18,6 +38,8 @@ export interface FastingPhaseMeta {
 }
 
 export interface ActiveFastProgress {
+  isScheduled: boolean;
+  startsInMs: number;
   elapsedMs: number;
   elapsedSeconds: number;
   elapsedHours: number;
@@ -30,12 +52,20 @@ export interface ActiveFastProgress {
   phase: FastingPhaseMeta;
 }
 
+export interface FeedingWindowSummary {
+  fastStartMs: number;
+  fastEndMs: number;
+  feedingHours: number;
+  feedingEndMs: number;
+}
+
 export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
   {
     id: '12:12',
     label: '12:12',
     shortLabel: '12h jejum',
     defaultTargetHours: 12,
+    difficultyTier: 'Iniciante',
     windowSummary: '12h de jejum · 12h alimentação',
     description: 'Porta de entrada suave para organizar horários das refeições.',
   },
@@ -44,6 +74,7 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: '14:10',
     shortLabel: '14h jejum',
     defaultTargetHours: 14,
+    difficultyTier: 'Intermediário',
     windowSummary: '14h de jejum · 10h alimentação',
     description: 'Equilíbrio prático para manter constância durante a semana.',
   },
@@ -52,6 +83,7 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: '16:8',
     shortLabel: '16h jejum',
     defaultTargetHours: 16,
+    difficultyTier: 'Avançado',
     windowSummary: '16h de jejum · 8h alimentação',
     description: 'Protocolo clássico de jejum diário.',
   },
@@ -60,6 +92,7 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: '18:6',
     shortLabel: '18h jejum',
     defaultTargetHours: 18,
+    difficultyTier: 'Avançado',
     windowSummary: '18h de jejum · 6h alimentação',
     description: 'Janela reduzida para maior período pós-absortivo.',
   },
@@ -68,6 +101,7 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: '20:4',
     shortLabel: '20h jejum',
     defaultTargetHours: 20,
+    difficultyTier: 'Experiente',
     windowSummary: '20h de jejum · 4h alimentação',
     description: 'Jejum avançado com janela concentrada.',
   },
@@ -76,6 +110,7 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: 'OMAD 23:1',
     shortLabel: '23h jejum',
     defaultTargetHours: 23,
+    difficultyTier: 'Experiente',
     windowSummary: '23h de jejum · 1h alimentação',
     description: 'Uma refeição principal por dia.',
   },
@@ -84,10 +119,28 @@ export const FASTING_PROTOCOLS: readonly FastingProtocolMeta[] = [
     label: 'Personalizado',
     shortLabel: 'Livre',
     defaultTargetHours: 16,
+    difficultyTier: 'Personalizado',
     windowSummary: 'Duração configurada por você',
     description: 'Escolha livremente entre 8h e 48h.',
   },
 ] as const;
+
+export const FASTING_PROTOCOL_GROUPS: ReadonlyArray<{
+  tier: FastingDifficultyTier;
+  protocols: readonly FastingProtocolMeta[];
+}> = [
+  { tier: 'Iniciante', protocols: FASTING_PROTOCOLS.filter((p) => p.difficultyTier === 'Iniciante') },
+  {
+    tier: 'Intermediário',
+    protocols: FASTING_PROTOCOLS.filter((p) => p.difficultyTier === 'Intermediário'),
+  },
+  { tier: 'Avançado', protocols: FASTING_PROTOCOLS.filter((p) => p.difficultyTier === 'Avançado') },
+  { tier: 'Experiente', protocols: FASTING_PROTOCOLS.filter((p) => p.difficultyTier === 'Experiente') },
+  {
+    tier: 'Personalizado',
+    protocols: FASTING_PROTOCOLS.filter((p) => p.difficultyTier === 'Personalizado'),
+  },
+];
 
 export const FASTING_PHASES: readonly FastingPhaseMeta[] = [
   {
@@ -161,17 +214,21 @@ export function computeActiveFastProgress(
   const safeStartMs = Number.isFinite(startMs) ? startMs : nowMs;
   const safeTargetHours = Math.min(48, Math.max(8, targetHours || 16));
   const targetMs = safeTargetHours * 3_600_000;
-  const elapsedMs = Math.max(0, nowMs - safeStartMs);
+  const isScheduled = safeStartMs > nowMs;
+  const startsInMs = isScheduled ? safeStartMs - nowMs : 0;
+  const elapsedMs = isScheduled ? 0 : Math.max(0, nowMs - safeStartMs);
   const elapsedSeconds = Math.floor(elapsedMs / 1000);
   const elapsedHours = elapsedMs / 3_600_000;
   const remainingMs = Math.max(0, targetMs - elapsedMs);
-  const overtimeMs = Math.max(0, elapsedMs - targetMs);
-  const progressPct = Math.min(100, Math.round((elapsedMs / targetMs) * 100));
-  const completedTarget = elapsedMs >= targetMs;
+  const overtimeMs = isScheduled ? 0 : Math.max(0, elapsedMs - targetMs);
+  const progressPct = isScheduled ? 0 : Math.min(100, Math.round((elapsedMs / targetMs) * 100));
+  const completedTarget = !isScheduled && elapsedMs >= targetMs;
   const estimatedEndMs = safeStartMs + targetMs;
   const phase = getFastingPhaseMeta(elapsedHours);
 
   return {
+    isScheduled,
+    startsInMs,
     elapsedMs,
     elapsedSeconds,
     elapsedHours,
@@ -182,6 +239,25 @@ export function computeActiveFastProgress(
     completedTarget,
     estimatedEndMs,
     phase,
+  };
+}
+
+export function computeFeedingWindowSummary(
+  startedAtIso: string,
+  targetHours: number,
+  nowMs: number = Date.now(),
+): FeedingWindowSummary {
+  const startMs = Date.parse(startedAtIso);
+  const safeStartMs = Number.isFinite(startMs) ? startMs : nowMs;
+  const safeTargetHours = Math.min(48, Math.max(8, targetHours || 16));
+  const fastEndMs = safeStartMs + safeTargetHours * 3_600_000;
+  const feedingHours = safeTargetHours >= 24 ? 0 : 24 - safeTargetHours;
+  const feedingEndMs = fastEndMs + feedingHours * 3_600_000;
+  return {
+    fastStartMs: safeStartMs,
+    fastEndMs,
+    feedingHours,
+    feedingEndMs,
   };
 }
 
@@ -215,6 +291,166 @@ export function createDefaultFastingState(): FastingState {
   };
 }
 
+export function parseTimeToMinutes(hhmm: string, fallbackMinutes: number): number {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm.trim());
+  if (!match) return fallbackMinutes;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function formatMinutesToHHMM(totalMinutes: number): string {
+  const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(normalized / 60);
+  const m = normalized % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function computeNightlyNaturalFastHours(
+  firstMealTime: string,
+  lastMealTime: string,
+): number {
+  const firstMin = parseTimeToMinutes(firstMealTime, 8 * 60);
+  const lastMin = parseTimeToMinutes(lastMealTime, 20 * 60);
+  const diff = (firstMin - lastMin + 1440) % 1440;
+  const hours = diff === 0 ? 12 : diff / 60;
+  return Math.round(hours * 10) / 10;
+}
+
+export function recommendFastingProtocol(
+  answers: FastingOnboardingAnswers,
+): FastingProtocolRecommendation {
+  const naturalFastHours = computeNightlyNaturalFastHours(
+    answers.firstMealTime,
+    answers.lastMealTime,
+  );
+
+  let protocolId: FastingProtocolId = '12:12';
+
+  if (answers.experienceLevel === 'beginner') {
+    if (answers.comfortBand === 'up_to_4h' && naturalFastHours < 13) {
+      protocolId = '12:12';
+    } else if (
+      answers.comfortBand === '9_to_12h' ||
+      answers.comfortBand === '12h_plus' ||
+      (answers.primaryGoal === 'appetite_control' && naturalFastHours >= 14.5)
+    ) {
+      protocolId = naturalFastHours >= 14 ? '16:8' : '14:10';
+    } else {
+      protocolId = '14:10';
+    }
+  } else if (answers.experienceLevel === 'intermediate') {
+    if (answers.comfortBand === 'up_to_4h') {
+      protocolId = '12:12';
+    } else if (answers.comfortBand === '5_to_8h') {
+      protocolId = '14:10';
+    } else if (answers.comfortBand === '12h_plus' && answers.primaryGoal === 'compact_window') {
+      protocolId = '18:6';
+    } else {
+      protocolId = answers.primaryGoal === 'compact_window' && naturalFastHours >= 16 ? '18:6' : '16:8';
+    }
+  } else {
+    if (answers.comfortBand === 'up_to_4h') {
+      protocolId = '14:10';
+    } else if (answers.comfortBand === '5_to_8h') {
+      protocolId = '16:8';
+    } else if (answers.comfortBand === '9_to_12h') {
+      protocolId = answers.primaryGoal === 'compact_window' ? '18:6' : '16:8';
+    } else {
+      protocolId = answers.primaryGoal === 'compact_window' ? 'omad' : '20:4';
+    }
+  }
+
+  const meta = getFastingProtocolMeta(protocolId);
+  const lastMin = parseTimeToMinutes(answers.lastMealTime, 20 * 60);
+  const suggestedFirstMin = lastMin + meta.defaultTargetHours * 60;
+  const suggestedWindowLabel = `${formatMinutesToHHMM(suggestedFirstMin)} às ${formatMinutesToHHMM(lastMin)}`;
+
+  const reason =
+    protocolId === '12:12'
+      ? `Com ${naturalFastHours}h de pausa noturna atual, o 12:12 organiza sua rotina sem desconforto.`
+      : protocolId === '14:10'
+        ? `Equilibra adaptação gradual com sua rotina atual (${naturalFastHours}h noturnas) e foco em constância.`
+        : protocolId === '16:8'
+          ? `Seu conforto e experiência combinam com o clássico 16:8 mantendo uma janela de 8h para refeições.`
+          : protocolId === '18:6'
+            ? `Indicado para quem já tolera períodos longos e prefere concentrar as refeições em 6h.`
+            : protocolId === '20:4'
+              ? `Protocolo avançado com janela de 4h alinhado à sua alta tolerância e experiência.`
+              : `Uma refeição principal estruturada por dia (23h de jejum), indicado para perfil experiente.`;
+
+  return {
+    protocolId,
+    difficultyTier: meta.difficultyTier,
+    naturalFastHours,
+    suggestedWindowLabel,
+    reason,
+  };
+}
+
+function formatCountdownPhrase(ms: number): string {
+  const totalSeconds = Math.max(1, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours >= 1) {
+    return minutes > 0 ? `${hours}h ${String(minutes).padStart(2, '0')}min` : `${hours}h`;
+  }
+  if (minutes >= 1) {
+    return `${minutes}min ${String(seconds).padStart(2, '0')}s`;
+  }
+  return 'menos de 1 min';
+}
+
+export function formatRemainingFirstMealBanner(
+  remainingMs: number,
+  overtimeMs: number,
+  targetHours: number,
+  startsInMs: number = 0,
+): { headline: string; subline: string; completed: boolean; scheduled: boolean } {
+  if (startsInMs > 0) {
+    const phrase = formatCountdownPhrase(startsInMs);
+    return {
+      completed: false,
+      scheduled: true,
+      headline:
+        phrase === 'menos de 1 min'
+          ? 'Seu jejum começa em menos de 1 min'
+          : `Jejum agendado · começa em ${phrase}`,
+      subline: `Plano de ${targetHours}h aguardando horário de início`,
+    };
+  }
+
+  if (remainingMs <= 0) {
+    const extraMinutes = Math.floor(overtimeMs / 60_000);
+    return {
+      completed: true,
+      scheduled: false,
+      headline: `Meta de ${targetHours}h concluída · janela aberta`,
+      subline:
+        extraMinutes > 0
+          ? `Você já superou a meta em ${formatFastingDurationShort(extraMinutes)}`
+          : 'Você já pode fazer sua primeira refeição quando quiser',
+    };
+  }
+
+  const phrase = formatCountdownPhrase(remainingMs);
+  if (phrase === 'menos de 1 min') {
+    return {
+      completed: false,
+      scheduled: false,
+      headline: 'Falta menos de 1 min para sua primeira refeição',
+      subline: 'Quase lá — janela alimentar prestes a abrir',
+    };
+  }
+
+  return {
+    completed: false,
+    scheduled: false,
+    headline: `Faltam ${phrase} para sua primeira refeição`,
+    subline: `Protocolo de ${targetHours}h em andamento`,
+  };
+}
+
 export function startFastingSessionState(
   current: FastingState | null,
   options: {
@@ -236,6 +472,7 @@ export function startFastingSessionState(
     `fast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
   return {
+    ...base,
     selectedProtocolId: options.protocolId,
     customTargetHours: customHours,
     activeSession: {

@@ -444,11 +444,16 @@ export function buildExerciseWeeklyScore(input: {
   };
 }
 
-export function buildWeeklyScoresSummary(input: BuildWeeklyScoresInput): WeeklyScoresSummary {
+export function buildWeeklyWindowDates(todayIso: ISODateString): ISODateString[] {
   const windowDates: ISODateString[] = [];
   for (let offset = -6; offset <= 0; offset += 1) {
-    windowDates.push(shiftISODate(input.todayIso, offset));
+    windowDates.push(shiftISODate(todayIso, offset));
   }
+  return windowDates;
+}
+
+export function buildWeeklyScoresSummary(input: BuildWeeklyScoresInput): WeeklyScoresSummary {
+  const windowDates = buildWeeklyWindowDates(input.todayIso);
 
   const nutrition = buildNutritionWeeklyScore({
     windowDates,

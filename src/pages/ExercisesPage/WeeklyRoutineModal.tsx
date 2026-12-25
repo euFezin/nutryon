@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus, Zap } from 'lucide-react';
+import { Minus, Moon, Pencil, Plus, Trash2, Zap } from 'lucide-react';
 import { Button, Input, Modal } from '@/components/ui';
 import {
   DETAILED_MUSCLE_CLUSTERS,
@@ -63,6 +63,7 @@ export function WeeklyRoutineModal({
 }: WeeklyRoutineModalProps) {
   const [draft, setDraft] = useState<WeeklyExerciseRoutine>(() => ({ ...routine }));
   const [selectedDay, setSelectedDay] = useState<WeekdayIndex>(initialDay);
+  const [editingDayMap, setEditingDayMap] = useState<Partial<Record<WeekdayIndex, boolean>>>({});
   const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -72,6 +73,10 @@ export function WeeklyRoutineModal({
   const [quickLoggedFeedback, setQuickLoggedFeedback] = useState(false);
 
   const activePlan: WeeklyExerciseDayPlan | undefined = draft[selectedDay];
+  const savedPlanForDay: WeeklyExerciseDayPlan | undefined = routine[selectedDay];
+  const isEditingDay =
+    editingDayMap[selectedDay] ?? (savedPlanForDay === undefined && activePlan === undefined);
+  const hasSummaryCard = Boolean(activePlan) && !isEditingDay;
   const dayMode: 'none' | 'rest' | 'workout' =
     activePlan?.kind === 'rest'
       ? 'rest'
@@ -175,13 +180,150 @@ export function WeeklyRoutineModal({
         }
       }
       await onSave(cleaned);
+      setEditingDayMap({});
       setSavedFeedback(true);
     } finally {
       setSaving(false);
     }
   }
 
+  function handleRemoveDayPlan() {
+    setSavedFeedback(false);
+    setQuickOpen(false);
+    setDraft((prev) => {
+      const next = { ...prev };
+      delete next[selectedDay];
+      return next;
+    });
+    setEditingDayMap((prev) => ({ ...prev, [selectedDay]: false }));
+  }
+
   const activeDayMeta = WEEKDAY_ITEMS.find((d) => d.day === selectedDay) ?? WEEKDAY_ITEMS[0];
+
+  const renderQuickLogCard = () => {
+    if (!onQuickLogWorkout || selectedMuscles.length === 0) return null;
+    return (
+      <div className={styles.quickLogCard}>
+        <div className={styles.quickLogHeader}>
+          <div>
+            <strong className={styles.quickLogTitle}>Atalho de adição rápida</strong>
+            <span className={styles.quickLogSub}>
+              {selectedDay === todayWeekday
+                ? 'Registrar este treino para hoje informando duração e intensidade.'
+                : `Plano de ${activeDayMeta.full} · será registrado na data de hoje.`}
+            </span>
+          </div>
+          <button
+            type="button"
+            className={styles.quickToggleBtn}
+            aria-expanded={quickOpen}
+            onClick={() => {
+              setQuickOpen((prev) => !prev);
+              setQuickLoggedFeedback(false);
+            }}
+          >
+            <Zap size={14} aria-hidden="true" />
+            <span>{quickOpen ? 'Recolher' : 'Registrar rápido'}</span>
+          </button>
+        </div>
+
+        {quickOpen && (
+          <div className={styles.quickLogBody}>
+            <div className={styles.quickField}>
+              <span className={styles.groupLabel}>Duração</span>
+              <div className={styles.quickDurationRow}>
+                <button
+                  type="button"
+                  className={styles.quickStepBtn}
+                  aria-label="Diminuir 5 minutos"
+                  onClick={() => setQuickDuration((prev) => Math.max(5, prev - 5))}
+                >
+                  <Minus size={14} aria-hidden="true" />
+                </button>
+                <strong className={styles.quickDurationValue}>{quickDuration} min</strong>
+                <button
+                  type="button"
+                  className={styles.quickStepBtn}
+                  aria-label="Aumentar 5 minutos"
+                  onClick={() => setQuickDuration((prev) => Math.min(360, prev + 5))}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                </button>
+                <div className={styles.quickPresets}>
+                  {QUICK_DURATION_PRESETS.map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      className={`${styles.quickPresetPill} ${
+                        quickDuration === mins ? styles.quickPresetPillActive : ''
+                      }`}
+                      onClick={() => setQuickDuration(mins)}
+                    >
+                      {mins}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.quickField}>
+              <span className={styles.groupLabel}>Intensidade</span>
+              <div
+                className={styles.quickIntensityRow}
+                role="radiogroup"
+                aria-label="Intensidade do treino rápido"
+              >
+                {QUICK_INTENSITY_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={quickIntensity === opt.value}
+                    className={`${styles.quickIntensityBtn} ${
+                      quickIntensity === opt.value ? styles.quickIntensityBtnActive : ''
+                    }`}
+                    onClick={() => setQuickIntensity(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.quickSubmitRow}>
+              {quickLoggedFeedback && (
+                <span className={styles.savedStatus} role="status">
+                  Registrado para hoje!
+                </span>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                disabled={quickLogging}
+                onClick={async () => {
+                  setQuickLogging(true);
+                  setQuickLoggedFeedback(false);
+                  try {
+                    await onQuickLogWorkout({
+                      muscles: selectedMuscles,
+                      label: activePlan?.kind === 'workout' ? activePlan.label : undefined,
+                      durationMinutes: quickDuration,
+                      intensity: quickIntensity,
+                    });
+                    setQuickLoggedFeedback(true);
+                  } finally {
+                    setQuickLogging(false);
+                  }
+                }}
+              >
+                {quickLogging ? 'Registrando...' : 'Confirmar treino hoje'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Modal
@@ -232,222 +374,183 @@ export function WeeklyRoutineModal({
         <div className={styles.scrollBody}>
           <div className={styles.daySectionHeader}>
             <strong className={styles.dayTitle}>{activeDayMeta.full}</strong>
+            {!hasSummaryCard && activePlan && (
+              <button
+                type="button"
+                className={styles.cancelEditLink}
+                onClick={() =>
+                  setEditingDayMap((prev) => ({ ...prev, [selectedDay]: false }))
+                }
+              >
+                Ver resumo
+              </button>
+            )}
           </div>
 
-          <div className={styles.modeGrid} role="group" aria-label="Tipo do dia">
-            <button
-              type="button"
-              aria-pressed={dayMode === 'workout'}
-              className={`${styles.modeBtn} ${dayMode === 'workout' ? styles.modeBtnActive : ''}`}
-              onClick={() => setDayMode('workout')}
-            >
-              Treino
-            </button>
-            <button
-              type="button"
-              aria-pressed={dayMode === 'rest'}
-              className={`${styles.modeBtn} ${dayMode === 'rest' ? styles.modeBtnRest : ''}`}
-              onClick={() => setDayMode('rest')}
-            >
-              Descanso
-            </button>
-            <button
-              type="button"
-              aria-pressed={dayMode === 'none'}
-              className={`${styles.modeBtn} ${dayMode === 'none' ? styles.modeBtnNeutral : ''}`}
-              onClick={() => setDayMode('none')}
-            >
-              Sem plano
-            </button>
-          </div>
+          {hasSummaryCard && activePlan ? (
+            <div className={styles.summaryStack}>
+              {renderQuickLogCard()}
 
-          {dayMode === 'workout' && (
-            <div className={styles.workoutConfig}>
-              <Input
-                label="Nome da divisão (opcional)"
-                placeholder="Ex.: Push, Costas e Bíceps, Pernas..."
-                maxLength={60}
-                value={activePlan?.kind === 'workout' ? (activePlan.label ?? '') : ''}
-                onChange={(e) => setDayLabel(e.target.value)}
-              />
-
-              {simplifiedMode ? (
-                <div className={styles.groupBlock}>
-                  <span className={styles.groupLabel}>Grupos do treino</span>
-                  <div className={styles.chipWrap}>
-                    {SIMPLIFIED_MUSCLE_GROUPS.map((group) => {
-                      const active = selectedMuscles.includes(group);
-                      return (
-                        <button
-                          key={group}
-                          type="button"
-                          aria-pressed={active}
-                          className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
-                          onClick={() => toggleMuscle(group)}
-                        >
-                          {getMuscleDisplayLabel(group, true)}
-                        </button>
-                      );
-                    })}
+              <div className={styles.daySummaryCard}>
+                <div className={styles.daySummaryTop}>
+                  <div className={styles.daySummaryInfo}>
+                    {activePlan.kind === 'rest' ? (
+                      <>
+                        <span className={styles.summaryKindPillRest}>
+                          <Moon size={13} aria-hidden="true" />
+                          <span>Descanso programado</span>
+                        </span>
+                        <p className={styles.modeNote}>
+                          Este dia aparece como descanso planejado no card de sugestão e em Memórias.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <span className={styles.summaryEyebrow}>Treino configurado</span>
+                        <strong className={styles.summaryWorkoutTitle}>
+                          {activePlan.label?.trim() || 'Treino da rotina'}
+                        </strong>
+                        {selectedMuscles.length > 0 && (
+                          <div className={styles.summaryMuscleWrap} aria-label="Músculos do treino">
+                            {selectedMuscles.map((muscle) => (
+                              <span key={muscle} className={styles.summaryMuscleChip}>
+                                {getMuscleDisplayLabel(muscle, simplifiedMode)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
-              ) : (
-                <div className={styles.clustersStack}>
-                  {DETAILED_MUSCLE_CLUSTERS.map((cluster) => (
-                    <div key={cluster.region} className={styles.groupBlock}>
-                      <span className={styles.groupLabel}>{cluster.label}</span>
+
+                <div className={styles.summaryActionsRow}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      setEditingDayMap((prev) => ({ ...prev, [selectedDay]: true }))
+                    }
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Editar</span>
+                  </Button>
+                  <button
+                    type="button"
+                    className={styles.removeDayBtn}
+                    onClick={handleRemoveDayPlan}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>Remover</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className={styles.modeGrid} role="group" aria-label="Tipo do dia">
+                <button
+                  type="button"
+                  aria-pressed={dayMode === 'workout'}
+                  className={`${styles.modeBtn} ${dayMode === 'workout' ? styles.modeBtnActive : ''}`}
+                  onClick={() => {
+                    setDayMode('workout');
+                    setEditingDayMap((prev) => ({ ...prev, [selectedDay]: true }));
+                  }}
+                >
+                  Treino
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={dayMode === 'rest'}
+                  className={`${styles.modeBtn} ${dayMode === 'rest' ? styles.modeBtnRest : ''}`}
+                  onClick={() => setDayMode('rest')}
+                >
+                  Descanso
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={dayMode === 'none'}
+                  className={`${styles.modeBtn} ${dayMode === 'none' ? styles.modeBtnNeutral : ''}`}
+                  onClick={() => setDayMode('none')}
+                >
+                  Sem plano
+                </button>
+              </div>
+
+              {dayMode === 'workout' && (
+                <div className={styles.workoutConfig}>
+                  {renderQuickLogCard()}
+
+                  <Input
+                    label="Nome da divisão (opcional)"
+                    placeholder="Ex.: Push, Costas e Bíceps, Pernas..."
+                    maxLength={60}
+                    value={activePlan?.kind === 'workout' ? (activePlan.label ?? '') : ''}
+                    onChange={(e) => setDayLabel(e.target.value)}
+                  />
+
+                  {simplifiedMode ? (
+                    <div className={styles.groupBlock}>
+                      <span className={styles.groupLabel}>Grupos do treino</span>
                       <div className={styles.chipWrap}>
-                        {cluster.subgroups.map((sub) => {
-                          const active = selectedMuscles.includes(sub);
+                        {SIMPLIFIED_MUSCLE_GROUPS.map((group) => {
+                          const active = selectedMuscles.includes(group);
                           return (
                             <button
-                              key={sub}
+                              key={group}
                               type="button"
                               aria-pressed={active}
                               className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
-                              onClick={() => toggleMuscle(sub)}
+                              onClick={() => toggleMuscle(group)}
                             >
-                              {MUSCLE_LABELS[sub]}
+                              {getMuscleDisplayLabel(group, true)}
                             </button>
                           );
                         })}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {onQuickLogWorkout && selectedMuscles.length > 0 && (
-                <div className={styles.quickLogCard}>
-                  <div className={styles.quickLogHeader}>
-                    <div>
-                      <strong className={styles.quickLogTitle}>Atalho de adição rápida</strong>
-                      <span className={styles.quickLogSub}>
-                        {selectedDay === todayWeekday
-                          ? 'Registrar este treino para hoje informando duração e intensidade.'
-                          : `Plano de ${activeDayMeta.full} · será registrado na data de hoje.`}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.quickToggleBtn}
-                      aria-expanded={quickOpen}
-                      onClick={() => {
-                        setQuickOpen((prev) => !prev);
-                        setQuickLoggedFeedback(false);
-                      }}
-                    >
-                      <Zap size={14} aria-hidden="true" />
-                      <span>{quickOpen ? 'Recolher' : 'Registrar rápido'}</span>
-                    </button>
-                  </div>
-
-                  {quickOpen && (
-                    <div className={styles.quickLogBody}>
-                      <div className={styles.quickField}>
-                        <span className={styles.groupLabel}>Duração</span>
-                        <div className={styles.quickDurationRow}>
-                          <button
-                            type="button"
-                            className={styles.quickStepBtn}
-                            aria-label="Diminuir 5 minutos"
-                            onClick={() => setQuickDuration((prev) => Math.max(5, prev - 5))}
-                          >
-                            <Minus size={14} aria-hidden="true" />
-                          </button>
-                          <strong className={styles.quickDurationValue}>{quickDuration} min</strong>
-                          <button
-                            type="button"
-                            className={styles.quickStepBtn}
-                            aria-label="Aumentar 5 minutos"
-                            onClick={() => setQuickDuration((prev) => Math.min(360, prev + 5))}
-                          >
-                            <Plus size={14} aria-hidden="true" />
-                          </button>
-                          <div className={styles.quickPresets}>
-                            {QUICK_DURATION_PRESETS.map((mins) => (
-                              <button
-                                key={mins}
-                                type="button"
-                                className={`${styles.quickPresetPill} ${
-                                  quickDuration === mins ? styles.quickPresetPillActive : ''
-                                }`}
-                                onClick={() => setQuickDuration(mins)}
-                              >
-                                {mins}m
-                              </button>
-                            ))}
+                  ) : (
+                    <div className={styles.clustersStack}>
+                      {DETAILED_MUSCLE_CLUSTERS.map((cluster) => (
+                        <div key={cluster.region} className={styles.groupBlock}>
+                          <span className={styles.groupLabel}>{cluster.label}</span>
+                          <div className={styles.chipWrap}>
+                            {cluster.subgroups.map((sub) => {
+                              const active = selectedMuscles.includes(sub);
+                              return (
+                                <button
+                                  key={sub}
+                                  type="button"
+                                  aria-pressed={active}
+                                  className={`${styles.chipBtn} ${active ? styles.chipBtnActive : ''}`}
+                                  onClick={() => toggleMuscle(sub)}
+                                >
+                                  {MUSCLE_LABELS[sub]}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
-                      </div>
-
-                      <div className={styles.quickField}>
-                        <span className={styles.groupLabel}>Intensidade</span>
-                        <div className={styles.quickIntensityRow} role="radiogroup" aria-label="Intensidade do treino rápido">
-                          {QUICK_INTENSITY_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              role="radio"
-                              aria-checked={quickIntensity === opt.value}
-                              className={`${styles.quickIntensityBtn} ${
-                                quickIntensity === opt.value ? styles.quickIntensityBtnActive : ''
-                              }`}
-                              onClick={() => setQuickIntensity(opt.value)}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className={styles.quickSubmitRow}>
-                        {quickLoggedFeedback && (
-                          <span className={styles.savedStatus} role="status">
-                            Registrado para hoje!
-                          </span>
-                        )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={quickLogging}
-                          onClick={async () => {
-                            setQuickLogging(true);
-                            setQuickLoggedFeedback(false);
-                            try {
-                              await onQuickLogWorkout({
-                                muscles: selectedMuscles,
-                                label:
-                                  activePlan?.kind === 'workout' ? activePlan.label : undefined,
-                                durationMinutes: quickDuration,
-                                intensity: quickIntensity,
-                              });
-                              setQuickLoggedFeedback(true);
-                            } finally {
-                              setQuickLogging(false);
-                            }
-                          }}
-                        >
-                          {quickLogging ? 'Registrando...' : 'Confirmar treino hoje'}
-                        </Button>
-                      </div>
+                      ))}
                     </div>
                   )}
                 </div>
               )}
-            </div>
-          )}
 
-          {dayMode === 'rest' && (
-            <p className={styles.modeNote}>
-              Este dia aparecerá como descanso programado no seu card e em Memórias.
-            </p>
-          )}
+              {dayMode === 'rest' && (
+                <p className={styles.modeNote}>
+                  Este dia aparecerá como descanso programado no seu card e em Memórias.
+                </p>
+              )}
 
-          {dayMode === 'none' && (
-            <p className={styles.modeNote}>
-              Nenhum treino obrigatório previsto para este dia da semana.
-            </p>
+              {dayMode === 'none' && (
+                <p className={styles.modeNote}>
+                  Nenhum treino obrigatório previsto para este dia da semana.
+                </p>
+              )}
+            </>
           )}
         </div>
 

@@ -9,6 +9,7 @@ import {
   Search,
   Star,
   X,
+  Zap,
 } from 'lucide-react';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { Button, Input, Modal, Select } from '@/components/ui';
@@ -26,19 +27,24 @@ import {
   collapseMuscleGroupsToSimplified,
   DETAILED_MUSCLE_CLUSTERS,
   expandMuscleGroupsToDetailed,
+  getMuscleDisplayLabel,
   MUSCLE_LABELS,
 } from '@/domain/exercises/muscleGroups';
 import {
   estimateRecoveryImpactLabels,
   resolveEntryMuscleGroups,
 } from '@/domain/exercises/muscleRecovery';
+import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import type {
   CompendiumExerciseItem,
   CustomExercise,
   ExerciseCategory,
   ExerciseEntry,
   ExerciseIntensity,
+  ISODateString,
   MuscleGroup,
+  WeekdayIndex,
+  WeeklyExerciseRoutine,
 } from '@/domain/types';
 import styles from './LogExerciseModal.module.css';
 
@@ -159,10 +165,14 @@ export interface LogExerciseModalProps {
   initialFilter?: QuickFilterKey;
   initialMuscleGroups?: MuscleGroup[];
   initialActivityId?: string | null;
+  initialStep?: 'pick' | 'details';
+  routine?: WeeklyExerciseRoutine;
+  targetDate?: ISODateString;
   editingEntry?: ExerciseEntry | null;
   saving: boolean;
   error: string | null;
   onCreateCustomActivity: (payload: CreateCustomActivityPayload) => Promise<CustomExercise | null>;
+  onOpenRoutine?: () => void;
   onSave: (payload: LogExerciseSavePayload) => Promise<void>;
   onClose: () => void;
 }
@@ -276,10 +286,14 @@ export function LogExerciseModal({
   initialFilter = 'all',
   initialMuscleGroups = [],
   initialActivityId = null,
+  initialStep = 'pick',
+  routine,
+  targetDate,
   editingEntry = null,
   saving,
   error,
   onCreateCustomActivity,
+  onOpenRoutine,
   onSave,
   onClose,
 }: LogExerciseModalProps) {
@@ -323,7 +337,9 @@ export function LogExerciseModal({
     return [...customMapped, ...compendiumMapped];
   }, [compendiumCatalog, customExercises]);
 
-  const [step, setStep] = useState<'pick' | 'details'>(isEditing ? 'details' : 'pick');
+  const [step, setStep] = useState<'pick' | 'details'>(
+    isEditing || initialStep === 'details' ? 'details' : 'pick',
+  );
   const [filterKey, setFilterKey] = useState<QuickFilterKey>(initialFilter);
   const [searchSyncState, setSearchSyncState] = useState({ version: 0, value: '' });
   const liveSearchRef = useRef('');
@@ -505,6 +521,72 @@ export function LogExerciseModal({
       : [favoriteTargetId, ...favoriteExerciseIds];
     await updateUiPreferences({ favoriteExerciseIds: next });
   }
+
+  const targetWeekday = useMemo<WeekdayIndex>(() => {
+    const iso = targetDate ?? toLocalISODate();
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).getDay() as WeekdayIndex;
+  }, [targetDate]);
+
+  const routineDays = useMemo(() => {
+    if (!routine) return [];
+    const weekdayLabels: Readonly<Record<WeekdayIndex, string>> = {
+      0: 'Dom',
+      1: 'Seg',
+      2: 'Ter',
+      3: 'Qua',
+      4: 'Qui',
+      5: 'Sex',
+      6: 'Sáb',
+    };
+    const ordered: WeekdayIndex[] = [1, 2, 3, 4, 5, 6, 0];
+    const items: Array<{
+      day: WeekdayIndex;
+      shortDay: string;
+      label?: string;
+      muscles: MuscleGroup[];
+    }> = [];
+    for (const day of ordered) {
+      const plan = routine[day];
+      if (plan?.kind === 'workout' && plan.muscles.length > 0) {
+        const resolved = isSimplifiedActive
+          ? collapseMuscleGroupsToSimplified(plan.muscles)
+          : expandMuscleGroupsToDetailed(plan.muscles);
+        items.push({
+          day,
+          shortDay: weekdayLabels[day],
+          label: plan.label,
+          muscles: resolved,
+        });
+      }
+    }
+    return items;
+  }, [isSimplifiedActive, routine]);
+
+  const targetRoutineWorkout = useMemo(
+    () => routineDays.find((item) => item.day === targetWeekday) ?? null,
+    [routineDays, targetWeekday],
+  );
+
+  const handleLaunchRoutineDetails = useCallback(
+    (muscles: MuscleGroup[], label?: string) => {
+      const strengthActivity =
+        allActivities.find((item) => item.id === 'comp-02054') ??
+        allActivities.find((item) => item.category === 'strength') ??
+        allActivities[0];
+      if (strengthActivity) {
+        setSelectedActivityId(strengthActivity.id);
+        setIntensity(strengthActivity.baseIntensity);
+      }
+      setMuscleGroups(muscles);
+      if (label?.trim()) {
+        setNotesInput((prev) => (prev.trim() ? prev : `Rotina: ${label.trim()}`));
+      }
+      setCustomOpen(false);
+      setStep('details');
+    },
+    [allActivities],
+  );
 
   const handleSelectActivity = useCallback((item: SelectedActivity) => {
     setSelectedActivityId(item.id);
@@ -733,6 +815,87 @@ export function LogExerciseModal({
               </div>
             ) : (
               <>
+                {routine && (
+                  <div className={styles.routineShortcutCard} aria-label="Registrar treino da rotina">
+                    {targetRoutineWorkout ? (
+                      <button
+                        type="button"
+                        className={styles.routineShortcutBtn}
+                        onClick={() =>
+                          handleLaunchRoutineDetails(
+                            targetRoutineWorkout.muscles,
+                            targetRoutineWorkout.label,
+                          )
+                        }
+                      >
+                        <span className={styles.routineShortcutIcon} aria-hidden="true">
+                          <Zap size={15} />
+                        </span>
+                        <span className={styles.routineShortcutText}>
+                          <strong>Registrar treino da rotina</strong>
+                          <span>
+                            {targetRoutineWorkout.label?.trim()
+                              ? `${targetRoutineWorkout.label.trim()} · ${targetRoutineWorkout.muscles
+                                  .slice(0, 2)
+                                  .map((m) => getMuscleDisplayLabel(m, isSimplifiedActive))
+                                  .join(', ')}${targetRoutineWorkout.muscles.length > 2 ? ` +${targetRoutineWorkout.muscles.length - 2}` : ''}`
+                              : targetRoutineWorkout.muscles
+                                  .slice(0, 3)
+                                  .map((m) => getMuscleDisplayLabel(m, isSimplifiedActive))
+                                  .join(', ')}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          className={styles.routineShortcutArrow}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : routineDays.length > 0 ? (
+                      <div className={styles.routineShortcutFallback}>
+                        <div className={styles.routineShortcutHeader}>
+                          <Zap size={14} className={styles.routineShortcutAccent} aria-hidden="true" />
+                          <strong>Registrar treino da rotina</strong>
+                        </div>
+                        <div className={styles.routineDayPillsRow}>
+                          {routineDays.map((item) => (
+                            <button
+                              key={item.day}
+                              type="button"
+                              className={styles.routineDayPill}
+                              onClick={() => handleLaunchRoutineDetails(item.muscles, item.label)}
+                            >
+                              {item.shortDay}
+                              {item.label?.trim() ? ` · ${item.label.trim()}` : ''}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      onOpenRoutine && (
+                        <button
+                          type="button"
+                          className={styles.routineShortcutBtn}
+                          onClick={onOpenRoutine}
+                        >
+                          <span className={styles.routineShortcutIcon} aria-hidden="true">
+                            <Zap size={15} />
+                          </span>
+                          <span className={styles.routineShortcutText}>
+                            <strong>Registrar treino da rotina</strong>
+                            <span>Configurar rotina semanal</span>
+                          </span>
+                          <ChevronRight
+                            size={16}
+                            className={styles.routineShortcutArrow}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+
                 <ExerciseSearchField
                   syncVersion={searchSyncState.version}
                   syncedValue={searchSyncState.value}

@@ -309,4 +309,44 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it('v1.34.0: exibe banner de jejum ativo acima do Resumo Diário quando há sessão em andamento', async () => {
+    const startedAtIso = new Date(Date.now() - 10 * 3_600_000).toISOString();
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          ...(prefs.uiPreferencesByUser?.[userId] ?? {}),
+          onboardingCompleted: true,
+          fastingState: {
+            selectedProtocolId: '16:8',
+            customTargetHours: 16,
+            onboardingCompleted: true,
+            activeSession: {
+              id: 'fast-active-1',
+              protocolId: '16:8',
+              targetHours: 16,
+              startedAtIso,
+            },
+            history: [],
+          },
+        },
+      },
+    });
+
+    renderDashboard();
+    const fastingRegion = await screen.findByRole('region', { name: /Jejum intermitente ativo/i });
+    expect(within(fastingRegion).getByText(/para sua primeira refeição/i)).toBeInTheDocument();
+    const bannerLink = within(fastingRegion).getByRole('link');
+    expect(bannerLink).toHaveAttribute('href', '/jejum');
+
+    // Clicar no banner leva para tela cheia (/jejum) sem barra de navegação nem pílula, apenas com X, plano e cronômetro
+    fireEvent.click(bannerLink);
+    expect(await screen.findByRole('region', { name: /Plano de jejum atual/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Cronômetro do jejum/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fechar detalhes do jejum/i })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
+  });
 });

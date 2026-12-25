@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
+import { APP_VERSION } from '@/shared/appVersion';
 import styles from './Footer.module.css';
 
 export function Footer() {
@@ -31,7 +32,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <p className={styles.meta}>Nutryon · v1.33.0</p>
+        <p className={styles.meta}>Nutryon · v{APP_VERSION}</p>
       </div>
     </footer>
   );

@@ -8,10 +8,7 @@ import {
 } from 'lucide-react';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import type { DailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
-import {
-  collapseMuscleGroupsToSimplified,
-  getMuscleDisplayLabel,
-} from '@/domain/exercises/muscleGroups';
+import { collapseMuscleGroupsToSimplified } from '@/domain/exercises/muscleGroups';
 import type { ExerciseEntry, MuscleGroup, WeeklyExerciseDayPlan } from '@/domain/types';
 import type { QuickFilterKey } from './LogExerciseModal';
 import styles from './SuggestionCard.module.css';
@@ -85,14 +82,11 @@ export function SuggestionCard({
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <strong>Treino de hoje concluído</strong>
               </span>
-
-              <div className={styles.routineLinksGroup}>
-                <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
-                  <CalendarCog size={13} aria-hidden="true" />
-                  Rotina
-                </button>
-              </div>
             </div>
+            <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
+              <CalendarCog size={16} aria-hidden="true" />
+              <span>Ver ou ajustar rotina semanal</span>
+            </button>
           </div>
         );
       }
@@ -104,21 +98,11 @@ export function SuggestionCard({
               <strong>Seu treino de hoje</strong>
               {todayPlan.label ? ` · ${todayPlan.label}` : ''}
             </span>
-            <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
-              <CalendarCog size={13} aria-hidden="true" />
-              Rotina
-            </button>
           </div>
-
-          {resolvedRoutineMuscles.length > 0 && (
-            <div className={styles.routineChips} aria-label="Grupos previstos para hoje">
-              {resolvedRoutineMuscles.map((muscle) => (
-                <span key={muscle} className={styles.routineChip}>
-                  {getMuscleDisplayLabel(muscle, simplifiedMode)}
-                </span>
-              ))}
-            </div>
-          )}
+          <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
+            <CalendarCog size={16} aria-hidden="true" />
+            <span>Rotina semanal</span>
+          </button>
         </div>
       );
     }
@@ -131,32 +115,30 @@ export function SuggestionCard({
               <Moon size={13} aria-hidden="true" />
               <strong>Dia de descanso programado</strong>
             </span>
-            <div className={styles.routineLinksGroup}>
-              <button type="button" className={styles.footerTextBtn} onClick={onRegisterNeutral}>
-                + Extra
-              </button>
-              <button type="button" className={styles.footerTextBtn} onClick={onOpenRoutine}>
-                <CalendarCog size={13} aria-hidden="true" />
-                Rotina
-              </button>
-            </div>
+            <button type="button" className={styles.footerTextBtn} onClick={onRegisterNeutral}>
+              + Extra
+            </button>
           </div>
+          <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
+            <CalendarCog size={16} aria-hidden="true" />
+            <span>Rotina semanal</span>
+          </button>
         </div>
       );
     }
 
     return (
-      <div className={styles.footerSimpleRow} aria-label="Seu treino de hoje">
-        {hasTodayEntries ? (
-          <span className={styles.routineDoneTag}>
-            <CheckCircle2 size={13} aria-hidden="true" />
-            <span>Treino registrado hoje</span>
-          </span>
-        ) : (
-          <span />
+      <div className={styles.routineFooter} aria-label="Seu treino de hoje">
+        {hasTodayEntries && (
+          <div className={styles.routineStatusRow}>
+            <span className={styles.routineDoneTag}>
+              <CheckCircle2 size={13} aria-hidden="true" />
+              <span>Treino registrado hoje</span>
+            </span>
+          </div>
         )}
-        <button type="button" className={styles.footerPlainLink} onClick={onOpenRoutine}>
-          <Settings size={14} aria-hidden="true" />
+        <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
+          <Settings size={16} aria-hidden="true" />
           <span>Configurar rotina semanal</span>
         </button>
       </div>

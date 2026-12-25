@@ -23,6 +23,8 @@ import { CalorieTrackerPage } from '@/pages/CalorieTrackerPage/CalorieTrackerPag
 import { DashboardPage } from '@/pages/DashboardPage/DashboardPage';
 import { EvolutionPage } from '@/pages/EvolutionPage/EvolutionPage';
 import { ExercisesPage } from '@/pages/ExercisesPage/ExercisesPage';
+import { FastingDetailPage } from '@/pages/FastingPage/FastingDetailPage';
+import { FastingSetupPage } from '@/pages/FastingPage/FastingSetupPage';
 import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
@@ -56,12 +58,15 @@ function AppShellRoutes() {
   const isAuthenticated = !isLoading && Boolean(user);
   const isOnboardingRoute = location.pathname === '/onboarding';
   const isLoginRoute = location.pathname === '/login';
+  const isFastingRoute =
+    location.pathname === '/jejum' || location.pathname === '/jejum/configurar';
   const isStandaloneAuthRoute = isOnboardingRoute || isLoginRoute;
   const isPublicDocRoute =
     location.pathname === '/sobre' ||
     location.pathname === '/termos' ||
     location.pathname === '/privacidade';
   const isImmersiveSubRoute =
+    location.pathname.startsWith('/jejum') ||
     location.pathname.startsWith('/streaks') ||
     location.pathname.startsWith('/loja') ||
     location.pathname.startsWith('/configuracoes') ||
@@ -76,6 +81,7 @@ function AppShellRoutes() {
     !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
   const hideFooter =
     isStandaloneAuthRoute ||
+    isFastingRoute ||
     isGuestMobileLanding ||
     (isAuthenticated && !isPublicDocRoute);
 
@@ -83,18 +89,22 @@ function AppShellRoutes() {
     <ToastProvider toastDuration={toastDuration}>
       <div
         className={`app-shell ${
-          isStandaloneAuthRoute || isGuestMobileLanding
+          isStandaloneAuthRoute || isFastingRoute || isGuestMobileLanding
             ? 'app-shell-onboarding'
             : isAuthenticated
               ? 'app-shell-authenticated'
               : ''
         } ${
-          !isStandaloneAuthRoute && isAuthenticated && isInternalAppRoute
+          !isStandaloneAuthRoute && !isFastingRoute && isAuthenticated && isInternalAppRoute
             ? 'app-shell-mobile-app'
             : ''
-        } ${!isStandaloneAuthRoute && isAuthenticated && isImmersiveSubRoute ? 'app-shell-no-bottom-nav' : ''}`}
+        } ${
+          !isStandaloneAuthRoute && !isFastingRoute && isAuthenticated && isImmersiveSubRoute
+            ? 'app-shell-no-bottom-nav'
+            : ''
+        }`}
       >
-        {!isStandaloneAuthRoute && !isGuestMobileLanding && <Navbar />}
+        {!isStandaloneAuthRoute && !isFastingRoute && !isGuestMobileLanding && <Navbar />}
         <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -159,6 +169,22 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <HabitsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jejum"
+            element={
+              <ProtectedRoute>
+                <FastingDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jejum/configurar"
+            element={
+              <ProtectedRoute>
+                <FastingSetupPage />
               </ProtectedRoute>
             }
           />

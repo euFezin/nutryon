@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Zap } from 'lucide-react';
 import { Button, Modal } from '@/components/ui';
 import { getExerciseCategoryLabel } from '@/domain/exercises/exerciseCalculator';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
+import {
+  collapseMuscleGroupsToSimplified,
+  expandMuscleGroupsToDetailed,
+  getMuscleDisplayLabel,
+} from '@/domain/exercises/muscleGroups';
 import { shiftISODate } from '@/domain/tracker/dateUtils';
 import type {
   ExerciseEntry,
   ExerciseIntensity,
   ISODateString,
+  MuscleGroup,
   WeekdayIndex,
   WeeklyExerciseRoutine,
 } from '@/domain/types';
@@ -77,6 +83,8 @@ export interface MemoriesCardProps {
   simplifiedMode: boolean;
   onSelectDate: (date: ISODateString) => void;
   onOpenNewLog: () => void;
+  onStartRoutineWorkout?: (muscles: MuscleGroup[], targetDate: ISODateString, label?: string) => void;
+  onOpenRoutine?: () => void;
   onEditEntry: (entry: ExerciseEntry) => void;
   onDeleteEntry: (entry: ExerciseEntry) => void;
 }
@@ -89,6 +97,8 @@ export function MemoriesCard({
   simplifiedMode,
   onSelectDate,
   onOpenNewLog,
+  onStartRoutineWorkout,
+  onOpenRoutine,
   onEditEntry,
   onDeleteEntry,
 }: MemoriesCardProps) {
@@ -225,6 +235,38 @@ export function MemoriesCard({
   const selectedTotalKcal = selectedDayEntries.reduce((sum, e) => sum + (e.estimatedKcal ?? 0), 0);
   const selectedPlan = routine[parseIsoParts(selectedDate).dow];
 
+  const routineWorkoutOptions = useMemo(() => {
+    const orderedDays: WeekdayIndex[] = [1, 2, 3, 4, 5, 6, 0];
+    const items: Array<{
+      day: WeekdayIndex;
+      shortDay: string;
+      label?: string;
+      muscles: MuscleGroup[];
+    }> = [];
+    for (const day of orderedDays) {
+      const plan = routine[day];
+      if (plan?.kind === 'workout' && plan.muscles.length > 0) {
+        const resolved = simplifiedMode
+          ? collapseMuscleGroupsToSimplified(plan.muscles)
+          : expandMuscleGroupsToDetailed(plan.muscles);
+        items.push({
+          day,
+          shortDay: WEEKDAY_SHORT[day],
+          label: plan.label,
+          muscles: resolved,
+        });
+      }
+    }
+    return items;
+  }, [routine, simplifiedMode]);
+
+  const selectedDayMuscles = useMemo(() => {
+    if (selectedPlan?.kind !== 'workout') return [];
+    return simplifiedMode
+      ? collapseMuscleGroupsToSimplified(selectedPlan.muscles)
+      : expandMuscleGroupsToDetailed(selectedPlan.muscles);
+  }, [selectedPlan, simplifiedMode]);
+
   const renderCellClass = (cell: DaySummaryMeta, isSelected: boolean): string => {
     const classes = [styles.dayCell];
     if (cell.state === 'future') classes.push(styles.dayCellFuture);
@@ -272,6 +314,76 @@ export function MemoriesCard({
           <ChevronRight size={15} aria-hidden="true" />
         </button>
       </div>
+
+      {onStartRoutineWorkout && (
+        <div className={styles.routineShortcutCard} aria-label="Registrar treino da rotina">
+          {selectedPlan?.kind === 'workout' && selectedDayMuscles.length > 0 ? (
+            <button
+              type="button"
+              className={styles.routineShortcutBtn}
+              onClick={() =>
+                onStartRoutineWorkout(selectedDayMuscles, selectedDate, selectedPlan.label)
+              }
+            >
+              <span className={styles.routineShortcutIcon} aria-hidden="true">
+                <Zap size={15} />
+              </span>
+              <span className={styles.routineShortcutText}>
+                <strong>Registrar treino da rotina</strong>
+                <span>
+                  {selectedPlan.label?.trim()
+                    ? `${selectedPlan.label.trim()} · ${selectedDayMuscles
+                        .slice(0, 2)
+                        .map((m) => getMuscleDisplayLabel(m, simplifiedMode))
+                        .join(', ')}${selectedDayMuscles.length > 2 ? ` +${selectedDayMuscles.length - 2}` : ''}`
+                    : selectedDayMuscles
+                        .slice(0, 3)
+                        .map((m) => getMuscleDisplayLabel(m, simplifiedMode))
+                        .join(', ')}
+                </span>
+              </span>
+              <ChevronRight size={16} className={styles.routineShortcutArrow} aria-hidden="true" />
+            </button>
+          ) : routineWorkoutOptions.length > 0 ? (
+            <div className={styles.routineShortcutFallback}>
+              <div className={styles.routineShortcutHeader}>
+                <Zap size={14} className={styles.routineShortcutAccent} aria-hidden="true" />
+                <strong>Registrar treino da rotina</strong>
+              </div>
+              <div className={styles.routineDayPillsRow}>
+                {routineWorkoutOptions.map((item) => (
+                  <button
+                    key={item.day}
+                    type="button"
+                    className={styles.routineDayPill}
+                    onClick={() => onStartRoutineWorkout(item.muscles, selectedDate, item.label)}
+                  >
+                    {item.shortDay}
+                    {item.label?.trim() ? ` · ${item.label.trim()}` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            onOpenRoutine && (
+              <button
+                type="button"
+                className={styles.routineShortcutBtn}
+                onClick={onOpenRoutine}
+              >
+                <span className={styles.routineShortcutIcon} aria-hidden="true">
+                  <Zap size={15} />
+                </span>
+                <span className={styles.routineShortcutText}>
+                  <strong>Registrar treino da rotina</strong>
+                  <span>Configurar rotina semanal</span>
+                </span>
+                <ChevronRight size={16} className={styles.routineShortcutArrow} aria-hidden="true" />
+              </button>
+            )
+          )}
+        </div>
+      )}
 
       <div className={styles.weekdayHeader} aria-hidden="true">
         {WEEKDAY_LETTERS.map((letter, idx) => (

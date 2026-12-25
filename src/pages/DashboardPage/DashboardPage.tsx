@@ -20,6 +20,7 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
+import { ActiveFastingBanner } from '@/components/habits/ActiveFastingBanner';
 import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { PwaInstallBanner } from '@/components/PwaInstall/PwaInstallBanner';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
@@ -857,6 +858,8 @@ export function DashboardPage() {
         <PwaInstallBanner />
 
         {!loadingAccountData && <OnboardingGuide profile={profile} activePlan={activePlan} />}
+
+        <ActiveFastingBanner />
 
         {nightlySummaryVisible && (
           <section className={styles.nightlySummarySection} aria-label="Resumo noturno do dia">

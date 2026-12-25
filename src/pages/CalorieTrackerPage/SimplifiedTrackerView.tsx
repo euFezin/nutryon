@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { YesterdayMealEquivalent } from '@/application/CalorieTrackerService';
+import { CompactWeeklyScoreCard } from '@/components/scores/CompactWeeklyScoreCard';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, buttonClassName } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
@@ -31,6 +32,7 @@ import type {
   DailyMealLog,
   ISODateString,
   MealSection,
+  NutritionWeeklyScore,
   PhysicalProfile,
   SimplifiedFocusMacro,
 } from '@/domain/types';
@@ -53,6 +55,8 @@ export interface SimplifiedTrackerViewProps {
   yesterdayEquivalents?: Record<string, YesterdayMealEquivalent>;
   onRepeatYesterday?: (meal: MealSection) => Promise<void>;
   onOpenSuggestions?: () => void;
+  nutritionScore?: NutritionWeeklyScore | null;
+  nutritionScoreLoading?: boolean;
   error: string | null;
   notice: string | null;
 }
@@ -114,6 +118,8 @@ export function SimplifiedTrackerView({
   yesterdayEquivalents,
   onRepeatYesterday,
   onOpenSuggestions,
+  nutritionScore = null,
+  nutritionScoreLoading = false,
   error,
   notice,
 }: SimplifiedTrackerViewProps) {
@@ -258,6 +264,26 @@ export function SimplifiedTrackerView({
           <div className={styles.alertSuccess} role="status">
             {notice}
           </div>
+        )}
+
+        {nutritionScore && (
+          <CompactWeeklyScoreCard
+            variant="nutrition"
+            score={nutritionScore.score}
+            tier={nutritionScore.tier}
+            tierLabel={nutritionScore.tierLabel}
+            loading={nutritionScoreLoading}
+            simplified
+            subtitle={
+              nutritionScore.loggedDaysCount > 0
+                ? `${nutritionScore.loggedDaysCount}/${nutritionScore.windowDays} dias · ${
+                    nutritionScore.meanCalories !== null
+                      ? `~${integerFormatter.format(nutritionScore.meanCalories)} kcal/dia`
+                      : 'ver detalhes'
+                  }`
+                : 'Registre suas refeições para calcular seu score'
+            }
+          />
         )}
 
         <section className={styles.summaryCard} aria-label="Resumo do Dia">

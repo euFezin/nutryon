@@ -283,4 +283,89 @@ describe('Fluxo Hábitos Diários -> Painel (v1.19.0)', () => {
     fireEvent.click(within(historySection).getByRole('button', { name: /^Mostrar menos$/i }));
     expect(within(historySection).getAllByRole('button', { name: /Água:/i })).toHaveLength(5);
   });
+
+  it('v1.34.0: card limpo com botão único abre onboarding em tela cheia (6 etapas), respeita horário futuro e exibe Editar jejum ao ativar', async () => {
+    render(
+      <PersistenceProvider repositories={bundle.repositories}>
+        <AuthProvider pbkdf2Iterations={1_000}>
+          <MemoryRouter initialEntries={['/habitos']}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </PersistenceProvider>,
+    );
+
+    const fastingCard = await screen.findByRole('region', { name: /Jejum Intermitente/i });
+    expect(within(fastingCard).queryByText('16:8')).not.toBeInTheDocument();
+    expect(within(fastingCard).queryByRole('button', { name: /Editar jejum/i })).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(fastingCard).getByRole('button', {
+        name: /Descobrir meu protocolo ideal em 3 perguntas/i,
+      }),
+    );
+
+    // Tela introdutória de benefícios com cards deslizantes antes das perguntas
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Benefícios do jejum no seu dia/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Controle natural do apetite/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Começar perguntas/i }));
+
+    // Etapa 1 das perguntas
+    expect(
+      await screen.findByRole('heading', { name: /Como são seus horários hoje\?/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Quanto tempo você fica tranquilo sem comer\?/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Até 4 horas/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /9 a 12 horas/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Qual sua experiência com jejum\?/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Já pratiquei algumas vezes/i }));
+
+    // Tela 4: Recomendação + Escolha livre
+    fireEvent.click(screen.getByRole('button', { name: /Ver recomendação/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Escolha seu protocolo de jejum/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Recomendado para você/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /14:10/i }));
+
+    // Tela 5: Escolha do horário (respeitando horário futuro escolhido)
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Que horas você quer iniciar o jejum\?/i }),
+    ).toBeInTheDocument();
+
+    const futureDate = new Date(Date.now() + 3 * 3_600_000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const futureInput = `${futureDate.getFullYear()}-${pad(futureDate.getMonth() + 1)}-${pad(futureDate.getDate())}T${pad(futureDate.getHours())}:${pad(futureDate.getMinutes())}`;
+    fireEvent.change(screen.getByLabelText(/Data e horário de início/i), {
+      target: { value: futureInput },
+    });
+    expect(screen.getByText(/Agendado:/i)).toBeInTheDocument();
+
+    // Tela 6: Confirmação final com resultado + janela alimentar
+    fireEvent.click(screen.getByRole('button', { name: /^Continuar$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Deseja prosseguir com essa escolha\?/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Janela alimentar$/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar e ativar jejum/i }));
+
+    // De volta em /habitos: cronômetro aguardando horário agendado + botão Editar jejum
+    const updatedCard = await screen.findByRole('region', { name: /Jejum Intermitente/i });
+    expect(within(updatedCard).getByText(/14:10 \(14h\) · Intermediário/i)).toBeInTheDocument();
+    expect(within(updatedCard).getByText(/Começa em/i)).toBeInTheDocument();
+    expect(within(updatedCard).getByRole('button', { name: /Editar jejum/i })).toBeInTheDocument();
+  });
 });

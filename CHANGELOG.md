@@ -4,6 +4,33 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.34.0] - 2026-12-25 — Scores Compactos no Topo, Onboarding do Jejum, Banner no Painel, Atalhos de Rotina e Otimizações Android PWA
+
+### Adicionado
+- **Card compacto de Score no topo de Exercícios e Nutrição (`CompactWeeklyScoreCard.tsx`, `ExercisesPage.tsx`, `CalorieTrackerPage.tsx`, `SimplifiedTrackerView.tsx`):**
+  - Exibe um card compacto em anel no topo de `/exercicios` (**Score de Exercícios**) e na aba diária de `/rastreador` (**Score de Nutrição**, inclusive no Modo Simplificado) com link direto para `/scores`.
+- **Onboarding guiado de Jejum Intermitente + Tela dedicada (`/jejum`, `/jejum/configurar`, `FastingHabitCard.tsx`, `intermittentFasting.ts`):**
+  - Card de Jejum em Hábitos enxugado com botão principal único **`Descobrir meu protocolo ideal em 3 perguntas`** (substituído por **`Editar jejum`** apenas quando houver jejum ativo).
+  - Tela introdutória em `/jejum/configurar` com **cards deslizantes** (*scroll-snap*) destacando os principais benefícios do jejum antes das perguntas.
+  - Novo fluxo em **6 telas cheias** no visual do onboarding de cadastro (horários das refeições, intervalo confortável com opções realistas de `Até 4 horas` a `Mais de 12 horas`, experiência/objetivo, tela dedicada de recomendação/escolha livre por nível com botão **`Continuar`** fixo na base e scrollbar oculta, badge **`Sugerido`** em alto contraste, tela separada de horário de início respeitando inclusive agendamentos futuros, e tela final de confirmação com resumo e janela alimentar).
+  - Nova tela cheia **`/jejum`** acessível pelo banner do Painel exibindo o plano atual no topo e o cronômetro em tempo real logo abaixo, sem pílula de streak nem barra de navegação (apenas botão circular `×`).
+- **Banner ativo de jejum no Painel (`ActiveFastingBanner.tsx`, `DashboardPage.tsx`, `SimplifiedDashboardView.tsx`):**
+  - Card compacto isolado posicionado acima do Resumo Diário exibindo apenas escrita objetiva e barra de progresso nas paletas do app (`"Faltam X para sua primeira refeição"` ou contagem regressiva quando agendado) enquanto houver sessão de jejum configurada.
+- **Campo de versão em Configurações (`SettingsPage.tsx`, `appVersion.ts`):**
+  - Adicionada linha informativa **`Versão do App`** (`v1.34.0`) na seção `Outros` em Configurações compartilhando a mesma constante do `Footer`.
+- **Atalhos `"Registrar treino da rotina"` (`MemoriesCard.tsx`, `LogExerciseModal.tsx`, `ExercisesPage.tsx`):**
+  - Adicionado card superior de atalho direto tanto na área de **Memórias** quanto no topo de **Registrar treino** (com acesso aos dias configurados quando o dia selecionado for descanso/sem plano, abrindo diretamente a tela de detalhes do treino).
+
+### Alterado / Corrigido
+- **Rotina Semanal e Card "Sugestão do dia" (`WeeklyRoutineModal.tsx`, `SuggestionCard.tsx`):**
+  - Movido o **Atalho de adição rápida** da rotina para o topo acima das categorias musculares.
+  - Dias já configurados na rotina passam a abrir em modo resumo compacto com nome do treino, músculos e botões **Editar** / **Remover**, evitando exibir o formulário completo antes de clicar em editar.
+  - Removidos os chips de músculos da rotina de dentro do card **Sugestão do dia**, ampliando o destaque e o tamanho do botão de **Rotina semanal**.
+- **Auditoria de performance no Android (PWA):**
+  - Isolado o timer `setInterval(1000)` dentro dos componentes folha (`FastingClockPanel` e `ActiveFastingBanner`), eliminando re-renders a cada segundo em `HabitsPage` e `DashboardPage`.
+  - Adicionado `useDeferredValue` e lote reduzido (`PAGE_SIZE = 40`) no `AddFoodModal.tsx`, garantindo carregamento sob demanda de `tnib-foods.json` apenas quando necessário e `loading="lazy"` + `decoding="async"` em imagens de catálogo/galeria.
+  - Removido `backdrop-filter: blur(...)` em barras fixas e overlays em telas móveis/touch (`@media (max-width: 1023px), (hover: none)`) para reduzir pressão de GPU durante o scroll no Android.
+
 ## [1.33.0] - 2026-12-25 — Scores Semanais (`/scores`), Jejum Intermitente, Medalhas (`/medalhas`), Auditoria de Exercícios e Atalhos Configuráveis
 
 ### Adicionado

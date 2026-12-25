@@ -352,3 +352,115 @@
   justify-content: flex-end;
   gap: 0.65rem;
 }
+
+.cancelEditLink {
+  border: none;
+  background: transparent;
+  color: var(--color-info-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.summaryStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.daySummaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+}
+
+.daySummaryTop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.daySummaryInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.summaryEyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-brand-accent-text);
+}
+
+.summaryWorkoutTitle {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.summaryKindPillRest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  align-self: flex-start;
+  padding: 0.24rem 0.62rem;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--color-info-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.summaryMuscleWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.36rem;
+  padding-top: 0.1rem;
+}
+
+.summaryMuscleChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.summaryActionsRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.removeDayBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 2.15rem;
+  padding: 0.34rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-theme='light'] .removeDayBtn {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+}

@@ -135,6 +135,13 @@
   z-index: var(--z-sheet);
 }
 
+@media (max-width: 1023px), (hover: none) {
+  .panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 .headerSection {
   display: flex;
   flex-direction: column;

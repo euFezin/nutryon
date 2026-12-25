@@ -135,6 +135,14 @@
   background: rgba(148, 163, 184, 0.08);
 }
 
+.listRowStatic {
+  cursor: default;
+}
+
+.listRowStatic:hover {
+  background: transparent;
+}
+
 .rowLabel {
   font-size: 0.92rem;
   font-weight: 600;

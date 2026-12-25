@@ -35,6 +35,8 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { resolveCatalogFoodFromSources } from '@/application/resolveCatalogFood';
+import { CompactWeeklyScoreCard } from '@/components/scores/CompactWeeklyScoreCard';
 import { UnifiedStatusPill } from '@/components/Navbar/UnifiedStatusPill';
 import {
   Badge,
@@ -46,9 +48,14 @@ import {
   ProgressBar,
   useToast,
 } from '@/components/ui';
+import { calculateFoodHealthScore } from '@/domain/food/foodHealthScore';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
 import { estimateStepsCalories } from '@/domain/habits/stepCalories';
 import { resolveDailyNutritionPlan } from '@/domain/metabolic/weeklyCalorieBank';
+import {
+  buildNutritionWeeklyScore,
+  buildWeeklyWindowDates,
+} from '@/domain/scores/weeklyScores';
 import {
   formatPtBrDisplayDate,
   isValidISODate,
@@ -67,12 +74,14 @@ import { estimateMealCalorieTargets } from '@/domain/tracker/mealTargetDistribut
 import { DEFAULT_NUTRITION_QUALITY_GOALS } from '@/domain/tracker/nutritionQualityValidators';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
+  CustomFood,
   DailyHabitRecord,
   DailyMealLog,
   FoodSource,
   ISODateString,
   MealSection,
   NutritionPlan,
+  NutritionWeeklyScore,
   PhysicalProfile,
   ResolvedNutritionQualityGoals,
   SavedMeal,
@@ -288,6 +297,15 @@ export function CalorieTrackerPage() {
   const [qualityGoals, setQualityGoals] = useState<ResolvedNutritionQualityGoals>(
     DEFAULT_NUTRITION_QUALITY_GOALS,
   );
+  const [weeklyScoreLogs, setWeeklyScoreLogs] = useState<DailyMealLog[]>([]);
+  const [weeklyScoreHabits, setWeeklyScoreHabits] = useState<DailyHabitRecord[]>([]);
+  const [weeklyWaterGoalMl, setWeeklyWaterGoalMl] = useState<number>(2000);
+  const [weeklyFoodScoresByKey, setWeeklyFoodScoresByKey] = useState<Map<string, number | null>>(
+    () => new Map(),
+  );
+  const weeklyFoodScoresRef = useRef(weeklyFoodScoresByKey);
+  weeklyFoodScoresRef.current = weeklyFoodScoresByKey;
+  const [weeklyScoreLoading, setWeeklyScoreLoading] = useState(true);
   const [showQualityDetails, setShowQualityDetails] = useState(false);
   const [editingQualityGoals, setEditingQualityGoals] = useState(false);
   const [fiberTargetInput, setFiberTargetInput] = useState(
@@ -361,6 +379,129 @@ export function CalorieTrackerPage() {
   useEffect(() => {
     void loadDay();
   }, [loadDay]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function loadWeeklyNutritionInputs() {
+      setWeeklyScoreLoading(true);
+      try {
+        const windowDates = buildWeeklyWindowDates(today);
+        const [logs, habits, waterInfo, customFoodsList] = await Promise.all([
+          Promise.all(windowDates.map((date) => trackerService.getDailyLog(user!.id, date))),
+          habitService.listHistory(user!.id, 14).catch(() => []),
+          habitService.getWaterSuggestion(user!.id).catch(() => ({ ml: 2000 })),
+          trackerService.listUserCustomFoods(user!.id).catch(() => []),
+        ]);
+
+        const customById = new Map<string, CustomFood>(
+          customFoodsList.map((food) => [food.id, food]),
+        );
+
+        const uniqueFoods = new Map<string, { foodId: string; foodSource?: FoodSource }>();
+        for (const log of logs) {
+          for (const meal of log.meals) {
+            for (const item of meal.items) {
+              const key = `${item.foodSource ?? 'taco'}:${item.foodId}`;
+              if (!uniqueFoods.has(key)) {
+                uniqueFoods.set(key, { foodId: item.foodId, foodSource: item.foodSource });
+              }
+            }
+          }
+        }
+
+        const scoreEntries = await Promise.all(
+          Array.from(uniqueFoods.entries()).map(async ([key, ref]) => {
+            const resolved = await resolveCatalogFoodFromSources({
+              userId: user!.id,
+              foodId: ref.foodId,
+              foodSource: ref.foodSource,
+              foodCatalog: repositories.foodCatalog,
+              tbcaCatalog: repositories.tbcaCatalog,
+              aiCatalog: repositories.aiCatalog,
+              tnibCatalog: repositories.tnibCatalog,
+              customFoods: repositories.customFoods,
+              customById,
+            });
+            const score = resolved ? calculateFoodHealthScore(resolved).score : null;
+            return [key, score] as const;
+          }),
+        );
+
+        if (!active) return;
+        setWeeklyScoreLogs(logs);
+        setWeeklyScoreHabits(habits);
+        setWeeklyWaterGoalMl(waterInfo.ml);
+        setWeeklyFoodScoresByKey(new Map(scoreEntries));
+      } catch {
+        // Falha silenciosa para nunca bloquear o diário alimentar
+      } finally {
+        if (active) setWeeklyScoreLoading(false);
+      }
+    }
+
+    void loadWeeklyNutritionInputs();
+    return () => {
+      active = false;
+    };
+  }, [habitService, repositories, today, trackerService, user]);
+
+  // Sincroniza alterações feitas na data selecionada (ex.: hoje) diretamente no cálculo semanal
+  useEffect(() => {
+    if (!user || !dailyLog) return;
+    const windowDates = buildWeeklyWindowDates(today);
+    if (!windowDates.includes(dailyLog.date)) return;
+
+    setWeeklyScoreLogs((prev) => {
+      const idx = prev.findIndex((entry) => entry.date === dailyLog.date);
+      if (idx === -1) return [...prev, dailyLog];
+      const next = [...prev];
+      next[idx] = dailyLog;
+      return next;
+    });
+
+    const missingFoods: Array<{ key: string; foodId: string; foodSource?: FoodSource }> = [];
+    for (const meal of dailyLog.meals) {
+      for (const item of meal.items) {
+        const key = `${item.foodSource ?? 'taco'}:${item.foodId}`;
+        if (!weeklyFoodScoresRef.current.has(key)) {
+          missingFoods.push({ key, foodId: item.foodId, foodSource: item.foodSource });
+        }
+      }
+    }
+    if (missingFoods.length === 0) return;
+
+    let active = true;
+    void Promise.all(
+      missingFoods.map(async (ref) => {
+        const resolved = await resolveCatalogFoodFromSources({
+          userId: user.id,
+          foodId: ref.foodId,
+          foodSource: ref.foodSource,
+          foodCatalog: repositories.foodCatalog,
+          tbcaCatalog: repositories.tbcaCatalog,
+          aiCatalog: repositories.aiCatalog,
+          tnibCatalog: repositories.tnibCatalog,
+          customFoods: repositories.customFoods,
+        });
+        const score = resolved ? calculateFoodHealthScore(resolved).score : null;
+        return [ref.key, score] as const;
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      setWeeklyFoodScoresByKey((prev) => {
+        const next = new Map(prev);
+        for (const [key, score] of entries) {
+          next.set(key, score);
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [dailyLog, repositories, today, user]);
 
   useEffect(() => {
     if (dailyLog?.updatedAt) {
@@ -469,6 +610,31 @@ export function CalorieTrackerPage() {
       ),
     [dailyTotals, effectivePlan],
   );
+
+  const nutritionWeeklyScore = useMemo<NutritionWeeklyScore>(() => {
+    const windowDates = buildWeeklyWindowDates(today);
+    return buildNutritionWeeklyScore({
+      windowDates,
+      mealLogs: weeklyScoreLogs,
+      activePlan,
+      userSex: profile?.sex,
+      dailyHabits: weeklyScoreHabits,
+      waterGoalMl: weeklyWaterGoalMl,
+      weeklyFlexDays,
+      weeklyFlexBonusKcal,
+      foodScoresByKey: weeklyFoodScoresByKey,
+    });
+  }, [
+    activePlan,
+    profile?.sex,
+    today,
+    weeklyFlexBonusKcal,
+    weeklyFlexDays,
+    weeklyFoodScoresByKey,
+    weeklyScoreHabits,
+    weeklyScoreLogs,
+    weeklyWaterGoalMl,
+  ]);
 
   async function handleOpenSuggestions() {
     if (!user) return;
@@ -853,6 +1019,8 @@ export function CalorieTrackerPage() {
           yesterdayEquivalents={yesterdayEquivalents}
           onRepeatYesterday={handleRepeatYesterdayMeal}
           onOpenSuggestions={() => void handleOpenSuggestions()}
+          nutritionScore={nutritionWeeklyScore}
+          nutritionScoreLoading={weeklyScoreLoading}
           error={error}
           notice={notice}
         />
@@ -987,6 +1155,22 @@ export function CalorieTrackerPage() {
           />
         ) : (
           <>
+        <CompactWeeklyScoreCard
+          variant="nutrition"
+          score={nutritionWeeklyScore.score}
+          tier={nutritionWeeklyScore.tier}
+          tierLabel={nutritionWeeklyScore.tierLabel}
+          loading={weeklyScoreLoading}
+          subtitle={
+            nutritionWeeklyScore.loggedDaysCount > 0
+              ? `${nutritionWeeklyScore.loggedDaysCount}/${nutritionWeeklyScore.windowDays} dias · ${
+                  nutritionWeeklyScore.meanCalories !== null
+                    ? `~${formatTargetNumber(nutritionWeeklyScore.meanCalories)} kcal/dia`
+                    : 'ver detalhes'
+                }`
+              : 'Registre suas refeições para calcular seu score'
+          }
+        />
 
         <Card className={styles.summaryCard}>
           {!loading && !effectivePlan && (

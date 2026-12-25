@@ -251,11 +251,13 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
         target: { value: 'arroz integral cozido' },
       });
 
-      const riceOption = await within(dialog).findByRole(
-        'option',
-        { name: /Arroz integral cozido/i },
-        { timeout: 3000 },
-      );
+      const riceOption = (
+        await within(dialog).findAllByRole(
+          'option',
+          { name: /Arroz integral cozido/i },
+          { timeout: 3000 },
+        )
+      )[0];
       fireEvent.click(riceOption);
 
       // Etapa 2 (confirm): seleciona antes de entrar na listinha, exibe "Voltar aos resultados", input de gramas e CTA "Incluir na listinha"

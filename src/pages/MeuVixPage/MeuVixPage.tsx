@@ -197,6 +197,7 @@ export function MeuVixPage() {
                           alt={item.name}
                           className={styles.thumbImg}
                           loading="lazy"
+                          decoding="async"
                         />
                         {!item.unlocked && (
                           <div className={styles.lockOverlay} aria-hidden="true">

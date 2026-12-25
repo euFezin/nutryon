@@ -34,6 +34,14 @@
   gap: 2px;
 }
 
+@media (max-width: 1023px), (hover: none) {
+  .bar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-modal);
+  }
+}
+
 .barSimplified {
   background: var(--surface-bottom-nav-simplified);
 }

@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useContext,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -94,7 +95,7 @@ import styles from './AddFoodModal.module.css';
 const MEASURE_MULTIPLIERS = [1, 2, 3] as const;
 const MIN_MEASURE_MULTIPLIER = 0.5;
 const MAX_MEASURE_MULTIPLIER = 20;
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 40;
 const SEARCH_DEBOUNCE_MS = 180;
 const ptBrCollator = new Intl.Collator('pt-BR');
 
@@ -981,6 +982,7 @@ export function AddFoodModal({
       : sourceFilter === 'favorites'
         ? favoritesView.items
         : searchResult.items;
+  const deferredItemsPool = useDeferredValue(activeItemsPool);
   const activeTotalMatches =
     sourceFilter === 'recent'
       ? recentView.items.length
@@ -989,8 +991,8 @@ export function AddFoodModal({
         : searchResult.totalMatches;
 
   const visibleItems = useMemo(
-    () => activeItemsPool.slice(0, visibleCount),
-    [activeItemsPool, visibleCount],
+    () => deferredItemsPool.slice(0, visibleCount),
+    [deferredItemsPool, visibleCount],
   );
 
   const activeMealName = useMemo(() => {
@@ -2318,6 +2320,7 @@ export function AddFoodModal({
                                 alt="Verificado"
                                 title="Verificado"
                                 className={styles.verifiedSealImg}
+                                decoding="async"
                                 draggable={false}
                               />
                             )}
@@ -2328,6 +2331,7 @@ export function AddFoodModal({
                                 alt="Estimado por IA"
                                 title="Estimado por IA"
                                 className={styles.verifiedSealImg}
+                                decoding="async"
                                 draggable={false}
                               />
                             )}
@@ -2337,6 +2341,7 @@ export function AddFoodModal({
                                 alt="TNIB"
                                 title="TNIB — Tabela Nutricional de Industrializados Brasileiros"
                                 className={styles.verifiedSealImg}
+                                decoding="async"
                                 draggable={false}
                               />
                             )}

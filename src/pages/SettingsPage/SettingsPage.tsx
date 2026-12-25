@@ -27,6 +27,7 @@ import {
   type ToastDuration,
 } from '@/domain/types';
 import { AccountBackupModal } from '@/pages/SettingsPage/AccountBackupModal';
+import { APP_VERSION } from '@/shared/appVersion';
 import styles from '@/pages/ProfilePage/EditProfilePage.module.css';
 
 type SettingsSheet =
@@ -552,6 +553,10 @@ export function SettingsPage() {
               <span className={styles.rowLabel}>Privacidade</span>
               <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
             </Link>
+            <div className={`${styles.listRow} ${styles.listRowStatic}`}>
+              <span className={styles.rowLabel}>Versão do App</span>
+              <span className={styles.rowValue}>v{APP_VERSION}</span>
+            </div>
           </div>
         </section>
 

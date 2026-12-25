@@ -123,7 +123,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
     fireEvent.click(within(logDialog).getByRole('button', { name: /Registrar exercício/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/1 de 5 dias/i)).toBeInTheDocument();
+      expect(screen.getByText(/Meta semanal — 1 de 5 dias/i)).toBeInTheDocument();
       expect(screen.queryByText('#02054')).not.toBeInTheDocument();
     });
 
@@ -317,7 +317,13 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
 
     const standardView = renderApp('/exercicios');
     expect((await screen.findAllByText('Push do dia')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Peitoral médio e superior').length).toBeGreaterThanOrEqual(1);
+    const suggestionSection = screen.getByRole('region', {
+      name: /Sugestão do dia e resumo semanal/i,
+    });
+    expect(
+      within(suggestionSection).queryByText('Peitoral médio e superior'),
+    ).not.toBeInTheDocument();
+    expect(within(suggestionSection).getByRole('button', { name: /Rotina semanal/i })).toBeInTheDocument();
 
     // Tocar em "Registrar agora" abre o modal e pré-seleciona os subgrupos programados com aviso de fadiga
     fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
@@ -389,5 +395,62 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
         value: originalMatchMedia,
       });
     }
+  });
+
+  it('v1.34.0: exibe Score de Exercícios no topo, resumo vs edição na Rotina e atalhos Registrar treino da rotina', async () => {
+    const today = toLocalISODate();
+    const [year, month, day] = today.split('-').map(Number);
+    const todayDow = new Date(year, month - 1, day).getDay();
+
+    const prefs = await bundle.repositories.preferences.getPreferences();
+    await bundle.repositories.preferences.savePreferences({
+      ...prefs,
+      uiPreferencesByUser: {
+        ...(prefs.uiPreferencesByUser ?? {}),
+        [userId]: {
+          onboardingCompleted: true,
+          interfaceMode: 'standard',
+          weeklyExerciseRoutine: {
+            [todayDow]: {
+              kind: 'workout',
+              muscles: ['upper_chest', 'triceps'],
+              label: 'Treino A - Peito',
+            },
+          },
+        },
+      },
+    });
+
+    renderApp('/exercicios');
+
+    // Card compacto de Score no topo com link para /scores
+    const scoreLink = await screen.findByRole('link', { name: /Score de Exercícios/i });
+    expect(scoreLink).toHaveAttribute('href', '/scores');
+
+    // Abre Rotina semanal -> dia já configurado aparece em modo resumo (Editar / Remover), sem formulário aberto
+    fireEvent.click(screen.getByRole('button', { name: /Rotina semanal/i }));
+    const routineDialog = await screen.findByRole('dialog');
+    expect(within(routineDialog).getByText('Treino A - Peito')).toBeInTheDocument();
+    expect(within(routineDialog).getByRole('button', { name: /^Editar$/i })).toBeInTheDocument();
+    expect(within(routineDialog).getByRole('button', { name: /^Remover$/i })).toBeInTheDocument();
+    expect(within(routineDialog).queryByLabelText(/Nome da divisão/i)).not.toBeInTheDocument();
+    expect(within(routineDialog).getByText('Atalho de adição rápida')).toBeInTheDocument();
+
+    fireEvent.click(within(routineDialog).getByRole('button', { name: /^Editar$/i }));
+    expect(within(routineDialog).getByLabelText(/Nome da divisão/i)).toBeInTheDocument();
+    fireEvent.click(within(routineDialog).getByRole('button', { name: /Fechar rotina semanal/i }));
+
+    // Em Memórias: atalho "Registrar treino da rotina" abre direto na tela de detalhes
+    const memoriesSection = screen.getByRole('region', { name: /Memórias de treinos/i });
+    fireEvent.click(within(memoriesSection).getByRole('button', { name: /Registrar treino da rotina/i }));
+    const detailsDialog = await screen.findByRole('dialog');
+    expect(within(detailsDialog).getByRole('button', { name: /Registrar exercício/i })).toBeInTheDocument();
+    fireEvent.click(within(detailsDialog).getByRole('button', { name: /Fechar registro de treino/i }));
+
+    // No modal de Registrar treino (etapa pick): atalho superior "Registrar treino da rotina" também abre detalhes
+    fireEvent.click(screen.getByRole('button', { name: /Registrar agora/i }));
+    const pickDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(pickDialog).getByRole('button', { name: /Registrar treino da rotina/i }));
+    expect(within(pickDialog).getByRole('button', { name: /Registrar exercício/i })).toBeInTheDocument();
   });
 });

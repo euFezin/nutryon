@@ -275,7 +275,7 @@ export function EditProfilePage() {
 
         <Link to="/meu-vix" className={styles.vixBanner}>
           <span className={styles.vixBannerThumb} aria-hidden="true">
-            <img src={activeAvatar.imagePath} alt="" />
+            <img src={activeAvatar.imagePath} alt="" loading="lazy" decoding="async" />
           </span>
           <span className={styles.vixBannerText}>
             <strong className={styles.vixBannerTitle}>Escolher avatar VIX</strong>
