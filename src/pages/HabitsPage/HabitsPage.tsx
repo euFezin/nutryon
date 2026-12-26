@@ -5,10 +5,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Moon,
   Plus,
   RotateCcw,
-  Scale,
 } from 'lucide-react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -28,7 +26,12 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
-import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
+import {
+  FootprintsPairIcon,
+  SleepMoonDuotoneIcon,
+  WaterDropDuotoneIcon,
+  WeightScaleDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
 import { FastingHabitCard } from '@/components/habits/FastingHabitCard';
 import { QuickWeightModal } from '@/components/habits/QuickHabitModals';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
@@ -903,7 +906,7 @@ export function HabitsPage() {
               <div className={styles.cardTop}>
                 <div className={styles.cardTitleGroup}>
                   <span className={`${styles.cardIcon} ${styles.iconWater}`} aria-hidden="true">
-                    <WaterGlassIcon size={19} />
+                    <WaterDropDuotoneIcon size={20} />
                   </span>
                   <h2 id="habit-water-title" className={styles.cardTitle}>
                     Água
@@ -1059,7 +1062,7 @@ export function HabitsPage() {
               <div className={styles.cardTop}>
                 <div className={styles.cardTitleGroup}>
                   <span className={`${styles.cardIcon} ${styles.iconSteps}`} aria-hidden="true">
-                    <FootprintsPairIcon size={19} />
+                    <FootprintsPairIcon size={20} />
                   </span>
                   <h2 id="habit-steps-title" className={styles.cardTitle}>
                     Passos
@@ -1223,7 +1226,7 @@ export function HabitsPage() {
               <div className={styles.cardTop}>
                 <div className={styles.cardTitleGroup}>
                   <span className={`${styles.cardIcon} ${styles.iconSleep}`} aria-hidden="true">
-                    <Moon size={18} />
+                    <SleepMoonDuotoneIcon size={20} />
                   </span>
                   <h2 id="habit-sleep-title" className={styles.cardTitle}>
                     Sono
@@ -1430,7 +1433,7 @@ export function HabitsPage() {
               <div className={styles.cardTop}>
                 <div className={styles.cardTitleGroup}>
                   <span className={`${styles.cardIcon} ${styles.iconWeight}`} aria-hidden="true">
-                    <Scale size={18} />
+                    <WeightScaleDuotoneIcon size={20} />
                   </span>
                   <h2 id="habit-weight-title" className={styles.cardTitle}>
                     Peso Corporal

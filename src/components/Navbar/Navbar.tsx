@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, TrendingUp, UserCircle2, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
 import {
+  EvolutionNavIcon,
   ExerciseDumbbellIcon,
   HabitsHeartCheckIcon,
   HomeNavIcon,
   MealsPlateIcon,
+  ProfileNavIcon,
 } from '@/components/icons/NutryonIcons';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { UnifiedStatusPill } from './UnifiedStatusPill';
@@ -19,8 +21,8 @@ const PRIMARY_AUTH_LINKS = [
   { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
   { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
   { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
-  { to: '/evolucao', label: 'Evolução', icon: TrendingUp },
-  { to: '/perfil', label: 'Perfil', icon: UserCircle2 },
+  { to: '/evolucao', label: 'Evolução', icon: EvolutionNavIcon },
+  { to: '/perfil', label: 'Perfil', icon: ProfileNavIcon },
 ] as const;
 
 export function Navbar() {

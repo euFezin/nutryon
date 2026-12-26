@@ -4,6 +4,26 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.36.0] - 2026-12-25 — Porções Caseiras v2, Guia de Medição Contextual, Ícones Táteis e Medalhas v2 (21 Medalhas · Diamante)
+
+### Adicionado
+- **Classificador de Porções Caseiras v2 (`householdMeasures.ts`, `foodUnit.ts`):**
+  - Expandido de `24` para **`55 perfis` calibrados** cobrindo todos os `4.407` alimentos (TACO, TBCA, IA e TNIB), reduzindo o fallback genérico de `17,6%` (`775`) para **`0,59%` (`26` itens — `99,41%` de cobertura específica)** e eliminando **`100%` dos `682` falsos positivos de óleo/gordura** em pratos preparados (`c/ óleo`, `s/ óleo`, `em óleo`) com sanitização de cláusulas secundárias (`stripSecondaryClauses`).
+  - Adicionados perfis específicos para suplementos TNIB/IA (`whey-scoop`, `creatine-micro`), oleaginosas/sementes, frutas pequenas e médias-pequenas, salgados, snacks/pipoca, pizza, sanduíches/burgers, discos de hambúrguer, linguiças/salsichas, nuggets/petiscos, queijos ralados/cremosos, barras, chocolates/sobremesas, açaí/sorvetes, bebidas em lata/garrafa (`200/269/350/600 ml`), lácteos RTD e infusões em `ml`.
+- **Guia de Medição Contextual e Interativo (`portionGuide.ts`, `PortionVisualGuide.tsx`, `AddFoodModal.tsx`):**
+  - Substituído o card estático de 3 linhas por um guia interativo com **2 abas** (`Para este alimento` e `Utensílios`), referências táteis específicas do alimento aberto, aplicação em **1 toque (`Usar`)** e bloco **Cru ↔ Cozido** exibido automaticamente para grãos, leguminosas, massas, carnes e tubérculos.
+- **Sistema Híbrido de Ícones "Nutryon Tactile Icons" (`public/assets/icons/`, `TactileIcon.tsx`, `tactileIconMeta.ts`, `NutryonIcons.tsx`):**
+  - Mantidos **7 ícones ilustrados autorais** em PNG transparente `128×128` na seção **"Mais opções"** do Perfil (`Resumo diário`, `Scores`, `Metas Nutricionais`, `Configurações`, `Backup e dados`, `Opções avançadas` e `Sair`).
+  - Migrados os demais ícones atualizados — grade 2×2 do Perfil (incluindo `Lojinha`, `Medalhas`, `Editar Perfil`, `Evolução` e botão `Personalizar VIX`), Hábitos & Jejum, Exercícios (atalhos/rotina/seletor), Refeições no Rastreador/Receitas e Navegação (`Navbar` e `BottomNav`) — para **SVGs Duotone** coesos que reagem à cor do tema e modo ativo, com a barra inferior móvel (`BottomNav`) exibindo apenas ícones limpos sem rótulos de texto abaixo.
+  - Preservados intocados as Chamas de Streak, a NutryCoin nas moedas/preços, a Dashboard principal e os cards de Performance e Memórias.
+- **Sistema de Medalhas v2 — 21 Medalhas, 5º Grau Diamante e Bônus em NutryCoins (`medalsCatalog.ts`, `MedalBadgeArtwork.tsx`, `MedalsPage.tsx`, `streakShop.ts`, `ShopService.ts`, `DashboardPage.tsx`):**
+  - Expandido o catálogo de `9` para **21 medalhas** em **4 categorias** (`Nutrição`, `Exercícios`, `Hábitos & Jejum` e `Consistência`), com metas recalibradas de longo prazo e novo 5º grau **`Diamante`** (`105` graus totais), sem alterar o schema do IndexedDB `v5`.
+  - Adicionados **21 brasões exclusivos** com evolução visual por grau (coroa iridescente e facetas no grau Diamante).
+  - Integrado bônus determinístico de **NutryCoins por grau conquistado** (`Bronze +10`, `Prata +25`, `Ouro +50`, `Platina +100`, `Diamante +200`), somado automaticamente ao saldo exibido na Dashboard, Lojinha, Perfil e Medalhas.
+
+### Alterado / Removido
+- Removido o banner orientativo de suplementos (`"Suplementos variam conforme marca, sabor e formulação"`) da listagem de busca de alimentos em `AddFoodModal.tsx`.
+
 ## [1.35.0] - 2026-12-25 — Auditoria Completa de UI/UX, Coesão do Modo Simplificado e Navegação Tablet/Desktop
 
 ### Adicionado

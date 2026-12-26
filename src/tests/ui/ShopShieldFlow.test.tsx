@@ -57,7 +57,7 @@ describe('Vitrine da Lojinha (/loja), Equipamentos e Prioridade de Escudos (v1.2
     const foods = await bundle.repositories.foodCatalog.search({ query: 'arroz', limit: 1 });
     const today = toLocalISODate();
 
-    // 11 dias × 4 refeições = 44 slots * 10 = 440 NutryCoins
+    // 11 dias × 4 refeições = 44 slots * 10 = 440 + bônus de medalhas Bronze (Diário Alimentar +10, Banco de Refeições +10, Guardião da Chama +10) = 470 NutryCoins
     const slots = ['meal-breakfast', 'meal-lunch', 'meal-dinner', 'meal-snack'] as const;
     for (let offset = 1; offset <= 11; offset += 1) {
       const date = shiftISODate(today, -offset);
@@ -76,7 +76,7 @@ describe('Vitrine da Lojinha (/loja), Equipamentos e Prioridade de Escudos (v1.2
       </PersistenceProvider>,
     );
 
-    expect((await screen.findAllByText('440')).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText('470')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('tab', { name: 'Tudo' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Escudos' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Chamas' })).toBeInTheDocument();

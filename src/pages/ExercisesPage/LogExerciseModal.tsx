@@ -9,9 +9,12 @@ import {
   Search,
   Star,
   X,
-  Zap,
 } from 'lucide-react';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
+import {
+  ExerciseCategoryDuotoneIcon,
+  RoutineCalendarDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
 import { Button, Input, Modal, Select } from '@/components/ui';
 import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import {
@@ -265,6 +268,7 @@ const ExercisePickerOption = memo(function ExercisePickerOption({
       className={`${styles.activityOption} ${active ? styles.activityOptionActive : ''}`}
       onClick={() => onSelect(item)}
     >
+      <ExerciseCategoryDuotoneIcon category={item.category} size={20} />
       <div className={styles.activityRowText}>
         <span className={styles.activityTitle}>{item.name}</span>
         <span className={styles.activityCat}>{item.categoryLabel}</span>
@@ -838,7 +842,7 @@ export function LogExerciseModal({
                         }
                       >
                         <span className={styles.routineShortcutIcon} aria-hidden="true">
-                          <Zap size={15} />
+                          <RoutineCalendarDuotoneIcon size={17} />
                         </span>
                         <span className={styles.routineShortcutText}>
                           <strong>Registrar treino da rotina</strong>
@@ -863,7 +867,7 @@ export function LogExerciseModal({
                     ) : routineDays.length > 0 ? (
                       <div className={styles.routineShortcutFallback}>
                         <div className={styles.routineShortcutHeader}>
-                          <Zap size={14} className={styles.routineShortcutAccent} aria-hidden="true" />
+                          <RoutineCalendarDuotoneIcon size={16} className={styles.routineShortcutAccent} />
                           <strong>Registrar treino da rotina</strong>
                         </div>
                         <div className={styles.routineDayPillsRow}>
@@ -888,7 +892,7 @@ export function LogExerciseModal({
                           onClick={onOpenRoutine}
                         >
                           <span className={styles.routineShortcutIcon} aria-hidden="true">
-                            <Zap size={15} />
+                            <RoutineCalendarDuotoneIcon size={17} />
                           </span>
                           <span className={styles.routineShortcutText}>
                             <strong>Registrar treino da rotina</strong>

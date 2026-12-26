@@ -1,12 +1,9 @@
 import { useRef, useState } from 'react';
 import {
-  Apple,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Coffee,
-  Moon,
   Pencil,
   Plus,
   RotateCcw,
@@ -17,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { YesterdayMealEquivalent } from '@/application/CalorieTrackerService';
+import { MealSlotDuotoneIcon } from '@/components/icons/NutryonIcons';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, buttonClassName } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
@@ -88,10 +86,7 @@ function formatFullPtBrDate(isoDate: ISODateString): string {
 }
 
 function renderMealIcon(slot: MealSection['slot']) {
-  if (slot === 'breakfast') return <Coffee size={17} aria-hidden="true" />;
-  if (slot === 'dinner') return <Moon size={17} aria-hidden="true" />;
-  if (slot === 'snack') return <Apple size={17} aria-hidden="true" />;
-  return <Utensils size={17} aria-hidden="true" />;
+  return <MealSlotDuotoneIcon slot={slot} size={19} />;
 }
 
 function getMealIconClass(slot: MealSection['slot']): string {

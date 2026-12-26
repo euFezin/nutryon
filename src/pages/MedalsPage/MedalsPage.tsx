@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
+import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { StreakService } from '@/application/StreakService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -10,14 +11,17 @@ import { useRepositories } from '@/app/providers/useRepositories';
 import { MedalBadgeArtwork } from '@/components/medals/MedalBadgeArtwork';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Modal } from '@/components/ui';
+import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
 import {
   evaluateUserMedals,
   type EvaluatedMedal,
   type MedalCategory,
 } from '@/domain/medals/medalsCatalog';
+import { NUTRYCOIN_IMAGE_PATH } from '@/domain/shop/streakShop';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { useSafeBack } from '@/hooks/useSafeBack';
 import type {
+  BiologicalSex,
   CustomFood,
   DailyHabitRecord,
   DailyMealLog,
@@ -25,6 +29,7 @@ import type {
   ExerciseEntry,
   NutritionPlan,
   SavedMeal,
+  WeightEntry,
 } from '@/domain/types';
 import styles from './MedalsPage.module.css';
 
@@ -34,6 +39,7 @@ const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string }> = [
   { id: 'all', label: 'Todas' },
   { id: 'nutrition', label: 'Nutrição' },
   { id: 'exercises', label: 'Exercícios' },
+  { id: 'habits', label: 'Hábitos & Jejum' },
   { id: 'consistency', label: 'Consistência' },
 ];
 
@@ -52,6 +58,17 @@ export function MedalsPage() {
         repositories.preferences,
       ),
     [repositories.dailyHabits, repositories.preferences, repositories.profilePlans],
+  );
+  const habitMetricsService = useMemo(
+    () =>
+      new HabitMetricsService({
+        dailyHabits: repositories.dailyHabits,
+        mealLogs: repositories.mealLogs,
+        weightEntries: repositories.weightEntries,
+        profilePlans: repositories.profilePlans,
+        preferences: repositories.preferences,
+      }),
+    [repositories],
   );
   const exerciseService = useMemo(
     () =>
@@ -87,8 +104,12 @@ export function MedalsPage() {
     exerciseEntries: ExerciseEntry[];
     customFoods: CustomFood[];
     savedMeals: SavedMeal[];
+    weightEntries: WeightEntry[];
     activePlan: NutritionPlan | null;
+    userSex?: BiologicalSex;
     waterGoalMl: number;
+    sleepGoalHours: number;
+    stepsGoal: number;
     weeklyDaysGoal: number;
     streakSummary: DailyStreakSummary | null;
   }>({
@@ -97,8 +118,12 @@ export function MedalsPage() {
     exerciseEntries: [],
     customFoods: [],
     savedMeals: [],
+    weightEntries: [],
     activePlan: null,
+    userSex: undefined,
     waterGoalMl: 2000,
+    sleepGoalHours: DEFAULT_HABIT_GOALS.sleepHours,
+    stepsGoal: DEFAULT_HABIT_GOALS.steps,
     weeklyDaysGoal: 4,
     streakSummary: null,
   });
@@ -115,8 +140,11 @@ export function MedalsPage() {
           exerciseEntries,
           customFoods,
           savedMeals,
+          weightEntries,
+          profile,
           activePlan,
           waterInfo,
+          habitRefGoals,
           exGoal,
           streakSummary,
         ] = await Promise.all([
@@ -125,8 +153,11 @@ export function MedalsPage() {
           exerciseService.listAllByUser(user.id),
           repositories.customFoods.listByUser(user.id),
           repositories.savedMeals.listByUser(user.id),
+          repositories.weightEntries.listByUser(user.id),
+          nutritionService.getProfile(user.id),
           nutritionService.getActivePlan(user.id),
           habitService.getWaterSuggestion(user.id),
+          habitMetricsService.getReferenceGoals(user.id),
           exerciseService.getWeeklyDaysGoal(user.id),
           streakService.getSummary(user.id, today),
         ]);
@@ -137,8 +168,12 @@ export function MedalsPage() {
           exerciseEntries,
           customFoods,
           savedMeals,
+          weightEntries,
           activePlan,
+          userSex: profile?.sex,
           waterGoalMl: waterInfo.ml,
+          sleepGoalHours: habitRefGoals.sleep.hours,
+          stepsGoal: habitRefGoals.steps.steps,
           weeklyDaysGoal: exGoal.days,
           streakSummary,
         });
@@ -151,13 +186,24 @@ export function MedalsPage() {
     return () => {
       active = false;
     };
-  }, [exerciseService, habitService, nutritionService, repositories, streakService, today, user]);
+  }, [
+    exerciseService,
+    habitMetricsService,
+    habitService,
+    nutritionService,
+    repositories,
+    streakService,
+    today,
+    user,
+  ]);
 
   const summary = useMemo(
     () =>
       evaluateUserMedals({
         ...data,
         weeklyExerciseRoutine: uiPreferences.weeklyExerciseRoutine,
+        weeklyFlexDays: uiPreferences.weeklyFlexDays,
+        weeklyFlexBonusKcal: uiPreferences.weeklyFlexBonusKcal,
         uiPreferences,
       }),
     [data, uiPreferences],
@@ -168,11 +214,18 @@ export function MedalsPage() {
       activeTab === 'all'
         ? summary.medals
         : summary.medals.filter((item) => item.category === activeTab);
-    return [...filtered].sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
+    return [...filtered].sort((a, b) => {
+      if (b.achievedTiersCount !== a.achievedTiersCount) {
+        return b.achievedTiersCount - a.achievedTiersCount;
+      }
+      return b.progressToNextPct - a.progressToNextPct;
+    });
   }, [activeTab, summary.medals]);
 
-  const unlockedPct =
-    summary.totalCount > 0 ? Math.round((summary.unlockedCount / summary.totalCount) * 100) : 0;
+  const tiersPct =
+    summary.totalTiersCount > 0
+      ? Math.round((summary.achievedTiersCount / summary.totalTiersCount) * 100)
+      : 0;
 
   return (
     <div className="container">
@@ -186,13 +239,32 @@ export function MedalsPage() {
 
         <section className={styles.summaryCard} aria-label="Progresso de medalhas">
           <div className={styles.summaryTop}>
-            <strong className={styles.summaryTitle}>
-              {summary.unlockedCount} de {summary.totalCount} desbloqueadas
-            </strong>
-            <span className={styles.summaryPct}>{unlockedPct}%</span>
+            <div className={styles.summaryHeadingGroup}>
+              <strong className={styles.summaryTitle}>
+                {summary.unlockedCount} de {summary.totalCount} desbloqueadas
+              </strong>
+              <span className={styles.summarySubMeta}>
+                {summary.achievedTiersCount} / {summary.totalTiersCount} graus conquistados
+              </span>
+            </div>
+            <span className={styles.summaryPct}>{tiersPct}%</span>
           </div>
+
           <div className={styles.summaryTrack} aria-hidden="true">
-            <div className={styles.summaryFill} style={{ width: `${unlockedPct}%` }} />
+            <div className={styles.summaryFill} style={{ width: `${tiersPct}%` }} />
+          </div>
+
+          <div className={styles.summaryRewardRow}>
+            <img
+              src={NUTRYCOIN_IMAGE_PATH}
+              alt=""
+              aria-hidden="true"
+              className={styles.summaryCoinImg}
+            />
+            <span>
+              Bônus acumulado em medalhas:{' '}
+              <strong>+{summary.totalMedalCoins.toLocaleString('pt-BR')} NutryCoins</strong>
+            </span>
           </div>
         </section>
 
@@ -226,7 +298,7 @@ export function MedalsPage() {
                 type="button"
                 className={`${styles.medalCard} ${
                   medal.unlocked ? styles.medalCardUnlocked : styles.medalCardLocked
-                }`}
+                } ${medal.currentTier === 'diamond' ? styles.medalCardDiamond : ''}`}
                 onClick={() => setSelectedMedal(medal)}
               >
                 <div className={styles.medalEmblemCenter}>
@@ -244,7 +316,9 @@ export function MedalsPage() {
 
                 <div className={styles.medalProgressTrack} aria-hidden="true">
                   <div
-                    className={styles.medalProgressFill}
+                    className={`${styles.medalProgressFill} ${
+                      medal.currentTier === 'diamond' ? styles.medalProgressFillDiamond : ''
+                    }`}
                     style={{ width: `${medal.progressToNextPct}%` }}
                   />
                 </div>
@@ -269,19 +343,21 @@ export function MedalsPage() {
               <MedalBadgeArtwork
                 emblemKey={selectedMedal.emblemKey}
                 tier={selectedMedal.currentTier}
-                size={76}
+                size={80}
               />
               <div className={styles.detailStatus}>
-                <span className={`${styles.tierPill} ${styles[`tierPill_${selectedMedal.currentTier}`]}`}>
+                <span
+                  className={`${styles.tierPill} ${styles[`tierPill_${selectedMedal.currentTier}`]}`}
+                >
                   Grau: {selectedMedal.currentTierLabel}
                 </span>
                 <strong className={styles.detailCount}>
                   {selectedMedal.currentValue.toLocaleString('pt-BR')} {selectedMedal.unitLabel}
                 </strong>
                 <span className={styles.detailNextHint}>
-                  {selectedMedal.currentTier === 'platinum'
-                    ? 'Grau máximo atingido!'
-                    : `Próximo grau (${selectedMedal.nextTierLabel}): ${selectedMedal.nextTierTarget.toLocaleString('pt-BR')} ${selectedMedal.unitLabel}`}
+                  {selectedMedal.currentTier === 'diamond'
+                    ? 'Grau máximo (Diamante) atingido!'
+                    : `Próximo grau (${selectedMedal.nextTierLabel}): ${selectedMedal.nextTierTarget.toLocaleString('pt-BR')} ${selectedMedal.unitLabel} · +${selectedMedal.nextTierRewardCoins} NutryCoins`}
                 </span>
               </div>
             </div>
@@ -297,6 +373,10 @@ export function MedalsPage() {
                   <div className={styles.tierRowLeft}>
                     <span className={`${styles.tierDot} ${styles[`tierDot_${step.tier}`]}`} />
                     <strong>{step.label}</strong>
+                    <span className={styles.tierCoinPill}>
+                      <img src={NUTRYCOIN_IMAGE_PATH} alt="" aria-hidden="true" />
+                      +{step.rewardCoins}
+                    </span>
                   </div>
                   <div className={styles.tierRowRight}>
                     <span>

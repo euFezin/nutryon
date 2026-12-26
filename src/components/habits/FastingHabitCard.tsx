@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Clock, Flame, Pencil, Sparkles, Square, X } from 'lucide-react';
+import { ChevronDown, Flame, Pencil, Sparkles, Square, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { FastingHourglassDuotoneIcon } from '@/components/icons/NutryonIcons';
 import { Button } from '@/components/ui';
 import {
   cancelFastingSessionState,
@@ -236,7 +237,7 @@ export function FastingHabitCard({
       <div className={styles.cardTop}>
         <div className={styles.cardTitleGroup}>
           <span className={styles.cardIcon} aria-hidden="true">
-            <Clock size={19} />
+            <FastingHourglassDuotoneIcon size={20} />
           </span>
           <h2 id="habit-fasting-title" className={styles.cardTitle}>
             Jejum Intermitente

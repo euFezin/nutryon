@@ -1,3 +1,5 @@
+import { DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL } from '@/domain/exercises/exerciseCalculator';
+import { evaluateUserMedals } from '@/domain/medals/medalsCatalog';
 import {
   SHOP_CATALOG,
   calculateEarnedNutryCoins,
@@ -65,25 +67,61 @@ export class ShopService {
 
   async getSummary(userId: string, referenceDate?: ISODateString): Promise<ShopSummary> {
     const today = referenceDate ?? toLocalISODate();
-    const [streakSummary, mealLogs, dailyHabits, exerciseEntries, profile, prefs] =
-      await Promise.all([
-        this.streakService.getSummary(userId, today),
-        this.repositories.mealLogs.listByUser(userId),
-        this.repositories.dailyHabits.listByUser(userId),
-        this.repositories.exerciseEntries.listByUser(userId),
-        this.repositories.profilePlans.getProfileByUserId(userId),
-        this.repositories.preferences.getPreferences(),
-      ]);
+    const [
+      streakSummary,
+      mealLogs,
+      dailyHabits,
+      exerciseEntries,
+      customFoods,
+      savedMeals,
+      weightEntries,
+      profile,
+      activePlan,
+      prefs,
+    ] = await Promise.all([
+      this.streakService.getSummary(userId, today),
+      this.repositories.mealLogs.listByUser(userId),
+      this.repositories.dailyHabits.listByUser(userId),
+      this.repositories.exerciseEntries.listByUser(userId),
+      this.repositories.customFoods.listByUser(userId),
+      this.repositories.savedMeals.listByUser(userId),
+      this.repositories.weightEntries.listByUser(userId),
+      this.repositories.profilePlans.getProfileByUserId(userId),
+      this.repositories.profilePlans.getActivePlanByUserId(userId),
+      this.repositories.preferences.getPreferences(),
+    ]);
 
     const userPrefs = resolveUserUiPreferences(prefs.uiPreferencesByUser?.[userId]);
     const customWater = prefs.waterSuggestionByUser?.[userId];
     const waterGoalMl = typeof customWater === 'number' ? customWater : (profile?.waterGoalMl ?? null);
     const habitGoals = prefs.habitGoalsByUser?.[userId] ?? null;
+    const weeklyDaysGoal =
+      prefs.exerciseWeeklyDaysByUser?.[userId] ?? DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL;
 
     const equippedFlameTier = getEffectiveEquippedShopFlameTier(
       userPrefs.selectedStreakFlameTier,
       userPrefs.purchasedShopItems,
     );
+
+    const medalsSummary = evaluateUserMedals({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries,
+      customFoods,
+      savedMeals,
+      weightEntries,
+      activePlan,
+      userSex: profile?.sex,
+      waterGoalMl: waterGoalMl ?? 2000,
+      sleepGoalHours: habitGoals?.sleepTargetHours ?? undefined,
+      stepsGoal: habitGoals?.stepsTarget ?? undefined,
+      weeklyDaysGoal,
+      weeklyExerciseRoutine: userPrefs.weeklyExerciseRoutine,
+      weeklyFlexDays: userPrefs.weeklyFlexDays,
+      weeklyFlexBonusKcal: userPrefs.weeklyFlexBonusKcal,
+      streakSummary,
+      uiPreferences: userPrefs,
+    });
 
     const coinsBreakdown = calculateEarnedNutryCoins({
       mealLogs,
@@ -92,6 +130,7 @@ export class ShopService {
       waterGoalMl,
       habitGoals,
       equippedFlameTier,
+      medalBonusCoins: medalsSummary.totalMedalCoins,
     });
 
     return {
@@ -108,34 +147,8 @@ export class ShopService {
   }
 
   async getAvailableCoinsOnly(userId: string): Promise<number> {
-    const [mealLogs, dailyHabits, exerciseEntries, profile, prefs] = await Promise.all([
-      this.repositories.mealLogs.listByUser(userId),
-      this.repositories.dailyHabits.listByUser(userId),
-      this.repositories.exerciseEntries.listByUser(userId),
-      this.repositories.profilePlans.getProfileByUserId(userId),
-      this.repositories.preferences.getPreferences(),
-    ]);
-
-    const userPrefs = resolveUserUiPreferences(prefs.uiPreferencesByUser?.[userId]);
-    const customWater = prefs.waterSuggestionByUser?.[userId];
-    const waterGoalMl = typeof customWater === 'number' ? customWater : (profile?.waterGoalMl ?? null);
-    const habitGoals = prefs.habitGoalsByUser?.[userId] ?? null;
-
-    const equippedFlameTier = getEffectiveEquippedShopFlameTier(
-      userPrefs.selectedStreakFlameTier,
-      userPrefs.purchasedShopItems,
-    );
-
-    const coinsBreakdown = calculateEarnedNutryCoins({
-      mealLogs,
-      dailyHabits,
-      exerciseEntries,
-      waterGoalMl,
-      habitGoals,
-      equippedFlameTier,
-    });
-
-    return getAvailableCoins(coinsBreakdown.totalCoins, userPrefs.shopSpentCoins);
+    const summary = await this.getSummary(userId);
+    return summary.availableCoins;
   }
 
   async purchaseItem(

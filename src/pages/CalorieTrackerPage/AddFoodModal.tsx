@@ -12,11 +12,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
-  Apple,
   ArrowLeft,
   ArrowRight,
   Check,
-  ChefHat,
   ChevronDown,
   ChevronUp,
   Flame,
@@ -30,6 +28,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import {
+  ChefHatDuotoneIcon,
+  SnackAppleDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
 import {
   CalorieTrackerError,
   CalorieTrackerService,
@@ -46,6 +48,7 @@ import {
   resolveMicronutrientDailyValues,
 } from '@/domain/food/foodHealthScore';
 import { isRawFoodItem, suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
+import { PortionVisualGuide } from './PortionVisualGuide';
 import { useModalBackHistory } from '@/hooks/useModalBackHistory';
 import {
   customFoodToCatalogFood,
@@ -61,11 +64,6 @@ import {
   parseFoodSearchQuery,
   scoreFoodSearchEntry,
 } from '@/domain/tracker/foodSearch';
-import {
-  detectSupplementGuidance,
-  type SupplementGuidanceInfo,
-  type SupplementLabelPrefill,
-} from '@/domain/tracker/supplementGuidance';
 import {
   buildScaledSavedMealItems,
   calculateRecipeBreakdown,
@@ -269,14 +267,12 @@ interface FoodResultsListProps {
   hasActiveFilters: boolean;
   query: string;
   category: string;
-  supplementGuidance: SupplementGuidanceInfo | null;
   onSelectFood: (food: CatalogFood) => void;
   onQuickAddFood: (food: CatalogFood) => void;
   onExploreCatalog: () => void;
   onLoadMore: () => void;
   onClearFilters: () => void;
   onOpenQuickCreate?: () => void;
-  onOpenSupplementPrefill?: (prefill: SupplementLabelPrefill, nameOverride?: string) => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
 
@@ -294,14 +290,12 @@ const FoodResultsList = memo(function FoodResultsList({
   hasActiveFilters,
   query,
   category,
-  supplementGuidance,
   onSelectFood,
   onQuickAddFood,
   onExploreCatalog,
   onLoadMore,
   onClearFilters,
   onOpenQuickCreate,
-  onOpenSupplementPrefill,
   onKeyDown,
 }: FoodResultsListProps) {
   const hasMore = items.length < totalMatches;
@@ -318,28 +312,6 @@ const FoodResultsList = memo(function FoodResultsList({
       aria-label="Resultados de alimentos"
       onKeyDown={onKeyDown}
     >
-      {supplementGuidance && onOpenSupplementPrefill && (
-        <div className={styles.supplementGuidance} role="note">
-          <div className={styles.supplementGuidanceText}>
-            <strong>{supplementGuidance.title}</strong>
-            <span>{supplementGuidance.description}</span>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              onOpenSupplementPrefill(
-                supplementGuidance.suggestedPrefill,
-                query.trim() || undefined,
-              )
-            }
-          >
-            Cadastrar meu produto pelo rótulo
-          </Button>
-        </div>
-      )}
-
       {searching && items.length === 0 ? (
         <div className={styles.empty}>Carregando catálogo nutricional...</div>
       ) : items.length === 0 ? (
@@ -1256,18 +1228,6 @@ export function AddFoodModal({
     setCreateStep('choose');
   }, [hideRecipesFilter, resolvedSavedMealService]);
 
-  const handleOpenSupplementPrefill = useCallback(
-    (prefill: SupplementLabelPrefill, nameOverride?: string) => {
-      setQuickCreatePrefill({
-        ...prefill,
-        name: (nameOverride?.trim() || prefill.name).slice(0, 120),
-      });
-      setCreateStep('food');
-      setMobileStep('browse');
-    },
-    [],
-  );
-
   const handleToggleFavorite = useCallback(
     async (food: CatalogFood) => {
       if (!favoriteService) return;
@@ -1607,14 +1567,57 @@ export function AddFoodModal({
     setGramsInput(String(Math.max(1, Math.round(activeHouseholdMeasure.amount * clamped))));
     gramsTouchedRef.current = true;
   }
-  const supplementGuidance = useMemo(() => {
-    const fromQuery = detectSupplementGuidance(debouncedQuery);
-    if (fromQuery) return fromQuery;
-    if (category.toLowerCase().includes('suplemento')) {
-      return detectSupplementGuidance('suplementos');
+
+  function handleApplyGuideAmount(amount: number) {
+    const safeAmount = Math.max(1, Math.round(amount));
+    const exactMatch = householdMeasures.find((opt) => opt.amount === safeAmount);
+    if (exactMatch) {
+      setSelectedMeasureId(exactMatch.id);
+      setMeasureMultiplier(1);
+      setMultiplierInput('1');
+      setGramsInput(String(exactMatch.amount));
+      gramsTouchedRef.current = true;
+      setShowVisualGuide(false);
+      return;
     }
-    return null;
-  }, [debouncedQuery, category]);
+
+    const halfStepMatch = householdMeasures.find((opt) => {
+      if (opt.amount <= 0) return false;
+      const ratio = safeAmount / opt.amount;
+      const halfSteps = Math.round(ratio * 2);
+      return (
+        halfSteps >= 1 &&
+        halfSteps / 2 <= MAX_MEASURE_MULTIPLIER &&
+        Math.abs(ratio - halfSteps / 2) < 0.02
+      );
+    });
+
+    if (halfStepMatch) {
+      const mult = Math.round((safeAmount / halfStepMatch.amount) * 2) / 2;
+      setSelectedMeasureId(halfStepMatch.id);
+      setMeasureMultiplier(mult);
+      setMultiplierInput(String(mult));
+      setGramsInput(String(safeAmount));
+      gramsTouchedRef.current = true;
+      setShowVisualGuide(false);
+      return;
+    }
+
+    if (activeHouseholdMeasure && activeHouseholdMeasure.amount > 0) {
+      const ratio = Math.min(
+        MAX_MEASURE_MULTIPLIER,
+        Math.max(
+          MIN_MEASURE_MULTIPLIER,
+          Math.round((safeAmount / activeHouseholdMeasure.amount) * 10) / 10,
+        ),
+      );
+      setMeasureMultiplier(ratio);
+      setMultiplierInput(String(ratio));
+    }
+    setGramsInput(String(safeAmount));
+    gramsTouchedRef.current = true;
+    setShowVisualGuide(false);
+  }
   const allSavedRecipes = savedMealsProp ?? loadedSavedMeals;
 
   const filteredSavedRecipes = useMemo(() => {
@@ -1806,7 +1809,7 @@ export function AddFoodModal({
                 }}
               >
                 <span className={`${styles.createMenuIconBox} ${styles.createMenuIconFood}`} aria-hidden="true">
-                  <Apple size={22} />
+                  <SnackAppleDuotoneIcon size={23} />
                 </span>
                 <span className={styles.createMenuText}>
                   <strong className={styles.createMenuCardTitle}>Alimento individual</strong>
@@ -1825,7 +1828,7 @@ export function AddFoodModal({
                 }}
               >
                 <span className={`${styles.createMenuIconBox} ${styles.createMenuIconRecipe}`} aria-hidden="true">
-                  <ChefHat size={22} />
+                  <ChefHatDuotoneIcon size={23} />
                 </span>
                 <span className={styles.createMenuText}>
                   <strong className={styles.createMenuCardTitle}>Nova receita</strong>
@@ -2017,7 +2020,7 @@ export function AddFoodModal({
                   )}
                   {filteredSavedRecipes.length === 0 ? (
                     <div className={styles.recipesEmptyState}>
-                      <ChefHat size={24} className={styles.recipesEmptyIcon} aria-hidden="true" />
+                      <ChefHatDuotoneIcon size={26} className={styles.recipesEmptyIcon} />
                       <strong>
                         {allSavedRecipes.length === 0
                           ? 'Nenhuma receita ou refeição salva ainda'
@@ -2174,14 +2177,12 @@ export function AddFoodModal({
                   hasActiveFilters={hasActiveFilters}
                   query={debouncedQuery}
                   category={category}
-                  supplementGuidance={supplementGuidance}
                   onSelectFood={handleSelectFood}
                   onQuickAddFood={handleQuickAddFood}
                   onExploreCatalog={handleExploreCatalog}
                   onLoadMore={handleLoadMore}
                   onClearFilters={handleClearFilters}
                   onOpenQuickCreate={canCreateCustom ? handleOpenQuickCreateEmpty : undefined}
-                  onOpenSupplementPrefill={canCreateCustom ? handleOpenSupplementPrefill : undefined}
                   onKeyDown={handleResultsKeyDown}
                 />
               )}
@@ -2490,24 +2491,12 @@ export function AddFoodModal({
 
                         {isExclusiveHousehold && activeHouseholdMeasure ? (
                           <div className={styles.householdSection}>
-                            {showVisualGuide && (
-                              <div
-                                id="household-visual-guide"
-                                className={styles.visualGuideCard}
-                                role="note"
-                              >
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Palma da mão:</strong> ~120 g (bife, filé ou posta média)
-                                </div>
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Punho fechado:</strong> ~1 xícara ou escumadeira (arroz,
-                                  massa, legumes)
-                                </div>
-                                <div className={styles.visualGuideItem}>
-                                  <strong>Polegar:</strong> ~1 colher de sopa (pasta de amendoim,
-                                  azeite, requeijão)
-                                </div>
-                              </div>
+                            {showVisualGuide && selectedFood && (
+                              <PortionVisualGuide
+                                food={selectedFood}
+                                onApplyAmount={handleApplyGuideAmount}
+                                onClose={() => setShowVisualGuide(false)}
+                              />
                             )}
 
                             <div

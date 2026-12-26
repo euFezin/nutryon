@@ -1,11 +1,12 @@
 import {
-  CalendarCog,
   CheckCircle2,
-  Moon,
   Plus,
-  Settings,
   SlidersHorizontal,
 } from 'lucide-react';
+import {
+  RoutineCalendarDuotoneIcon,
+  SleepMoonDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
 import { formatExerciseDuration } from '@/domain/exercises/exerciseMetricsCalculator';
 import type { DailyExerciseSuggestion } from '@/domain/exercises/exerciseSuggestion';
 import { collapseMuscleGroupsToSimplified } from '@/domain/exercises/muscleGroups';
@@ -84,7 +85,7 @@ export function SuggestionCard({
               </span>
             </div>
             <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
-              <CalendarCog size={16} aria-hidden="true" />
+              <RoutineCalendarDuotoneIcon size={17} />
               <span>Ver ou ajustar rotina semanal</span>
             </button>
           </div>
@@ -100,7 +101,7 @@ export function SuggestionCard({
             </span>
           </div>
           <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
-            <CalendarCog size={16} aria-hidden="true" />
+            <RoutineCalendarDuotoneIcon size={17} />
             <span>Rotina semanal</span>
           </button>
         </div>
@@ -112,7 +113,7 @@ export function SuggestionCard({
         <div className={styles.routineFooter} aria-label="Seu treino de hoje">
           <div className={styles.routineStatusRow}>
             <span className={styles.routineRestTag}>
-              <Moon size={13} aria-hidden="true" />
+              <SleepMoonDuotoneIcon size={15} />
               <strong>Dia de descanso programado</strong>
             </span>
             <button type="button" className={styles.footerTextBtn} onClick={onRegisterNeutral}>
@@ -120,7 +121,7 @@ export function SuggestionCard({
             </button>
           </div>
           <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
-            <CalendarCog size={16} aria-hidden="true" />
+            <RoutineCalendarDuotoneIcon size={17} />
             <span>Rotina semanal</span>
           </button>
         </div>
@@ -138,7 +139,7 @@ export function SuggestionCard({
           </div>
         )}
         <button type="button" className={styles.routinePrimaryBtn} onClick={onOpenRoutine}>
-          <Settings size={16} aria-hidden="true" />
+          <RoutineCalendarDuotoneIcon size={17} />
           <span>Configurar rotina semanal</span>
         </button>
       </div>

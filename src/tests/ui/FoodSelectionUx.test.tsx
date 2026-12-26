@@ -418,32 +418,10 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       { timeout: 3000 },
     );
 
-    // Banner orientativo abre cadastro rápido inline pelo rótulo com identificação e porção pré-preenchidas e macros VAZIOS
+    // Banner orientativo de suplementos removido na v1.36.0 — busca exibe resultados diretamente sem aviso
     expect(
-      within(dialog).getByText(/Suplementos variam conforme marca, sabor e formulação/i),
-    ).toBeInTheDocument();
-    const labelBtn = within(dialog).getAllByRole('button', {
-      name: /Cadastrar meu produto pelo rótulo/i,
-    })[0];
-    fireEvent.click(labelBtn);
-
-    expect(
-      await within(dialog).findByRole('heading', { name: /Novo alimento/i }),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Nome do alimento/i)).toHaveValue('whey');
-    expect(within(dialog).getByLabelText(/^Categoria$/i)).toHaveValue(
-      'Industrializados e suplementos',
-    );
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Próximo$/i }));
-    expect(
-      await within(dialog).findByRole('heading', { name: /Valores nutricionais/i }),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Descrição da porção/i)).toHaveValue('1 scoop');
-    expect(within(dialog).getByLabelText(/Peso da porção/i)).toHaveValue(30);
-    expect(within(dialog).getByLabelText(/Calorias/i)).toHaveValue(null);
-    expect(within(dialog).getByLabelText(/Proteínas/i)).toHaveValue(null);
-    expect(within(dialog).getByLabelText(/Carboidratos/i)).toHaveValue(null);
-    expect(within(dialog).getByLabelText(/Gorduras/i)).toHaveValue(null);
+      within(dialog).queryByText(/Suplementos variam conforme marca, sabor e formulação/i),
+    ).not.toBeInTheDocument();
   });
 
   it('organiza Favoritos em aba própria no AddFoodModal com estado vazio, filtro de busca e remoção imediata', async () => {
@@ -770,9 +748,19 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
     fireEvent.change(multInput, { target: { value: '5' } });
     expect(within(dialog).getByText(/Estimativa: ~125 g/i)).toBeInTheDocument();
 
-    // Guia abre e exibe Palma da mão / Punho fechado / Polegar
+    // Guia abre contextualizado para o alimento selecionado, exibe Cru ↔ Cozido, permite aplicar com 1 toque e alternar para Utensílios
     fireEvent.click(within(dialog).getByRole('button', { name: /Guia de porções/i }));
-    expect(within(dialog).getByText(/Palma da mão:/i)).toBeInTheDocument();
+    const guideRegion = within(dialog).getByRole('region', { name: /Guia de porções/i });
+    expect(within(guideRegion).getByText(/Punho fechado \/ 1 escumadeira/i)).toBeInTheDocument();
+    expect(within(guideRegion).getByText(/Cru ↔ Cozido/i)).toBeInTheDocument();
+    fireEvent.click(within(guideRegion).getByRole('tab', { name: /Utensílios/i }));
+    expect(within(guideRegion).getByText(/Copo americano/i)).toBeInTheDocument();
+    fireEvent.click(within(guideRegion).getByRole('tab', { name: /Para este alimento/i }));
+    fireEvent.click(
+      within(guideRegion).getByRole('button', { name: /Aplicar Punho fechado \/ 1 escumadeira/i }),
+    );
+    expect(within(dialog).getByText(/Estimativa: ~110 g/i)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('region', { name: /Guia de porções/i })).not.toBeInTheDocument();
 
     // Para suplementos, mesmo com Porção Caseira ativa, medidas caseiras NÃO aparecem e input/scoop permanecem visíveis
     fireEvent.change(within(dialog).getByLabelText(/Pesquisar alimento/i), {

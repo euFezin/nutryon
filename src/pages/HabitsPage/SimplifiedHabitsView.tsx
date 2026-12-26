@@ -1,7 +1,12 @@
 import { useRef } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, RotateCcw, Scale } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, RotateCcw } from 'lucide-react';
 import { FastingHabitCard } from '@/components/habits/FastingHabitCard';
-import { FootprintsPairIcon, WaterGlassIcon } from '@/components/icons/NutryonIcons';
+import {
+  FootprintsPairIcon,
+  SleepMoonDuotoneIcon,
+  WaterDropDuotoneIcon,
+  WeightScaleDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { formatSleepDuration } from '@/domain/habits/habitMetricsCalculator';
 import { formatStepsBurnLabel } from '@/domain/habits/stepCalories';
@@ -229,7 +234,7 @@ export function SimplifiedHabitsView({
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconWater}`} aria-hidden="true">
-                <WaterGlassIcon size={21} />
+                <WaterDropDuotoneIcon size={21} />
               </span>
               <h2 id="simple-water-heading" className={styles.cardTitle}>
                 Água
@@ -375,7 +380,7 @@ export function SimplifiedHabitsView({
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconSleep}`} aria-hidden="true">
-                <Moon size={20} />
+                <SleepMoonDuotoneIcon size={21} />
               </span>
               <h2 id="simple-sleep-heading" className={styles.cardTitle}>
                 Sono
@@ -488,7 +493,7 @@ export function SimplifiedHabitsView({
           <div className={styles.cardTop}>
             <div className={styles.cardTitleGroup}>
               <span className={`${styles.iconWrap} ${styles.iconWeight}`} aria-hidden="true">
-                <Scale size={20} />
+                <WeightScaleDuotoneIcon size={21} />
               </span>
               <h2 id="simple-weight-heading" className={styles.cardTitle}>
                 Peso Corporal

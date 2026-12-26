@@ -25,6 +25,7 @@ import { OnboardingGuide } from '@/components/OnboardingGuide/OnboardingGuide';
 import { PwaInstallBanner } from '@/components/PwaInstall/PwaInstallBanner';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { useToast } from '@/components/ui';
+import { evaluateUserMedals } from '@/domain/medals/medalsCatalog';
 import { isNightlySummaryWindow } from '@/domain/summary/summarySchedule';
 import {
   calculateEarnedNutryCoins,
@@ -114,6 +115,8 @@ export function DashboardPage() {
     includeStepsInSummary,
     weeklyFlexDays,
     weeklyFlexBonusKcal,
+    weeklyExerciseRoutine,
+    fastingState,
     shopSpentCoins,
     selectedVixAvatarId,
     selectedStreakFlameTier,
@@ -259,6 +262,9 @@ export function DashboardPage() {
     dailyHabits: DailyHabitRecord[];
     exerciseEntries: Awaited<ReturnType<typeof repositories.exerciseEntries.listByUser>>;
     todayExercises: Awaited<ReturnType<typeof repositories.exerciseEntries.listByUser>>;
+    customFoods: Awaited<ReturnType<typeof repositories.customFoods.listByUser>>;
+    savedMeals: Awaited<ReturnType<typeof repositories.savedMeals.listByUser>>;
+    weeklyDaysGoal: number;
   } | null>(null);
   const [qualityGoals, setQualityGoals] = useState<ResolvedNutritionQualityGoals>(
     DEFAULT_NUTRITION_QUALITY_GOALS,
@@ -285,6 +291,9 @@ export function DashboardPage() {
           streakData,
           allExercises,
           resolvedQuality,
+          allCustomFoods,
+          allSavedMeals,
+          exerciseGoalInfo,
         ] = await Promise.all([
           nutritionService.getProfile(user!.id),
           nutritionService.getActivePlan(user!.id),
@@ -293,6 +302,9 @@ export function DashboardPage() {
           streakService.getSummaryWithRecordsAndBaseline(user!.id, today),
           repositories.exerciseEntries.listByUser(user!.id),
           qualityService.getGoals(user!.id),
+          repositories.customFoods.listByUser(user!.id),
+          repositories.savedMeals.listByUser(user!.id),
+          exerciseService.getWeeklyDaysGoal(user!.id),
         ]);
         if (!mounted) return;
         setProfile(savedProfile);
@@ -307,6 +319,9 @@ export function DashboardPage() {
           dailyHabits: streakData.habitRecords.filter((habit) => habit.date !== today),
           exerciseEntries: allExercises.filter((entry) => entry.date !== today),
           todayExercises: allExercises.filter((entry) => entry.date === today),
+          customFoods: allCustomFoods,
+          savedMeals: allSavedMeals,
+          weeklyDaysGoal: exerciseGoalInfo.days,
         });
         setQualityGoals(resolvedQuality);
       } catch {
@@ -330,10 +345,13 @@ export function DashboardPage() {
       window.removeEventListener(DATA_RESTORED_EVENT, handleDataRestored);
     };
   }, [
+    exerciseService,
     habitMetricsService,
     nutritionService,
     qualityService,
+    repositories.customFoods,
     repositories.exerciseEntries,
+    repositories.savedMeals,
     streakService,
     today,
     user,
@@ -659,6 +677,30 @@ export function DashboardPage() {
       selectedStreakFlameTier,
       purchasedShopItems,
     );
+    const medalsSummary = evaluateUserMedals({
+      mealLogs,
+      dailyHabits,
+      exerciseEntries,
+      customFoods: pastCoinsRecords.customFoods,
+      savedMeals: pastCoinsRecords.savedMeals,
+      weightEntries: weightOverview?.entries ?? [],
+      activePlan,
+      userSex: profile?.sex,
+      waterGoalMl: waterSuggestionMl,
+      sleepGoalHours: sleepTargetHours,
+      stepsGoal: stepsTarget,
+      weeklyDaysGoal: pastCoinsRecords.weeklyDaysGoal,
+      weeklyExerciseRoutine,
+      weeklyFlexDays,
+      weeklyFlexBonusKcal,
+      streakSummary,
+      uiPreferences: {
+        purchasedShopItems,
+        selectedVixAvatarId,
+        selectedStreakFlameTier,
+        fastingState,
+      },
+    });
     const breakdown = calculateEarnedNutryCoins({
       mealLogs,
       dailyHabits,
@@ -669,21 +711,31 @@ export function DashboardPage() {
         stepsTarget,
       },
       equippedFlameTier,
+      medalBonusCoins: medalsSummary.totalMedalCoins,
     });
     return getAvailableCoins(breakdown.totalCoins, shopSpentCoins);
   }, [
+    activePlan,
     dayExercises,
+    fastingState,
     pastCoinsRecords,
+    profile?.sex,
     purchasedShopItems,
     selectedDate,
     selectedStreakFlameTier,
+    selectedVixAvatarId,
     shopSpentCoins,
     sleepTargetHours,
     stepsTarget,
+    streakSummary,
     today,
     todayHabitsForStreak,
     todayLogForStreak,
     waterSuggestionMl,
+    weeklyExerciseRoutine,
+    weeklyFlexBonusKcal,
+    weeklyFlexDays,
+    weightOverview?.entries,
   ]);
 
   useEffect(() => {

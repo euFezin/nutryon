@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dumbbell } from 'lucide-react';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   ExerciseService,
@@ -9,6 +8,7 @@ import {
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import { ExerciseCategoryDuotoneIcon } from '@/components/icons/NutryonIcons';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { CompactWeeklyScoreCard } from '@/components/scores/CompactWeeklyScoreCard';
 import { Modal, useToast } from '@/components/ui';
@@ -472,7 +472,7 @@ export function ExercisesPage() {
                     })
                   }
                 >
-                  <Dumbbell size={15} aria-hidden="true" />
+                  <ExerciseCategoryDuotoneIcon category={item.key} size={17} />
                   <span>{item.label}</span>
                 </button>
               ))}

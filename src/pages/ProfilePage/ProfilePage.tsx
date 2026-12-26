@@ -1,18 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Award,
-  BarChart3,
-  ChevronDown,
-  ChevronRight,
-  Database,
-  Gauge,
-  LogOut,
-  Settings,
-  SlidersHorizontal,
-  Target,
-  TrendingUp,
-  User,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
@@ -21,10 +8,17 @@ import { StreakService } from '@/application/StreakService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
+import {
+  EvolutionNavIcon,
+  MedalDuotoneIcon,
+  ProfileNavIcon,
+  ShopStoreDuotoneIcon,
+  VixHangerDuotoneIcon,
+} from '@/components/icons/NutryonIcons';
+import { TactileIcon } from '@/components/icons/TactileIcon';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { DailyWeeklySummaryModal } from '@/components/SummaryModal/DailyWeeklySummaryModal';
 import { VixInteractiveAvatar } from '@/components/Vix/VixInteractiveAvatar';
-import { NUTRYCOIN_IMAGE_PATH } from '@/domain/shop/streakShop';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
 import { calculateDailyBalance, calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import { getVixAvatarById } from '@/domain/vix/vixCatalog';
@@ -116,19 +110,7 @@ export function ProfilePage() {
             aria-label="Personalizar VIX"
             title="Personalizar VIX"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 7a2 2 0 1 0-2-2c0 1.1.9 2 2 2v1.6L3.4 14.3A2 2 0 0 0 4.5 18h15a2 2 0 0 0 1.1-3.7L12 8.6" />
-            </svg>
+            <VixHangerDuotoneIcon size={20} />
           </Link>
 
           <div className={styles.vixHeroGlowWrap}>
@@ -146,15 +128,15 @@ export function ProfilePage() {
         <nav className={styles.quickActionsGrid} aria-label="Atalhos do perfil">
           <Link to="/medalhas" className={styles.quickCard}>
             <span className={styles.quickIconCircle} aria-hidden="true">
-              <Award size={18} />
+              <MedalDuotoneIcon size={20} />
             </span>
             <strong className={styles.quickTitle}>Medalhas</strong>
             <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
           </Link>
 
           <Link to="/loja" className={styles.quickCard}>
-            <span className={`${styles.quickIconMedia} ${styles.quickIconCoin}`} aria-hidden="true">
-              <img src={NUTRYCOIN_IMAGE_PATH} alt="" />
+            <span className={styles.quickIconCircle} aria-hidden="true">
+              <ShopStoreDuotoneIcon size={20} />
             </span>
             <strong className={styles.quickTitle}>Lojinha</strong>
             <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -162,7 +144,7 @@ export function ProfilePage() {
 
           <Link to="/perfil/editar" className={styles.quickCard}>
             <span className={styles.quickIconCircle} aria-hidden="true">
-              <User size={18} />
+              <ProfileNavIcon size={20} />
             </span>
             <strong className={styles.quickTitle}>Editar Perfil</strong>
             <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -170,7 +152,7 @@ export function ProfilePage() {
 
           <Link to="/evolucao" className={styles.quickCard}>
             <span className={styles.quickIconCircle} aria-hidden="true">
-              <TrendingUp size={18} />
+              <EvolutionNavIcon size={20} />
             </span>
             <strong className={styles.quickTitle}>Evolução</strong>
             <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -187,8 +169,8 @@ export function ProfilePage() {
               className={styles.moreRow}
               onClick={() => setSummaryModalOpen(true)}
             >
-              <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                <BarChart3 size={18} />
+              <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                <TactileIcon name="daily-summary" size={24} />
               </span>
               <strong className={styles.moreTitle}>Resumo diário</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -197,16 +179,16 @@ export function ProfilePage() {
             {!isSimplifiedActive && (
               <>
                 <Link to="/scores" className={styles.moreRow}>
-                  <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                    <Gauge size={18} />
+                  <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                    <TactileIcon name="scores" size={24} />
                   </span>
                   <strong className={styles.moreTitle}>Scores</strong>
                   <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
                 </Link>
 
                 <Link to="/calculadora" className={styles.moreRow}>
-                  <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                    <Target size={18} />
+                  <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                    <TactileIcon name="nutrition-goals" size={24} />
                   </span>
                   <strong className={styles.moreTitle}>Metas Nutricionais</strong>
                   <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -215,8 +197,8 @@ export function ProfilePage() {
             )}
 
             <Link to="/configuracoes" className={styles.moreRow}>
-              <span className={`${styles.moreIcon} ${styles.moreIconMuted}`} aria-hidden="true">
-                <Settings size={18} />
+              <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                <TactileIcon name="settings" size={24} />
               </span>
               <strong className={styles.moreTitle}>Configurações</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -227,8 +209,8 @@ export function ProfilePage() {
               className={styles.moreRow}
               onClick={() => setBackupModalOpen(true)}
             >
-              <span className={`${styles.moreIcon} ${styles.moreIconAmber}`} aria-hidden="true">
-                <Database size={18} />
+              <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                <TactileIcon name="backup" size={24} />
               </span>
               <strong className={styles.moreTitle}>Backup e dados</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -242,8 +224,8 @@ export function ProfilePage() {
                   aria-expanded={advancedOpen}
                   onClick={() => setAdvancedOpen((prev) => !prev)}
                 >
-                  <span className={`${styles.moreIcon} ${styles.moreIconMuted}`} aria-hidden="true">
-                    <SlidersHorizontal size={18} />
+                  <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                    <TactileIcon name="advanced-options" size={24} />
                   </span>
                   <strong className={styles.moreTitle}>Opções avançadas</strong>
                   <ChevronDown
@@ -256,16 +238,16 @@ export function ProfilePage() {
                 {advancedOpen && (
                   <div className={styles.advancedSubRows}>
                     <Link to="/scores" className={styles.moreRow}>
-                      <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                        <Gauge size={18} />
+                      <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                        <TactileIcon name="scores" size={24} />
                       </span>
                       <strong className={styles.moreTitle}>Scores</strong>
                       <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
                     </Link>
 
                     <Link to="/calculadora" className={styles.moreRow}>
-                      <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                        <Target size={18} />
+                      <span className={`${styles.moreIcon} ${styles.moreIconNeutral}`} aria-hidden="true">
+                        <TactileIcon name="nutrition-goals" size={24} />
                       </span>
                       <strong className={styles.moreTitle}>Metas Nutricionais</strong>
                       <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
@@ -281,7 +263,7 @@ export function ProfilePage() {
               onClick={() => void handleLogout()}
             >
               <span className={`${styles.moreIcon} ${styles.moreIconDanger}`} aria-hidden="true">
-                <LogOut size={18} />
+                <TactileIcon name="logout" size={24} />
               </span>
               <strong className={styles.moreTitleDanger}>Sair</strong>
               <ChevronRight size={16} className={styles.navChevronDanger} aria-hidden="true" />

@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   formatHouseholdMeasureSummary,
   isRawFoodItem,
+  resolveHouseholdMeasureProfile,
   suggestHouseholdMeasures,
 } from '@/domain/food/householdMeasures';
+import {
+  resolvePortionGuide,
+  UNIVERSAL_UTENSIL_REFERENCES,
+} from '@/domain/food/portionGuide';
 
 describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
   it('retorna lista vazia para suplementos (preservando os atalhos de scoop)', () => {
@@ -217,5 +222,153 @@ describe('Medidas caseiras calibradas (Pinheiro / TBCA / IBGE-POF)', () => {
         30,
       ),
     ).toBe('30 g');
+  });
+
+  describe('auditoria v1.36.0 — eliminação de falsos positivos e novos perfis calibrados', () => {
+    it('nunca classifica pratos preparados "c/ óleo", "s/ óleo", "em óleo" ou sabor azeite como óleo/gordura', () => {
+      expect(
+        resolveHouseholdMeasureProfile({
+          name: 'Carne, boi, acém moída, cozida, c/ óleo de soja, cebola e alho, c/ sal',
+        }),
+      ).toBe('shredded-meat');
+      expect(
+        resolveHouseholdMeasureProfile({
+          name: 'Carne, boi, acém moída, cozida, s/ óleo, s/ sal, Bos taurus',
+        }),
+      ).toBe('shredded-meat');
+      expect(
+        resolveHouseholdMeasureProfile({
+          name: 'Atum, conserva em óleo',
+        }),
+      ).toBe('shredded-meat');
+      expect(
+        resolveHouseholdMeasureProfile({
+          name: 'Pipoca, com óleo de soja, sem sal',
+        }),
+      ).toBe('chips-popcorn');
+      expect(
+        resolveHouseholdMeasureProfile({
+          name: 'Cereale Toast Integral Azeite e Ervas Bauducco',
+        }),
+      ).toBe('sliced-bread');
+    });
+
+    it('oferece scoops para suplementos TNIB/IA, preservando lista vazia nos suplementos legados', () => {
+      const wheyTnib = suggestHouseholdMeasures({
+        id: 'tnib-whey-piracanjuba',
+        name: 'Whey Protein Concentrado Piracanjuba ProForce sabor Baunilha',
+        source: 'tnib',
+      });
+      expect(wheyTnib.map((o) => o.amount)).toEqual([15, 30, 45, 60]);
+      expect(wheyTnib[1].label).toMatch(/1 scoop/i);
+
+      const creatineTnib = suggestHouseholdMeasures({
+        id: 'tnib-creatina',
+        name: 'Creatina Monohidratada 100% Pura',
+        source: 'tnib',
+      });
+      expect(creatineTnib.map((o) => o.amount)).toEqual([3, 5, 6]);
+
+      expect(
+        suggestHouseholdMeasures({
+          id: 'supp-whey-wpc',
+          name: 'Whey Protein Concentrado (WPC)',
+          source: 'ai_estimated',
+        }),
+      ).toEqual([]);
+    });
+
+    it('calibra oleaginosas, frutas pequenas, salgados, snacks, carnes processadas, doces e bebidas comerciais', () => {
+      expect(
+        suggestHouseholdMeasures({ name: 'Amendoim, torrado, salgado' }).map((o) => o.amount),
+      ).toEqual([15, 30, 65]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Castanha-de-caju, torrada, salgada' }).map(
+          (o) => o.amount,
+        ),
+      ).toEqual([15, 30, 65]);
+      expect(suggestHouseholdMeasures({ name: 'Morango, cru' }).map((o) => o.amount)).toEqual([
+        50, 100, 150,
+      ]);
+      expect(suggestHouseholdMeasures({ name: 'Kiwi, cru' }).map((o) => o.amount)).toEqual([
+        55, 75, 150,
+      ]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Pastel, de carne, frito' }).map((o) => o.amount),
+      ).toEqual([50, 95, 140]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Coxinha de frango, frita' }).map((o) => o.amount),
+      ).toEqual([50, 95, 140]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Salgadinho de milho assado sabor queijo' }).map(
+          (o) => o.amount,
+        ),
+      ).toEqual([25, 45, 75]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Chocolate, ao leite' }).map((o) => o.amount),
+      ).toEqual([25, 45, 90]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Barrinha Goiabinha Bauducco' }).map((o) => o.amount),
+      ).toEqual([22, 45, 60]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Açaí na tigela (com banana e granola)' }).map(
+          (o) => o.amount,
+        ),
+      ).toEqual([100, 250, 400]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Hambúrguer, bovino, grelhado' }).map((o) => o.amount),
+      ).toEqual([56, 90, 150]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Lingüiça, frango, grelhada' }).map((o) => o.amount),
+      ).toEqual([50, 100, 150]);
+      expect(
+        suggestHouseholdMeasures({ name: 'Queijo, parmesão, ralado, Teixeira' }).map(
+          (o) => o.amount,
+        ),
+      ).toEqual([20, 40, 60]);
+
+      const soda = suggestHouseholdMeasures({ name: 'Coca-Cola Sabor Original', category: 'Bebidas' });
+      expect(soda.every((o) => o.unit === 'ml')).toBe(true);
+      expect(soda.map((o) => o.amount)).toEqual([200, 269, 350, 600]);
+
+      const yopro = suggestHouseholdMeasures({
+        name: 'YoPRO Iogurte Líquido 15g — Sabor Morango',
+        unit: 'ml',
+      });
+      expect(yopro.every((o) => o.unit === 'ml')).toBe(true);
+      expect(yopro.map((o) => o.amount)).toEqual([200, 250, 300]);
+
+      const tea = suggestHouseholdMeasures({ name: 'Chá, erva-doce, infusão 5%' });
+      expect(tea.every((o) => o.unit === 'ml')).toBe(true);
+      expect(tea.map((o) => o.amount)).toEqual([50, 190, 250]);
+    });
+  });
+
+  describe('Guia contextual de medição (resolvePortionGuide)', () => {
+    it('entrega referências contextuais e nota Cru ↔ Cozido para arroz e carnes', () => {
+      const riceGuide = resolvePortionGuide({ name: 'Arroz, tipo 1, cozido' });
+      expect(riceGuide.profile).toBe('rice-puree');
+      expect(riceGuide.references.length).toBeGreaterThanOrEqual(3);
+      expect(riceGuide.references.some((ref) => /Punho fechado/i.test(ref.title))).toBe(true);
+      expect(riceGuide.cookingConversion).not.toBeNull();
+      expect(riceGuide.cookingConversion?.title).toMatch(/Cru/i);
+
+      const chickenGuide = resolvePortionGuide({ name: 'Frango, peito, sem pele, grelhado' });
+      expect(chickenGuide.profile).toBe('meat-fish');
+      expect(chickenGuide.references.some((ref) => /Palma da mão/i.test(ref.title))).toBe(true);
+      expect(chickenGuide.cookingConversion?.ratioText).toMatch(/100 g/i);
+    });
+
+    it('entrega guia específico sem nota de cocção para frutas, oleaginosas e bebidas', () => {
+      const nutsGuide = resolvePortionGuide({ name: 'Castanha-de-caju, torrada' });
+      expect(nutsGuide.profile).toBe('nuts-seeds');
+      expect(nutsGuide.cookingConversion).toBeNull();
+      expect(nutsGuide.references.every((ref) => ref.unit === 'g' && ref.amount > 0)).toBe(true);
+
+      const sodaGuide = resolvePortionGuide({ name: 'Coca-Cola Sabor Original', category: 'Bebidas' });
+      expect(sodaGuide.profile).toBe('can-bottle-drink');
+      expect(sodaGuide.references.every((ref) => ref.unit === 'ml')).toBe(true);
+      expect(UNIVERSAL_UTENSIL_REFERENCES.length).toBeGreaterThanOrEqual(8);
+    });
   });
 });

@@ -1,14 +1,15 @@
 import type { ComponentType } from 'react';
-import { TrendingUp, UserCircle2 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { isImmersiveSubRoutePath } from '@/app/routing/authInternalRoutes';
 import {
+  EvolutionNavIcon,
   ExerciseDumbbellIcon,
   HabitsHeartCheckIcon,
   HomeNavIcon,
   MealsPlateIcon,
+  ProfileNavIcon,
 } from '@/components/icons/NutryonIcons';
 import {
   DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS,
@@ -32,8 +33,8 @@ const BOTTOM_NAV_TAB_MAP: Record<BottomNavRouteId, BottomNavTabConfig> = {
   habits: { id: 'habits', to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
   exercises: { id: 'exercises', to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
   tracker: { id: 'tracker', to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
-  evolution: { id: 'evolution', to: '/evolucao', label: 'Evolução', icon: TrendingUp },
-  profile: { id: 'profile', to: '/perfil', label: 'Perfil', icon: UserCircle2 },
+  evolution: { id: 'evolution', to: '/evolucao', label: 'Evolução', icon: EvolutionNavIcon },
+  profile: { id: 'profile', to: '/perfil', label: 'Perfil', icon: ProfileNavIcon },
 };
 
 const PROFILE_RELATED_ROUTES = [
@@ -89,29 +90,31 @@ export function BottomNav() {
             <NavLink
               key={tab.to}
               to={tab.to}
+              aria-label={tab.label}
+              title={tab.label}
               className={({ isActive }) =>
                 `${styles.tab} ${isActive ? styles.tabActive : ''}`
               }
               onClick={() => triggerHaptic('light')}
             >
-              <Icon size={21} aria-hidden="true" />
-              <span className={styles.tabLabel}>{tab.label}</span>
+              <Icon size={23} aria-hidden="true" />
             </NavLink>
           );
         })}
 
         <NavLink
           to="/perfil"
+          aria-label="Perfil"
+          title="Perfil"
           className={({ isActive }) =>
             `${styles.tab} ${isActive || isProfileHubActive ? styles.tabActive : ''}`
           }
           onClick={() => triggerHaptic('light')}
         >
           <span className={styles.tabIconWrap} aria-hidden="true">
-            <UserCircle2 size={21} />
+            <ProfileNavIcon size={23} />
             {hasPendingSetup && <span className={styles.pendingDot} />}
           </span>
-          <span className={styles.tabLabel}>Perfil</span>
         </NavLink>
       </nav>
     </>

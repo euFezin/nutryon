@@ -25,12 +25,45 @@
   gap: 0.75rem;
 }
 
+.summaryHeadingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .summaryTitle {
   display: block;
   font-family: var(--font-display);
   font-size: 1.04rem;
   font-weight: 800;
   color: var(--color-text-primary);
+}
+
+.summarySubMeta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.summaryRewardRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.summaryRewardRow strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryCoinImg {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .summaryPct {
@@ -128,6 +161,10 @@
   border-color: var(--color-border-accent);
 }
 
+.medalCardDiamond {
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
 .medalCardLocked {
   opacity: 0.78;
 }
@@ -169,6 +206,10 @@
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--color-brand-primary);
+}
+
+.medalProgressFillDiamond {
+  background: linear-gradient(90deg, #38bdf8, #a78bfa, #e879f9);
 }
 
 .detailBody {
@@ -230,6 +271,12 @@
   color: #67e8f9;
 }
 
+.tierPill_diamond {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.24), rgba(56, 189, 248, 0.22));
+  border-color: rgba(196, 181, 253, 0.58);
+  color: #ddd6fe;
+}
+
 :global(html[data-theme='light']) .tierPill_bronze {
   color: #9a3412;
 }
@@ -244,6 +291,10 @@
 
 :global(html[data-theme='light']) .tierPill_platinum {
   color: #0e7490;
+}
+
+:global(html[data-theme='light']) .tierPill_diamond {
+  color: #5b21b6;
 }
 
 .detailCount {
@@ -316,6 +367,34 @@
 
 .tierDot_platinum {
   background: #67e8f9;
+}
+
+.tierDot_diamond {
+  background: linear-gradient(135deg, #38bdf8, #a78bfa, #f0abfc);
+}
+
+.tierCoinPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0.1rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background: rgba(245, 158, 11, 0.13);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme='light']) .tierCoinPill {
+  color: #b45309;
+}
+
+.tierCoinPill img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
 }
 
 .tierRowRight {

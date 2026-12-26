@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { BookmarkPlus, ChefHat, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChefHatDuotoneIcon } from '@/components/icons/NutryonIcons';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import type { FavoriteFoodService } from '@/application/FavoriteFoodService';
 import { SavedMealError, SavedMealService } from '@/application/SavedMealService';
@@ -272,7 +273,7 @@ export function SavedMealsSection({
                   setRecipeModalOpen(true);
                 }}
               >
-                <ChefHat size={15} aria-hidden="true" />
+                <ChefHatDuotoneIcon size={17} />
                 Criar uma receita
               </Button>
             )}

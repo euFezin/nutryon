@@ -222,6 +222,8 @@ export interface CalculateNutryCoinsInput {
   waterGoalMl?: number | null;
   habitGoals?: HabitReferenceGoals | null;
   equippedFlameTier?: SelectableStreakFlameTier | null;
+  /** Bônus determinístico acumulado pelos graus de medalhas conquistados (v1.36.0). */
+  medalBonusCoins?: number;
 }
 
 export interface NutryCoinsBreakdown {
@@ -234,6 +236,7 @@ export interface NutryCoinsBreakdown {
   goalMultiplier: number;
   mealCoins: number;
   goalCoins: number;
+  medalCoins: number;
   totalCoins: number;
 }
 
@@ -300,7 +303,11 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
   const goalMultiplier = passiveBonus?.goalMultiplier ?? 1;
   const mealCoins = Math.round(mealSlotsCompleted * MEAL_SLOT_REWARD_COINS * mealMultiplier);
   const goalCoins = Math.round(totalGoalCompletions * DAILY_GOAL_REWARD_COINS * goalMultiplier);
-  const totalCoins = mealCoins + goalCoins;
+  const medalCoins =
+    typeof input.medalBonusCoins === 'number' && Number.isFinite(input.medalBonusCoins)
+      ? Math.max(0, Math.floor(input.medalBonusCoins))
+      : 0;
+  const totalCoins = mealCoins + goalCoins + medalCoins;
 
   return {
     mealSlotsCompleted,
@@ -312,6 +319,7 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
     goalMultiplier,
     mealCoins,
     goalCoins,
+    medalCoins,
     totalCoins,
   };
 }

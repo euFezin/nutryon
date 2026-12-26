@@ -31,7 +31,7 @@ const SOLID_FORM_EXCLUSIONS: readonly RegExp[] = [
   /\bpicole\b/,
   /\bgelatina\b/,
   /\bfolhas?\b/,
-  /\bervas?\b/,
+  /\bervas?\b(?!\s*-?\s*(doce|cidreira|mate))/,
   /\bgraos?\b/,
   /\btorrad[oa]s?\b/,
   /\bmoid[oa]s?\b/,
@@ -50,23 +50,27 @@ const SOLID_FORM_EXCLUSIONS: readonly RegExp[] = [
   /\bparmesao\b/,
   /\bnata\b/,
   /\bao leite\b/,
-  /^(bolo|pao|biscoito|bolacha|chocolate|bombom|torta|pudim|mousse|brigadeiro|beijinho|arroz|mingau|bala|wafer|cookie|panetone|barra|doce|creme|molho|sobremesa|cereal|aveia|granola|farinha)\b/,
+  /\b(pipoca|salgadinho|chips|amendoim|castanha|amendoa|nozes|noz|pastel|coxinha|esfiha|esfirra|sanduiche|hamburguer|pizza|macarrao|feijao|batata|carne|frango|peixe)\b/,
+  /^(bolo|pao|biscoito|bolacha|chocolate|bombom|torta|pudim|mousse|brigadeiro|beijinho|arroz|mingau|bala|wafer|cookie|panetone|barra|doce|creme|molho|sobremesa|cereal|aveia|granola|farinha|acai|whey)\b/,
 ];
 
 /**
- * Termos líquidos usuais em bebidas e preparações líquidas nas bases TACO e TBCA/USP.
+ * Termos líquidos usuais em bebidas e preparações líquidas nas bases TACO, TBCA, IA e TNIB.
  */
 const LIQUID_NAME_PATTERNS: readonly RegExp[] = [
   /\bsucos?\b/,
   /\bleite\b/,
   /\bcafe\b/,
   /\bcha\b/,
+  /\binfusao\b/,
   /\brefrigerantes?\b/,
+  /\brefresco\b/,
   /\bagua de coco\b/,
   /\bagua mineral\b/,
   /\bagua com gas\b/,
   /\bagua tonica\b/,
   /\bbebida lactea\b/,
+  /\bbebida proteica\b/,
   /\bbebida vegetal\b/,
   /\bbebida a base de\b/,
   /\bnectar\b/,
@@ -75,13 +79,19 @@ const LIQUID_NAME_PATTERNS: readonly RegExp[] = [
   /\bachocolatado liquido\b/,
   /\bachocolatado pronto\b/,
   /\bcerveja\b/,
+  /\bchopp\b/,
   /\bvinho\b/,
+  /\bespumante\b/,
   /\bisotonico\b/,
   /\benergetico\b/,
   /\bkombucha\b/,
   /\bkefir\b/,
-  /\bvitamina de\b/,
-  /\bmilkshake\b/,
+  /\bvitamina\b/,
+  /\bsmoothie\b/,
+  /\bmilk\s*shake\b/,
+  /\bcappuccino\b/,
+  /\be[xs]presso\b/,
+  /\b(coca[\s-]*cola|fanta|sprite|pepsi|schweppes|red bull|monster|h2oh|yakult|chamyto|toddynho)\b/,
 ];
 
 /**
