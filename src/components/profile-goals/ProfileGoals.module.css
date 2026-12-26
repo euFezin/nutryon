@@ -452,22 +452,6 @@
   color: var(--color-text-muted);
 }
 
-:global(html[data-ui-mode='simplified']) .blockCard,
-:global(html[data-ui-mode='simplified']) .summaryCard,
-:global(html[data-ui-mode='simplified']) .accordionCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
-}
-
-:global(html[data-ui-mode='simplified']) .choiceBtn,
-:global(html[data-ui-mode='simplified']) .activityBtn,
-:global(html[data-ui-mode='simplified']) .freqPill,
-:global(html[data-ui-mode='simplified']) .macroItem,
-:global(html[data-ui-mode='simplified']) .detailBox {
-  background: var(--semantic-goals-inner-bg);
-  border-color: var(--semantic-goals-inner-border);
-}
-
 @media (max-width: 640px) {
   .gridTwo,
   .goalGrid,

@@ -692,7 +692,16 @@ export function LogExerciseModal({
   const isOfficialSource = isEditing
     ? editingEntry?.source === 'compendium_2024'
     : selectedActivity?.kind === 'compendium';
-  const intensityTheme = INTENSITY_THEME[intensity];
+  const intensityTheme =
+    isSimplifiedActive && intensity === 'moderate'
+      ? {
+          glowRgb: '249, 115, 22',
+          accent: '#f97316',
+          btnBg: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+          btnColor: '#ffffff',
+          btnShadow: 'rgba(249, 115, 22, 0.3)',
+        }
+      : INTENSITY_THEME[intensity];
 
   const ringRadius = 46;
   const ringCircumference = 2 * Math.PI * ringRadius;

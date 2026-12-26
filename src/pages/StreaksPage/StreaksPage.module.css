@@ -544,18 +544,6 @@
   flex: 1;
 }
 
-:global(html[data-ui-mode='simplified']) .colorsCard,
-:global(html[data-ui-mode='simplified']) .shieldsCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
-}
-
-:global(html[data-ui-mode='simplified']) .flameTile,
-:global(html[data-ui-mode='simplified']) .presetBtn {
-  background: var(--semantic-goals-inner-bg);
-  border-color: var(--semantic-goals-inner-border);
-}
-
 .sectionHeader {
   display: flex;
   flex-direction: column;
@@ -579,6 +567,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+@media (max-width: 380px) {
+  .flamesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .flameTile {

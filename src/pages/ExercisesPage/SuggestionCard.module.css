@@ -62,7 +62,7 @@
 }
 
 .goalBtn:hover {
-  border-color: rgba(34, 197, 94, 0.5);
+  border-color: var(--color-border-accent);
   color: var(--color-text-primary);
 }
 
@@ -89,11 +89,29 @@
   );
 }
 
+:global(html[data-ui-mode='simplified']) .heroGlow {
+  background: radial-gradient(
+    ellipse 62% 85% at 15% 45%,
+    rgba(249, 115, 22, var(--glow-opacity-mid, 0.16)) 0%,
+    rgba(234, 88, 12, 0.05) 55%,
+    transparent 82%
+  );
+}
+
 :global(html[data-theme='light']) .heroGlow {
   background: radial-gradient(
     ellipse 62% 85% at 15% 45%,
     rgba(16, 185, 129, 0.08) 0%,
     rgba(16, 185, 129, 0.03) 55%,
+    transparent 82%
+  );
+}
+
+:global(html[data-theme='light'][data-ui-mode='simplified']) .heroGlow {
+  background: radial-gradient(
+    ellipse 62% 85% at 15% 45%,
+    rgba(249, 115, 22, 0.09) 0%,
+    rgba(234, 88, 12, 0.03) 55%,
     transparent 82%
   );
 }
@@ -142,8 +160,8 @@
   padding: 0.48rem 1.05rem;
   border-radius: 0.65rem;
   border: none;
-  background: #20bd7d;
-  color: #ffffff;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
   font-family: var(--font-display);
   font-size: 0.86rem;
   font-weight: 700;
@@ -153,11 +171,11 @@
   gap: 0.38rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  transition: filter var(--transition-fast), transform var(--transition-fast);
 }
 
 .ctaBtn:hover {
-  background: #1aa86f;
+  filter: brightness(1.06);
 }
 
 .ctaBtn:active {
@@ -196,7 +214,7 @@
 .goalFill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: #20bd7d;
+  background: var(--color-brand-primary);
   transition: width 220ms ease;
 }
 

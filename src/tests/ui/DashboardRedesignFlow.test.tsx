@@ -235,7 +235,10 @@ describe('Dashboard Redesign (v1.15.0 — Etapas 1 e 2)', () => {
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = (query: string) =>
       ({
-        matches: query.includes('max-width: 768px') || query.includes('max-width: 1023px'),
+        matches:
+          query.includes('max-width: 767px') ||
+          query.includes('max-width: 768px') ||
+          query.includes('max-width: 1023px'),
         media: query,
         onchange: null,
         addEventListener: () => undefined,

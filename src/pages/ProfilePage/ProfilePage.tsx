@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   Award,
   BarChart3,
+  ChevronDown,
   ChevronRight,
   Database,
   Gauge,
   LogOut,
   Settings,
+  SlidersHorizontal,
   Target,
   TrendingUp,
   User,
@@ -32,7 +34,7 @@ import styles from './ProfilePage.module.css';
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
-  const { selectedVixAvatarId } = useUiPreferences();
+  const { selectedVixAvatarId, isSimplifiedActive } = useUiPreferences();
   const repositories = useRepositories();
   const navigate = useNavigate();
   const [speechContext, setSpeechContext] = useState<VixSpeechContext>({
@@ -40,6 +42,7 @@ export function ProfilePage() {
   });
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const activeAvatar = getVixAvatarById(selectedVixAvatarId);
   const firstName = user?.name.trim().split(/\s+/)[0] ?? 'Atleta';
@@ -191,21 +194,25 @@ export function ProfilePage() {
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>
 
-            <Link to="/scores" className={styles.moreRow}>
-              <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                <Gauge size={18} />
-              </span>
-              <strong className={styles.moreTitle}>Scores</strong>
-              <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
-            </Link>
+            {!isSimplifiedActive && (
+              <>
+                <Link to="/scores" className={styles.moreRow}>
+                  <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                    <Gauge size={18} />
+                  </span>
+                  <strong className={styles.moreTitle}>Scores</strong>
+                  <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+                </Link>
 
-            <Link to="/calculadora" className={styles.moreRow}>
-              <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
-                <Target size={18} />
-              </span>
-              <strong className={styles.moreTitle}>Metas Nutricionais</strong>
-              <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
-            </Link>
+                <Link to="/calculadora" className={styles.moreRow}>
+                  <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                    <Target size={18} />
+                  </span>
+                  <strong className={styles.moreTitle}>Metas Nutricionais</strong>
+                  <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+                </Link>
+              </>
+            )}
 
             <Link to="/configuracoes" className={styles.moreRow}>
               <span className={`${styles.moreIcon} ${styles.moreIconMuted}`} aria-hidden="true">
@@ -226,6 +233,47 @@ export function ProfilePage() {
               <strong className={styles.moreTitle}>Backup e dados</strong>
               <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
             </button>
+
+            {isSimplifiedActive && (
+              <>
+                <button
+                  type="button"
+                  className={styles.moreRow}
+                  aria-expanded={advancedOpen}
+                  onClick={() => setAdvancedOpen((prev) => !prev)}
+                >
+                  <span className={`${styles.moreIcon} ${styles.moreIconMuted}`} aria-hidden="true">
+                    <SlidersHorizontal size={18} />
+                  </span>
+                  <strong className={styles.moreTitle}>Opções avançadas</strong>
+                  <ChevronDown
+                    size={16}
+                    className={`${styles.navChevron} ${advancedOpen ? styles.navChevronRotated : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {advancedOpen && (
+                  <div className={styles.advancedSubRows}>
+                    <Link to="/scores" className={styles.moreRow}>
+                      <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                        <Gauge size={18} />
+                      </span>
+                      <strong className={styles.moreTitle}>Scores</strong>
+                      <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+                    </Link>
+
+                    <Link to="/calculadora" className={styles.moreRow}>
+                      <span className={`${styles.moreIcon} ${styles.moreIconEmerald}`} aria-hidden="true">
+                        <Target size={18} />
+                      </span>
+                      <strong className={styles.moreTitle}>Metas Nutricionais</strong>
+                      <ChevronRight size={16} className={styles.navChevron} aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
+              </>
+            )}
 
             <button
               type="button"

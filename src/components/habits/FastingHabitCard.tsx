@@ -49,12 +49,14 @@ function formatHistoryDate(iso: string): string {
 
 const FastingClockPanel = memo(function FastingClockPanel({
   activeSession,
+  simplifiedMode = false,
   saving,
   onEdit,
   onFinish,
   onCancel,
 }: {
   activeSession: ActiveFastingSession;
+  simplifiedMode?: boolean;
   saving: boolean;
   onEdit: () => void;
   onFinish: () => void;
@@ -74,6 +76,12 @@ const FastingClockPanel = memo(function FastingClockPanel({
     () => computeActiveFastProgress(activeSession.startedAtIso, activeSession.targetHours, nowMs),
     [activeSession.startedAtIso, activeSession.targetHours, nowMs],
   );
+
+  const phaseAccent =
+    simplifiedMode &&
+    (progress.phase.id === 'stabilization' || progress.phase.id === 'lipolysis')
+      ? 'var(--color-brand-primary)'
+      : progress.phase.accentColor;
 
   const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -98,7 +106,7 @@ const FastingClockPanel = memo(function FastingClockPanel({
               cy={50}
               r={ringRadius}
               className={styles.ringProgress}
-              stroke={progress.isScheduled ? '#38bdf8' : progress.phase.accentColor}
+              stroke={progress.isScheduled ? '#38bdf8' : phaseAccent}
               strokeDasharray={ringCircumference}
               strokeDashoffset={ringCircumference * (1 - pctRatio)}
               transform="rotate(-90 50 50)"
@@ -134,7 +142,7 @@ const FastingClockPanel = memo(function FastingClockPanel({
         {!progress.isScheduled && (
           <span
             className={styles.phasePill}
-            style={{ borderColor: progress.phase.accentColor, color: progress.phase.accentColor }}
+            style={{ borderColor: phaseAccent, color: phaseAccent }}
           >
             <Flame size={12} aria-hidden="true" />
             <span>{progress.phase.label}</span>
@@ -246,6 +254,7 @@ export function FastingHabitCard({
       {activeSession ? (
         <FastingClockPanel
           activeSession={activeSession}
+          simplifiedMode={simplifiedMode}
           saving={saving}
           onEdit={() => navigate('/jejum/configurar?mode=edit')}
           onFinish={() => void handleFinishFast()}

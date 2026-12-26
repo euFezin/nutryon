@@ -16,7 +16,7 @@ function mockMobileViewport() {
     writable: true,
     configurable: true,
     value: vi.fn((query: string) => ({
-      matches: /max-width:\s*(820|768)px/.test(query),
+      matches: /max-width:\s*(820|768|767)px/.test(query),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -198,10 +198,10 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     fireEvent.click(screen.getByRole('button', { name: /Aumentar 5 minutos de sono/i }));
     expect(await screen.findByText('7h 35min')).toBeInTheDocument();
 
-    // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro, Score de Nutrição no topo e itens sem linha P/C/G
+    // Navega para Refeições (/rastreador) no Modo Simplificado: resumo 1-macro, sem Score de Nutrição e itens sem linha P/C/G
     fireEvent.click(within(bottomNav).getByRole('link', { name: /^Refeições$/i }));
     expect(await screen.findByText(/Resumo do Dia/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Score de Nutrição/i })).toHaveAttribute('href', '/scores');
+    expect(screen.queryByRole('link', { name: /Score de Nutrição/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Refeições de Hoje/i })).toBeInTheDocument();
     expect(screen.getByText(/Carboidratos:/i)).toBeInTheDocument();
     expect(screen.queryByText(/P: .* · C: .* · G:/i)).not.toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
     expect(within(restoredNav).queryByRole('link', { name: /^Refeições$/i })).not.toBeInTheDocument();
   });
 
-  it('Desktop (> 768px): mantém sempre a interface padrão e oculta seletor de Modo Simplificado em Configurações', async () => {
+  it('Desktop (> 767px): libera Modo Simplificado em Configurações e oculta Barra de navegação mobile', async () => {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       configurable: true,
@@ -260,18 +260,24 @@ describe('Modo Simplificado (v1.17.0): Dashboard, BottomNav 4 abas e Configuraç
       </PersistenceProvider>,
     );
 
-    // Mesmo com preferência 'simplified' salva, desktop exibe sempre a Dashboard padrão
+    // No desktop com preferência 'simplified', data-ui-mode="simplified" fica ativo
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
-    expect(document.documentElement.dataset.uiMode).toBeUndefined();
+    await waitFor(() => {
+      expect(document.documentElement.dataset.uiMode).toBe('simplified');
+    });
 
     // Desktop não exibe Menu da conta e navega para Configurações via Perfil
     expect(screen.queryByRole('button', { name: /Menu da conta/i })).not.toBeInTheDocument();
 
-    // Em Configurações no desktop, o seletor de Modo Simplificado fica oculto
+    // Em Configurações no desktop, Modo Simplificado está disponível e Barra de navegação fica oculta
     fireEvent.click(screen.getByRole('link', { name: /^Perfil$/i }));
     fireEvent.click(await screen.findByRole('link', { name: /Configurações/i }));
     expect(await screen.findByRole('heading', { name: /Preferências do App/i })).toBeInTheDocument();
-    expect(screen.queryByRole('switch', { name: /^Modo Simplificado$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /^Modo Simplificado$/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.queryByRole('button', { name: /Barra de navegação/i })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('switch', { name: /Porções Caseiras/i }),
     ).not.toBeInTheDocument();

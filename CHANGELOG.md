@@ -4,6 +4,32 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.35.0] - 2026-12-25 — Auditoria Completa de UI/UX, Coesão do Modo Simplificado e Navegação Tablet/Desktop
+
+### Adicionado
+- **Modo Simplificado em Tablet e Desktop + Evolução Funcional (`UiPreferencesProvider.tsx`, `SettingsPage.tsx`, `ExercisesPage.tsx`, `ProfilePage.tsx`, `SimplifiedTrackerView.tsx`):**
+  - Liberado o seletor **Modo Simplificado** também acima de `767px` (ocultando a opção **Barra de navegação** onde a barra móvel não existe).
+  - Adicionado card **"Treinei hoje"** em `/exercicios` (1 toque por categoria: `Caminhada`, `Musculação`, `Corrida`, `Bicicleta`, `Em casa`) e botão **"Repetir ontem"** no topo das refeições em `SimplifiedTrackerView`.
+  - Agrupados itens avançados (`Scores`, `Metas Nutricionais`) em seção expansível **"Opções avançadas"** no `/perfil` simplificado e ocultado o card de Score em `/rastreador` e `/exercicios` no Modo Simplificado (preservando `SimplifiedDashboardView`).
+- **Layout Tablet (`768px–1023px`) e Desktop (`>= 1024px`):**
+  - Substituído o menu suspenso/drawer de tablet por uma **Navbar horizontal compacta** em linha única com todos os links principais + ícone `TrendingUp` em `Evolução` e uma única instância persistente e proporcional de `UnifiedStatusPill`.
+  - Adicionadas grades em 2 colunas no tablet para `/rastreador`, `/habitos` simplificado, `/exercicios` e `/scores`, largura intermediária confortável na Landing mobile/tablet e limite máximo legível (`860px` / `1080px`) para listas no desktop.
+- **Retorno Seguro Unificado (`useSafeBack.ts`, `authInternalRoutes.ts`):**
+  - Criado o hook `useSafeBack(fallback)` e aplicado ao botão `×` em todas as subtelas imersivas (`Scores`, `Medalhas`, `Meu VIX`, `Editar Perfil`, `Configurações`, `Streaks`, `Metas`, `Evolução` e `Jejum`), além de unificar `isImmersiveSubRoutePath` entre `App.tsx` e `BottomNav.tsx`.
+
+### Alterado / Corrigido
+- **Padronização de Cards e Eliminação de Verdes Residuais no Modo Simplificado (`tokens.css`, `layout.css`, `SimplifiedHabitsView.module.css`, `SimplifiedDashboardView.module.css`, `AddFoodModal.module.css`, `DailyWeeklySummaryModal.module.css`, `LogExerciseModal.tsx`, `ScoresPage.tsx`, `FastingDetailPage.tsx`, `FastingHabitCard.tsx` e demais módulos CSS):**
+  - Removidas as tinturas coloridas (`--semantic-*-bg`) em 11 módulos CSS do Modo Simplificado, padronizando a superfície dos cards em ambos os temas (Escuro e Claro).
+  - Eliminados verdes residuais em CTAs, glows, anéis de foco, intensidades, gráficos, barra do banner de resumo diário e telas de jejum no Modo Simplificado (mantendo a marca `BrandLogo` em verde).
+  - Melhorado o contraste no Tema Claro para botões desabilitados de estoque/saldo na `/loja`, botões **Desfazer** em `/habitos` e pill de gasto estimado em `/rastreador`.
+- **Correção de Quebras de Layout, Alinhamento e Bug `[🪙 —]` (`useCurrentStreak.ts`, `useNutryCoins.ts`, `NutryonIcons.tsx`, `reset.css`, `Card.module.css`, `FastingPage.module.css`, `AddFoodModal.module.css`):**
+  - Corrigido o bug que escondia a chama de Streak e deixava `[🪙 —]` na barra superior ao redimensionar ou remontar no `/dashboard` (adicionado cache por usuário + fallback automático de leitura).
+  - Padronizados os ícones de navegação (`HomeNavIcon`, `HabitsHeartCheckIcon`) em traço consistente (`strokeWidth="1.9"`), corrigindo o check invisível de Hábitos em abas ativas.
+  - Blindados inputs nativos (`time`, `date`, `datetime-local`), `select`, `.summaryRow`, `.carouselDot` (48px no Simplificado), grids `minmax(0, 1fr)` e corrigido o alinhamento lateral da lista de alimentos no `AddFoodModal` simplificado.
+- **Onboarding, Toasts, Cópias e Limpeza (`LandingPage.tsx`, `LoginPage.tsx`, `OnboardingPage.tsx`, `VerticalWheelPicker.module.css`, `WeightTrendChart.tsx`, `ToastViewport.module.css`):**
+  - Redirecionado CTA principal de criação de conta na Landing/Navbar para `/onboarding`, removidos `<main>` aninhados em `/login` e `/onboarding`, atualizado preview do Modo Simplificado no Onboarding para laranja e ajustado `ToastViewport` em rotas imersivas.
+  - Removidos código CSS morto de `FastingHabitCard.module.css` e componentes órfãos não utilizados (`AccountMenu`, `FoodDatabasePage`).
+
 ## [1.34.0] - 2026-12-25 — Scores Compactos no Topo, Onboarding do Jejum, Banner no Painel, Atalhos de Rotina e Otimizações Android PWA
 
 ### Adicionado

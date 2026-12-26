@@ -59,7 +59,7 @@ export function LoginPage() {
           </Link>
         </header>
 
-        <main className={styles.loginCenterStage}>
+        <section className={styles.loginCenterStage} aria-label="Formulário de login">
           <div className={styles.header}>
             <BrandLogo size="lg" />
             <h1 className={styles.title}>Entrar no Nutryon</h1>
@@ -147,7 +147,7 @@ export function LoginPage() {
               Saiba mais
             </Link>
           </p>
-        </main>
+        </section>
       </div>
     </div>
   );

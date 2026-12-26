@@ -644,7 +644,7 @@ export function OnboardingPage() {
           </header>
         )}
 
-        <main className={styles.mainStage}>
+        <div className={styles.mainStage}>
           {isQuestionStep && (
             <div key={`prompt-${currentStepId}`} className={styles.vixPromptRow}>
               <div className={styles.vixQuestionAvatarWrap}>
@@ -1137,7 +1137,10 @@ export function OnboardingPage() {
                     }`}
                     onClick={() => setExperienceMode('simplified')}
                   >
-                    <div className={styles.mockupFrame} aria-hidden="true">
+                    <div
+                      className={`${styles.mockupFrame} ${styles.mockupFrameSimplified}`}
+                      aria-hidden="true"
+                    >
                       <div className={styles.mockupHeader}>
                         <span className={styles.mockupDotLine} />
                         <span className={styles.mockupPill} />
@@ -1330,8 +1333,8 @@ export function OnboardingPage() {
               <div className={styles.resultStage}>
                 <div className={styles.resultContent}>
                   <h1 className={styles.resultHeading}>
-                    Beba {waterGlassCount} {waterGlassCount === 1 ? 'copo' : 'copos'} por dia para
-                    manter a energia e o foco.
+                    Beba cerca de {waterGlassCount} {waterGlassCount === 1 ? 'copo' : 'copos'} por
+                    dia para manter a energia e o foco.
                   </h1>
 
                   <div className={styles.resultHeroValueRow}>
@@ -1343,7 +1346,7 @@ export function OnboardingPage() {
 
                   <div
                     className={styles.waterGlassesGrid}
-                    aria-label={`${waterGlassCount} copos de água de 250 ml`}
+                    aria-label={`${waterGlassCount} copos diários equivalentes a ${waterGoalMl.toLocaleString('pt-BR')} ml`}
                   >
                     {Array.from({ length: Math.min(waterGlassCount, 16) }, (_, idx) => (
                       <div key={idx} className={styles.waterGlassItem}>
@@ -1355,7 +1358,7 @@ export function OnboardingPage() {
               </div>
             )}
           </div>
-        </main>
+        </div>
 
         {currentStepId !== 'personalizing' && (
           <footer className={styles.footerActions}>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Clock, Flame, Pencil, Square, X } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import {
   cancelFastingSessionState,
@@ -11,6 +11,7 @@ import {
   formatFastingClock,
   getFastingProtocolMeta,
 } from '@/domain/habits/intermittentFasting';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './FastingPage.module.css';
 
@@ -39,8 +40,8 @@ function formatDateTimeDisplay(ms: number): string {
 
 export function FastingDetailPage() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { fastingState, updateUiPreferences } = useUiPreferences();
+  const handleExit = useSafeBack('/dashboard');
+  const { fastingState, isSimplifiedActive, updateUiPreferences } = useUiPreferences();
 
   const state = fastingState ?? createDefaultFastingState();
   const activeSession = state.activeSession;
@@ -56,14 +57,6 @@ export function FastingDetailPage() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [activeSession]);
-
-  function handleExit() {
-    if (location.key !== 'default') {
-      navigate(-1);
-    } else {
-      navigate('/dashboard');
-    }
-  }
 
   const progress = useMemo(() => {
     if (!activeSession) return null;
@@ -102,6 +95,12 @@ export function FastingDetailPage() {
   }
 
   const protoMeta = activeSession ? getFastingProtocolMeta(activeSession.protocolId) : null;
+  const phaseAccent =
+    progress &&
+    isSimplifiedActive &&
+    (progress.phase.id === 'stabilization' || progress.phase.id === 'lipolysis')
+      ? 'var(--color-brand-primary)'
+      : (progress?.phase.accentColor ?? 'var(--color-brand-primary)');
   const ringRadius = 70;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const pctRatio = progress ? Math.max(0, Math.min(100, progress.progressPct)) / 100 : 0;
@@ -159,7 +158,7 @@ export function FastingDetailPage() {
                       cy={85}
                       r={ringRadius}
                       className={styles.chronoProgress}
-                      stroke={progress.isScheduled ? '#38bdf8' : progress.phase.accentColor}
+                      stroke={progress.isScheduled ? '#38bdf8' : phaseAccent}
                       strokeDasharray={ringCircumference}
                       strokeDashoffset={ringCircumference * (1 - pctRatio)}
                       transform="rotate(-90 85 85)"
@@ -192,8 +191,8 @@ export function FastingDetailPage() {
                   <span
                     className={styles.phaseBadge}
                     style={{
-                      borderColor: progress.phase.accentColor,
-                      color: progress.phase.accentColor,
+                      borderColor: phaseAccent,
+                      color: phaseAccent,
                     }}
                   >
                     <Flame size={14} aria-hidden="true" />

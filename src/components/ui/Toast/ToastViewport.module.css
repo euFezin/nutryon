@@ -38,7 +38,7 @@
 }
 
 .success {
-  border-color: rgba(52, 211, 153, 0.42);
+  border-color: var(--color-border-accent);
 }
 
 .success .icon {
@@ -95,7 +95,7 @@
 }
 
 .actionBtn:hover {
-  background: rgba(16, 185, 129, 0.28);
+  filter: brightness(1.12);
 }
 
 .closeBtn {
@@ -128,7 +128,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .viewport {
     left: 50%;
     right: auto;
@@ -140,6 +140,14 @@
     width: calc(100vw - 1.5rem);
     max-width: 420px;
     align-items: center;
+  }
+
+  .viewport[data-bottom-offset='edge'] {
+    bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+  }
+
+  .viewport[data-bottom-offset='bar'] {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   .toast {

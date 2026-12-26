@@ -3,9 +3,9 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 5px 15px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: var(--surface-pill-glass);
   backdrop-filter: blur(14px);
@@ -24,18 +24,18 @@
 }
 
 .unifiedPillExpanded {
-  min-height: 46px;
-  padding: 5px 15px;
+  min-height: 40px;
+  padding: 4px 13px;
 }
 
 .streakSegment,
 .coinSegment {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 16.5px;
+  gap: 5px;
+  font-size: 14.5px;
   line-height: 1;
-  padding: 4px 2px;
+  padding: 2px 1px;
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-pill);
@@ -63,8 +63,8 @@
 }
 
 .segmentImg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -93,7 +93,7 @@
 
 .pillDivider {
   width: 1px;
-  height: 22px;
+  height: 18px;
   background: rgba(148, 163, 184, 0.26);
   flex-shrink: 0;
 }

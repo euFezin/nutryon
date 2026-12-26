@@ -340,7 +340,7 @@
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 9px;
-  background: rgba(16, 185, 129, 0.16);
+  background: var(--color-brand-soft);
   color: var(--color-brand-accent-text);
   display: inline-flex;
   align-items: center;

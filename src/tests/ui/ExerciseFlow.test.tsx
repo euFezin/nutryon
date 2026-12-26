@@ -346,7 +346,7 @@ describe('Fluxo completo de Exercícios (/exercicios, Dashboard e /evolucao?tab=
       writable: true,
       configurable: true,
       value: vi.fn((query: string) => ({
-        matches: query.includes('max-width: 768px'),
+        matches: query.includes('max-width: 767px') || query.includes('max-width: 768px'),
         media: query,
         onchange: null,
         addEventListener: vi.fn(),

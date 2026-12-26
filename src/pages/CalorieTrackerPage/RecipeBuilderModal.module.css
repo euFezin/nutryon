@@ -165,8 +165,8 @@
   min-height: 3rem !important;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(52, 211, 153, 0.38);
-  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid var(--color-border-accent);
+  background: var(--color-brand-soft);
   color: var(--color-brand-primary);
   display: inline-flex;
   align-items: center;
@@ -180,8 +180,8 @@
 }
 
 .yieldCircleBtn:hover:not(:disabled) {
-  background: rgba(16, 185, 129, 0.22);
-  border-color: rgba(52, 211, 153, 0.65);
+  filter: brightness(1.08);
+  border-color: var(--color-brand-primary);
 }
 
 .yieldCircleBtn:disabled {
@@ -625,7 +625,7 @@
 }
 
 .barFillProtein {
-  background: #22c55e;
+  background: var(--color-macro-protein);
 }
 
 .barFillCarbs {

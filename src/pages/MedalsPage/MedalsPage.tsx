@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
@@ -17,6 +16,7 @@ import {
   type MedalCategory,
 } from '@/domain/medals/medalsCatalog';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import type {
   CustomFood,
   DailyHabitRecord,
@@ -39,7 +39,7 @@ const FILTER_TABS: ReadonlyArray<{ id: FilterTab; label: string }> = [
 
 export function MedalsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
   const repositories = useRepositories();
   const uiPreferences = useUiPreferences();
   const today = toLocalISODate();
@@ -180,7 +180,7 @@ export function MedalsPage() {
         <InternalPageHeader
           title="Medalhas"
           hideStatusPill
-          onExit={() => navigate('/perfil')}
+          onExit={handleExit}
           exitLabel="Fechar medalhas"
         />
 

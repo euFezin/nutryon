@@ -19,9 +19,14 @@ const MAX_VISIBLE_TOASTS = 2;
 export interface ToastProviderProps {
   children: ReactNode;
   toastDuration?: ToastDuration;
+  bottomOffsetMode?: 'nav' | 'bar' | 'edge';
 }
 
-export function ToastProvider({ children, toastDuration = '2s' }: ToastProviderProps) {
+export function ToastProvider({
+  children,
+  toastDuration = '2s',
+  bottomOffsetMode = 'nav',
+}: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [activeDuration, setActiveDuration] = useState<ToastDuration>(toastDuration);
   const activeDurationRef = useRef<ToastDuration>(activeDuration);
@@ -111,7 +116,11 @@ export function ToastProvider({ children, toastDuration = '2s' }: ToastProviderP
     <ToastContext.Provider value={value}>
       {children}
       {toasts.length > 0 && (
-        <div className={styles.viewport} aria-label="Notificações">
+        <div
+          className={styles.viewport}
+          data-bottom-offset={bottomOffsetMode}
+          aria-label="Notificações"
+        >
           {toasts.map((toast) => {
             const Icon =
               toast.tone === 'error' || toast.tone === 'warning'

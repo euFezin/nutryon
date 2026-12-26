@@ -125,7 +125,7 @@
 }
 
 .medalCardUnlocked {
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: var(--color-border-accent);
 }
 
 .medalCardLocked {

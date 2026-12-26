@@ -10,7 +10,15 @@ import { useLocalDate } from './useLocalDate';
 export const STREAK_EVALUATED_EVENT = 'nutryon:streak-evaluated';
 export const STREAK_REFRESH_EVENT = 'nutryon:streak-refresh';
 
-export function notifyStreakEvaluated(summary: DailyStreakSummary | null | undefined): void {
+const streakCacheByUser = new Map<string, DailyStreakSummary>();
+
+export function notifyStreakEvaluated(
+  summary: DailyStreakSummary | null | undefined,
+  userId?: string,
+): void {
+  if (summary && userId) {
+    streakCacheByUser.set(userId, summary);
+  }
   if (typeof window !== 'undefined' && summary) {
     window.dispatchEvent(new CustomEvent(STREAK_EVALUATED_EVENT, { detail: summary }));
   }
@@ -37,7 +45,9 @@ export function useCurrentStreak({
   const repositories = useRepositories();
   const today = useLocalDate();
   const location = useLocation();
-  const [summary, setSummary] = useState<DailyStreakSummary | null>(null);
+  const [summary, setSummary] = useState<DailyStreakSummary | null>(() =>
+    user ? (streakCacheByUser.get(user.id) ?? null) : null,
+  );
   const [localRefreshTick, setLocalRefreshTick] = useState(0);
 
   const streakService = useMemo(
@@ -50,15 +60,29 @@ export function useCurrentStreak({
     [repositories.dailyHabits, repositories.mealLogs, repositories.preferences],
   );
 
+  // Sincroniza cache quando o usuário muda (evita exibir dado de outra conta ou vazio após remount)
+  useEffect(() => {
+    if (!user) {
+      setSummary(null);
+      return;
+    }
+    const cached = streakCacheByUser.get(user.id);
+    if (cached) {
+      setSummary(cached);
+    }
+  }, [user]);
+
   // No Painel (/dashboard), o DashboardPage calcula o streak em O(1) e publica via STREAK_EVALUATED_EVENT
   const drivenByDashboard = location.pathname === '/dashboard';
   const shouldFetch = enabled && overrideSummary === undefined && Boolean(user) && !drivenByDashboard;
 
   useEffect(() => {
     if (!enabled || overrideSummary !== undefined || !user) return;
+    const activeUserId = user.id;
     const handleEvaluated = (event: Event) => {
       const detail = (event as CustomEvent<DailyStreakSummary | undefined>).detail;
       if (detail) {
+        streakCacheByUser.set(activeUserId, detail);
         setSummary(detail);
       }
     };
@@ -68,16 +92,46 @@ export function useCurrentStreak({
     };
   }, [enabled, overrideSummary, user]);
 
+  // Fallback seguro no /dashboard: se nenhum evento chegou ainda e não há cache, busca diretamente
+  useEffect(() => {
+    if (!enabled || overrideSummary !== undefined || !user || !drivenByDashboard) return;
+    if (streakCacheByUser.has(user.id)) return;
+    let mounted = true;
+    const activeUserId = user.id;
+
+    const timer = window.setTimeout(() => {
+      if (!mounted || streakCacheByUser.has(activeUserId)) return;
+      void streakService
+        .getSummary(activeUserId, today)
+        .then((next) => {
+          if (!mounted) return;
+          streakCacheByUser.set(activeUserId, next);
+          setSummary(next);
+          notifyStreakEvaluated(next, activeUserId);
+        })
+        .catch(() => {
+          // Falha silenciosa para nunca bloquear o cabeçalho
+        });
+    }, 350);
+
+    return () => {
+      mounted = false;
+      window.clearTimeout(timer);
+    };
+  }, [drivenByDashboard, enabled, overrideSummary, streakService, today, user]);
+
   useEffect(() => {
     if (!shouldFetch || !user) return;
     let mounted = true;
+    const activeUserId = user.id;
 
     async function load() {
       try {
-        const next = await streakService.getSummary(user!.id, today);
+        const next = await streakService.getSummary(activeUserId, today);
         if (mounted) {
+          streakCacheByUser.set(activeUserId, next);
           setSummary(next);
-          notifyStreakEvaluated(next);
+          notifyStreakEvaluated(next, activeUserId);
         }
       } catch {
         // Falha silenciosa para nunca bloquear o cabeçalho

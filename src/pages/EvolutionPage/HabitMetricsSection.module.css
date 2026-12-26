@@ -427,16 +427,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-:global(html[data-ui-mode='simplified']) .midnightCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
-}
-
-:global(html[data-ui-mode='simplified']) .dayInspectorCard,
-:global(html[data-ui-mode='simplified']) .goalsBox,
-:global(html[data-ui-mode='simplified']) .weeklyRow,
-:global(html[data-ui-mode='simplified']) .periodBtn {
-  background: var(--semantic-goals-inner-bg);
-  border-color: var(--semantic-goals-inner-border);
-}

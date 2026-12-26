@@ -12,8 +12,8 @@
   flex-wrap: wrap;
   padding: 0.7rem 0.9rem;
   border-radius: 12px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-border-accent);
   font-size: 0.85rem;
   color: var(--color-text-primary);
 }

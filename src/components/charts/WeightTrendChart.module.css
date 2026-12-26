@@ -213,16 +213,24 @@
 .empty {
   padding: var(--space-8) var(--space-4);
   text-align: center;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-size: 0.92rem;
-  background: var(--color-bg-base);
-  border: 1px dashed var(--color-border-default);
+  background: var(--surface-panel-inset);
+  border: 1px dashed var(--border-hover);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
+}
+
+.singlePointHint {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 .emptyDashboard {

@@ -39,6 +39,10 @@
   background: radial-gradient(circle at top center, rgba(16, 185, 129, 0.1) 0%, transparent 55%);
 }
 
+html[data-ui-mode='simplified'] .app-shell-onboarding {
+  background: radial-gradient(circle at top center, rgba(249, 115, 22, 0.12) 0%, transparent 55%);
+}
+
 .app-shell-onboarding .app-main {
   padding-top: 0;
   padding-bottom: 0;
@@ -65,7 +69,7 @@
   border: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .app-shell-authenticated {
     padding-bottom: calc(
       var(--bottom-nav-height) + 12px + max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.55))

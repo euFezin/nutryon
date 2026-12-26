@@ -124,7 +124,7 @@ export function DashboardPage() {
   const { showToast } = useToast();
   const { showHabitUndoToast } = useHabitUndoToast();
   const navigate = useNavigate();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   const nutritionService = useMemo(
@@ -309,6 +309,8 @@ export function DashboardPage() {
           todayExercises: allExercises.filter((entry) => entry.date === today),
         });
         setQualityGoals(resolvedQuality);
+      } catch {
+        // Mantém fallback seguro sem derrubar o estado de carregamento do painel
       } finally {
         if (mounted) {
           setLoadingAccountData(false);
@@ -686,15 +688,15 @@ export function DashboardPage() {
 
   useEffect(() => {
     if (streakSummary && streakSummary.evaluatedDate === today) {
-      notifyStreakEvaluated(streakSummary);
+      notifyStreakEvaluated(streakSummary, user?.id);
     }
-  }, [streakSummary, today]);
+  }, [streakSummary, today, user?.id]);
 
   useEffect(() => {
     if (dashboardCoins !== null) {
-      notifyNutryCoinsEvaluated(dashboardCoins);
+      notifyNutryCoinsEvaluated(dashboardCoins, user?.id);
     }
-  }, [dashboardCoins]);
+  }, [dashboardCoins, user?.id]);
 
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [nightlySummaryVisible, setNightlySummaryVisible] = useState<boolean>(() =>

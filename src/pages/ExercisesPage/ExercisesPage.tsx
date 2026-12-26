@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Dumbbell } from 'lucide-react';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import {
   ExerciseService,
@@ -45,6 +46,17 @@ import {
 import styles from './ExercisesPage.module.css';
 
 const WEEKLY_GOAL_PRESETS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+const SIMPLIFIED_QUICK_TRAINS: ReadonlyArray<{
+  key: QuickFilterKey;
+  label: string;
+}> = [
+  { key: 'walking', label: 'Caminhada' },
+  { key: 'strength', label: 'Musculação' },
+  { key: 'running', label: 'Corrida' },
+  { key: 'cycling', label: 'Bicicleta' },
+  { key: 'other', label: 'Em casa' },
+];
 
 function getWeekdayIndex(isoDate: ISODateString): WeekdayIndex {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -426,18 +438,47 @@ export function ExercisesPage() {
           streakRefreshKey={allEntries.length}
         />
 
-        <CompactWeeklyScoreCard
-          variant="exercises"
-          score={exerciseWeeklyScore.score}
-          tier={exerciseWeeklyScore.tier}
-          tierLabel={exerciseWeeklyScore.tierLabel}
-          simplified={isSimplifiedActive}
-          subtitle={
-            exerciseWeeklyScore.sessionsCount > 0
-              ? `${exerciseWeeklyScore.activeDaysCount} de ${exerciseWeeklyScore.weeklyGoalDays} dias · ${formatExerciseDuration(exerciseWeeklyScore.totalMinutes)}`
-              : 'Registre seus treinos da semana para ver seu score'
-          }
-        />
+        {!isSimplifiedActive && (
+          <CompactWeeklyScoreCard
+            variant="exercises"
+            score={exerciseWeeklyScore.score}
+            tier={exerciseWeeklyScore.tier}
+            tierLabel={exerciseWeeklyScore.tierLabel}
+            simplified={false}
+            subtitle={
+              exerciseWeeklyScore.sessionsCount > 0
+                ? `${exerciseWeeklyScore.activeDaysCount} de ${exerciseWeeklyScore.weeklyGoalDays} dias · ${formatExerciseDuration(exerciseWeeklyScore.totalMinutes)}`
+                : 'Registre seus treinos da semana para ver seu score'
+            }
+          />
+        )}
+
+        {isSimplifiedActive && (
+          <section className={styles.quickTrainCard} aria-label="Atalho Treinei hoje">
+            <div className={styles.quickTrainHead}>
+              <h2 className={styles.quickTrainTitle}>Treinei hoje</h2>
+              <span className={styles.quickTrainHint}>1 toque para registrar</span>
+            </div>
+            <div className={styles.quickTrainRow}>
+              {SIMPLIFIED_QUICK_TRAINS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={styles.quickTrainPill}
+                  onClick={() =>
+                    openNewLogModal({
+                      filter: item.key,
+                      targetDate: selectedDate,
+                    })
+                  }
+                >
+                  <Dumbbell size={15} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {error && (
           <div className={styles.alertError} role="alert">

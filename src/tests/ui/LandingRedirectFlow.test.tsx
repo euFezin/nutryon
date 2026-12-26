@@ -100,7 +100,7 @@ describe('Redirecionamento da Landing e Entrada Mobile-First (v1.25.0)', () => {
     expect(await screen.findByText(/Comece em 3 passos simples/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Criar conta gratuita/i })).toHaveAttribute(
       'href',
-      '/cadastro',
+      '/onboarding',
     );
     desktopRender.unmount();
 

@@ -74,7 +74,7 @@
 }
 
 .searchBox:focus-within {
-  border-color: rgba(52, 211, 153, 0.6);
+  border-color: var(--color-brand-primary);
 }
 
 .searchIcon {
@@ -104,8 +104,11 @@
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
+  padding-right: 1.4rem;
   scrollbar-width: none;
   flex-shrink: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%);
 }
 
 .categoryStrip::-webkit-scrollbar {
@@ -178,9 +181,9 @@
 }
 
 .activityOptionActive {
-  border-color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
-  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.24);
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  box-shadow: 0 0 0 1px var(--color-border-accent);
 }
 
 .activityRowText {
@@ -219,8 +222,8 @@
 }
 
 .activityIndicatorActive {
-  background: #34d399;
-  color: #052e16;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
 }
 
 .emptyText {
@@ -488,8 +491,8 @@
 }
 
 .stepperCircleBtn:hover {
-  background: rgba(16, 185, 129, 0.22);
-  border-color: rgba(52, 211, 153, 0.65);
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-primary);
 }
 
 .stepperCircleBtn:active {
@@ -523,7 +526,7 @@
 }
 
 .stepperValueInput:focus {
-  border-bottom-color: rgba(52, 211, 153, 0.78);
+  border-bottom-color: var(--color-brand-primary);
 }
 
 .stepperValueInput::-webkit-outer-spin-button,
@@ -1121,7 +1124,7 @@
 }
 
 .barGreen {
-  background: #22c55e;
+  background: var(--color-brand-primary);
 }
 
 .subMetricsGrid {
@@ -1221,7 +1224,7 @@
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 9px;
-  background: rgba(16, 185, 129, 0.16);
+  background: var(--color-brand-soft);
   color: var(--color-brand-accent-text);
   display: inline-flex;
   align-items: center;

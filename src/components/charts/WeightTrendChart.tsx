@@ -354,6 +354,11 @@ export function WeightTrendChart({
       </div>
 
       <div className={`${styles.legend} ${isDashboard ? styles.legendDashboard : ''}`}>
+        {points.length === 1 && isDashboard && (
+          <p className={styles.singlePointHint}>
+            1 pesagem registrada · adicione mais medições para traçar a tendência.
+          </p>
+        )}
         <span className={styles.legendItem}>
           <span
             className={isDashboard ? styles.swatchDailyDashboard : styles.swatchDaily}

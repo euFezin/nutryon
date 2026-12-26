@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Award, Dumbbell, Flame, Salad, Sparkles } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CalorieTrackerService } from '@/application/CalorieTrackerService';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
@@ -13,6 +13,7 @@ import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { calculateFoodHealthScore } from '@/domain/food/foodHealthScore';
 import { buildWeeklyScoresSummary } from '@/domain/scores/weeklyScores';
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import type {
   BiologicalSex,
   CustomFood,
@@ -36,23 +37,35 @@ const TIER_VISUALS: Readonly<
   empty: { accent: '#64748b', glowRgb: '100, 116, 139' },
 };
 
+const SIMPLIFIED_TIER_VISUALS: Readonly<
+  Record<ScoreTierKey, { accent: string; glowRgb: string }>
+> = {
+  excellent: { accent: '#f97316', glowRgb: '249, 115, 22' },
+  very_good: { accent: '#fb923c', glowRgb: '251, 146, 60' },
+  regular: { accent: '#f59e0b', glowRgb: '245, 158, 11' },
+  attention: { accent: '#ea580c', glowRgb: '234, 88, 12' },
+  empty: { accent: '#64748b', glowRgb: '100, 116, 139' },
+};
+
 function ScoreHeroRing({
   score,
   tier,
   tierLabel,
   title,
   subtitle,
+  simplified = false,
 }: {
   score: number | null;
   tier: ScoreTierKey;
   tierLabel: string;
   title: string;
   subtitle: string;
+  simplified?: boolean;
 }) {
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
   const pct = score !== null ? Math.max(0, Math.min(100, score)) / 100 : 0;
-  const visual = TIER_VISUALS[tier];
+  const visual = (simplified ? SIMPLIFIED_TIER_VISUALS : TIER_VISUALS)[tier];
 
   return (
     <div
@@ -114,9 +127,10 @@ function PillarRow({ pillar }: { pillar: ScorePillarSummary }) {
 
 export function ScoresPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
   const repositories = useRepositories();
-  const { weeklyFlexDays, weeklyFlexBonusKcal, weeklyExerciseRoutine } = useUiPreferences();
+  const { weeklyFlexDays, weeklyFlexBonusKcal, weeklyExerciseRoutine, isSimplifiedActive } =
+    useUiPreferences();
   const today = toLocalISODate();
 
   const trackerService = useMemo(
@@ -283,7 +297,7 @@ export function ScoresPage() {
         <InternalPageHeader
           title="Scores da semana"
           hideStatusPill
-          onExit={() => navigate('/perfil')}
+          onExit={handleExit}
           exitLabel="Fechar scores"
         />
 
@@ -305,6 +319,7 @@ export function ScoresPage() {
                 tierLabel={summary.nutrition.tierLabel}
                 title="Score de Nutrição"
                 subtitle={`${summary.nutrition.loggedDaysCount} de ${summary.nutrition.windowDays} dias registrados`}
+                simplified={isSimplifiedActive}
               />
 
               <div className={styles.cardBody}>
@@ -365,6 +380,7 @@ export function ScoresPage() {
                 tierLabel={summary.exercises.tierLabel}
                 title="Score de Exercícios"
                 subtitle={`${summary.exercises.activeDaysCount} de ${summary.exercises.weeklyGoalDays} dias na meta`}
+                simplified={isSimplifiedActive}
               />
 
               <div className={styles.cardBody}>

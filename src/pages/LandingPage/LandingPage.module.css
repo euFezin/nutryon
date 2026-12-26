@@ -55,6 +55,16 @@
   gap: 1.25rem;
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mobileLandingInner {
+    max-width: 680px;
+  }
+
+  .featureSlideCard {
+    flex: 0 0 48%;
+  }
+}
+
 .mobileHeroCenter {
   flex: 1;
   width: 100%;
@@ -119,6 +129,20 @@
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 16px;
   padding-inline: 12px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 14px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 14px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }

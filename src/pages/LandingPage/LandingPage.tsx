@@ -75,40 +75,40 @@ const CORE_PILLARS = [
   },
   {
     icon: Utensils,
-    title: 'Rastreador com Tabelas Oficiais',
+    title: 'Rastreador com +3.000 alimentos',
     description:
-      'Organize refeições por dia com quase 3.000 alimentos das tabelas brasileiras TACO e TBCA/USP, além de alimentos e modelos próprios.',
+      'Organize refeições por dia com bases brasileiras completas, industrializados, porções caseiras, receitas e itens próprios.',
   },
   {
     icon: Activity,
     title: 'Hábitos Diários',
     description:
-      'Registre consumo de água, horas de sono e contagem de passos por data de forma rápida e organizada.',
+      'Registre consumo de água, horas de sono, jejum intermitente e contagem de passos por data de forma rápida.',
   },
   {
     icon: TrendingUp,
     title: 'Evolução de Peso e Relatórios',
     description:
-      'Acompanhe sua tendência real de peso com média móvel de 7 dias e consulte médias semanais e mensais de consumo.',
+      'Acompanhe sua tendência real de peso filtrando oscilações diárias e consulte médias semanais e mensais.',
   },
 ] as const;
 
 const METHODOLOGY_PILLS = [
   {
-    title: 'TACO 4ª ed. & TBCA/USP v7.2',
-    detail: 'Tabelas oficiais brasileiras + referências genéricas de suplementos e itens próprios.',
+    title: 'Bases nutricionais validadas',
+    detail: 'Catálogo brasileiro completo + produtos industrializados, suplementos e receitas próprias.',
   },
   {
-    title: 'Compendium 2024 (MET)',
-    detail: 'Gasto energético informativo em exercícios, sem alterar sua meta alimentar.',
+    title: 'Gasto energético informativo',
+    detail: 'Estimativa clara de calorias por intensidade e duração sem alterar sua meta alimentar.',
   },
   {
-    title: 'Mifflin-St Jeor & Atwater',
-    detail: 'Cálculos transparentes de TMB, TDEE e macronutrientes com pisos de segurança.',
+    title: 'Metabolismo personalizado',
+    detail: 'Cálculos transparentes de gasto diário e macronutrientes com ajuste por dia flexível.',
   },
   {
-    title: 'Média móvel de 7 dias',
-    detail: 'Tendência real de peso corporal e aderência consolidada em 7, 30 e 90 dias.',
+    title: 'Tendência real de peso',
+    detail: 'Média semanal suavizada para acompanhar progresso em 7, 30 e 90 dias.',
   },
 ] as const;
 
@@ -287,13 +287,13 @@ export function LandingPage() {
         <div className={styles.heroGlow} aria-hidden="true" />
         <div className={styles.heroInner}>
           <BrandLogo size="lg" />
-          <Badge>Nutrição, Hábitos e Evolução · TACO &amp; TBCA</Badge>
+          <Badge>Nutrição, Hábitos, Treinos e Evolução</Badge>
           <h1 className={styles.title}>
             Controle nutricional claro, <span className={styles.highlight}>sem complicação</span>
           </h1>
           <p className={styles.subtitle}>
-            Defina metas reais para o seu objetivo, registre suas refeições com bases oficiais de
-            alimentos brasileiros e acompanhe água, sono, passos e evolução de peso em um só lugar.
+            Defina metas reais para o seu objetivo, registre refeições em medidas caseiras e
+            acompanhe água, sono, passos, treinos e evolução de peso em um só lugar.
           </p>
           <div className={styles.actions}>
             {user ? (
@@ -302,7 +302,7 @@ export function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link to="/cadastro" className={buttonClassName({ size: 'lg' })}>
+                <Link to="/onboarding" className={buttonClassName({ size: 'lg' })}>
                   Criar conta gratuita
                 </Link>
                 <Link

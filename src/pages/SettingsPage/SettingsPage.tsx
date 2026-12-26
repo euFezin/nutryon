@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { DailyHabitService, HabitValidationError } from '@/application/DailyHabitService';
 import { ExerciseService, ExerciseValidationError } from '@/application/ExerciseService';
 import { HabitMetricsError, HabitMetricsService } from '@/application/HabitMetricsService';
@@ -12,6 +12,7 @@ import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, Input, Modal, useToast } from '@/components/ui';
 import { PwaIosInstallModal } from '@/components/PwaInstall/PwaIosInstallModal';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import {
   DEFAULT_SIMPLIFIED_BOTTOM_NAV_ITEMS,
   DEFAULT_STANDARD_BOTTOM_NAV_ITEMS,
@@ -70,7 +71,7 @@ const STEPS_SHORTCUT_PRESETS = [500, 1000, 2000, 2500] as const;
 
 export function SettingsPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
   const {
     toastDuration,
     interfaceMode,
@@ -359,7 +360,7 @@ export function SettingsPage() {
         <InternalPageHeader
           title="Configurações"
           hideStatusPill
-          onExit={() => navigate('/perfil')}
+          onExit={handleExit}
           exitLabel="Fechar configurações"
         />
 
@@ -372,7 +373,9 @@ export function SettingsPage() {
               <span className={styles.rowLabel}>Meta Nutricional</span>
               <span className={styles.rowRight}>
                 <span className={styles.rowValue}>
-                  {activePlan ? `${Math.round(activePlan.targetCalories)} kcal` : 'Configurar'}
+                  {activePlan
+                    ? `${Math.round(activePlan.targetCalories).toLocaleString('pt-BR')} kcal`
+                    : 'Configurar'}
                 </span>
                 <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
               </span>
@@ -445,29 +448,27 @@ export function SettingsPage() {
               </span>
             </button>
 
-            {isMobileViewport && (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={interfaceMode === 'simplified'}
-                className={styles.listRow}
-                onClick={() =>
-                  void updateUiPreferences({
-                    interfaceMode: interfaceMode === 'simplified' ? 'standard' : 'simplified',
-                  })
-                }
+            <button
+              type="button"
+              role="switch"
+              aria-checked={interfaceMode === 'simplified'}
+              className={styles.listRow}
+              onClick={() =>
+                void updateUiPreferences({
+                  interfaceMode: interfaceMode === 'simplified' ? 'standard' : 'simplified',
+                })
+              }
+            >
+              <span className={styles.rowLabel}>Modo Simplificado</span>
+              <span
+                className={`${styles.switchTrack} ${
+                  interfaceMode === 'simplified' ? styles.switchTrackOn : ''
+                }`}
+                aria-hidden="true"
               >
-                <span className={styles.rowLabel}>Modo Simplificado</span>
-                <span
-                  className={`${styles.switchTrack} ${
-                    interfaceMode === 'simplified' ? styles.switchTrackOn : ''
-                  }`}
-                  aria-hidden="true"
-                >
-                  <span className={styles.switchThumb} />
-                </span>
-              </button>
-            )}
+                <span className={styles.switchThumb} />
+              </span>
+            </button>
 
             <button
               type="button"
@@ -491,17 +492,19 @@ export function SettingsPage() {
               </span>
             </button>
 
-            <button
-              type="button"
-              className={styles.listRow}
-              onClick={() => openSheet('bottomNav')}
-            >
-              <span className={styles.rowLabel}>Barra de navegação</span>
-              <span className={styles.rowRight}>
-                <span className={styles.rowValue}>{effectiveBottomNavItems.length} abas + Perfil</span>
-                <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
-              </span>
-            </button>
+            {isMobileViewport && (
+              <button
+                type="button"
+                className={styles.listRow}
+                onClick={() => openSheet('bottomNav')}
+              >
+                <span className={styles.rowLabel}>Barra de navegação</span>
+                <span className={styles.rowRight}>
+                  <span className={styles.rowValue}>{effectiveBottomNavItems.length} abas + Perfil</span>
+                  <ChevronRight size={16} className={styles.rowChevron} aria-hidden="true" />
+                </span>
+              </button>
+            )}
 
             {canInstallPwa && (
               <button

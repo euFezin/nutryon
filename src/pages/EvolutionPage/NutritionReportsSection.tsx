@@ -441,10 +441,10 @@ export function NutritionReportsSection({
               report.effectiveDayCount === 0 &&
               report.counts.partialDays > 0 && (
                 <div className={styles.emptyNotice}>
-                  Neste período existem {report.counts.partialDays}{' '}
+                  Neste período{' '}
                   {report.counts.partialDays === 1
-                    ? 'dia com registro parcial'
-                    : 'dias com registro parcial'}{' '}
+                    ? 'existe 1 dia com registro parcial'
+                    : `existem ${report.counts.partialDays} dias com registro parcial`}{' '}
                   e nenhum dia completo. Marque &quot;Incluir dias com registro parcial nas
                   médias&quot; acima para incluí-los.
                 </div>

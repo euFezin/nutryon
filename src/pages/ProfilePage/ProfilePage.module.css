@@ -2,9 +2,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  max-width: var(--app-content-max, 1280px);
+  max-width: 860px;
+  width: 100%;
   margin-inline: auto;
   min-width: 0;
+}
+
+@media (max-width: 440px) {
+  .quickActionsGrid {
+    gap: 0.55rem;
+  }
+
+  .quickCard {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .quickIconCircle,
+  .quickIconMedia {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .quickTitle {
+    font-size: 0.84rem;
+    text-overflow: clip;
+  }
 }
 
 .hero {
@@ -153,6 +176,19 @@
 .navChevron {
   color: var(--color-text-subtle);
   flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.navChevronRotated {
+  transform: rotate(180deg);
+}
+
+.advancedSubRows {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-panel-inset);
+  border-top: 1px solid rgba(148, 163, 184, 0.11);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.11);
 }
 
 /* ====== Hub Perfil: Lista Única "MAIS OPÇÕES" ====== */
@@ -259,10 +295,4 @@
 .navChevronDanger {
   color: rgba(248, 113, 113, 0.75);
   flex-shrink: 0;
-}
-
-:global(html[data-ui-mode='simplified']) .quickCard,
-:global(html[data-ui-mode='simplified']) .moreListCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
 }

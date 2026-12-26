@@ -169,8 +169,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: #10b981;
-  color: #042f2e;
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;

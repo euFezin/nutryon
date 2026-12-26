@@ -159,7 +159,7 @@
 }
 
 .savePillCtaDirty {
-  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.35);
+  box-shadow: var(--shadow-brand);
 }
 
 .alertInlineLink {
@@ -208,13 +208,13 @@
   border-color: var(--color-border-accent);
   background: linear-gradient(
     90deg,
-    rgba(34, 197, 94, 0.09) 0%,
+    var(--color-brand-soft) 0%,
     var(--color-surface-1) 65%
   );
 }
 
 .stepperDone {
-  border-color: rgba(34, 197, 94, 0.25);
+  border-color: var(--color-border-accent);
 }
 
 .stepperUpcoming {
@@ -327,7 +327,7 @@
 
 .formGridGoal {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -481,9 +481,10 @@
 
 .flexPreviewLine {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .flexSafetyHint {
@@ -610,7 +611,7 @@
   border-color: var(--color-brand-primary);
   color: var(--color-brand-primary);
   background: var(--color-brand-soft);
-  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.35);
+  box-shadow: inset 0 0 0 1px var(--color-border-accent);
 }
 
 .scenariosGrid {
@@ -627,7 +628,7 @@
 
 .scenarioActive {
   border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35), var(--shadow-card);
+  box-shadow: 0 0 0 1px var(--color-border-accent), var(--shadow-card);
 }
 
 .scenarioTop {
@@ -712,19 +713,6 @@
 
 .scenarioFooter {
   margin-top: auto;
-}
-
-:global(html[data-ui-mode='simplified']) .scenarioCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
-}
-
-:global(html[data-ui-mode='simplified']) .stepperItem,
-:global(html[data-ui-mode='simplified']) .calorieBox,
-:global(html[data-ui-mode='simplified']) .explanation,
-:global(html[data-ui-mode='simplified']) .tabButton {
-  background: var(--semantic-goals-inner-bg);
-  border-color: var(--semantic-goals-inner-border);
 }
 
 .methodology {

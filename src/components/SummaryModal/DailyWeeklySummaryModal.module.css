@@ -39,6 +39,15 @@
   );
 }
 
+:global(html[data-ui-mode='simplified']) .ambientGlow {
+  background: radial-gradient(
+    ellipse 92% 76% at 50% calc(var(--safe-top) + 92px),
+    rgba(249, 115, 22, var(--glow-opacity-peak, 0.22)) 0%,
+    rgba(249, 115, 22, var(--glow-opacity-mid, 0.08)) 48%,
+    transparent 82%
+  );
+}
+
 .sheet {
   position: relative;
   z-index: 1;
@@ -194,11 +203,11 @@
 }
 
 .iconWorkout {
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .iconCalories {
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .iconWater {
@@ -222,7 +231,7 @@
 }
 
 .iconFocus {
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .insightText {
@@ -264,13 +273,13 @@
   padding: 0;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  color: #042f2e;
+  background: linear-gradient(135deg, var(--color-brand-primary) 0%, var(--color-brand-primary-hover) 100%);
+  color: var(--color-brand-text-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.34);
+  box-shadow: var(--shadow-brand);
   transition:
     transform var(--transition-fast),
     filter var(--transition-fast);
@@ -290,13 +299,13 @@
   padding: 0.85rem 1.25rem;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  color: #042f2e;
+  background: linear-gradient(135deg, var(--color-brand-primary) 0%, var(--color-brand-primary-hover) 100%);
+  color: var(--color-brand-text-on-primary);
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.32);
+  box-shadow: var(--shadow-brand);
   transition:
     transform var(--transition-fast),
     filter var(--transition-fast);

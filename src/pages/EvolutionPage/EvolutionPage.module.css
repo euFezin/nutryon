@@ -87,22 +87,6 @@
   gap: 14px;
 }
 
-:global(html[data-ui-mode='simplified']) .midnightCard {
-  background: var(--semantic-goals-bg);
-  border-color: var(--semantic-goals-border);
-}
-
-:global(html[data-ui-mode='simplified']) .emptyOnboardingCard,
-:global(html[data-ui-mode='simplified']) .dayInspectorCard,
-:global(html[data-ui-mode='simplified']) .methodWrap,
-:global(html[data-ui-mode='simplified']) .historyRow,
-:global(html[data-ui-mode='simplified']) .tabBar,
-:global(html[data-ui-mode='simplified']) .rangeBtn,
-:global(html[data-ui-mode='simplified']) .summaryTriggerBtn {
-  background: var(--semantic-goals-inner-bg);
-  border-color: var(--semantic-goals-inner-border);
-}
-
 .alertError {
   padding: 10px 14px;
   border-radius: 12px;
@@ -142,8 +126,8 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: rgba(16, 185, 129, 0.16);
-  color: #34d399;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
   flex-shrink: 0;
 }
 
@@ -227,8 +211,8 @@
 }
 
 .kpiCardEmerald {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, var(--bg-surface) 78%);
-  border-color: rgba(52, 211, 153, 0.34);
+  background: linear-gradient(180deg, var(--color-brand-soft) 0%, var(--bg-surface) 78%);
+  border-color: var(--color-border-accent);
 }
 
 .kpiCardCyan {
@@ -247,7 +231,7 @@
 }
 
 .dayInspectorCard {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, var(--color-brand-soft) 0%, var(--bg-surface) 100%);
   border: 1px solid var(--color-border-accent);
   border-radius: 16px;
   display: flex;

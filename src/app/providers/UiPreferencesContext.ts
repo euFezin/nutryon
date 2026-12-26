@@ -6,9 +6,9 @@ import {
 } from '@/domain/types';
 
 export interface UiPreferencesContextValue extends ResolvedUserUiPreferences {
-  /** Verdadeiro quando o viewport atual é mobile (<= 768px), onde o Modo Simplificado é habilitado. */
+  /** Verdadeiro quando o viewport atual é mobile (<= 767px). */
   isMobileViewport: boolean;
-  /** Verdadeiro somente quando Modo Simplificado está ativo E o viewport atual é mobile (<= 768px). */
+  /** Verdadeiro quando Modo Simplificado está ativo para o usuário autenticado (em mobile, tablet ou desktop). */
   isSimplifiedActive: boolean;
   /** Tema efetivamente aplicado ao DOM após resolver 'system'. */
   resolvedTheme: 'dark' | 'light';

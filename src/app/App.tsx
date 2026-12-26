@@ -6,7 +6,10 @@ import { StreakCelebrationHost } from '@/app/providers/StreakCelebrationHost';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { UiPreferencesProvider } from '@/app/providers/UiPreferencesProvider';
 import { useAuth } from '@/app/providers/useAuth';
-import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
+import {
+  isAuthInternalRoute,
+  isImmersiveSubRoutePath,
+} from '@/app/routing/authInternalRoutes';
 import { GuestOnlyRoute } from '@/app/routing/GuestOnlyRoute';
 import { OnboardingGateRoute } from '@/app/routing/OnboardingGateRoute';
 import { ProtectedRoute } from '@/app/routing/ProtectedRoute';
@@ -65,17 +68,7 @@ function AppShellRoutes() {
     location.pathname === '/sobre' ||
     location.pathname === '/termos' ||
     location.pathname === '/privacidade';
-  const isImmersiveSubRoute =
-    location.pathname.startsWith('/jejum') ||
-    location.pathname.startsWith('/streaks') ||
-    location.pathname.startsWith('/loja') ||
-    location.pathname.startsWith('/configuracoes') ||
-    location.pathname.startsWith('/scores') ||
-    location.pathname.startsWith('/medalhas') ||
-    location.pathname.startsWith('/evolucao') ||
-    location.pathname.startsWith('/perfil/editar') ||
-    location.pathname.startsWith('/meu-vix') ||
-    location.pathname.startsWith('/calculadora');
+  const isImmersiveSubRoute = isImmersiveSubRoutePath(location.pathname);
   const isInternalAppRoute = isAuthInternalRoute(location.pathname);
   const isGuestMobileLanding =
     !isLoading && !user && location.pathname === '/' && isMobileLandingViewport;
@@ -85,8 +78,17 @@ function AppShellRoutes() {
     isGuestMobileLanding ||
     (isAuthenticated && !isPublicDocRoute);
 
+  const toastBottomOffset: 'nav' | 'bar' | 'edge' =
+    !isAuthenticated || isOnboardingRoute
+      ? 'edge'
+      : location.pathname.startsWith('/loja/')
+        ? 'bar'
+        : isImmersiveSubRoute || isFastingRoute
+          ? 'edge'
+          : 'nav';
+
   return (
-    <ToastProvider toastDuration={toastDuration}>
+    <ToastProvider toastDuration={toastDuration} bottomOffsetMode={toastBottomOffset}>
       <div
         className={`app-shell ${
           isStandaloneAuthRoute || isFastingRoute || isGuestMobileLanding

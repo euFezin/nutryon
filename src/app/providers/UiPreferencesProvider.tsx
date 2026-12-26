@@ -19,7 +19,7 @@ export interface UiPreferencesProviderProps {
 export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) {
   const { user } = useAuth();
   const { preferences } = useRepositories();
-  const isMobileViewport = useMediaQuery('(max-width: 768px)');
+  const isMobileViewport = useMediaQuery('(max-width: 767px)');
   const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-color-scheme: light)').matches
@@ -27,7 +27,7 @@ export function UiPreferencesProvider({ children }: UiPreferencesProviderProps) 
   );
   const [resolved, setResolved] = useState<ResolvedUserUiPreferences>(DEFAULT_USER_UI_PREFERENCES);
   const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
-  const isSimplifiedActive = Boolean(user) && resolved.interfaceMode === 'simplified' && isMobileViewport;
+  const isSimplifiedActive = Boolean(user) && resolved.interfaceMode === 'simplified';
   const resolvedTheme: 'dark' | 'light' =
     !user || resolved.themePreference === 'dark'
       ? 'dark'

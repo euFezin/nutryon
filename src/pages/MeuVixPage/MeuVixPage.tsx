@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -13,6 +12,7 @@ import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { VixInteractiveAvatar } from '@/components/Vix/VixInteractiveAvatar';
 import { Badge, useToast } from '@/components/ui';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import {
   VIX_CATEGORY_LABELS,
   evaluateShopVixSkins,
@@ -26,7 +26,7 @@ import styles from './MeuVixPage.module.css';
 const CATEGORY_ORDER: readonly VixCategory[] = ['common', 'habits', 'legendary', 'shop'];
 
 export function MeuVixPage() {
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
   const { user } = useAuth();
   const { selectedVixAvatarId, purchasedShopItems, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
@@ -135,11 +135,11 @@ export function MeuVixPage() {
     <div className="container">
       <div className={styles.wrapper}>
         <InternalPageHeader
-          title="Meu Vix"
+          title="Meu VIX"
           streakRefreshKey={streakDays}
           hideStatusPill
-          onExit={() => navigate('/perfil')}
-          exitLabel="Fechar Meu Vix"
+          onExit={handleExit}
+          exitLabel="Fechar Meu VIX"
         />
 
         <section className={styles.showcase} aria-label="VIX selecionado">

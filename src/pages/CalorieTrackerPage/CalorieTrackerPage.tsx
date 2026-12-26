@@ -70,7 +70,10 @@ import {
   calculateDailyTotals,
   calculateMealTotals,
 } from '@/domain/tracker/mealAggregator';
-import { estimateMealCalorieTargets } from '@/domain/tracker/mealTargetDistribution';
+import {
+  estimateMealCalorieTargets,
+  orderMealsForDashboard,
+} from '@/domain/tracker/mealTargetDistribution';
 import { DEFAULT_NUTRITION_QUALITY_GOALS } from '@/domain/tracker/nutritionQualityValidators';
 import { formatNutrientValue } from '@/domain/tracker/tacoCalculator';
 import type {
@@ -144,7 +147,7 @@ export function CalorieTrackerPage() {
   } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   const trackerService = useMemo(
@@ -1521,7 +1524,7 @@ export function CalorieTrackerPage() {
           </Card>
         ) : (
           <div className={styles.mealsStack}>
-            {dailyLog.meals.map((meal) => {
+            {orderMealsForDashboard(dailyLog.meals).map((meal) => {
               const totals = calculateMealTotals(meal);
               const suggestedTarget = targetsByMealId.get(meal.id) ?? null;
               const hasItems = meal.items.length > 0;

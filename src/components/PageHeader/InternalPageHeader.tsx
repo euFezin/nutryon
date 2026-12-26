@@ -29,7 +29,7 @@ export function InternalPageHeader({
   exitLabel = 'Fechar',
 }: InternalPageHeaderProps) {
   const { user } = useAuth();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
 
   return (
     <header className={styles.header}>

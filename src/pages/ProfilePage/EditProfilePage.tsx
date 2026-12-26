@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AuthError } from '@/application/AuthService';
 import { ProfileNutritionService } from '@/application/ProfileNutritionService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
@@ -12,6 +12,7 @@ import { METABOLIC_BOUNDS } from '@/domain/metabolic/calculator';
 import type { BiologicalSex, PhysicalProfile } from '@/domain/types';
 import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import { getVixAvatarById } from '@/domain/vix/vixCatalog';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import styles from './EditProfilePage.module.css';
 
 type AccountSheet = 'username' | 'credentials' | 'birthDate' | 'city' | 'sex' | 'height' | null;
@@ -34,7 +35,7 @@ function formatBrDate(iso: string): string {
 }
 
 export function EditProfilePage() {
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
   const { user, updateAccount, changePassword } = useAuth();
   const { selectedVixAvatarId, birthDate, city, updateUiPreferences } = useUiPreferences();
   const repositories = useRepositories();
@@ -269,7 +270,7 @@ export function EditProfilePage() {
         <InternalPageHeader
           title="Editar Perfil"
           hideStatusPill
-          onExit={() => navigate('/perfil')}
+          onExit={handleExit}
           exitLabel="Fechar editar perfil"
         />
 

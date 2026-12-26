@@ -324,7 +324,7 @@ export function SimplifiedHabitsView({
           <div className={styles.twoColBtns}>
             <button
               type="button"
-              className={styles.secondaryActionBtn}
+              className={styles.primaryActionBtn}
               onClick={() => void onAddSteps(stepsShortcuts[0])}
             >
               + {formatStepsShortcutLabel(stepsShortcuts[0])} passos
@@ -483,7 +483,6 @@ export function SimplifiedHabitsView({
           </div>
         </section>
 
-        {/* 4. Peso Corporal */}
         {/* 4. Peso Corporal */}
         <section className={`${styles.card} ${styles.cardWeight}`} aria-labelledby="simple-weight-heading">
           <div className={styles.cardTop}>

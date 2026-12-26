@@ -50,7 +50,7 @@
 }
 
 .weekdayDotWorkout {
-  background: #22c55e;
+  background: var(--color-brand-primary);
 }
 
 .weekdayDotRest {

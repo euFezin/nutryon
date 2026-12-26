@@ -21,9 +21,26 @@ const AUTH_INTERNAL_ROUTES = new Set([
   '/privacidade',
 ]);
 
+const IMMERSIVE_SUB_ROUTE_PREFIXES = [
+  '/jejum',
+  '/streaks',
+  '/loja',
+  '/configuracoes',
+  '/scores',
+  '/medalhas',
+  '/evolucao',
+  '/perfil/editar',
+  '/meu-vix',
+  '/calculadora',
+] as const;
+
 export function isAuthInternalRoute(pathname: string): boolean {
   if (pathname === '/loja' || pathname.startsWith('/loja/')) {
     return true;
   }
   return AUTH_INTERNAL_ROUTES.has(pathname);
+}
+
+export function isImmersiveSubRoutePath(pathname: string): boolean {
+  return IMMERSIVE_SUB_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }

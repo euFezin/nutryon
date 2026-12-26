@@ -120,8 +120,8 @@ export function HabitTrendChart({
         >
           <defs>
             <linearGradient id="habitWaterAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(16, 185, 129, 0.28)" />
-              <stop offset="100%" stopColor="rgba(16, 185, 129, 0.0)" />
+              <stop offset="0%" stopColor="var(--color-brand-primary)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--color-brand-primary)" stopOpacity={0} />
             </linearGradient>
           </defs>
 

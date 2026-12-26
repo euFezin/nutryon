@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Info, Pencil, Scale, Trash2 } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ExerciseMetricsService } from '@/application/ExerciseMetricsService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
 import { NutritionReportService } from '@/application/NutritionReportService';
@@ -19,6 +19,7 @@ import { Badge, Button, Card, ConfirmInline, Input, ProgressBar, useToast } from
 import { shiftISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
 import type { ISODateString, PhysicalProfile, WeightEntry } from '@/domain/types';
 import { calculateWeightGoalForecast } from '@/domain/weight/weightForecast';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import { scrollToElement } from '@/utils/scrollToElement';
 import { HabitMetricsSection } from './HabitMetricsSection';
 import { NutritionReportsSection } from './NutritionReportsSection';
@@ -48,8 +49,7 @@ export function EvolutionPage() {
   const { isSimplifiedActive } = useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/perfil');
 
   const weightService = useMemo(
     () =>
@@ -304,6 +304,9 @@ export function EvolutionPage() {
 
   function renderGoalDifferenceText(): string {
     if (!summary || summary.differenceToGoalKg === null) {
+      if (summary?.targetWeightKg !== null && summary?.targetWeightKg !== undefined) {
+        return 'Registre uma pesagem para acompanhar sua meta.';
+      }
       return 'Defina um peso desejado e registre uma medição.';
     }
     if (summary.differenceToGoalKg === 0) {
@@ -321,13 +324,7 @@ export function EvolutionPage() {
         <InternalPageHeader
           title="Evolução"
           hideStatusPill
-          onExit={() => {
-            if (location.key !== 'default') {
-              navigate(-1);
-            } else {
-              navigate('/perfil');
-            }
-          }}
+          onExit={handleExit}
           exitLabel="Fechar evolução"
         />
 
@@ -633,7 +630,7 @@ export function EvolutionPage() {
                     <span className={styles.goalCaption}>Sua meta de peso é:</span>
                     <strong className={styles.goalHeroValue}>
                       {summary?.targetWeightKg !== null && summary?.targetWeightKg !== undefined
-                        ? `${summary.targetWeightKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} Kg`
+                        ? formatKg(summary.targetWeightKg)
                         : 'Não definida'}
                     </strong>
                     {!isSimplifiedActive && (

@@ -12,7 +12,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { StreakService } from '@/application/StreakService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
@@ -35,6 +35,7 @@ import {
   type SelectableStreakFlameTier,
 } from '@/domain/types';
 import { useLocalDate } from '@/hooks/useLocalDate';
+import { useSafeBack } from '@/hooks/useSafeBack';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './StreaksPage.module.css';
 
@@ -116,7 +117,7 @@ function buildMonthGrid(
 }
 
 export function StreaksPage() {
-  const navigate = useNavigate();
+  const handleExit = useSafeBack('/dashboard');
   const { user } = useAuth();
   const repositories = useRepositories();
   const today = useLocalDate();
@@ -260,7 +261,7 @@ export function StreaksPage() {
               type="button"
               className={styles.circleExitBtn}
               aria-label="Fechar Streaks"
-              onClick={() => navigate(-1)}
+              onClick={handleExit}
             >
               <X size={18} aria-hidden="true" />
             </button>

@@ -532,7 +532,7 @@ export function AddFoodModal({
   onClose,
 }: AddFoodModalProps) {
   const persistenceCtx = useContext(PersistenceContext);
-  const isMobileLayout = useMediaQuery('(max-width: 820px)');
+  const isMobileLayout = useMediaQuery('(max-width: 767px)');
   const isMobileLayoutRef = useRef(isMobileLayout);
   isMobileLayoutRef.current = isMobileLayout;
   const searchWrapRef = useRef<HTMLDivElement | null>(null);

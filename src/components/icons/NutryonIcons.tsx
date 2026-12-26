@@ -4,7 +4,7 @@ export interface NutryonIconProps extends SVGProps<SVGSVGElement> {
   size?: number;
 }
 
-/** Casa limpa (Painel) */
+/** Casa limpa em traço (Painel) */
 export function HomeNavIcon({ size = 21, ...props }: NutryonIconProps) {
   return (
     <svg
@@ -12,13 +12,16 @@ export function HomeNavIcon({ size = 21, ...props }: NutryonIconProps) {
       height={size}
       viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       {...props}
     >
-      <path
-        d="M3.5 10.6 12 3.5l8.5 7.1a1 1 0 0 1-.64 1.77H18.5v7.13a1.5 1.5 0 0 1-1.5 1.5h-3.25v-5.25h-3.5V21H7a1.5 1.5 0 0 1-1.5-1.5v-7.13H4.14a1 1 0 0 1-.64-1.77Z"
-        fill="currentColor"
-      />
+      <path d="M3.75 10.5 12 3.75l8.25 6.75" />
+      <path d="M5.75 9.25V19a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V9.25" />
+      <path d="M9.75 20.5v-5.75a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v5.75" />
     </svg>
   );
 }
@@ -51,7 +54,7 @@ export function MealsPlateIcon({ size = 21, ...props }: NutryonIconProps) {
   );
 }
 
-/** Coração com selo de check (Hábitos) */
+/** Coração em traço com check interno (Hábitos) */
 export function HabitsHeartCheckIcon({ size = 21, ...props }: NutryonIconProps) {
   return (
     <svg
@@ -59,21 +62,15 @@ export function HabitsHeartCheckIcon({ size = 21, ...props }: NutryonIconProps) 
       height={size}
       viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       {...props}
     >
-      <path
-        d="M11.65 19.65a.75.75 0 0 1-.82-.06C6.4 16.02 3.5 13.06 3.5 9.45 3.5 6.66 5.64 4.5 8.35 4.5c1.56 0 3.04.75 3.65 1.94.61-1.19 2.09-1.94 3.65-1.94 2.71 0 4.85 2.16 4.85 4.95 0 .74-.14 1.46-.4 2.13a5.1 5.1 0 0 0-3.1-1.08 5.25 5.25 0 0 0-5.25 5.25c0 1.44.58 2.75 1.52 3.7l-1.62.2Z"
-        fill="currentColor"
-      />
-      <circle cx="17" cy="15.75" r="4" fill="currentColor" />
-      <path
-        d="m15.35 15.75 1.15 1.15 2.25-2.3"
-        stroke="#0F172A"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M19.5 12.6C20.55 11.2 21 9.75 21 8.5 21 5.95 19.05 4 16.55 4c-1.55 0-2.95.75-3.8 1.95L12 7l-.75-1.05C10.4 4.75 9 4 7.45 4 4.95 4 3 5.95 3 8.5c0 4.35 4.2 7.55 8.3 10.8a1.1 1.1 0 0 0 1.4 0c1.05-.84 2.1-1.68 3.05-2.55" />
+      <path d="m14.75 16.25 1.75 1.75 3.75-3.9" />
     </svg>
   );
 }

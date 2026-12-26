@@ -2,6 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  max-width: 1080px;
+  margin-inline: auto;
+  width: 100%;
 }
 
 .compactHeader {
@@ -266,6 +269,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+:global(html[data-theme='light']) .burnedInfoRow {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+:global(html[data-theme='light']) .burnedInfoValue {
+  color: #c2410c;
+}
+
 .qualityAccordion {
   margin-top: 0.65rem;
   padding-top: 0.5rem;
@@ -405,6 +417,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .mealsStack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
 }
 
 .mealCard {

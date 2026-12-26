@@ -31,6 +31,8 @@
   --color-brand-soft: rgba(34, 197, 94, 0.12);
   --color-brand-accent-text: #34d399;
   --color-brand-text-on-primary: #0f172a;
+  --color-focus-ring: rgba(34, 197, 94, 0.16);
+  --color-scrollbar-hover: rgba(34, 197, 94, 0.62);
 
   /* Semantic UI accents */
   --color-info-accent: #38bdf8;
@@ -166,6 +168,22 @@
   --color-text-subtle: #94a3b8;
   --color-border-subtle: rgba(148, 163, 184, 0.24);
   --color-border-default: #475569;
+  --color-border-accent: rgba(249, 115, 22, 0.42);
+
+  --color-brand-primary: #f97316;
+  --color-brand-primary-hover: #ea580c;
+  --color-brand-emerald: #f97316;
+  --color-brand-soft: rgba(249, 115, 22, 0.14);
+  --color-brand-accent-text: #fb923c;
+  --color-brand-text-on-primary: #0f172a;
+  --color-focus-ring: rgba(249, 115, 22, 0.22);
+  --color-scrollbar-hover: rgba(249, 115, 22, 0.62);
+  --color-success: #f97316;
+  --color-success-accent: #fb923c;
+  --color-success-soft: rgba(249, 115, 22, 0.14);
+  --color-success-text: #fdba74;
+  --color-macro-protein: #f97316;
+  --shadow-brand: 0 8px 24px rgba(249, 115, 22, 0.24);
 
   --semantic-water-bg: linear-gradient(180deg, rgba(56, 189, 248, 0.14) 0%, #0b1220 75%);
   --semantic-water-border: rgba(56, 189, 248, 0.36);
@@ -232,6 +250,8 @@ html[data-theme='light'] {
   --color-brand-soft: #ecfdf5;
   --color-brand-accent-text: #059669;
   --color-brand-text-on-primary: #ffffff;
+  --color-focus-ring: rgba(16, 185, 129, 0.18);
+  --color-scrollbar-hover: rgba(16, 185, 129, 0.58);
 
   --color-info-accent: #0284c7;
   --color-success-accent: #059669;
@@ -310,9 +330,17 @@ html[data-theme='light'][data-ui-mode='simplified'] {
 
   --color-brand-primary: #f97316;
   --color-brand-primary-hover: #ea580c;
+  --color-brand-emerald: #ea580c;
   --color-brand-soft: #fff7ed;
   --color-brand-accent-text: #ea580c;
   --color-brand-text-on-primary: #ffffff;
+  --color-focus-ring: rgba(249, 115, 22, 0.2);
+  --color-scrollbar-hover: rgba(249, 115, 22, 0.58);
+  --color-success: #ea580c;
+  --color-success-accent: #ea580c;
+  --color-success-soft: #fff7ed;
+  --color-success-text: #c2410c;
+  --color-macro-protein: #ea580c;
   --shadow-brand: 0 6px 18px rgba(249, 115, 22, 0.22);
 
   --semantic-water-bg: linear-gradient(180deg, #f0f9ff 0%, #ffffff 78%);

@@ -376,7 +376,7 @@ export function MemoriesCard({
                 </span>
                 <span className={styles.routineShortcutText}>
                   <strong>Registrar treino da rotina</strong>
-                  <span>Configurar rotina semanal</span>
+                  <span>Definir seus dias de treino</span>
                 </span>
                 <ChevronRight size={16} className={styles.routineShortcutArrow} aria-hidden="true" />
               </button>

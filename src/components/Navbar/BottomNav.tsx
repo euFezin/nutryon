@@ -3,6 +3,7 @@ import { TrendingUp, UserCircle2 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
+import { isImmersiveSubRoutePath } from '@/app/routing/authInternalRoutes';
 import {
   ExerciseDumbbellIcon,
   HabitsHeartCheckIcon,
@@ -52,13 +53,12 @@ const PROFILE_RELATED_ROUTES = [
 export function BottomNav() {
   const { user, isLoading } = useAuth();
   const { bottomNavItems, isSimplifiedActive: isSimplified } = useUiPreferences();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const { loading: setupLoading, hasActivePlan } = useSetupStatus();
   const location = useLocation();
 
   const hasPendingSetup = Boolean(user) && !setupLoading && !hasActivePlan;
-  const isImmersiveSubRoute =
-    location.pathname.startsWith('/streaks') || location.pathname.startsWith('/loja');
+  const isImmersiveSubRoute = isImmersiveSubRoutePath(location.pathname);
 
   if (isLoading || !user || !isMobile || isImmersiveSubRoute) {
     return null;

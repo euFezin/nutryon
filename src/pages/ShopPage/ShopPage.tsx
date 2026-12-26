@@ -348,7 +348,6 @@ export function ShopPage() {
           </div>
           <div className={styles.earnRules}>
             <span>+10 por refeição concluída</span>
-            <span aria-hidden="true">·</span>
             <span>+5 por meta (sono, água, passos e exercícios)</span>
           </div>
         </footer>

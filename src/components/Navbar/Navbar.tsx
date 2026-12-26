@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu, Settings, UserCircle2, X } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, TrendingUp, UserCircle2, X } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers/useAuth';
 import { isAuthInternalRoute } from '@/app/routing/authInternalRoutes';
 import { BrandLogo } from '@/components/BrandLogo/BrandLogo';
@@ -10,7 +10,6 @@ import {
   HomeNavIcon,
   MealsPlateIcon,
 } from '@/components/icons/NutryonIcons';
-import { Badge } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { UnifiedStatusPill } from './UnifiedStatusPill';
 import styles from './Navbar.module.css';
@@ -20,23 +19,15 @@ const PRIMARY_AUTH_LINKS = [
   { to: '/rastreador', label: 'Refeições', icon: MealsPlateIcon },
   { to: '/habitos', label: 'Hábitos', icon: HabitsHeartCheckIcon },
   { to: '/exercicios', label: 'Exercícios', icon: ExerciseDumbbellIcon },
-  { to: '/evolucao', label: 'Evolução', icon: null },
+  { to: '/evolucao', label: 'Evolução', icon: TrendingUp },
   { to: '/perfil', label: 'Perfil', icon: UserCircle2 },
 ] as const;
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export function Navbar() {
-  const { user, isLoading, persistAcrossRestarts, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const location = useLocation();
 
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const isCompactNav = useMediaQuery('(max-width: 1023px)');
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -83,16 +74,10 @@ export function Navbar() {
     };
   }, [menuOpen]);
 
-  async function handleLogout() {
-    setMenuOpen(false);
-    await logout(() => navigate('/', { replace: true }));
-  }
-
-  const showTabletDrawer = Boolean(user) && isCompactNav && !isMobile;
   const showGuestMobileMenu = !user && isMobile;
-  const showMenuToggle = !isLoading && (showTabletDrawer || showGuestMobileMenu);
+  const showMenuToggle = !isLoading && showGuestMobileMenu;
 
-  // No mobile (<= 768px) das rotas internas autenticadas, o cabeçalho limpo em 1 linha
+  // No mobile (<= 767px) das rotas internas autenticadas, o cabeçalho limpo em 1 linha
   // substitui a barra superior antiga (sem logo redundante nem borda verde).
   if (!isLoading && user && isMobile && isAuthInternalRoute(location.pathname)) {
     return null;
@@ -112,113 +97,33 @@ export function Navbar() {
         {isLoading ? (
           <div className={styles.loadingSlot} aria-hidden="true" />
         ) : user ? (
-          <>
-            {!isCompactNav && (
-              <div className={styles.desktopNavGroup}>
-                <nav
-                  id="primary-navigation"
-                  aria-label="Navegação principal"
-                  className={styles.nav}
-                >
-                  {PRIMARY_AUTH_LINKS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        className={({ isActive }) =>
-                          `${styles.navLink} ${isActive ? styles.active : ''}`
-                        }
-                      >
-                        {Icon && <Icon size={17} aria-hidden="true" />}
-                        {item.label}
-                      </NavLink>
-                    );
-                  })}
-                </nav>
-
-                <UnifiedStatusPill
-                  user={user}
-                  compact={location.pathname !== '/dashboard'}
-                />
-              </div>
-            )}
-
-            {isMobile && <UnifiedStatusPill user={user} compact />}
-
-            {showMenuToggle && (
-              <button
-                ref={menuButtonRef}
-                type="button"
-                className={styles.menuButton}
-                aria-expanded={menuOpen}
-                aria-controls="primary-navigation"
-                aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
-                onClick={() => setMenuOpen((prev) => !prev)}
-              >
-                {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-              </button>
-            )}
-
-            {showTabletDrawer && menuOpen && (
+          <div className={styles.desktopNavGroup}>
+            {!isMobile && (
               <nav
                 id="primary-navigation"
                 aria-label="Navegação principal"
-                className={styles.drawer}
+                className={styles.nav}
               >
-                <div className={styles.drawerAccount}>
-                  <div className={styles.drawerAccountTop}>
-                    <span className={styles.drawerAvatar} aria-hidden="true">
-                      {getInitials(user.name)}
-                    </span>
-                    <div className={styles.drawerIdentity}>
-                      <strong className={styles.drawerFullName}>{user.name}</strong>
-                      <span className={styles.drawerEmail}>{user.email}</span>
-                    </div>
-                  </div>
-                  <Badge variant="neutral">
-                    {persistAcrossRestarts ? 'Sessão persistente ativa' : 'Sessão temporária da aba'}
-                  </Badge>
-                </div>
-
-                <div className={styles.drawerLinksGrid}>
-                  {PRIMARY_AUTH_LINKS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        className={({ isActive }) =>
-                          `${styles.drawerLink} ${isActive ? styles.active : ''}`
-                        }
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        {Icon && <Icon size={16} aria-hidden="true" />}
-                        {item.label}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-
-                <div className={styles.drawerAccountActions}>
-                  <NavLink
-                    to="/configuracoes"
-                    className={({ isActive }) =>
-                      `${styles.drawerAccountLink} ${isActive ? styles.active : ''}`
-                    }
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <Settings size={16} aria-hidden="true" />
-                    <span>Configurações</span>
-                  </NavLink>
-                  <button type="button" className={styles.logoutButton} onClick={handleLogout}>
-                    <LogOut size={15} aria-hidden="true" />
-                    <span>Sair</span>
-                  </button>
-                </div>
+                {PRIMARY_AUTH_LINKS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `${styles.navLink} ${isActive ? styles.active : ''}`
+                      }
+                    >
+                      <Icon size={isCompactNav ? 16 : 17} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
               </nav>
             )}
-          </>
+
+            <UnifiedStatusPill user={user} compact />
+          </div>
         ) : (
           <>
             {!isMobile && (
@@ -252,7 +157,7 @@ export function Navbar() {
                 >
                   Entrar
                 </NavLink>
-                <Link to="/cadastro" className={styles.ctaLink}>
+                <Link to="/onboarding" className={styles.ctaLink}>
                   Criar conta
                 </Link>
               </nav>
@@ -308,7 +213,7 @@ export function Navbar() {
                     Entrar
                   </NavLink>
                   <Link
-                    to="/cadastro"
+                    to="/onboarding"
                     className={styles.ctaLinkMobile}
                     onClick={() => setMenuOpen(false)}
                   >

@@ -178,7 +178,7 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
     expect(shopLinks[0]).toHaveAttribute('href', '/loja');
   });
 
-  it('Tablet (900px) -> Desktop (1280px): drawer só monta quando aberto e fecha automaticamente no resize', async () => {
+  it('Tablet (900px) -> Desktop (1280px): exibe Navbar horizontal compacta sem menu suspenso e mantém pílula de status', async () => {
     const viewport = createViewportController(900);
 
     render(
@@ -193,25 +193,24 @@ describe('Navegação responsiva da Onda 1 (Navbar, AccountMenu, BottomNav e fla
 
     expect(await screen.findByRole('heading', { name: /^Hoje$/i })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /Navegação móvel/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: /Navegação principal/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
+    expect((await screen.findAllByLabelText(/Sequência atual:/i)).length).toBeGreaterThanOrEqual(1);
 
-    const menuBtn = screen.getByRole('button', { name: /Abrir menu/i });
-    fireEvent.click(menuBtn);
+    const tabletNav = screen.getByRole('navigation', { name: /Navegação principal/i });
+    expect(within(tabletNav).getByRole('link', { name: /^Painel$/i })).toBeInTheDocument();
+    expect(within(tabletNav).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
+    expect(within(tabletNav).getByRole('link', { name: /^Evolução$/i })).toBeInTheDocument();
+    expect(within(tabletNav).getByRole('link', { name: /^Perfil$/i })).toBeInTheDocument();
 
-    const drawer = screen.getByRole('navigation', { name: /Navegação principal/i });
-    expect(within(drawer).getByText('Camila Andrade')).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /^Refeições$/i })).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /Configurações/i })).toBeInTheDocument();
-    expect(within(drawer).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
-
-    // Redimensiona para Desktop -> drawer fecha e links principais ficam inline sem duplicidade
+    // Redimensiona para Desktop -> links e pílula de status permanecem únicos e intactos
     act(() => {
       viewport.setWidth(1280);
     });
 
-    expect(screen.queryByRole('button', { name: /Fechar menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abrir menu/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Lojinha:|Abrir Lojinha/i })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^Painel$/i })).toHaveLength(1);
+    expect(screen.getAllByLabelText(/Sequência atual:/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('Mobile (390px): exibe Streak + NutryCoins no topo e BottomNav com Perfil no lugar de Mais', async () => {

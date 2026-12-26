@@ -97,13 +97,13 @@
 }
 
 .vixCard:hover:not(.vixCardLocked) {
-  border-color: rgba(52, 211, 153, 0.45);
+  border-color: var(--color-border-accent);
   transform: translateY(-1px);
 }
 
 .vixCardActive {
-  border-color: #22c55e;
-  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35), 0 10px 26px rgba(16, 185, 129, 0.14);
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 1px var(--color-border-accent), var(--shadow-brand);
 }
 
 .vixCardLocked {
@@ -203,7 +203,7 @@
 .equippedLabel {
   font-size: 0.76rem;
   font-weight: 700;
-  color: #34d399;
+  color: var(--color-brand-accent-text);
 }
 
 .unlockedLabel {

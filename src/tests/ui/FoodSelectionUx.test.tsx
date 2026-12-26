@@ -202,7 +202,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       writable: true,
       configurable: true,
       value: vi.fn((query: string) => ({
-        matches: /max-width:\s*(820|768)px/.test(query),
+        matches: /max-width:\s*(820|768|767)px/.test(query),
         media: query,
         onchange: null,
         addEventListener: vi.fn(),
@@ -826,7 +826,7 @@ describe('Fluxo Seleção de Alimentos: TACO + TBCA/USP, indisponíveis e filtro
       writable: true,
       configurable: true,
       value: vi.fn((query: string) => ({
-        matches: query.includes('max-width: 768px') || query.includes('max-width: 820px'),
+        matches: /max-width:\s*(820|768|767)px/.test(query),
         media: query,
         onchange: null,
         addEventListener: vi.fn(),

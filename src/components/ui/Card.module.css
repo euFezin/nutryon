@@ -4,6 +4,9 @@
   border-radius: var(--radius-xl);
   padding: var(--space-6);
   box-shadow: var(--shadow-card-midnight);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .interactive {

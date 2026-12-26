@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { YesterdayMealEquivalent } from '@/application/CalorieTrackerService';
-import { CompactWeeklyScoreCard } from '@/components/scores/CompactWeeklyScoreCard';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
 import { Button, buttonClassName } from '@/components/ui';
 import { suggestHouseholdMeasures } from '@/domain/food/householdMeasures';
@@ -28,6 +27,7 @@ import {
   calculateMealTotals,
   type DailyNutritionBalance,
 } from '@/domain/tracker/mealAggregator';
+import { orderMealsForDashboard } from '@/domain/tracker/mealTargetDistribution';
 import type {
   DailyMealLog,
   ISODateString,
@@ -118,8 +118,6 @@ export function SimplifiedTrackerView({
   yesterdayEquivalents,
   onRepeatYesterday,
   onOpenSuggestions,
-  nutritionScore = null,
-  nutritionScoreLoading = false,
   error,
   notice,
 }: SimplifiedTrackerViewProps) {
@@ -266,26 +264,6 @@ export function SimplifiedTrackerView({
           </div>
         )}
 
-        {nutritionScore && (
-          <CompactWeeklyScoreCard
-            variant="nutrition"
-            score={nutritionScore.score}
-            tier={nutritionScore.tier}
-            tierLabel={nutritionScore.tierLabel}
-            loading={nutritionScoreLoading}
-            simplified
-            subtitle={
-              nutritionScore.loggedDaysCount > 0
-                ? `${nutritionScore.loggedDaysCount}/${nutritionScore.windowDays} dias · ${
-                    nutritionScore.meanCalories !== null
-                      ? `~${integerFormatter.format(nutritionScore.meanCalories)} kcal/dia`
-                      : 'ver detalhes'
-                  }`
-                : 'Registre suas refeições para calcular seu score'
-            }
-          />
-        )}
-
         <section className={styles.summaryCard} aria-label="Resumo do Dia">
           <span className={styles.summaryEyebrow}>Resumo do Dia</span>
 
@@ -347,7 +325,7 @@ export function SimplifiedTrackerView({
               />
             </div>
 
-            <span className={styles.macroHint}>(Toque para trocar macro)</span>
+            <span className={styles.macroHint}>Toque acima para alternar macro</span>
 
             {macroPickerOpen && (
               <div
@@ -401,9 +379,33 @@ export function SimplifiedTrackerView({
         </section>
 
         <section className={styles.mealsSection} aria-labelledby="simplified-meals-heading">
-          <h2 id="simplified-meals-heading" className={styles.sectionTitle}>
-            {isToday ? 'Refeições de Hoje' : `Refeições · ${dayLabel}`}
-          </h2>
+          <div className={styles.mealsSectionHeader}>
+            <h2 id="simplified-meals-heading" className={styles.sectionTitle}>
+              {isToday ? 'Refeições de Hoje' : `Refeições · ${dayLabel}`}
+            </h2>
+            {dailyLog &&
+              yesterdayEquivalents &&
+              onRepeatYesterday &&
+              dailyLog.meals.some((m) => m.items.length === 0 && Boolean(yesterdayEquivalents[m.id])) && (
+                <button
+                  type="button"
+                  className={styles.repeatAllYesterdayPill}
+                  onClick={() => {
+                    const pendingMeals = dailyLog.meals.filter(
+                      (m) => m.items.length === 0 && Boolean(yesterdayEquivalents[m.id]),
+                    );
+                    void (async () => {
+                      for (const m of pendingMeals) {
+                        await onRepeatYesterday(m);
+                      }
+                    })();
+                  }}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Repetir ontem</span>
+                </button>
+              )}
+          </div>
 
           {loading || !dailyLog ? (
             <div className={styles.mealCard}>
@@ -411,7 +413,7 @@ export function SimplifiedTrackerView({
             </div>
           ) : (
             <div className={styles.mealsList}>
-              {dailyLog.meals.map((meal) => {
+              {orderMealsForDashboard(dailyLog.meals).map((meal) => {
                 const totals = calculateMealTotals(meal);
                 const isEmpty = meal.items.length === 0;
                 const yesterdayEq = yesterdayEquivalents?.[meal.id];
