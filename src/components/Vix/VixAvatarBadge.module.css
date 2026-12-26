@@ -1,0 +1,95 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  --badge-size: 52px;
+  --badge-ring-pad: 3px;
+}
+
+.xs {
+  --badge-size: 36px;
+  --badge-ring-pad: 2.5px;
+}
+
+.sm {
+  --badge-size: 46px;
+  --badge-ring-pad: 3px;
+}
+
+.md {
+  --badge-size: 56px;
+  --badge-ring-pad: 3.5px;
+}
+
+.lg {
+  --badge-size: 84px;
+  --badge-ring-pad: 4px;
+}
+
+.xl {
+  --badge-size: 112px;
+  --badge-ring-pad: 5px;
+}
+
+.ring {
+  width: var(--badge-size);
+  height: var(--badge-size);
+  padding: var(--badge-ring-pad);
+  border-radius: 50%;
+  background: var(--badge-ring-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 16px var(--badge-glow);
+}
+
+.plain .ring {
+  padding: 2px;
+  box-shadow: none;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--badge-halo) 42%, transparent), transparent 76%),
+    var(--surface-panel-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  transform: scale(1.12);
+  user-select: none;
+  pointer-events: none;
+}
+
+.crownOrnament {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(var(--badge-size) * 0.38);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+.starOrnament {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: calc(var(--badge-size) * 0.28);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}

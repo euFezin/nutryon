@@ -1,4 +1,5 @@
 import { DEFAULT_EXERCISE_WEEKLY_DAYS_GOAL } from '@/domain/exercises/exerciseCalculator';
+import { getCompletedFastsCount } from '@/domain/habits/intermittentFasting';
 import { evaluateUserMedals } from '@/domain/medals/medalsCatalog';
 import {
   SHOP_CATALOG,
@@ -131,6 +132,7 @@ export class ShopService {
       habitGoals,
       equippedFlameTier,
       medalBonusCoins: medalsSummary.totalMedalCoins,
+      completedFastsCount: getCompletedFastsCount(userPrefs.fastingState),
     });
 
     return {
@@ -179,7 +181,7 @@ export class ShopService {
     }
 
     if (
-      (item.kind === 'flame' || item.kind === 'vix') &&
+      (item.kind === 'flame' || item.kind === 'vix' || item.kind === 'frame') &&
       current.purchasedShopItems.includes(item.id)
     ) {
       throw new ShopError(`${item.title} já faz parte da sua coleção.`);
@@ -209,7 +211,7 @@ export class ShopService {
         MAX_REINFORCED_SHIELDS,
         resolved.reinforcedShieldCount + 1,
       );
-    } else if (item.kind === 'flame' || item.kind === 'vix') {
+    } else if (item.kind === 'flame' || item.kind === 'vix' || item.kind === 'frame') {
       preferencesPatch.purchasedShopItems = Array.from(
         new Set([...resolved.purchasedShopItems, item.id]),
       ).sort((a, b) => a.localeCompare(b));
@@ -237,7 +239,7 @@ export class ShopService {
     referenceDate?: ISODateString,
   ): Promise<ShopMutationResult> {
     const item = SHOP_CATALOG.find((entry) => entry.id === itemId);
-    if (!item || (item.kind !== 'flame' && item.kind !== 'vix')) {
+    if (!item || (item.kind !== 'flame' && item.kind !== 'vix' && item.kind !== 'frame')) {
       throw new ShopError('Este item não pode ser equipado.');
     }
 
@@ -254,7 +256,9 @@ export class ShopService {
         ? { selectedStreakFlameTier: item.flameTier }
         : item.kind === 'vix' && item.vixAvatarId
           ? { selectedVixAvatarId: item.vixAvatarId }
-          : {};
+          : item.kind === 'frame' && item.frameId
+            ? { selectedAvatarFrameId: item.frameId }
+            : {};
 
     await this.repositories.preferences.savePreferences({
       ...prefs,

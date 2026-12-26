@@ -1,18 +1,41 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Flame, Pencil, Sparkles, Square, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { FastingHourglassDuotoneIcon } from '@/components/icons/NutryonIcons';
-import { Button } from '@/components/ui';
 import {
-  cancelFastingSessionState,
-  computeActiveFastProgress,
+  Check,
+  ChevronDown,
+  Flame,
+  Pause,
+  Pencil,
+  Play,
+  SkipForward,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ShopService } from '@/application/ShopService';
+import { useAuth } from '@/app/providers/useAuth';
+import { useRepositories } from '@/app/providers/useRepositories';
+import { FastingHourglassDuotoneIcon } from '@/components/icons/NutryonIcons';
+import { Button, useToast } from '@/components/ui';
+import {
+  confirmFastingCycleBroken,
+  confirmFastingCycleCompleted,
   createDefaultFastingState,
-  finishFastingSessionState,
   formatFastingClock,
   formatFastingDurationShort,
+  formatRoutineWeekdaysSummary,
   getFastingProtocolMeta,
+  resolveCurrentFastingCycle,
+  skipFastingCycleState,
+  toggleFastingRoutineEnabledState,
+  type ResolvedFastingCycle,
 } from '@/domain/habits/intermittentFasting';
-import type { ActiveFastingSession, FastingState } from '@/domain/types';
+import {
+  FASTING_COMPLETED_REWARD_COINS,
+  NUTRYCOIN_IMAGE_PATH,
+} from '@/domain/shop/streakShop';
+import type { FastingState } from '@/domain/types';
+import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
+import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './FastingHabitCard.module.css';
 
@@ -48,20 +71,24 @@ function formatHistoryDate(iso: string): string {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace(/\.$/, '');
 }
 
-const FastingClockPanel = memo(function FastingClockPanel({
-  activeSession,
+const FastingCyclePanel = memo(function FastingCyclePanel({
+  fastingState,
   simplifiedMode = false,
   saving,
   onEdit,
-  onFinish,
-  onCancel,
+  onComplete,
+  onBreak,
+  onSkip,
+  onTogglePause,
 }: {
-  activeSession: ActiveFastingSession;
+  fastingState: FastingState;
   simplifiedMode?: boolean;
   saving: boolean;
   onEdit: () => void;
-  onFinish: () => void;
-  onCancel: () => void;
+  onComplete: (cycle: ResolvedFastingCycle) => void;
+  onBreak: (cycle: ResolvedFastingCycle) => void;
+  onSkip: (cycle: ResolvedFastingCycle) => void;
+  onTogglePause: () => void;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -71,23 +98,96 @@ const FastingClockPanel = memo(function FastingClockPanel({
       setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeSession.id, activeSession.startedAtIso, activeSession.targetHours]);
+  }, [fastingState.activeSession, fastingState.routine]);
 
-  const progress = useMemo(
-    () => computeActiveFastProgress(activeSession.startedAtIso, activeSession.targetHours, nowMs),
-    [activeSession.startedAtIso, activeSession.targetHours, nowMs],
+  const cycle = useMemo(
+    () => resolveCurrentFastingCycle(fastingState, nowMs),
+    [fastingState, nowMs],
   );
+
+  if (!cycle) return null;
 
   const phaseAccent =
     simplifiedMode &&
-    (progress.phase.id === 'stabilization' || progress.phase.id === 'lipolysis')
+    (cycle.phaseMeta.id === 'stabilization' || cycle.phaseMeta.id === 'lipolysis')
       ? 'var(--color-brand-primary)'
-      : progress.phase.accentColor;
+      : cycle.phaseMeta.accentColor;
 
   const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
-  const pctRatio = Math.max(0, Math.min(100, progress.progressPct)) / 100;
-  const startMs = Date.parse(activeSession.startedAtIso);
+  const pctRatio = Math.max(0, Math.min(100, cycle.progressPct)) / 100;
+
+  if (cycle.phase === 'window_open') {
+    return (
+      <div className={styles.activeBody}>
+        <div className={styles.windowOpenBox}>
+          <div className={styles.windowOpenHead}>
+            <strong className={styles.windowOpenTitle}>Janela de refeição aberta</strong>
+            <span className={styles.windowOpenSub}>
+              Meta de {cycle.targetHours}h encerrada às{' '}
+              {new Date(cycle.endMs).toLocaleTimeString('pt-BR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+              . Você cumpriu seu jejum?
+            </span>
+          </div>
+
+          <div className={styles.windowOpenBtns}>
+            <button
+              type="button"
+              disabled={saving}
+              className={styles.confirmCompleteBtn}
+              onClick={() => onComplete(cycle)}
+            >
+              <Check size={15} aria-hidden="true" />
+              <span>Cumpri</span>
+              <span className={styles.coinRewardPill}>
+                <img src={NUTRYCOIN_IMAGE_PATH} alt="" width={13} height={13} aria-hidden="true" />
+                +{FASTING_COMPLETED_REWARD_COINS}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              className={styles.confirmBrokenBtn}
+              onClick={() => onBreak(cycle)}
+            >
+              <X size={15} aria-hidden="true" />
+              <span>Quebrei</span>
+            </button>
+          </div>
+        </div>
+
+        <div className={styles.actionRow}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className={styles.startBtn}
+            disabled={saving}
+            onClick={onEdit}
+          >
+            <Pencil size={14} aria-hidden="true" />
+            <span>Editar rotina</span>
+          </Button>
+          {cycle.source === 'routine' && (
+            <button
+              type="button"
+              className={styles.retroBtn}
+              disabled={saving}
+              onClick={onTogglePause}
+            >
+              <Pause size={13} aria-hidden="true" />
+              <span>Pausar rotina</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const isWaiting = cycle.phase === 'pre_fast' || cycle.phase === 'scheduled_later';
 
   return (
     <div className={styles.activeBody}>
@@ -95,9 +195,9 @@ const FastingClockPanel = memo(function FastingClockPanel({
         <div
           className={styles.ringWrap}
           aria-label={
-            progress.isScheduled
-              ? 'Jejum agendado aguardando início'
-              : `Progresso do jejum: ${progress.progressPct}%`
+            isWaiting
+              ? 'Próximo jejum agendado'
+              : `Progresso do jejum: ${cycle.progressPct}%`
           }
         >
           <svg className={styles.ringSvg} viewBox="0 0 100 100" aria-hidden="true">
@@ -107,7 +207,7 @@ const FastingClockPanel = memo(function FastingClockPanel({
               cy={50}
               r={ringRadius}
               className={styles.ringProgress}
-              stroke={progress.isScheduled ? '#38bdf8' : phaseAccent}
+              stroke={isWaiting ? '#38bdf8' : phaseAccent}
               strokeDasharray={ringCircumference}
               strokeDashoffset={ringCircumference * (1 - pctRatio)}
               transform="rotate(-90 50 50)"
@@ -115,42 +215,42 @@ const FastingClockPanel = memo(function FastingClockPanel({
           </svg>
           <div className={styles.ringCenter}>
             <strong className={styles.ringPct}>
-              {progress.isScheduled ? 'Ag.' : `${progress.progressPct}%`}
+              {isWaiting ? (cycle.phase === 'pre_fast' ? 'Em breve' : 'Rotina') : `${cycle.progressPct}%`}
             </strong>
           </div>
         </div>
 
         <div className={styles.timerStats}>
           <span className={styles.timerEyebrow}>
-            {progress.isScheduled ? 'Começa em' : 'Tempo decorrido'}
+            {isWaiting ? 'Começa em' : 'Tempo decorrido'}
           </span>
           <strong className={styles.clockText} aria-live="off">
-            {progress.isScheduled
-              ? formatFastingClock(progress.startsInMs)
-              : formatFastingClock(progress.elapsedMs)}
+            {isWaiting ? formatFastingClock(cycle.startsInMs) : formatFastingClock(cycle.elapsedMs)}
           </strong>
           <span className={styles.remainingText}>
-            {progress.isScheduled
-              ? `Início em ${formatClockTime(Number.isFinite(startMs) ? startMs : nowMs)}`
-              : progress.completedTarget
-                ? `Meta atingida · +${formatFastingClock(progress.overtimeMs)} extra`
-                : `Faltam ${formatFastingClock(progress.remainingMs)}`}
+            {isWaiting
+              ? `Início: ${formatClockTime(cycle.startMs)}`
+              : `Faltam ${formatFastingClock(cycle.remainingMs)}`}
           </span>
         </div>
       </div>
 
       <div className={styles.metaStrip}>
-        {!progress.isScheduled && (
+        {!isWaiting ? (
           <span
             className={styles.phasePill}
             style={{ borderColor: phaseAccent, color: phaseAccent }}
           >
             <Flame size={12} aria-hidden="true" />
-            <span>{progress.phase.label}</span>
+            <span>{cycle.phaseMeta.label}</span>
           </span>
-        )}
+        ) : cycle.routineWeekdays ? (
+          <span className={styles.routineMetaTag}>
+            {formatRoutineWeekdaysSummary(cycle.routineWeekdays)}
+          </span>
+        ) : null}
         <span className={styles.endPrediction}>
-          Término previsto: <strong>{formatClockTime(progress.estimatedEndMs)}</strong>
+          Libera: <strong>{formatClockTime(cycle.endMs)}</strong>
         </span>
       </div>
 
@@ -163,26 +263,54 @@ const FastingClockPanel = memo(function FastingClockPanel({
           onClick={onEdit}
         >
           <Pencil size={14} aria-hidden="true" />
-          <span>Editar jejum</span>
+          <span>{cycle.source === 'routine' ? 'Editar rotina' : 'Editar jejum'}</span>
         </Button>
-        <button
-          type="button"
-          className={styles.retroBtn}
-          disabled={saving}
-          onClick={onFinish}
-        >
-          <Square size={13} aria-hidden="true" />
-          <span>Encerrar</span>
-        </button>
-        <button
-          type="button"
-          className={styles.cancelBtn}
-          disabled={saving}
-          onClick={onCancel}
-        >
-          <X size={14} aria-hidden="true" />
-          <span>Cancelar</span>
-        </button>
+
+        {!isWaiting && (
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            disabled={saving}
+            onClick={() => onBreak(cycle)}
+          >
+            <X size={14} aria-hidden="true" />
+            <span>Quebrar jejum</span>
+          </button>
+        )}
+
+        {cycle.source === 'routine' ? (
+          isWaiting ? (
+            <button
+              type="button"
+              className={styles.retroBtn}
+              disabled={saving}
+              onClick={onTogglePause}
+            >
+              <Pause size={13} aria-hidden="true" />
+              <span>Pausar</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.retroBtn}
+              disabled={saving}
+              onClick={() => onSkip(cycle)}
+            >
+              <SkipForward size={13} aria-hidden="true" />
+              <span>Pular hoje</span>
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            className={styles.retroBtn}
+            disabled={saving}
+            onClick={() => onSkip(cycle)}
+          >
+            <X size={13} aria-hidden="true" />
+            <span>Cancelar</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -194,35 +322,94 @@ export function FastingHabitCard({
   onUpdateFastingState,
 }: FastingHabitCardProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const repositories = useRepositories();
+  const { showToast } = useToast();
   const state = fastingState ?? createDefaultFastingState();
-  const activeSession = state.activeSession;
+  const shopService = useMemo(() => new ShopService(repositories), [repositories]);
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const activeProtocolMeta = activeSession
-    ? getFastingProtocolMeta(activeSession.protocolId)
-    : null;
+  const hasActiveFlow = Boolean(state.activeSession || state.routine?.enabled);
+  const pausedRoutine = state.routine && !state.routine.enabled ? state.routine : null;
+  const headerProtocolId =
+    state.activeSession?.protocolId ?? state.routine?.protocolId ?? null;
+  const headerTargetHours =
+    state.activeSession?.targetHours ?? state.routine?.targetHours ?? null;
+  const headerProtoMeta = headerProtocolId ? getFastingProtocolMeta(headerProtocolId) : null;
 
-  async function handleFinishFast() {
-    if (saving || !activeSession) return;
+  async function syncCoins() {
+    if (!user) return;
+    try {
+      const nextCoins = await shopService.getAvailableCoinsOnly(user.id);
+      notifyNutryCoinsEvaluated(nextCoins, user.id);
+    } catch {
+      // ignora
+    }
+    notifyStreakRefresh();
+  }
+
+  async function handleComplete(cycle: ResolvedFastingCycle) {
+    if (saving) return;
     setSaving(true);
     try {
-      triggerHaptic('success');
-      const next = finishFastingSessionState(state, new Date().toISOString());
+      const next = confirmFastingCycleCompleted(state, cycle);
       await onUpdateFastingState(next);
+      triggerHaptic('success');
+      await syncCoins();
+      showToast({
+        message: `Jejum de ${cycle.targetHours}h cumprido! +${FASTING_COMPLETED_REWARD_COINS} NutryCoins`,
+        tone: 'success',
+      });
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleCancelFast() {
-    if (saving || !activeSession) return;
+  async function handleBreak(cycle: ResolvedFastingCycle) {
+    if (saving) return;
     setSaving(true);
     try {
-      triggerHaptic('light');
-      const next = cancelFastingSessionState(state);
+      const next = confirmFastingCycleBroken(state, cycle);
       await onUpdateFastingState(next);
+      triggerHaptic('light');
+      showToast({ message: 'Jejum registrado como quebrado.', tone: 'info' });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSkip(cycle: ResolvedFastingCycle) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const next = skipFastingCycleState(state, cycle);
+      await onUpdateFastingState(next);
+      triggerHaptic('light');
+      showToast({
+        message:
+          cycle.source === 'routine'
+            ? 'Ocorrência de hoje pulada. Sua rotina continua ativa para o próximo dia.'
+            : 'Jejum cancelado.',
+        tone: 'info',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleTogglePause(enabled: boolean) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const next = toggleFastingRoutineEnabledState(state, enabled);
+      await onUpdateFastingState(next);
+      triggerHaptic('light');
+      showToast({
+        message: enabled ? 'Rotina de jejum retomada!' : 'Rotina de jejum pausada.',
+        tone: 'info',
+      });
     } finally {
       setSaving(false);
     }
@@ -244,23 +431,57 @@ export function FastingHabitCard({
           </h2>
         </div>
 
-        {activeSession && activeProtocolMeta && (
+        {headerProtoMeta && headerTargetHours && (
           <span className={styles.protocolChipStatic}>
-            {activeProtocolMeta.label} ({activeSession.targetHours}h) ·{' '}
-            {activeProtocolMeta.difficultyTier}
+            {headerProtoMeta.label} ({headerTargetHours}h)
+            {state.routine ? ` · ${state.routine.startTime}` : ''}
           </span>
         )}
       </div>
 
-      {activeSession ? (
-        <FastingClockPanel
-          activeSession={activeSession}
+      {hasActiveFlow ? (
+        <FastingCyclePanel
+          fastingState={state}
           simplifiedMode={simplifiedMode}
           saving={saving}
           onEdit={() => navigate('/jejum/configurar?mode=edit')}
-          onFinish={() => void handleFinishFast()}
-          onCancel={() => void handleCancelFast()}
+          onComplete={(cycle) => void handleComplete(cycle)}
+          onBreak={(cycle) => void handleBreak(cycle)}
+          onSkip={(cycle) => void handleSkip(cycle)}
+          onTogglePause={() => void handleTogglePause(false)}
         />
+      ) : pausedRoutine ? (
+        <div className={styles.idleBody}>
+          <div className={styles.pausedBox}>
+            <strong className={styles.pausedTitle}>Rotina pausada</strong>
+            <span className={styles.pausedMeta}>
+              {getFastingProtocolMeta(pausedRoutine.protocolId).label} ({pausedRoutine.targetHours}h)
+              {' · '}Início às {pausedRoutine.startTime} ·{' '}
+              {formatRoutineWeekdaysSummary(pausedRoutine.weekdays)}
+            </span>
+          </div>
+          <div className={styles.actionRow}>
+            <Button
+              type="button"
+              size="sm"
+              className={styles.startBtn}
+              disabled={saving}
+              onClick={() => void handleTogglePause(true)}
+            >
+              <Play size={14} aria-hidden="true" />
+              <span>Retomar rotina</span>
+            </Button>
+            <button
+              type="button"
+              className={styles.retroBtn}
+              disabled={saving}
+              onClick={() => navigate('/jejum/configurar?mode=edit')}
+            >
+              <Pencil size={13} aria-hidden="true" />
+              <span>Editar rotina</span>
+            </button>
+          </div>
+        </div>
       ) : (
         <div className={styles.idleBody}>
           <Button
@@ -303,14 +524,18 @@ export function FastingHabitCard({
                   </div>
                   <div className={styles.historyRight}>
                     <strong className={styles.historyDuration}>
-                      {formatFastingDurationShort(entry.durationMinutes)}
+                      {entry.durationMinutes > 0
+                        ? formatFastingDurationShort(entry.durationMinutes)
+                        : '—'}
                     </strong>
                     <span
                       className={`${styles.historyStatus} ${
                         entry.completedTarget ? styles.historyDone : styles.historyPartial
                       }`}
                     >
-                      {entry.completedTarget ? 'Meta batida' : 'Encerrado antes'}
+                      {entry.completedTarget
+                        ? `Cumprido · +${FASTING_COMPLETED_REWARD_COINS}`
+                        : 'Quebrado'}
                     </span>
                   </div>
                 </li>

@@ -6,6 +6,7 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useToast } from '@/components/ui';
+import { VixAvatarBadge } from '@/components/Vix/VixAvatarBadge';
 import {
   NUTRYCOIN_IMAGE_PATH,
   SHOP_CATALOG,
@@ -27,7 +28,12 @@ export function ShopPage() {
   const today = useLocalDate();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { selectedVixAvatarId, selectedStreakFlameTier, updateUiPreferences } = useUiPreferences();
+  const {
+    selectedVixAvatarId,
+    selectedAvatarFrameId,
+    selectedStreakFlameTier,
+    updateUiPreferences,
+  } = useUiPreferences();
 
   const shopService = useMemo(() => new ShopService(repositories), [repositories]);
   const [summary, setSummary] = useState<ShopSummary | null>(null);
@@ -115,6 +121,7 @@ export function ShopPage() {
       summary,
       selectedStreakFlameTier,
       selectedVixAvatarId,
+      selectedAvatarFrameId,
     );
 
     if (uiState.isPurchased && uiState.isEquipped) {
@@ -253,6 +260,7 @@ export function ShopPage() {
               summary,
               selectedStreakFlameTier,
               selectedVixAvatarId,
+              selectedAvatarFrameId,
             );
             const isBusy = busyItemId === item.id;
 
@@ -270,13 +278,22 @@ export function ShopPage() {
                     className={styles.visualStage}
                     style={{ '--shop-glow-color': item.glowColor } as CSSProperties}
                   >
-                    <img
-                      src={item.imagePath}
-                      alt={item.title}
-                      className={styles.itemArt}
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {item.kind === 'frame' ? (
+                      <VixAvatarBadge
+                        avatarId={selectedVixAvatarId}
+                        frameId={item.frameId}
+                        size="lg"
+                        alt={item.title}
+                      />
+                    ) : (
+                      <img
+                        src={item.imagePath}
+                        alt={item.title}
+                        className={styles.itemArt}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                     <span className={styles.itemTag}>{item.tag}</span>
                   </div>
 
@@ -348,6 +365,7 @@ export function ShopPage() {
           </div>
           <div className={styles.earnRules}>
             <span>+10 por refeição concluída</span>
+            <span>+10 por jejum cumprido</span>
             <span>+5 por meta (sono, água, passos e exercícios)</span>
           </div>
         </footer>
@@ -356,6 +374,7 @@ export function ShopPage() {
       {confirmingItem && (
         <ShopPurchaseConfirmModal
           item={confirmingItem}
+          selectedVixAvatarId={selectedVixAvatarId}
           availableCoins={availableCoins}
           busy={busyItemId === confirmingItem.id}
           onConfirm={() => void executePurchase(confirmingItem)}

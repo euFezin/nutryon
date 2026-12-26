@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Repeat,
   ShieldCheck,
   Sparkles,
   X,
@@ -14,13 +15,17 @@ import {
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import {
+  ALL_FASTING_WEEKDAYS,
   FASTING_PROTOCOL_GROUPS,
   computeFeedingWindowSummary,
   computeNightlyNaturalFastHours,
   createDefaultFastingState,
+  formatRoutineWeekdaysSummary,
   getFastingProtocolMeta,
+  parseTimeToMinutes,
   recommendFastingProtocol,
   resolveProtocolTargetHours,
+  saveFastingRoutineState,
   startFastingSessionState,
 } from '@/domain/habits/intermittentFasting';
 import type {
@@ -29,9 +34,12 @@ import type {
   FastingOnboardingAnswers,
   FastingOnboardingGoal,
   FastingProtocolId,
+  WeekdayIndex,
 } from '@/domain/types';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './FastingPage.module.css';
+
+type RepeatMode = 'daily' | 'weekdays' | 'once';
 
 const DEFAULT_ANSWERS: FastingOnboardingAnswers = {
   firstMealTime: '08:00',
@@ -40,6 +48,16 @@ const DEFAULT_ANSWERS: FastingOnboardingAnswers = {
   experienceLevel: 'beginner',
   primaryGoal: 'routine',
 };
+
+const WEEKDAY_CHIPS: ReadonlyArray<{ idx: WeekdayIndex; short: string; label: string }> = [
+  { idx: 0, short: 'Dom', label: 'Domingo' },
+  { idx: 1, short: 'Seg', label: 'Segunda' },
+  { idx: 2, short: 'Ter', label: 'Terça' },
+  { idx: 3, short: 'Qua', label: 'Quarta' },
+  { idx: 4, short: 'Qui', label: 'Quinta' },
+  { idx: 5, short: 'Sex', label: 'Sexta' },
+  { idx: 6, short: 'Sáb', label: 'Sábado' },
+];
 
 const COMFORT_OPTIONS: ReadonlyArray<{
   value: FastingComfortBand;
@@ -102,7 +120,7 @@ const INTRO_BENEFIT_CARDS = [
     tag: 'No seu ritmo',
     title: 'Progressão segura e flexível',
     description:
-      'Você pode começar com janelas leves como 12:12 ou agendar o melhor horário sem abrir mão de proteína, hidratação e treino.',
+      'Você pode começar com janelas leves como 12:12 ou criar uma rotina recorrente sem abrir mão de proteína, hidratação e treino.',
   },
 ] as const;
 
@@ -112,9 +130,23 @@ function toLocalDateTimeInput(dateMs: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function toCurrentHHMM(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 function buildTodayAtHourMs(hour: number, minute: number = 0): number {
   const d = new Date();
   d.setHours(hour, minute, 0, 0);
+  return d.getTime();
+}
+
+function buildNextOccurrenceMs(hhmm: string): number {
+  const mins = parseTimeToMinutes(hhmm, 20 * 60);
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
   return d.getTime();
 }
 
@@ -162,13 +194,15 @@ export function FastingSetupPage() {
   const { fastingState, updateUiPreferences } = useUiPreferences();
 
   const state = fastingState ?? createDefaultFastingState();
-  const isEditMode = searchParams.get('mode') === 'edit' && Boolean(state.activeSession);
+  const existingRoutine = state.routine ?? null;
+  const isEditMode =
+    searchParams.get('mode') === 'edit' && Boolean(existingRoutine || state.activeSession);
 
   const [answers, setAnswers] = useState<FastingOnboardingAnswers>(() => ({
     ...DEFAULT_ANSWERS,
     ...state.onboardingAnswers,
   }));
-  const [showIntro, setShowIntro] = useState<boolean>(!isEditMode);
+  const [showIntro, setShowIntro] = useState<boolean>(!isEditMode && !state.onboardingCompleted);
   const [activeIntroSlide, setActiveIntroSlide] = useState<number>(0);
   const introCarouselRef = useRef<HTMLDivElement | null>(null);
   const [step, setStep] = useState<number>(isEditMode ? 3 : 0);
@@ -181,10 +215,32 @@ export function FastingSetupPage() {
   );
 
   const [selectedProtocol, setSelectedProtocol] = useState<FastingProtocolId>(
-    isEditMode && state.activeSession ? state.activeSession.protocolId : state.selectedProtocolId,
+    isEditMode
+      ? (existingRoutine?.protocolId ?? state.activeSession?.protocolId ?? state.selectedProtocolId)
+      : state.selectedProtocolId,
   );
   const [customHours, setCustomHours] = useState<number>(
-    isEditMode && state.activeSession ? state.activeSession.targetHours : state.customTargetHours || 16,
+    isEditMode
+      ? (existingRoutine?.targetHours ?? state.activeSession?.targetHours ?? state.customTargetHours)
+      : state.customTargetHours || 16,
+  );
+
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>(() => {
+    if (existingRoutine) {
+      return existingRoutine.weekdays.length === 7 ? 'daily' : 'weekdays';
+    }
+    if (isEditMode && state.activeSession) {
+      return 'once';
+    }
+    return 'daily';
+  });
+  const [selectedWeekdays, setSelectedWeekdays] = useState<WeekdayIndex[]>(() =>
+    existingRoutine && existingRoutine.weekdays.length > 0
+      ? [...existingRoutine.weekdays]
+      : [...ALL_FASTING_WEEKDAYS],
+  );
+  const [routineStartTime, setRoutineStartTime] = useState<string>(
+    () => existingRoutine?.startTime ?? answers.lastMealTime ?? '20:00',
   );
   const [startInput, setStartInput] = useState<string>(() => {
     if (isEditMode && state.activeSession) {
@@ -198,9 +254,12 @@ export function FastingSetupPage() {
   const [saving, setSaving] = useState(false);
 
   const parsedStartMs = useMemo(() => {
+    if (repeatMode !== 'once') {
+      return buildNextOccurrenceMs(routineStartTime);
+    }
     const parsed = Date.parse(startInput);
     return Number.isFinite(parsed) ? parsed : Date.now();
-  }, [startInput]);
+  }, [repeatMode, routineStartTime, startInput]);
 
   const targetHours = resolveProtocolTargetHours(selectedProtocol, customHours);
   const selectedMeta = getFastingProtocolMeta(selectedProtocol);
@@ -211,6 +270,18 @@ export function FastingSetupPage() {
     () => computeFeedingWindowSummary(startIsoResolved, targetHours, parsedStartMs),
     [parsedStartMs, startIsoResolved, targetHours],
   );
+
+  const effectiveWeekdays: WeekdayIndex[] =
+    repeatMode === 'daily'
+      ? [...ALL_FASTING_WEEKDAYS]
+      : selectedWeekdays.length > 0
+        ? selectedWeekdays
+        : [...ALL_FASTING_WEEKDAYS];
+
+  const frequencySummaryLabel =
+    repeatMode === 'once'
+      ? 'Apenas hoje (sessão única)'
+      : formatRoutineWeekdaysSummary(effectiveWeekdays);
 
   function exitFlow() {
     if (location.key !== 'default') {
@@ -224,8 +295,19 @@ export function FastingSetupPage() {
     setDirection(nextStep >= step ? 'forward' : 'back');
     if (nextStep === 3 && step < 3 && !isEditMode) {
       setSelectedProtocol(recommendFastingProtocol(answers).protocolId);
+      setRoutineStartTime(answers.lastMealTime || '20:00');
     }
     setStep(nextStep);
+  }
+
+  function toggleWeekday(idx: WeekdayIndex) {
+    setSelectedWeekdays((prev) => {
+      if (prev.includes(idx)) {
+        if (prev.length <= 1) return prev;
+        return prev.filter((d) => d !== idx);
+      }
+      return [...prev, idx].sort((a, b) => a - b) as WeekdayIndex[];
+    });
   }
 
   function handleIntroCarouselScroll() {
@@ -265,19 +347,29 @@ export function FastingSetupPage() {
     setSaving(true);
     try {
       triggerHaptic('success');
-      const next = startFastingSessionState(
-        {
-          ...state,
-          onboardingCompleted: true,
-          recommendedProtocolId: recommendation.protocolId,
-          onboardingAnswers: answers,
-        },
-        {
-          protocolId: selectedProtocol,
-          customTargetHours: customHours,
-          startedAtIso: startIsoResolved,
-        },
-      );
+      const next =
+        repeatMode === 'once'
+          ? startFastingSessionState(
+              {
+                ...state,
+                onboardingCompleted: true,
+                recommendedProtocolId: recommendation.protocolId,
+                onboardingAnswers: answers,
+              },
+              {
+                protocolId: selectedProtocol,
+                customTargetHours: customHours,
+                startedAtIso: startIsoResolved,
+              },
+            )
+          : saveFastingRoutineState(state, {
+              protocolId: selectedProtocol,
+              customTargetHours: customHours,
+              startTime: routineStartTime,
+              weekdays: effectiveWeekdays,
+              onboardingAnswers: answers,
+              recommendedProtocolId: recommendation.protocolId,
+            });
       await updateUiPreferences({ fastingState: next });
       navigate(isEditMode ? '/jejum' : '/habitos', { replace: true });
     } finally {
@@ -285,12 +377,22 @@ export function FastingSetupPage() {
     }
   }
 
-  const timePresets = useMemo(
+  const routinePresets = useMemo(
+    () => [
+      { label: '19:00', value: '19:00' },
+      { label: '20:00', value: '20:00' },
+      { label: '21:00', value: '21:00' },
+      { label: '22:00', value: '22:00' },
+      { label: 'Agora', value: toCurrentHHMM() },
+    ],
+    [],
+  );
+
+  const oncePresets = useMemo(
     () => [
       { label: 'Agora', valueMs: Date.now() },
       { label: 'Hoje às 20:00', valueMs: buildTodayAtHourMs(20, 0) },
       { label: 'Hoje às 21:00', valueMs: buildTodayAtHourMs(21, 0) },
-      { label: 'Hoje às 22:00', valueMs: buildTodayAtHourMs(22, 0) },
       { label: 'Há 1 hora', valueMs: Date.now() - 3_600_000 },
       { label: 'Há 2 horas', valueMs: Date.now() - 2 * 3_600_000 },
     ],
@@ -299,8 +401,8 @@ export function FastingSetupPage() {
 
   const feedingWindowText =
     feedingSummary.feedingHours > 0
-      ? `${formatDateTimeDisplay(feedingSummary.fastEndMs)} até ${formatShortClock(feedingSummary.feedingEndMs)} (${feedingSummary.feedingHours}h)`
-      : `Abertura em ${formatDateTimeDisplay(feedingSummary.fastEndMs)}`;
+      ? `${formatShortClock(feedingSummary.fastEndMs)} até ${formatShortClock(feedingSummary.feedingEndMs)} (${feedingSummary.feedingHours}h)`
+      : `Abertura às ${formatShortClock(feedingSummary.fastEndMs)}`;
 
   return (
     <div className={styles.page}>
@@ -318,7 +420,7 @@ export function FastingSetupPage() {
                 onClick={() => {
                   if (step > 0) {
                     goToStep(step - 1);
-                  } else if (!isEditMode) {
+                  } else if (!isEditMode && !state.onboardingCompleted) {
                     setDirection('back');
                     setShowIntro(true);
                   } else {
@@ -658,52 +760,145 @@ export function FastingSetupPage() {
           {!showIntro && step === 4 && (
             <>
               <div className={styles.questionHead}>
-                <h1 className={styles.stepTitle}>Que horas você quer iniciar o jejum?</h1>
+                <h1 className={styles.stepTitle}>Horário e rotina do seu jejum</h1>
                 <p className={styles.stepSubtitle}>
-                  Escolha um horário agora, retroativo ou agende para começar mais tarde.
+                  Defina o horário de início e se deseja repetir automaticamente como rotina.
                 </p>
               </div>
 
-              <div className={styles.presetsGrid}>
-                {timePresets.map((preset) => {
-                  const presetValue = toLocalDateTimeInput(preset.valueMs);
-                  const active = startInput === presetValue;
-                  return (
+              <div className={styles.repeatSection}>
+                <span className={styles.tierGroupLabel}>Frequência</span>
+                <div className={styles.repeatModeRow} role="radiogroup" aria-label="Frequência do jejum">
+                  {(
+                    [
+                      { id: 'daily', label: 'Todos os dias' },
+                      { id: 'weekdays', label: 'Dias da semana' },
+                      { id: 'once', label: 'Apenas hoje' },
+                    ] as const
+                  ).map((mode) => (
                     <button
-                      key={preset.label}
+                      key={mode.id}
                       type="button"
-                      className={`${styles.presetBtn} ${active ? styles.presetBtnActive : ''}`}
-                      onClick={() => setStartInput(presetValue)}
+                      role="radio"
+                      aria-checked={repeatMode === mode.id}
+                      className={`${styles.repeatModeBtn} ${
+                        repeatMode === mode.id ? styles.repeatModeBtnActive : ''
+                      }`}
+                      onClick={() => setRepeatMode(mode.id)}
                     >
-                      {preset.label}
+                      {mode.label}
                     </button>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
 
-              <label className={styles.fieldCard}>
-                <span className={styles.fieldLabel}>Data e horário de início</span>
-                <input
-                  type="datetime-local"
-                  aria-label="Data e horário de início"
-                  className={styles.bigInput}
-                  value={startInput}
-                  onChange={(e) => setStartInput(e.target.value)}
-                />
-              </label>
-
-              <div className={styles.schedulePreviewBox}>
-                {isFutureSchedule ? (
-                  <span>
-                    Agendado: a contagem do protocolo <strong>{selectedMeta.label}</strong> só vai
-                    iniciar em <strong>{formatDateTimeDisplay(parsedStartMs)}</strong>.
-                  </span>
-                ) : (
-                  <span>
-                    Início definido para <strong>{formatDateTimeDisplay(parsedStartMs)}</strong>.
-                  </span>
+                {repeatMode === 'weekdays' && (
+                  <div className={styles.weekdayPillsRow} aria-label="Selecionar dias da semana">
+                    {WEEKDAY_CHIPS.map((day) => {
+                      const active = selectedWeekdays.includes(day.idx);
+                      return (
+                        <button
+                          key={day.idx}
+                          type="button"
+                          aria-pressed={active}
+                          aria-label={day.label}
+                          className={`${styles.weekdayPill} ${
+                            active ? styles.weekdayPillActive : ''
+                          }`}
+                          onClick={() => toggleWeekday(day.idx)}
+                        >
+                          {day.short}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
+
+              {repeatMode !== 'once' ? (
+                <>
+                  <div className={styles.presetsGrid}>
+                    {routinePresets.map((preset) => {
+                      const active = routineStartTime === preset.value;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          className={`${styles.presetBtn} ${active ? styles.presetBtnActive : ''}`}
+                          onClick={() => setRoutineStartTime(preset.value)}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <label className={styles.fieldCard}>
+                    <span className={styles.fieldLabel}>Horário diário de início</span>
+                    <input
+                      type="time"
+                      aria-label="Horário diário de início"
+                      className={styles.bigInput}
+                      value={routineStartTime}
+                      onChange={(e) => setRoutineStartTime(e.target.value || '20:00')}
+                    />
+                  </label>
+
+                  <div className={styles.schedulePreviewBox}>
+                    <Repeat size={15} className={styles.previewInlineIcon} aria-hidden="true" />
+                    <span>
+                      Rotina <strong>{selectedMeta.label}</strong> ({frequencySummaryLabel}) começando
+                      às <strong>{routineStartTime}</strong> e liberando às{' '}
+                      <strong>{formatShortClock(feedingSummary.fastEndMs)}</strong>. O card na
+                      Dashboard aparecerá apenas 1h antes, durante o jejum e ao abrir a janela.
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={styles.presetsGrid}>
+                    {oncePresets.map((preset) => {
+                      const presetValue = toLocalDateTimeInput(preset.valueMs);
+                      const active = startInput === presetValue;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          className={`${styles.presetBtn} ${active ? styles.presetBtnActive : ''}`}
+                          onClick={() => setStartInput(presetValue)}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <label className={styles.fieldCard}>
+                    <span className={styles.fieldLabel}>Data e horário de início</span>
+                    <input
+                      type="datetime-local"
+                      aria-label="Data e horário de início"
+                      className={styles.bigInput}
+                      value={startInput}
+                      onChange={(e) => setStartInput(e.target.value)}
+                    />
+                  </label>
+
+                  <div className={styles.schedulePreviewBox}>
+                    {isFutureSchedule ? (
+                      <span>
+                        Agendado apenas para esta sessão: a contagem do protocolo{' '}
+                        <strong>{selectedMeta.label}</strong> iniciará em{' '}
+                        <strong>{formatDateTimeDisplay(parsedStartMs)}</strong>.
+                      </span>
+                    ) : (
+                      <span>
+                        Sessão única iniciada em{' '}
+                        <strong>{formatDateTimeDisplay(parsedStartMs)}</strong>.
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -712,7 +907,7 @@ export function FastingSetupPage() {
               <div className={styles.questionHead}>
                 <h1 className={styles.stepTitle}>Deseja prosseguir com essa escolha?</h1>
                 <p className={styles.stepSubtitle}>
-                  Confira seu plano e janela alimentar antes de confirmar o jejum.
+                  Confira seu plano e janela alimentar antes de ativar.
                 </p>
               </div>
 
@@ -724,15 +919,23 @@ export function FastingSetupPage() {
                   </strong>
                 </div>
                 <div className={styles.summaryRow}>
+                  <span className={styles.summaryKey}>Frequência</span>
+                  <strong className={styles.summaryVal}>{frequencySummaryLabel}</strong>
+                </div>
+                <div className={styles.summaryRow}>
                   <span className={styles.summaryKey}>Início do jejum</span>
                   <strong className={styles.summaryVal}>
-                    {formatDateTimeDisplay(feedingSummary.fastStartMs)}
+                    {repeatMode === 'once'
+                      ? formatDateTimeDisplay(feedingSummary.fastStartMs)
+                      : `Às ${routineStartTime}`}
                   </strong>
                 </div>
                 <div className={styles.summaryRow}>
-                  <span className={styles.summaryKey}>Término previsto</span>
+                  <span className={styles.summaryKey}>Liberação prevista</span>
                   <strong className={styles.summaryVal}>
-                    {formatDateTimeDisplay(feedingSummary.fastEndMs)}
+                    {repeatMode === 'once'
+                      ? formatDateTimeDisplay(feedingSummary.fastEndMs)
+                      : `Às ${formatShortClock(feedingSummary.fastEndMs)}`}
                   </strong>
                 </div>
                 <div className={styles.summaryRow}>
@@ -775,7 +978,13 @@ export function FastingSetupPage() {
                 onClick={() => void handleConfirmActivate()}
               >
                 <Check size={17} aria-hidden="true" />
-                <span>{saving ? 'Ativando...' : 'Confirmar e ativar jejum'}</span>
+                <span>
+                  {saving
+                    ? 'Ativando...'
+                    : repeatMode === 'once'
+                      ? 'Confirmar e ativar jejum'
+                      : 'Confirmar e salvar rotina'}
+                </span>
               </button>
               <button
                 type="button"

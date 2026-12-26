@@ -41,6 +41,8 @@ const PROFILE_RELATED_ROUTES = [
   '/perfil',
   '/perfil/editar',
   '/meu-vix',
+  '/medalhas',
+  '/amigos',
   '/configuracoes',
   '/calculadora',
   '/loja',

@@ -4,6 +4,37 @@ Todas as alterações relevantes do projeto **Nutryon** serão documentadas nest
 
 O formato segue as diretrizes de [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.37.0] - 2026-12-26 — Hub de Perfil v2, Bordas do Avatar, 3 Medalhas Fixadas, VIX Evoluído e Tela de Amigos
+
+### Adicionado
+- **Bordas do Avatar VIX (`avatarFrameCatalog.ts`, `VixAvatarBadge.tsx`, `streakShop.ts`, `ShopService.ts`, `MeuVixPage.tsx`, `ShopPage.tsx`):**
+  - Catálogo com **9 opções** (`Sem borda`, **5 bordas por progressão de medalhas** — `Laurel Bronze`, `Pulso Esmeralda`, `Brasão Prata`, `Aura Dourada` e `Prisma Diamante` — e **3 bordas exclusivas na Lojinha** — `Brasa Solar`, `Neon Midnight` e `Coroa Cósmica`).
+  - Nova aba **`Bordas`** na Lojinha (`/loja`) com prévia viva do VIX equipado, compra e equipamento integrado em `ShopService` e `ShopItemDetailPage`.
+  - Novo alternador **`Avatares` | `Bordas`** em `/meu-vix` com filtros por categoria (`Todos`, `Comum`, `Hábitos`, `Lendários`, `Lojinha`), contador global de coleção, barras de progresso nos itens bloqueados e atalho direto para `/loja/:id` nas skins/bordas da Lojinha.
+- **3 Medalhas Fixadas no Perfil e em Amigos (`MedalsPage.tsx`, `ProfilePage.tsx`, `FriendsPage.tsx`, `uiPreferences.ts`):**
+  - Agora é possível fixar até **3 medalhas desbloqueadas** diretamente no modal de detalhe em `/medalhas`, exibindo seus brasões ao lado do nome no `/perfil` e no cartão social em `/amigos`.
+- **Nova Tela de Amigos (`/amigos`, `FriendsPage.tsx`, `friendsTypes.ts`, `friendsPreviewData.ts`):**
+  - Rota dedicada imersiva com arquitetura pronta para sincronização futura via **Supabase**, avatar composto exclusivamente pelo **VIX + Borda equipada** (sem foto pessoal), **3 medalhas fixadas** e grade limpa das **4 metas diárias** (`Calorias`, `Água`, `Treinos` e `Passos`).
+  - Inclui **Seu cartão público** ao vivo, lista de prévia com detalhe em bottom-sheet e botão **"Mandar incentivo"**, modal **`Adicionar`** com código determinístico copiável (`NTR-XXXX`) e aba **`Privacidade`** (`Valores exatos` vs `Apenas %` + toggles individuais por meta).
+- **VIX Contextual e com Personalidade (`vixSpeech.ts`, `VixInteractiveAvatar.tsx`, `vixCatalog.ts`):**
+  - Falas contextuais cientes da chama do dia, jejum ativo, água, calorias (incluindo apoio empático quando passa da meta), treinos, passos, horário do dia, radar de próximo VIX perto de desbloquear e frases únicas por skin equipada, com micro-CTA limpo.
+  - Hero do Perfil reorganizado em **Card Horizontal** com o VIX à esquerda, Nome + atalhos (`Personalizar VIX` e `Editar Perfil`) e **3 medalhas fixadas em destaque (`36px`)** abaixo do nome à direita (ocultas quando `0/3`), e **faixa de fala integrada** na base do card (zero sobreposição e zero CLS).
+- **Jejum Intermitente v2 — Rotina Recorrente, Janelas Inteligentes e `+10 NutryCoins` (`intermittentFasting.ts`, `ActiveFastingBanner.tsx`, `FastingHabitCard.tsx`, `FastingSetupPage.tsx`, `FastingDetailPage.tsx`, `streakShop.ts`):**
+  - Adicionada **rotina recorrente de jejum** (`Todos os dias`, `Dias da semana` ou `Apenas hoje`), com edição direta e pausa/retomada sem precisar refazer o questionário.
+  - Card na Dashboard agora aparece apenas nas janelas corretas: **1h antes de começar** (`"Seu jejum começa em ..."`), **durante o jejum** e ao liberar (**`"Janela de refeição aberta"`**, permanecendo até o usuário confirmar diretamente no card).
+  - Check-in inline **`Cumpri (+10 NutryCoins)`** e **`Quebrei`** direto no card da Dashboard, em Hábitos e em `/jejum`, sem contagem infinita de hora extra.
+
+### Alterado / Corrigido
+- **Filtros de Medalhas (`MedalsPage.module.css`):** barra de filtros das categorias mantida em **uma única linha com rolagem horizontal suave** (sem quebrar em duas linhas em telas menores).
+- **Refino do Perfil (`/perfil`, `ProfilePage.tsx`, `ProfilePage.module.css`):**
+  - Hero simétrico com botão **`Personalizar VIX`** à esquerda e **`Editar Perfil`** à direita, liberando a grade 2×2 para **`Amigos`**, **`Medalhas`**, **`Lojinha`** e **`Evolução`** com ícones Duotone uniformes.
+  - Dica `"Toque no VIX para interagir"` exibida apenas até a primeira interação; **`Sair`** isolado em bloco separado no rodapé; layout em **2 colunas no desktop (`>= 900px`)** e limpeza de classes CSS obsoletas.
+  - Removido o atalho redundante `Backup e dados` de `"Mais opções"` no Perfil (mantido em `Configurações → Dados` e com o ícone `public/assets/icons/backup.png` preservado no projeto).
+- **Correção em `MeuVixPage.tsx` e `vixCatalog.ts`:**
+  - `StreakService` em `MeuVixPage` agora recebe `repositories.preferences` para contabilizar corretamente escudos de sequência nos avatares `VIX Fogo` e `VIX Divino`.
+  - Critério de `"todas as metas do dia"` (`VIX Freaky`) alinhado ao sistema de medalhas (respeitando dias flexíveis e meta de sono).
+  - Backup JSON (`backupValidators.ts`) atualizado para preservar `selectedAvatarFrameId`, `pinnedMedalIds` e `friendsPrivacy` sem migração do IndexedDB `v5`.
+
 ## [1.36.0] - 2026-12-25 — Porções Caseiras v2, Guia de Medição Contextual, Ícones Táteis e Medalhas v2 (21 Medalhas · Diamante)
 
 ### Adicionado

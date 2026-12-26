@@ -1,16 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Flame, Pencil, Square, X } from 'lucide-react';
+import { Check, Clock, Flame, Pause, Pencil, Play, SkipForward, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ShopService } from '@/application/ShopService';
 import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
+import { useAuth } from '@/app/providers/useAuth';
+import { useRepositories } from '@/app/providers/useRepositories';
+import { useToast } from '@/components/ui';
 import {
-  cancelFastingSessionState,
-  computeActiveFastProgress,
-  computeFeedingWindowSummary,
+  confirmFastingCycleBroken,
+  confirmFastingCycleCompleted,
   createDefaultFastingState,
-  finishFastingSessionState,
   formatFastingClock,
+  formatRoutineWeekdaysSummary,
   getFastingProtocolMeta,
+  resolveCurrentFastingCycle,
+  skipFastingCycleState,
+  toggleFastingRoutineEnabledState,
 } from '@/domain/habits/intermittentFasting';
+import {
+  FASTING_COMPLETED_REWARD_COINS,
+  NUTRYCOIN_IMAGE_PATH,
+} from '@/domain/shop/streakShop';
+import { notifyStreakRefresh } from '@/hooks/useCurrentStreak';
+import { notifyNutryCoinsEvaluated } from '@/hooks/useNutryCoins';
 import { useSafeBack } from '@/hooks/useSafeBack';
 import { triggerHaptic } from '@/shared/haptics';
 import styles from './FastingPage.module.css';
@@ -41,69 +53,120 @@ function formatDateTimeDisplay(ms: number): string {
 export function FastingDetailPage() {
   const navigate = useNavigate();
   const handleExit = useSafeBack('/dashboard');
+  const { user } = useAuth();
+  const repositories = useRepositories();
   const { fastingState, isSimplifiedActive, updateUiPreferences } = useUiPreferences();
+  const { showToast } = useToast();
 
+  const shopService = useMemo(() => new ShopService(repositories), [repositories]);
   const state = fastingState ?? createDefaultFastingState();
-  const activeSession = state.activeSession;
+  const hasWatchable = Boolean(state.activeSession || state.routine?.enabled);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!activeSession) return;
+    if (!hasWatchable) return;
     setNowMs(Date.now());
     const id = window.setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeSession]);
+  }, [hasWatchable]);
 
-  const progress = useMemo(() => {
-    if (!activeSession) return null;
-    return computeActiveFastProgress(activeSession.startedAtIso, activeSession.targetHours, nowMs);
-  }, [activeSession, nowMs]);
+  const cycle = useMemo(() => resolveCurrentFastingCycle(state, nowMs), [nowMs, state]);
 
-  const feedingWindow = useMemo(() => {
-    if (!activeSession) return null;
-    return computeFeedingWindowSummary(activeSession.startedAtIso, activeSession.targetHours, nowMs);
-  }, [activeSession, nowMs]);
+  async function syncCoins() {
+    if (!user) return;
+    try {
+      const nextCoins = await shopService.getAvailableCoinsOnly(user.id);
+      notifyNutryCoinsEvaluated(nextCoins, user.id);
+    } catch {
+      // ignora
+    }
+    notifyStreakRefresh();
+  }
 
-  async function handleFinishFast() {
-    if (saving || !activeSession) return;
+  async function handleConfirmCompleted() {
+    if (saving || !cycle) return;
     setSaving(true);
     try {
+      const next = confirmFastingCycleCompleted(state, cycle);
+      await updateUiPreferences({ fastingState: next });
       triggerHaptic('success');
-      const next = finishFastingSessionState(state, new Date().toISOString());
-      await updateUiPreferences({ fastingState: next });
-      navigate('/habitos', { replace: true });
+      await syncCoins();
+      showToast({
+        message: `Jejum de ${cycle.targetHours}h cumprido! +${FASTING_COMPLETED_REWARD_COINS} NutryCoins`,
+        tone: 'success',
+      });
+      navigate('/dashboard', { replace: true });
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleCancelFast() {
-    if (saving || !activeSession) return;
+  async function handleConfirmBroken() {
+    if (saving || !cycle) return;
     setSaving(true);
     try {
-      triggerHaptic('light');
-      const next = cancelFastingSessionState(state);
+      const next = confirmFastingCycleBroken(state, cycle);
       await updateUiPreferences({ fastingState: next });
+      triggerHaptic('light');
+      showToast({ message: 'Jejum registrado como quebrado.', tone: 'info' });
       navigate('/habitos', { replace: true });
     } finally {
       setSaving(false);
     }
   }
 
-  const protoMeta = activeSession ? getFastingProtocolMeta(activeSession.protocolId) : null;
+  async function handleSkipToday() {
+    if (saving || !cycle) return;
+    setSaving(true);
+    try {
+      const next = skipFastingCycleState(state, cycle);
+      await updateUiPreferences({ fastingState: next });
+      triggerHaptic('light');
+      showToast({
+        message:
+          cycle.source === 'routine'
+            ? 'Ocorrência de hoje pulada. Rotina mantida para o próximo dia.'
+            : 'Jejum cancelado.',
+        tone: 'info',
+      });
+      navigate('/habitos', { replace: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleTogglePause(enabled: boolean) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const next = toggleFastingRoutineEnabledState(state, enabled);
+      await updateUiPreferences({ fastingState: next });
+      triggerHaptic('light');
+      showToast({
+        message: enabled ? 'Rotina de jejum retomada!' : 'Rotina de jejum pausada.',
+        tone: 'info',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const protoMeta = cycle ? getFastingProtocolMeta(cycle.protocolId) : null;
   const phaseAccent =
-    progress &&
+    cycle &&
     isSimplifiedActive &&
-    (progress.phase.id === 'stabilization' || progress.phase.id === 'lipolysis')
+    (cycle.phaseMeta.id === 'stabilization' || cycle.phaseMeta.id === 'lipolysis')
       ? 'var(--color-brand-primary)'
-      : (progress?.phase.accentColor ?? 'var(--color-brand-primary)');
+      : (cycle?.phaseMeta.accentColor ?? 'var(--color-brand-primary)');
   const ringRadius = 70;
   const ringCircumference = 2 * Math.PI * ringRadius;
-  const pctRatio = progress ? Math.max(0, Math.min(100, progress.progressPct)) / 100 : 0;
+  const pctRatio = cycle ? Math.max(0, Math.min(100, cycle.progressPct)) / 100 : 0;
+  const isWaiting = cycle ? cycle.phase === 'pre_fast' || cycle.phase === 'scheduled_later' : false;
+  const pausedRoutine = state.routine && !state.routine.enabled ? state.routine : null;
 
   return (
     <div className={styles.page}>
@@ -121,18 +184,18 @@ export function FastingDetailPage() {
         </header>
 
         <div className={styles.detailContent}>
-          {activeSession && progress && feedingWindow && protoMeta ? (
+          {cycle && protoMeta ? (
             <>
               <section className={styles.planSummaryCard} aria-label="Plano de jejum atual">
                 <div className={styles.planTopRow}>
                   <strong className={styles.planMainHeading}>
-                    {protoMeta.label} · {protoMeta.difficultyTier} ({activeSession.targetHours}h)
+                    {protoMeta.label} · {protoMeta.difficultyTier} ({cycle.targetHours}h)
                   </strong>
                   <span className={styles.planStatusPill}>
-                    {progress.isScheduled
-                      ? 'Agendado'
-                      : progress.completedTarget
-                        ? 'Meta atingida'
+                    {cycle.phase === 'window_open'
+                      ? 'Janela aberta'
+                      : isWaiting
+                        ? 'Agendado'
                         : 'Em andamento'}
                   </span>
                 </div>
@@ -140,13 +203,19 @@ export function FastingDetailPage() {
                 <div className={styles.planMetaGrid}>
                   <div className={styles.planMetaItem}>
                     <span>Início do jejum</span>
-                    <strong>{formatDateTimeDisplay(feedingWindow.fastStartMs)}</strong>
+                    <strong>{formatDateTimeDisplay(cycle.startMs)}</strong>
                   </div>
                   <div className={styles.planMetaItem}>
-                    <span>Término previsto</span>
-                    <strong>{formatDateTimeDisplay(feedingWindow.fastEndMs)}</strong>
+                    <span>Liberação prevista</span>
+                    <strong>{formatDateTimeDisplay(cycle.endMs)}</strong>
                   </div>
                 </div>
+
+                {cycle.routineWeekdays && (
+                  <div className={styles.routineFootnote}>
+                    Rotina: <strong>{formatRoutineWeekdaysSummary(cycle.routineWeekdays)}</strong>
+                  </div>
+                )}
               </section>
 
               <section className={styles.chronoCard} aria-label="Cronômetro do jejum">
@@ -158,7 +227,7 @@ export function FastingDetailPage() {
                       cy={85}
                       r={ringRadius}
                       className={styles.chronoProgress}
-                      stroke={progress.isScheduled ? '#38bdf8' : phaseAccent}
+                      stroke={isWaiting ? '#38bdf8' : phaseAccent}
                       strokeDasharray={ringCircumference}
                       strokeDashoffset={ringCircumference * (1 - pctRatio)}
                       transform="rotate(-90 85 85)"
@@ -166,28 +235,38 @@ export function FastingDetailPage() {
                   </svg>
                   <div className={styles.chronoCenter}>
                     <span className={styles.chronoEyebrow}>
-                      {progress.isScheduled ? 'Começa em' : 'Tempo decorrido'}
+                      {cycle.phase === 'window_open'
+                        ? 'Meta atingida'
+                        : isWaiting
+                          ? 'Começa em'
+                          : 'Tempo decorrido'}
                     </span>
                     <strong className={styles.chronoClock}>
-                      {progress.isScheduled
-                        ? formatFastingClock(progress.startsInMs)
-                        : formatFastingClock(progress.elapsedMs)}
+                      {cycle.phase === 'window_open'
+                        ? `${cycle.targetHours}h 00m`
+                        : isWaiting
+                          ? formatFastingClock(cycle.startsInMs)
+                          : formatFastingClock(cycle.elapsedMs)}
                     </strong>
                     <span className={styles.chronoPct}>
-                      {progress.isScheduled ? 'Aguardando início' : `${progress.progressPct}%`}
+                      {cycle.phase === 'window_open'
+                        ? '100%'
+                        : isWaiting
+                          ? 'Aguardando início'
+                          : `${cycle.progressPct}%`}
                     </span>
                   </div>
                 </div>
 
                 <span className={styles.chronoSubline}>
-                  {progress.isScheduled
-                    ? `Primeira refeição prevista em ${formatDateTimeDisplay(feedingWindow.fastEndMs)}`
-                    : progress.completedTarget
-                      ? `Meta concluída · +${formatFastingClock(progress.overtimeMs)} extra`
-                      : `Faltam ${formatFastingClock(progress.remainingMs)} para sua primeira refeição`}
+                  {cycle.phase === 'window_open'
+                    ? 'Janela de refeição aberta · Você cumpriu seu jejum?'
+                    : isWaiting
+                      ? `Primeira refeição prevista em ${formatDateTimeDisplay(cycle.endMs)}`
+                      : `Faltam ${formatFastingClock(cycle.remainingMs)} para sua primeira refeição`}
                 </span>
 
-                {!progress.isScheduled && (
+                {!isWaiting && cycle.phase !== 'window_open' && (
                   <span
                     className={styles.phaseBadge}
                     style={{
@@ -196,45 +275,122 @@ export function FastingDetailPage() {
                     }}
                   >
                     <Flame size={14} aria-hidden="true" />
-                    <span>{progress.phase.label}</span>
+                    <span>{cycle.phaseMeta.label}</span>
                   </span>
                 )}
 
                 <div className={styles.detailActions}>
-                  <Link to="/jejum/configurar?mode=edit" className={styles.primaryPillBtn}>
-                    <Pencil size={16} aria-hidden="true" />
-                    <span>Editar jejum</span>
-                  </Link>
+                  {cycle.phase === 'window_open' ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.primaryPillBtn}
+                        disabled={saving}
+                        onClick={() => void handleConfirmCompleted()}
+                      >
+                        <Check size={16} aria-hidden="true" />
+                        <span>Cumpri meu jejum</span>
+                        <span className={styles.rewardPillInline}>
+                          <img
+                            src={NUTRYCOIN_IMAGE_PATH}
+                            alt=""
+                            width={14}
+                            height={14}
+                            aria-hidden="true"
+                          />
+                          +{FASTING_COMPLETED_REWARD_COINS}
+                        </span>
+                      </button>
 
-                  <div className={styles.detailSecondaryRow}>
-                    <button
-                      type="button"
-                      className={styles.detailActionBtn}
-                      disabled={saving}
-                      onClick={() => void handleFinishFast()}
-                    >
-                      <Square size={14} aria-hidden="true" />
-                      <span>Encerrar jejum</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.detailActionBtn} ${styles.detailCancelBtn}`}
-                      disabled={saving}
-                      onClick={() => void handleCancelFast()}
-                    >
-                      <X size={14} aria-hidden="true" />
-                      <span>Cancelar</span>
-                    </button>
-                  </div>
+                      <div className={styles.detailSecondaryRow}>
+                        <button
+                          type="button"
+                          className={`${styles.detailActionBtn} ${styles.detailCancelBtn}`}
+                          disabled={saving}
+                          onClick={() => void handleConfirmBroken()}
+                        >
+                          <X size={14} aria-hidden="true" />
+                          <span>Quebrei antes</span>
+                        </button>
+                        <Link to="/jejum/configurar?mode=edit" className={styles.detailActionBtn}>
+                          <Pencil size={14} aria-hidden="true" />
+                          <span>Editar rotina</span>
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Link to="/jejum/configurar?mode=edit" className={styles.primaryPillBtn}>
+                        <Pencil size={16} aria-hidden="true" />
+                        <span>{cycle.source === 'routine' ? 'Editar rotina' : 'Editar jejum'}</span>
+                      </Link>
+
+                      <div className={styles.detailSecondaryRow}>
+                        {!isWaiting ? (
+                          <button
+                            type="button"
+                            className={`${styles.detailActionBtn} ${styles.detailCancelBtn}`}
+                            disabled={saving}
+                            onClick={() => void handleConfirmBroken()}
+                          >
+                            <X size={14} aria-hidden="true" />
+                            <span>Quebrar jejum</span>
+                          </button>
+                        ) : cycle.source === 'routine' ? (
+                          <button
+                            type="button"
+                            className={styles.detailActionBtn}
+                            disabled={saving}
+                            onClick={() => void handleTogglePause(false)}
+                          >
+                            <Pause size={14} aria-hidden="true" />
+                            <span>Pausar rotina</span>
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          className={styles.detailActionBtn}
+                          disabled={saving}
+                          onClick={() => void handleSkipToday()}
+                        >
+                          <SkipForward size={14} aria-hidden="true" />
+                          <span>{cycle.source === 'routine' ? 'Pular hoje' : 'Cancelar'}</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </section>
             </>
+          ) : pausedRoutine ? (
+            <section className={styles.chronoCard}>
+              <Clock size={34} aria-hidden="true" />
+              <strong className={styles.planMainHeading}>Rotina de jejum pausada</strong>
+              <p className={styles.stepSubtitle}>
+                {getFastingProtocolMeta(pausedRoutine.protocolId).label} ({pausedRoutine.targetHours}h)
+                {' · '}Início às {pausedRoutine.startTime} ·{' '}
+                {formatRoutineWeekdaysSummary(pausedRoutine.weekdays)}
+              </p>
+              <button
+                type="button"
+                className={styles.primaryPillBtn}
+                disabled={saving}
+                onClick={() => void handleTogglePause(true)}
+              >
+                <Play size={16} aria-hidden="true" />
+                <span>Retomar rotina</span>
+              </button>
+              <Link to="/jejum/configurar?mode=edit" className={styles.secondaryTextBtn}>
+                Editar rotina
+              </Link>
+            </section>
           ) : (
             <section className={styles.chronoCard}>
               <Clock size={34} aria-hidden="true" />
               <strong className={styles.planMainHeading}>Nenhum jejum ativo no momento</strong>
               <p className={styles.stepSubtitle}>
-                Configure seu protocolo em poucas perguntas para acompanhar seu jejum por aqui.
+                Configure sua rotina de jejum em poucas perguntas para acompanhar por aqui.
               </p>
               <Link to="/jejum/configurar" className={styles.primaryPillBtn}>
                 <span>Descobrir meu protocolo ideal em 3 perguntas</span>

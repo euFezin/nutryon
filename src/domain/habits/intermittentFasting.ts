@@ -1,8 +1,33 @@
 import type {
   FastingOnboardingAnswers,
   FastingProtocolId,
+  FastingRoutine,
   FastingState,
+  WeekdayIndex,
 } from '@/domain/types';
+
+export const FASTING_PRE_START_WINDOW_MS = 60 * 60_000;
+export const ALL_FASTING_WEEKDAYS: readonly WeekdayIndex[] = [0, 1, 2, 3, 4, 5, 6];
+
+export type FastingCyclePhase = 'pre_fast' | 'active' | 'window_open' | 'scheduled_later';
+
+export interface ResolvedFastingCycle {
+  cycleKey: string;
+  source: 'routine' | 'session';
+  protocolId: FastingProtocolId;
+  targetHours: number;
+  startedAtIso: string;
+  startMs: number;
+  endMs: number;
+  phase: FastingCyclePhase;
+  showOnDashboard: boolean;
+  startsInMs: number;
+  elapsedMs: number;
+  remainingMs: number;
+  progressPct: number;
+  phaseMeta: FastingPhaseMeta;
+  routineWeekdays?: readonly WeekdayIndex[];
+}
 
 export type FastingDifficultyTier =
   | 'Iniciante'
@@ -529,5 +554,417 @@ export function cancelFastingSessionState(current: FastingState | null): Fasting
   return {
     ...base,
     activeSession: null,
+  };
+}
+
+const WEEKDAY_SHORT_PT: Readonly<Record<WeekdayIndex, string>> = {
+  0: 'Dom',
+  1: 'Seg',
+  2: 'Ter',
+  3: 'Qua',
+  4: 'Qui',
+  5: 'Sex',
+  6: 'Sáb',
+};
+
+export function formatRoutineWeekdaysSummary(weekdays: readonly WeekdayIndex[]): string {
+  const unique = Array.from(new Set(weekdays)).sort((a, b) => a - b);
+  if (unique.length === 0 || unique.length === 7) return 'Todos os dias';
+  if (unique.length === 5 && unique.every((d, i) => d === i + 1)) return 'Seg a Sex';
+  if (unique.length === 2 && unique[0] === 0 && unique[1] === 6) return 'Fins de semana';
+  return unique.map((d) => WEEKDAY_SHORT_PT[d]).join(', ');
+}
+
+function buildLocalDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function buildCycleObject(
+  params: {
+    cycleKey: string;
+    source: 'routine' | 'session';
+    protocolId: FastingProtocolId;
+    targetHours: number;
+    startMs: number;
+    routineWeekdays?: readonly WeekdayIndex[];
+  },
+  nowMs: number,
+): ResolvedFastingCycle {
+  const safeTargetHours = Math.min(48, Math.max(8, params.targetHours || 16));
+  const targetMs = safeTargetHours * 3_600_000;
+  const endMs = params.startMs + targetMs;
+  const startedAtIso = new Date(params.startMs).toISOString();
+
+  if (nowMs < params.startMs) {
+    const startsInMs = params.startMs - nowMs;
+    const isPreFast = startsInMs <= FASTING_PRE_START_WINDOW_MS;
+    const preFastPct = isPreFast
+      ? Math.max(0, Math.min(100, Math.round(((FASTING_PRE_START_WINDOW_MS - startsInMs) / FASTING_PRE_START_WINDOW_MS) * 100)))
+      : 0;
+    return {
+      cycleKey: params.cycleKey,
+      source: params.source,
+      protocolId: params.protocolId,
+      targetHours: safeTargetHours,
+      startedAtIso,
+      startMs: params.startMs,
+      endMs,
+      phase: isPreFast ? 'pre_fast' : 'scheduled_later',
+      showOnDashboard: isPreFast,
+      startsInMs,
+      elapsedMs: 0,
+      remainingMs: targetMs,
+      progressPct: preFastPct,
+      phaseMeta: getFastingPhaseMeta(0),
+      routineWeekdays: params.routineWeekdays,
+    };
+  }
+
+  if (nowMs < endMs) {
+    const elapsedMs = Math.max(0, nowMs - params.startMs);
+    const remainingMs = Math.max(0, endMs - nowMs);
+    const progressPct = Math.min(100, Math.round((elapsedMs / targetMs) * 100));
+    return {
+      cycleKey: params.cycleKey,
+      source: params.source,
+      protocolId: params.protocolId,
+      targetHours: safeTargetHours,
+      startedAtIso,
+      startMs: params.startMs,
+      endMs,
+      phase: 'active',
+      showOnDashboard: true,
+      startsInMs: 0,
+      elapsedMs,
+      remainingMs,
+      progressPct,
+      phaseMeta: getFastingPhaseMeta(elapsedMs / 3_600_000),
+      routineWeekdays: params.routineWeekdays,
+    };
+  }
+
+  // Janela de refeição aberta (aguardando confirmação do usuário: Cumpri / Quebrei)
+  return {
+    cycleKey: params.cycleKey,
+    source: params.source,
+    protocolId: params.protocolId,
+    targetHours: safeTargetHours,
+    startedAtIso,
+    startMs: params.startMs,
+    endMs,
+    phase: 'window_open',
+    showOnDashboard: true,
+    startsInMs: 0,
+    elapsedMs: targetMs,
+    remainingMs: 0,
+    progressPct: 100,
+    phaseMeta: getFastingPhaseMeta(safeTargetHours),
+    routineWeekdays: params.routineWeekdays,
+  };
+}
+
+/**
+ * Resolve o ciclo de jejum mais relevante no instante `nowMs`, unificando sessão avulsa e rotina recorrente.
+ * Regras de visibilidade na Dashboard:
+ * - `pre_fast` (faltando <= 1h para começar): visível com cronômetro regressivo;
+ * - `active` (durante o jejum): visível com barra e tempo restante;
+ * - `window_open` (horário de liberação): visível até o usuário confirmar Cumpri ou Quebrei;
+ * - `scheduled_later` (mais de 1h antes do início): oculto na Dashboard.
+ */
+export function resolveCurrentFastingCycle(
+  state: FastingState | null | undefined,
+  nowMs: number = Date.now(),
+): ResolvedFastingCycle | null {
+  if (!state) return null;
+
+  if (state.activeSession) {
+    const startMs = Date.parse(state.activeSession.startedAtIso);
+    const safeStartMs = Number.isFinite(startMs) ? startMs : nowMs;
+    return buildCycleObject(
+      {
+        cycleKey: `session:${state.activeSession.id}`,
+        source: 'session',
+        protocolId: state.activeSession.protocolId,
+        targetHours: state.activeSession.targetHours,
+        startMs: safeStartMs,
+      },
+      nowMs,
+    );
+  }
+
+  const routine = state.routine;
+  if (!routine || !routine.enabled || routine.weekdays.length === 0) {
+    return null;
+  }
+
+  const resolvedSet = new Set(state.resolvedCycleKeys ?? []);
+  for (const h of state.history) {
+    if (h.cycleKey) resolvedSet.add(h.cycleKey);
+  }
+
+  const startMinutes = parseTimeToMinutes(routine.startTime, 20 * 60);
+  const startHour = Math.floor(startMinutes / 60);
+  const startMin = startMinutes % 60;
+  const effectiveFromMs = Date.parse(routine.effectiveFromIso ?? routine.updatedAtIso);
+  const safeEffectiveFromMs = Number.isFinite(effectiveFromMs) ? effectiveFromMs : 0;
+  const weekdaySet = new Set(routine.weekdays);
+  const baseDate = new Date(nowMs);
+  baseDate.setHours(0, 0, 0, 0);
+
+  const candidates: ResolvedFastingCycle[] = [];
+
+  for (let offset = -2; offset <= 7; offset += 1) {
+    const d = new Date(baseDate);
+    d.setDate(d.getDate() + offset);
+    const wd = d.getDay() as WeekdayIndex;
+    if (!weekdaySet.has(wd)) continue;
+
+    const cycleDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), startHour, startMin, 0, 0);
+    const startMs = cycleDate.getTime();
+    const cycleKey = `routine:${buildLocalDateKey(cycleDate)}|${routine.startTime}`;
+
+    if (resolvedSet.has(cycleKey)) continue;
+    // Ignora ciclos cujo início é anterior à criação/ativação da rotina (tolerância de 1 min para "Agora")
+    if (startMs < safeEffectiveFromMs - 60_000) continue;
+
+    candidates.push(
+      buildCycleObject(
+        {
+          cycleKey,
+          source: 'routine',
+          protocolId: routine.protocolId,
+          targetHours: routine.targetHours,
+          startMs,
+          routineWeekdays: routine.weekdays,
+        },
+        nowMs,
+      ),
+    );
+  }
+
+  // 1. Ciclo atualmente em jejum
+  const active = candidates.find((c) => c.phase === 'active');
+  if (active) return active;
+
+  // 2. Ciclo mais recente com janela aberta aguardando confirmação (Cumpri / Quebrei)
+  const openWindows = candidates
+    .filter((c) => c.phase === 'window_open')
+    .sort((a, b) => b.endMs - a.endMs);
+  if (openWindows.length > 0) return openWindows[0];
+
+  // 3. Próximo ciclo futuro (pre_fast <= 1h ou scheduled_later > 1h)
+  const upcoming = candidates
+    .filter((c) => c.phase === 'pre_fast' || c.phase === 'scheduled_later')
+    .sort((a, b) => a.startMs - b.startMs);
+  return upcoming[0] ?? null;
+}
+
+export function formatFastingCycleBannerCopy(cycle: ResolvedFastingCycle): {
+  headline: string;
+  subline: string;
+} {
+  if (cycle.phase === 'pre_fast') {
+    const phrase = formatCountdownPhrase(cycle.startsInMs);
+    return {
+      headline:
+        phrase === 'menos de 1 min'
+          ? 'Seu jejum começa em menos de 1 min'
+          : `Seu jejum começa em ${phrase}`,
+      subline: `Protocolo de ${cycle.targetHours}h pronto para iniciar`,
+    };
+  }
+
+  if (cycle.phase === 'window_open') {
+    return {
+      headline: 'Janela de refeição aberta',
+      subline: `Você cumpriu seu jejum de ${cycle.targetHours}h? (+10 NutryCoins)`,
+    };
+  }
+
+  if (cycle.phase === 'active') {
+    const phrase = formatCountdownPhrase(cycle.remainingMs);
+    return {
+      headline:
+        phrase === 'menos de 1 min'
+          ? 'Falta menos de 1 min para sua primeira refeição'
+          : `Faltam ${phrase} para sua primeira refeição`,
+      subline: `Protocolo de ${cycle.targetHours}h em andamento`,
+    };
+  }
+
+  const phrase = formatCountdownPhrase(cycle.startsInMs);
+  return {
+    headline: `Próximo jejum em ${phrase}`,
+    subline: `Protocolo de ${cycle.targetHours}h agendado`,
+  };
+}
+
+export function getCompletedFastsCount(state: FastingState | null | undefined): number {
+  if (!state) return 0;
+  const fromHistory = state.history.filter((entry) => entry.completedTarget).length;
+  const storedTotal =
+    typeof state.completedFastsTotal === 'number' && Number.isFinite(state.completedFastsTotal)
+      ? Math.max(0, Math.round(state.completedFastsTotal))
+      : 0;
+  return Math.max(fromHistory, storedTotal);
+}
+
+function appendResolvedCycleKey(existing: readonly string[] | undefined, cycleKey: string): string[] {
+  const next = [cycleKey, ...(existing ?? []).filter((k) => k !== cycleKey)];
+  return next.slice(0, 30);
+}
+
+export function confirmFastingCycleCompleted(
+  current: FastingState | null,
+  cycle: ResolvedFastingCycle,
+  confirmedAtIso: string = new Date().toISOString(),
+): FastingState {
+  const base = current ?? createDefaultFastingState();
+  const alreadyRecorded =
+    (base.resolvedCycleKeys ?? []).includes(cycle.cycleKey) ||
+    base.history.some((h) => h.cycleKey === cycle.cycleKey);
+  if (alreadyRecorded) {
+    return {
+      ...base,
+      activeSession: cycle.source === 'session' ? null : base.activeSession,
+    };
+  }
+
+  const nextCompletedTotal = getCompletedFastsCount(base) + 1;
+  const entry = {
+    id: `fast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    protocolId: cycle.protocolId,
+    targetHours: cycle.targetHours,
+    startedAtIso: cycle.startedAtIso,
+    endedAtIso: new Date(cycle.endMs).toISOString(),
+    durationMinutes: cycle.targetHours * 60,
+    completedTarget: true,
+    status: 'completed' as const,
+    cycleKey: cycle.cycleKey,
+  };
+  void confirmedAtIso;
+
+  return {
+    ...base,
+    activeSession: cycle.source === 'session' ? null : base.activeSession,
+    history: [entry, ...base.history].slice(0, 30),
+    resolvedCycleKeys: appendResolvedCycleKey(base.resolvedCycleKeys, cycle.cycleKey),
+    completedFastsTotal: nextCompletedTotal,
+  };
+}
+
+export function confirmFastingCycleBroken(
+  current: FastingState | null,
+  cycle: ResolvedFastingCycle,
+  brokenAtIso: string = new Date().toISOString(),
+  customDurationMinutes?: number,
+): FastingState {
+  const base = current ?? createDefaultFastingState();
+  const nowMs = Date.parse(brokenAtIso);
+  const safeNowMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const targetMinutes = cycle.targetHours * 60;
+  const computedMinutes =
+    typeof customDurationMinutes === 'number' && Number.isFinite(customDurationMinutes)
+      ? Math.max(0, Math.min(targetMinutes - 1, Math.round(customDurationMinutes)))
+      : cycle.phase === 'active'
+        ? Math.max(0, Math.min(targetMinutes - 1, Math.round((safeNowMs - cycle.startMs) / 60_000)))
+        : 0;
+
+  const entry = {
+    id: `fast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    protocolId: cycle.protocolId,
+    targetHours: cycle.targetHours,
+    startedAtIso: cycle.startedAtIso,
+    endedAtIso: brokenAtIso,
+    durationMinutes: computedMinutes,
+    completedTarget: false,
+    status: 'broken' as const,
+    cycleKey: cycle.cycleKey,
+  };
+
+  return {
+    ...base,
+    activeSession: cycle.source === 'session' ? null : base.activeSession,
+    history: [entry, ...base.history].slice(0, 30),
+    resolvedCycleKeys: appendResolvedCycleKey(base.resolvedCycleKeys, cycle.cycleKey),
+  };
+}
+
+export function skipFastingCycleState(
+  current: FastingState | null,
+  cycle: ResolvedFastingCycle,
+): FastingState {
+  const base = current ?? createDefaultFastingState();
+  return {
+    ...base,
+    activeSession: cycle.source === 'session' ? null : base.activeSession,
+    resolvedCycleKeys: appendResolvedCycleKey(base.resolvedCycleKeys, cycle.cycleKey),
+  };
+}
+
+export function saveFastingRoutineState(
+  current: FastingState | null,
+  options: {
+    protocolId: FastingProtocolId;
+    customTargetHours?: number;
+    startTime: string;
+    weekdays: readonly WeekdayIndex[];
+    nowIso?: string;
+    onboardingAnswers?: FastingOnboardingAnswers;
+    recommendedProtocolId?: FastingProtocolId;
+  },
+): FastingState {
+  const base = current ?? createDefaultFastingState();
+  const customHours =
+    options.customTargetHours !== undefined
+      ? Math.round(Math.min(48, Math.max(8, options.customTargetHours)))
+      : base.customTargetHours;
+  const targetHours = resolveProtocolTargetHours(options.protocolId, customHours);
+  const nowIso = options.nowIso ?? new Date().toISOString();
+  const weekdays =
+    options.weekdays.length > 0
+      ? (Array.from(new Set(options.weekdays)).sort((a, b) => a - b) as WeekdayIndex[])
+      : [...ALL_FASTING_WEEKDAYS];
+
+  const routine: FastingRoutine = {
+    enabled: true,
+    protocolId: options.protocolId,
+    targetHours,
+    startTime: options.startTime,
+    weekdays,
+    effectiveFromIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+
+  return {
+    ...base,
+    selectedProtocolId: options.protocolId,
+    customTargetHours: customHours,
+    activeSession: null,
+    routine,
+    onboardingCompleted: true,
+    ...(options.recommendedProtocolId ? { recommendedProtocolId: options.recommendedProtocolId } : {}),
+    ...(options.onboardingAnswers ? { onboardingAnswers: options.onboardingAnswers } : {}),
+  };
+}
+
+export function toggleFastingRoutineEnabledState(
+  current: FastingState | null,
+  enabled: boolean,
+  nowIso: string = new Date().toISOString(),
+): FastingState {
+  const base = current ?? createDefaultFastingState();
+  if (!base.routine) return base;
+  return {
+    ...base,
+    routine: {
+      ...base.routine,
+      enabled,
+      ...(enabled ? { effectiveFromIso: nowIso } : {}),
+      updatedAtIso: nowIso,
+    },
   };
 }

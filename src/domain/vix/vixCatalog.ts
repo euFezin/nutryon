@@ -1,7 +1,9 @@
 import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
+import { resolveDailyNutritionPlan } from '@/domain/metabolic/weeklyCalorieBank';
 import { calculateDailyTotals } from '@/domain/tracker/mealAggregator';
 import { DEFAULT_VIX_AVATAR_ID } from '@/domain/types';
 import type {
+  BiologicalSex,
   DailyHabitRecord,
   DailyMealLog,
   DailyStreakSummary,
@@ -30,13 +32,21 @@ export interface VixAvatarDefinition {
   imagePath: string;
   haloColor: string;
   requirementText: string;
+  shopItemId?: string;
   isUnlocked: (stats: VixProgressStats) => boolean;
   progressText?: (stats: VixProgressStats) => string;
+  progressRatio?: (stats: VixProgressStats) => number;
 }
 
 export interface VixAvatarWithStatus extends VixAvatarDefinition {
   unlocked: boolean;
   progressLabel: string | null;
+  progressPct: number;
+}
+
+function clampPct(current: number, target: number): number {
+  if (target <= 0) return 100;
+  return Math.max(0, Math.min(100, Math.round((current / target) * 100)));
 }
 
 export const VIX_CATEGORY_LABELS: Record<VixCategory, string> = {
@@ -54,6 +64,7 @@ export const SHOP_VIX_AVATARS: readonly VixAvatarDefinition[] = [
     imagePath: '/assets/loja/vix-sombrio.png',
     haloColor: 'rgba(139, 92, 246, 0.42)',
     requirementText: 'Disponível na Lojinha por 600 NutryCoins',
+    shopItemId: 'vix_sombrio',
     isUnlocked: () => false,
   },
   {
@@ -63,6 +74,7 @@ export const SHOP_VIX_AVATARS: readonly VixAvatarDefinition[] = [
     imagePath: '/assets/loja/vix-natalino.png',
     haloColor: 'rgba(248, 113, 113, 0.42)',
     requirementText: 'Sazonal · Disponível na Lojinha por 500 NutryCoins',
+    shopItemId: 'vix_natalino',
     isUnlocked: () => false,
   },
 ];
@@ -134,6 +146,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Conclua a meta de água por 14 dias',
     isUnlocked: (s) => s.waterGoalDays >= 14,
     progressText: (s) => `${Math.min(14, s.waterGoalDays)}/14 dias`,
+    progressRatio: (s) => clampPct(s.waterGoalDays, 14),
   },
   {
     id: 'vix_terrestre',
@@ -144,6 +157,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Conclua a meta de passos por 14 dias',
     isUnlocked: (s) => s.stepsGoalDays >= 14,
     progressText: (s) => `${Math.min(14, s.stepsGoalDays)}/14 dias`,
+    progressRatio: (s) => clampPct(s.stepsGoalDays, 14),
   },
   {
     id: 'vix_sonolento',
@@ -154,6 +168,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Registre ou conclua o sono por 7 dias',
     isUnlocked: (s) => s.sleepLoggedDays >= 7,
     progressText: (s) => `${Math.min(7, s.sleepLoggedDays)}/7 dias`,
+    progressRatio: (s) => clampPct(s.sleepLoggedDays, 7),
   },
   {
     id: 'vix_exercicios',
@@ -164,6 +179,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Registre 10 treinos em Exercícios',
     isUnlocked: (s) => s.totalWorkouts >= 10,
     progressText: (s) => `${Math.min(10, s.totalWorkouts)}/10 treinos`,
+    progressRatio: (s) => clampPct(s.totalWorkouts, 10),
   },
   {
     id: 'vix_ligeirinho',
@@ -174,6 +190,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Registre 14 corridas em Exercícios',
     isUnlocked: (s) => s.runningWorkouts >= 14,
     progressText: (s) => `${Math.min(14, s.runningWorkouts)}/14 corridas`,
+    progressRatio: (s) => clampPct(s.runningWorkouts, 14),
   },
   {
     id: 'vix_lutador',
@@ -184,6 +201,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Registre 14 Lutas e Artes Marciais',
     isUnlocked: (s) => s.martialArtsWorkouts >= 14,
     progressText: (s) => `${Math.min(14, s.martialArtsWorkouts)}/14 lutas`,
+    progressRatio: (s) => clampPct(s.martialArtsWorkouts, 14),
   },
 
   // 3. LENDÁRIOS (4)
@@ -196,6 +214,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Conclua uma sequência de 30 dias',
     isUnlocked: (s) => s.bestStreak >= 30,
     progressText: (s) => `${Math.min(30, s.bestStreak)}/30 dias`,
+    progressRatio: (s) => clampPct(s.bestStreak, 30),
   },
   {
     id: 'lendario_super_vix',
@@ -206,6 +225,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Registre 50 treinos em Exercícios',
     isUnlocked: (s) => s.totalWorkouts >= 50,
     progressText: (s) => `${Math.min(50, s.totalWorkouts)}/50 treinos`,
+    progressRatio: (s) => clampPct(s.totalWorkouts, 50),
   },
   {
     id: 'vix_freaky',
@@ -216,6 +236,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Bata todas as metas do dia 15 vezes',
     isUnlocked: (s) => s.allDailyGoalsMetDays >= 15,
     progressText: (s) => `${Math.min(15, s.allDailyGoalsMetDays)}/15 dias`,
+    progressRatio: (s) => clampPct(s.allDailyGoalsMetDays, 15),
   },
   {
     id: 'vix_divino',
@@ -226,6 +247,7 @@ export const VIX_CATALOG: readonly VixAvatarDefinition[] = [
     requirementText: 'Alcance 100 dias de sequência',
     isUnlocked: (s) => s.bestStreak >= 100,
     progressText: (s) => `${Math.min(100, s.bestStreak)}/100 dias`,
+    progressRatio: (s) => clampPct(s.bestStreak, 100),
   },
 ];
 
@@ -246,6 +268,7 @@ export function evaluateShopVixSkins(purchasedShopItems: readonly string[]): Vix
       ...def,
       unlocked,
       progressLabel: unlocked ? 'Adquirido na Lojinha' : null,
+      progressPct: unlocked ? 100 : 0,
     };
   });
 }
@@ -258,6 +281,9 @@ export interface ComputeVixStatsInput {
   waterGoalMl?: number | null;
   habitGoals?: HabitReferenceGoals | null;
   activePlan?: NutritionPlan | null;
+  userSex?: BiologicalSex;
+  weeklyFlexDays?: readonly number[];
+  weeklyFlexBonusKcal?: number;
 }
 
 const DEFAULT_FALLBACK_WATER_ML = 2000;
@@ -273,6 +299,10 @@ export function computeVixProgressStats(input: ComputeVixStatsInput): VixProgres
     input.habitGoals?.stepsTarget && input.habitGoals.stepsTarget > 0
       ? input.habitGoals.stepsTarget
       : DEFAULT_HABIT_GOALS.steps;
+  const effectiveSleepGoal =
+    input.habitGoals?.sleepTargetHours && input.habitGoals.sleepTargetHours > 0
+      ? input.habitGoals.sleepTargetHours
+      : DEFAULT_HABIT_GOALS.sleepHours;
 
   const waterDays = new Set<string>();
   const stepsDays = new Set<string>();
@@ -302,21 +332,35 @@ export function computeVixProgressStats(input: ComputeVixStatsInput): VixProgres
     if (ex.category === 'martial_arts') martialArtsWorkouts += 1;
   }
 
-  // "Bater todas as metas do dia": calorias dentro de ±10% da meta (ou >= 85% quando houver meta) + água + treino ou passos
+  // "Bater todas as metas do dia": alinhado com o sistema de medalhas
+  // (calorias dentro de ±15% respeitando dias flexíveis + água + treino, passos ou sono)
   let allDailyGoalsMetDays = 0;
-  const targetKcal = input.activePlan?.targetCalories ?? null;
+  const activePlan = input.activePlan ?? null;
+  const flexDays = input.weeklyFlexDays ?? [];
+  const flexBonus = input.weeklyFlexBonusKcal ?? 0;
 
-  if (targetKcal && targetKcal > 0) {
+  if (activePlan && activePlan.targetCalories > 0) {
     for (const log of input.mealLogs) {
       const totals = calculateDailyTotals(log.meals);
       if (totals.kcal <= 0) continue;
-      const caloriesOk = totals.kcal >= targetKcal * 0.85 && totals.kcal <= targetKcal * 1.15;
+      const dayPlan = resolveDailyNutritionPlan(
+        activePlan,
+        input.userSex,
+        log.date,
+        flexDays,
+        flexBonus,
+      );
+      const dayTarget = dayPlan?.targetCalories ?? activePlan.targetCalories;
+      const caloriesOk = totals.kcal >= dayTarget * 0.85 && totals.kcal <= dayTarget * 1.15;
       if (!caloriesOk) continue;
 
       const habit = habitByDate.get(log.date);
       const waterOk = Boolean(habit && habit.waterMl >= effectiveWaterGoal);
+      const sleepOk = Boolean(
+        habit && habit.sleepHours !== null && habit.sleepHours >= effectiveSleepGoal,
+      );
       const activityOk = Boolean(
-        workoutDates.has(log.date) || (habit && habit.steps >= effectiveStepsGoal),
+        workoutDates.has(log.date) || (habit && habit.steps >= effectiveStepsGoal) || sleepOk,
       );
       if (waterOk && activityOk) {
         allDailyGoalsMetDays += 1;
@@ -347,7 +391,23 @@ export function evaluateVixCatalog(input: ComputeVixStatsInput): {
       ...def,
       unlocked,
       progressLabel: !unlocked && def.progressText ? def.progressText(stats) : null,
+      progressPct: unlocked ? 100 : def.progressRatio ? def.progressRatio(stats) : 0,
     };
   });
   return { stats, items };
+}
+
+export function findClosestLockedVix(
+  items: readonly VixAvatarWithStatus[],
+): { name: string; progressLabel: string; progressPct: number } | null {
+  const candidates = items
+    .filter((item) => !item.unlocked && item.category !== 'shop' && item.progressLabel)
+    .sort((a, b) => b.progressPct - a.progressPct);
+  const top = candidates[0];
+  if (!top || top.progressPct <= 0 || !top.progressLabel) return null;
+  return {
+    name: top.name,
+    progressLabel: top.progressLabel,
+    progressPct: top.progressPct,
+  };
 }

@@ -20,12 +20,82 @@
     transform var(--transition-fast);
 }
 
+.bannerCardOpen {
+  border-color: var(--color-border-accent);
+}
+
 .bannerCard:hover {
   border-color: var(--color-border-accent);
 }
 
-.bannerCard:active {
+a.bannerCard:active {
   transform: scale(0.992);
+}
+
+.openHeaderLink {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.openSubline {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.3;
+}
+
+.checkinActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.1rem;
+}
+
+.checkinConfirmBtn,
+.checkinBrokenBtn {
+  min-height: 2.3rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 11px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.checkinConfirmBtn {
+  border: 1px solid var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-text-on-primary);
+}
+
+.checkinBrokenBtn {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--color-text-secondary);
+}
+
+.checkinConfirmBtn:disabled,
+.checkinBrokenBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rewardTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0.1rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.22);
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .textCol {
@@ -82,17 +152,20 @@
 }
 
 .progressFillScheduled {
-  background: var(--color-text-muted);
+  background: #38bdf8;
 }
 
 .sectionSimplified .protocolBadge {
   color: var(--color-simplified-accent);
 }
 
-.sectionSimplified .progressFill:not(.progressFillScheduled) {
+.sectionSimplified .progressFill:not(.progressFillScheduled),
+.sectionSimplified .checkinConfirmBtn {
   background: var(--color-simplified-primary);
+  border-color: var(--color-simplified-primary);
 }
 
-.sectionSimplified .bannerCard:hover {
+.sectionSimplified .bannerCard:hover,
+.sectionSimplified .bannerCardOpen {
   border-color: var(--color-simplified-border);
 }

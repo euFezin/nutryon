@@ -81,6 +81,7 @@ describe('Vitrine da Lojinha (/loja), Equipamentos e Prioridade de Escudos (v1.2
     expect(screen.getByRole('tab', { name: 'Escudos' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Chamas' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'VIX' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Bordas' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Temas' })).not.toBeInTheDocument();
 
     // Compra Escudo Padrão (150 NutryCoins) com confirmação -> saldo cai para 290

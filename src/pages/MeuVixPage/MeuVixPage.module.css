@@ -1,40 +1,27 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   max-width: var(--app-content-max, 1280px);
   margin-inline: auto;
   min-width: 0;
-}
-
-.backRow {
-  margin-bottom: -0.5rem;
-}
-
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--color-brand-primary);
 }
 
 .showcase {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
+}
+
+.showcaseAvatarSlot {
+  padding-top: 2.2rem;
 }
 
 .showcaseMeta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
@@ -42,7 +29,65 @@
 .showcaseName {
   font-family: var(--font-display);
   font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.collectionCounter {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.mainSwitch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.mainSwitchBtn {
+  min-height: 2.35rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
   font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.mainSwitchBtnActive {
+  background: var(--color-brand-soft);
+  border-color: var(--color-border-accent);
+  color: var(--color-brand-accent-text);
+}
+
+.filterTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.filterPill {
+  min-height: 2rem;
+  padding: 0.28rem 0.76rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filterPillActive {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-accent-text);
 }
 
 .categorySection {
@@ -59,15 +104,17 @@
 }
 
 .categoryTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.02rem;
+  font-weight: 800;
   color: var(--color-text-primary);
+  margin: 0;
 }
 
 .categoryCount {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .grid {
@@ -96,7 +143,8 @@
     transform var(--transition-fast);
 }
 
-.vixCard:hover:not(.vixCardLocked) {
+.vixCard:hover:not(.vixCardLocked),
+.vixCardShopLink:hover {
   border-color: var(--color-border-accent);
   transform: translateY(-1px);
 }
@@ -109,6 +157,10 @@
 .vixCardLocked {
   cursor: not-allowed;
   border-color: rgba(148, 163, 184, 0.12);
+}
+
+.vixCardShopLink {
+  cursor: pointer;
 }
 
 .thumbWrap {
@@ -140,14 +192,15 @@
   filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.14));
 }
 
-.vixCardLocked .thumbImg {
-  filter: grayscale(0.45) brightness(0.42);
+.vixCardLocked .thumbImg,
+.lockedFrameThumb {
+  filter: grayscale(0.42) brightness(0.5);
 }
 
 .lockOverlay {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.3);
+  background: rgba(15, 23, 42, 0.28);
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -183,7 +236,7 @@
 .cardFooter {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
   width: 100%;
 }
@@ -198,6 +251,28 @@
   font-size: 0.74rem;
   color: var(--color-text-muted);
   line-height: 1.3;
+}
+
+.cardProgressTrack {
+  width: 100%;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.cardProgressFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+}
+
+.shopCtaLabel {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--color-brand-accent-text);
+  margin-top: 2px;
 }
 
 .equippedLabel {

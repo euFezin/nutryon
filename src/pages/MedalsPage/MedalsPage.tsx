@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, Pin, PinOff } from 'lucide-react';
 import { DailyHabitService } from '@/application/DailyHabitService';
 import { ExerciseService } from '@/application/ExerciseService';
 import { HabitMetricsService } from '@/application/HabitMetricsService';
@@ -10,7 +10,7 @@ import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { MedalBadgeArtwork } from '@/components/medals/MedalBadgeArtwork';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
-import { Modal } from '@/components/ui';
+import { Modal, useToast } from '@/components/ui';
 import { DEFAULT_HABIT_GOALS } from '@/domain/habits/habitMetricsCalculator';
 import {
   evaluateUserMedals,
@@ -19,7 +19,9 @@ import {
 } from '@/domain/medals/medalsCatalog';
 import { NUTRYCOIN_IMAGE_PATH } from '@/domain/shop/streakShop';
 import { toLocalISODate } from '@/domain/tracker/dateUtils';
+import { MAX_PINNED_MEDALS } from '@/domain/types';
 import { useSafeBack } from '@/hooks/useSafeBack';
+import { triggerHaptic } from '@/shared/haptics';
 import type {
   BiologicalSex,
   CustomFood,
@@ -48,7 +50,9 @@ export function MedalsPage() {
   const handleExit = useSafeBack('/perfil');
   const repositories = useRepositories();
   const uiPreferences = useUiPreferences();
+  const { showToast } = useToast();
   const today = toLocalISODate();
+  const [savingPin, setSavingPin] = useState(false);
 
   const habitService = useMemo(
     () =>
@@ -227,6 +231,54 @@ export function MedalsPage() {
       ? Math.round((summary.achievedTiersCount / summary.totalTiersCount) * 100)
       : 0;
 
+  const unlockedMedalIds = useMemo(
+    () => new Set(summary.medals.filter((m) => m.unlocked).map((m) => m.id)),
+    [summary.medals],
+  );
+
+  const pinnedIds = useMemo(
+    () => uiPreferences.pinnedMedalIds.filter((id) => unlockedMedalIds.has(id)),
+    [uiPreferences.pinnedMedalIds, unlockedMedalIds],
+  );
+
+  const pinnedMedals = useMemo(
+    () =>
+      pinnedIds
+        .map((id) => summary.medals.find((m) => m.id === id))
+        .filter((m): m is EvaluatedMedal => Boolean(m)),
+    [pinnedIds, summary.medals],
+  );
+
+  async function handleTogglePin(medal: EvaluatedMedal) {
+    if (!medal.unlocked || savingPin) return;
+    const isAlreadyPinned = pinnedIds.includes(medal.id);
+    if (!isAlreadyPinned && pinnedIds.length >= MAX_PINNED_MEDALS) {
+      showToast({
+        message: `Você já fixou ${MAX_PINNED_MEDALS} medalhas. Remova uma para fixar esta.`,
+        tone: 'info',
+      });
+      return;
+    }
+
+    const nextPinned = isAlreadyPinned
+      ? pinnedIds.filter((id) => id !== medal.id)
+      : [...pinnedIds, medal.id];
+
+    setSavingPin(true);
+    try {
+      await uiPreferences.updateUiPreferences({ pinnedMedalIds: nextPinned });
+      triggerHaptic('success');
+      showToast({
+        message: isAlreadyPinned
+          ? `"${medal.title}" removida do destaque do perfil.`
+          : `"${medal.title}" fixada no perfil e no cartão de amigos!`,
+        tone: 'success',
+      });
+    } finally {
+      setSavingPin(false);
+    }
+  }
+
   return (
     <div className="container">
       <div className={styles.wrapper}>
@@ -266,6 +318,42 @@ export function MedalsPage() {
               <strong>+{summary.totalMedalCoins.toLocaleString('pt-BR')} NutryCoins</strong>
             </span>
           </div>
+
+          <div className={styles.pinnedStrip} aria-label="Medalhas fixadas no perfil">
+            <div className={styles.pinnedStripInfo}>
+              <Pin size={14} className={styles.pinnedIcon} aria-hidden="true" />
+              <span>
+                Destaque no perfil:{' '}
+                <strong>
+                  {pinnedMedals.length}/{MAX_PINNED_MEDALS}
+                </strong>
+              </span>
+            </div>
+            {pinnedMedals.length > 0 ? (
+              <div className={styles.pinnedBadgesRow}>
+                {pinnedMedals.map((medal) => (
+                  <button
+                    key={medal.id}
+                    type="button"
+                    className={styles.pinnedMiniBtn}
+                    onClick={() => setSelectedMedal(medal)}
+                    title={`${medal.title} (${medal.currentTierLabel})`}
+                    aria-label={`Medalha fixada: ${medal.title}`}
+                  >
+                    <MedalBadgeArtwork
+                      emblemKey={medal.emblemKey}
+                      tier={medal.currentTier}
+                      size={26}
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span className={styles.pinnedEmptyHint}>
+                Toque em uma medalha desbloqueada para fixar
+              </span>
+            )}
+          </div>
         </section>
 
         <div className={styles.tabsRow} role="tablist" aria-label="Filtrar medalhas por categoria">
@@ -292,38 +380,52 @@ export function MedalsPage() {
           </div>
         ) : (
           <div className={styles.medalsGrid}>
-            {visibleMedals.map((medal) => (
-              <button
-                key={medal.id}
-                type="button"
-                className={`${styles.medalCard} ${
-                  medal.unlocked ? styles.medalCardUnlocked : styles.medalCardLocked
-                } ${medal.currentTier === 'diamond' ? styles.medalCardDiamond : ''}`}
-                onClick={() => setSelectedMedal(medal)}
-              >
-                <div className={styles.medalEmblemCenter}>
-                  <MedalBadgeArtwork
-                    emblemKey={medal.emblemKey}
-                    tier={medal.currentTier}
-                    size={58}
-                  />
-                </div>
+            {visibleMedals.map((medal) => {
+              const isPinned = pinnedIds.includes(medal.id);
+              return (
+                <button
+                  key={medal.id}
+                  type="button"
+                  className={`${styles.medalCard} ${
+                    medal.unlocked ? styles.medalCardUnlocked : styles.medalCardLocked
+                  } ${medal.currentTier === 'diamond' ? styles.medalCardDiamond : ''} ${
+                    isPinned ? styles.medalCardPinned : ''
+                  }`}
+                  onClick={() => setSelectedMedal(medal)}
+                >
+                  {isPinned && (
+                    <span
+                      className={styles.cardPinBadge}
+                      title="Fixada no perfil"
+                      aria-label="Fixada no perfil"
+                    >
+                      <Pin size={12} aria-hidden="true" />
+                    </span>
+                  )}
+                  <div className={styles.medalEmblemCenter}>
+                    <MedalBadgeArtwork
+                      emblemKey={medal.emblemKey}
+                      tier={medal.currentTier}
+                      size={58}
+                    />
+                  </div>
 
-                <div className={styles.medalText}>
-                  <strong className={styles.medalTitle}>{medal.title}</strong>
-                  <span className={styles.medalCategory}>{medal.categoryLabel}</span>
-                </div>
+                  <div className={styles.medalText}>
+                    <strong className={styles.medalTitle}>{medal.title}</strong>
+                    <span className={styles.medalCategory}>{medal.categoryLabel}</span>
+                  </div>
 
-                <div className={styles.medalProgressTrack} aria-hidden="true">
-                  <div
-                    className={`${styles.medalProgressFill} ${
-                      medal.currentTier === 'diamond' ? styles.medalProgressFillDiamond : ''
-                    }`}
-                    style={{ width: `${medal.progressToNextPct}%` }}
-                  />
-                </div>
-              </button>
-            ))}
+                  <div className={styles.medalProgressTrack} aria-hidden="true">
+                    <div
+                      className={`${styles.medalProgressFill} ${
+                        medal.currentTier === 'diamond' ? styles.medalProgressFillDiamond : ''
+                      }`}
+                      style={{ width: `${medal.progressToNextPct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -363,6 +465,31 @@ export function MedalsPage() {
             </div>
 
             <p className={styles.detailDesc}>{selectedMedal.description}</p>
+
+            {selectedMedal.unlocked && (
+              <button
+                type="button"
+                disabled={savingPin}
+                className={`${styles.pinActionBtn} ${
+                  pinnedIds.includes(selectedMedal.id) ? styles.pinActionBtnActive : ''
+                }`}
+                onClick={() => void handleTogglePin(selectedMedal)}
+              >
+                {pinnedIds.includes(selectedMedal.id) ? (
+                  <>
+                    <PinOff size={15} aria-hidden="true" />
+                    <span>Remover do perfil ({pinnedIds.length}/{MAX_PINNED_MEDALS})</span>
+                  </>
+                ) : (
+                  <>
+                    <Pin size={15} aria-hidden="true" />
+                    <span>
+                      Fixar no perfil ({pinnedIds.length}/{MAX_PINNED_MEDALS})
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
 
             <div className={styles.tiersLadder} aria-label="Níveis da medalha">
               {selectedMedal.tiers.map((step) => (

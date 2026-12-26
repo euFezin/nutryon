@@ -212,6 +212,33 @@ export function ShopStoreDuotoneIcon({ size = 21, ...props }: NutryonIconProps) 
   );
 }
 
+/** Amigos duotone (Perfil -> Amigos) */
+export function FriendsDuotoneIcon({ size = 21, ...props }: NutryonIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="9.2" cy="8.5" r="3.2" fill="currentColor" fillOpacity="0.18" />
+      <path
+        d="M3.5 18.8a5.8 5.8 0 0 1 11.4 0"
+        fill="currentColor"
+        fillOpacity="0.14"
+      />
+      <circle cx="16.5" cy="9.5" r="2.35" fill="currentColor" fillOpacity="0.14" />
+      <path d="M16.2 14.3a4.5 4.5 0 0 1 4.3 4.5" />
+    </svg>
+  );
+}
+
 /** Cabide duotone (Personalizar VIX) */
 export function VixHangerDuotoneIcon({ size = 20, ...props }: NutryonIconProps) {
   return (

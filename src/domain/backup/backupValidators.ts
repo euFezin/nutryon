@@ -35,7 +35,9 @@ import {
   sanitizeBottomNavItems,
   sanitizeFastingState,
   sanitizeFavoriteExerciseIds,
+  sanitizeFriendsPrivacy,
   sanitizeNonNegativeInt,
+  sanitizePinnedMedalIds,
   sanitizeProtectedStreakDates,
   sanitizePurchasedShopItems,
   sanitizeStepsQuickShortcuts,
@@ -1025,6 +1027,9 @@ function validatePreferences(
     const rawSimplifiedHousehold = raw.uiPreferences.simplifiedHouseholdMeasuresEnabled;
     const rawIncludeSteps = raw.uiPreferences.includeStepsInSummary;
     const rawAvatarId = raw.uiPreferences.selectedVixAvatarId;
+    const rawAvatarFrameId = raw.uiPreferences.selectedAvatarFrameId;
+    const rawPinnedMedalIds = raw.uiPreferences.pinnedMedalIds;
+    const rawFriendsPrivacy = raw.uiPreferences.friendsPrivacy;
     const rawBirthDate = raw.uiPreferences.birthDate;
     const rawCity = raw.uiPreferences.city;
     const rawBottomNavItems = raw.uiPreferences.bottomNavItems;
@@ -1058,6 +1063,9 @@ function validatePreferences(
       (rawSimplifiedHousehold !== undefined && typeof rawSimplifiedHousehold !== 'boolean') ||
       (rawIncludeSteps !== undefined && typeof rawIncludeSteps !== 'boolean') ||
       (rawAvatarId !== undefined && typeof rawAvatarId !== 'string') ||
+      (rawAvatarFrameId !== undefined && typeof rawAvatarFrameId !== 'string') ||
+      (rawPinnedMedalIds !== undefined && !Array.isArray(rawPinnedMedalIds)) ||
+      (rawFriendsPrivacy !== undefined && rawFriendsPrivacy !== null && !isRecord(rawFriendsPrivacy)) ||
       (rawBirthDate !== undefined && rawBirthDate !== null && typeof rawBirthDate !== 'string') ||
       (rawCity !== undefined && rawCity !== null && typeof rawCity !== 'string') ||
       (rawBottomNavItems !== undefined && rawBottomNavItems !== null && !Array.isArray(rawBottomNavItems)) ||
@@ -1151,6 +1159,15 @@ function validatePreferences(
       ...(rawIncludeSteps !== undefined ? { includeStepsInSummary: rawIncludeSteps } : {}),
       ...(typeof rawAvatarId === 'string' && rawAvatarId.trim().length > 0
         ? { selectedVixAvatarId: rawAvatarId.trim() }
+        : {}),
+      ...(typeof rawAvatarFrameId === 'string' && rawAvatarFrameId.trim().length > 0
+        ? { selectedAvatarFrameId: rawAvatarFrameId.trim() }
+        : {}),
+      ...(rawPinnedMedalIds !== undefined
+        ? { pinnedMedalIds: sanitizePinnedMedalIds(rawPinnedMedalIds) }
+        : {}),
+      ...(rawFriendsPrivacy !== undefined
+        ? { friendsPrivacy: sanitizeFriendsPrivacy(rawFriendsPrivacy) }
         : {}),
       ...(sanitizedBirthDate !== undefined ? { birthDate: sanitizedBirthDate } : {}),
       ...(sanitizedCity !== undefined ? { city: sanitizedCity } : {}),

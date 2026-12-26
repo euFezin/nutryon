@@ -28,6 +28,7 @@ import { EvolutionPage } from '@/pages/EvolutionPage/EvolutionPage';
 import { ExercisesPage } from '@/pages/ExercisesPage/ExercisesPage';
 import { FastingDetailPage } from '@/pages/FastingPage/FastingDetailPage';
 import { FastingSetupPage } from '@/pages/FastingPage/FastingSetupPage';
+import { FriendsPage } from '@/pages/FriendsPage/FriendsPage';
 import { HabitsPage } from '@/pages/HabitsPage/HabitsPage';
 import { PrivacyPage } from '@/pages/Institutional/PrivacyPage';
 import { TermsPage } from '@/pages/Institutional/TermsPage';
@@ -247,6 +248,14 @@ function AppShellRoutes() {
             element={
               <ProtectedRoute>
                 <MedalsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/amigos"
+            element={
+              <ProtectedRoute>
+                <FriendsPage />
               </ProtectedRoute>
             }
           />

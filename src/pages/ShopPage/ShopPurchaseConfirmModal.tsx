@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react';
 import { Button, Modal } from '@/components/ui';
+import { VixAvatarBadge } from '@/components/Vix/VixAvatarBadge';
 import { NUTRYCOIN_IMAGE_PATH, type ShopCatalogItem } from '@/domain/shop/streakShop';
 import styles from './ShopPurchaseConfirmModal.module.css';
 
 export interface ShopPurchaseConfirmModalProps {
   item: ShopCatalogItem;
+  selectedVixAvatarId?: string;
   availableCoins: number;
   busy: boolean;
   onConfirm: () => void;
@@ -13,6 +15,7 @@ export interface ShopPurchaseConfirmModalProps {
 
 export function ShopPurchaseConfirmModal({
   item,
+  selectedVixAvatarId,
   availableCoins,
   busy,
   onConfirm,
@@ -35,7 +38,16 @@ export function ShopPurchaseConfirmModal({
           className={styles.previewCard}
           style={{ '--shop-glow-color': item.glowColor } as CSSProperties}
         >
-          <img src={item.imagePath} alt={item.title} className={styles.previewImg} />
+          {item.kind === 'frame' ? (
+            <VixAvatarBadge
+              avatarId={selectedVixAvatarId}
+              frameId={item.frameId}
+              size="md"
+              alt={item.title}
+            />
+          ) : (
+            <img src={item.imagePath} alt={item.title} className={styles.previewImg} />
+          )}
           <div className={styles.previewInfo}>
             <div className={styles.titleRow}>
               <strong className={styles.itemTitle}>{item.title}</strong>

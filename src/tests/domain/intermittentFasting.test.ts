@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_FASTING_WEEKDAYS,
   FASTING_PROTOCOL_GROUPS,
   FASTING_PROTOCOLS,
   cancelFastingSessionState,
   computeActiveFastProgress,
+  confirmFastingCycleBroken,
+  confirmFastingCycleCompleted,
   finishFastingSessionState,
   formatFastingClock,
+  formatFastingCycleBannerCopy,
   formatRemainingFirstMealBanner,
+  getCompletedFastsCount,
   getFastingPhaseMeta,
   recommendFastingProtocol,
+  resolveCurrentFastingCycle,
+  saveFastingRoutineState,
   startFastingSessionState,
 } from '@/domain/habits/intermittentFasting';
+import {
+  FASTING_COMPLETED_REWARD_COINS,
+  calculateEarnedNutryCoins,
+} from '@/domain/shop/streakShop';
 
 describe('intermittentFasting (v1.33.0)', () => {
   it('inclui os protocolos 12:12, 14:10, 16:8, 18:6, 20:4, OMAD 23:1 e Personalizado', () => {
@@ -108,5 +119,69 @@ describe('intermittentFasting (v1.33.0)', () => {
     const completedBanner = formatRemainingFirstMealBanner(0, 30 * 60_000, 16);
     expect(completedBanner.completed).toBe(true);
     expect(completedBanner.headline).toMatch(/Meta de 16h concluída/i);
+  });
+
+  it('resolve rotina recorrente nas 3 janelas exatas da Dash e premia +10 NutryCoins ao cumprir (v1.37.0)', () => {
+    const createdAt = new Date(2026, 11, 25, 10, 0, 0, 0);
+    const state = saveFastingRoutineState(null, {
+      protocolId: '16:8',
+      startTime: '20:00',
+      weekdays: ALL_FASTING_WEEKDAYS,
+      nowIso: createdAt.toISOString(),
+    });
+
+    // 1. 18:00 (faltando 2h) -> scheduled_later, oculto na Dashboard
+    const at1800 = new Date(2026, 11, 25, 18, 0, 0, 0).getTime();
+    const cycle1800 = resolveCurrentFastingCycle(state, at1800);
+    expect(cycle1800?.phase).toBe('scheduled_later');
+    expect(cycle1800?.showOnDashboard).toBe(false);
+
+    // 2. 19:20 (faltando 40min <= 1h) -> pre_fast, visível na Dashboard
+    const at1920 = new Date(2026, 11, 25, 19, 20, 0, 0).getTime();
+    const cycle1920 = resolveCurrentFastingCycle(state, at1920);
+    expect(cycle1920?.phase).toBe('pre_fast');
+    expect(cycle1920?.showOnDashboard).toBe(true);
+    expect(formatFastingCycleBannerCopy(cycle1920!).headline).toMatch(/Seu jejum começa em/i);
+
+    // 3. 23:00 (durante o jejum) -> active, visível na Dashboard
+    const at2300 = new Date(2026, 11, 25, 23, 0, 0, 0).getTime();
+    const cycle2300 = resolveCurrentFastingCycle(state, at2300);
+    expect(cycle2300?.phase).toBe('active');
+    expect(cycle2300?.showOnDashboard).toBe(true);
+
+    // 4. Dia seguinte 14:30 (2h30 após liberação às 12:00 sem confirmar) -> window_open permanece visível até confirmar
+    const at1430Next = new Date(2026, 11, 26, 14, 30, 0, 0).getTime();
+    const cycleOpen = resolveCurrentFastingCycle(state, at1430Next);
+    expect(cycleOpen?.phase).toBe('window_open');
+    expect(cycleOpen?.showOnDashboard).toBe(true);
+    expect(formatFastingCycleBannerCopy(cycleOpen!).headline).toBe('Janela de refeição aberta');
+
+    // 5. Confirma cumprimento -> grava +10 NutryCoins e avança para próximo ciclo (oculto na Dash às 14:30)
+    const afterComplete = confirmFastingCycleCompleted(state, cycleOpen!);
+    expect(getCompletedFastsCount(afterComplete)).toBe(1);
+    expect(afterComplete.history[0].status).toBe('completed');
+    expect(afterComplete.history[0].durationMinutes).toBe(16 * 60);
+
+    const nextCycle = resolveCurrentFastingCycle(afterComplete, at1430Next);
+    expect(nextCycle?.phase).toBe('scheduled_later');
+    expect(nextCycle?.showOnDashboard).toBe(false);
+
+    const coins = calculateEarnedNutryCoins({
+      mealLogs: [],
+      dailyHabits: [],
+      exerciseEntries: [],
+      completedFastsCount: getCompletedFastsCount(afterComplete),
+    });
+    expect(coins.fastingCoins).toBe(FASTING_COMPLETED_REWARD_COINS);
+    expect(coins.totalCoins).toBe(10);
+
+    // 6. Confirma quebra no ciclo seguinte -> status 'broken' e não adiciona moedas
+    const nextDayOpenMs = new Date(2026, 11, 27, 12, 15, 0, 0).getTime();
+    const nextDayOpen = resolveCurrentFastingCycle(afterComplete, nextDayOpenMs);
+    expect(nextDayOpen?.phase).toBe('window_open');
+    const afterBreak = confirmFastingCycleBroken(afterComplete, nextDayOpen!);
+    expect(afterBreak.history[0].status).toBe('broken');
+    expect(afterBreak.history[0].completedTarget).toBe(false);
+    expect(getCompletedFastsCount(afterBreak)).toBe(1);
   });
 });

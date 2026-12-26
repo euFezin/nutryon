@@ -93,6 +93,8 @@ export interface ActiveFastingSession {
   startedAtIso: string;
 }
 
+export type FastingHistoryStatus = 'completed' | 'broken';
+
 export interface FastingHistoryEntry {
   id: string;
   protocolId: FastingProtocolId;
@@ -101,6 +103,21 @@ export interface FastingHistoryEntry {
   endedAtIso: string;
   durationMinutes: number;
   completedTarget: boolean;
+  status?: FastingHistoryStatus;
+  cycleKey?: string;
+}
+
+export interface FastingRoutine {
+  enabled: boolean;
+  protocolId: FastingProtocolId;
+  targetHours: number;
+  /** Horário habitual de início do jejum no formato HH:mm */
+  startTime: string;
+  /** Dias da semana (0 = Dom .. 6 = Sáb) em que o jejum se repete */
+  weekdays: WeekdayIndex[];
+  /** Marco ISO a partir do qual ciclos da rotina são elegíveis (evita ciclos passados ao criar) */
+  effectiveFromIso?: string;
+  updatedAtIso: string;
 }
 
 export type FastingComfortBand = 'up_to_4h' | '5_to_8h' | '9_to_12h' | '12h_plus';
@@ -120,6 +137,11 @@ export interface FastingState {
   customTargetHours: number;
   activeSession: ActiveFastingSession | null;
   history: FastingHistoryEntry[];
+  routine?: FastingRoutine | null;
+  /** Chaves de ciclos já confirmados ou pulados para evitar reativação no mesmo dia */
+  resolvedCycleKeys?: string[];
+  /** Total acumulado de jejuns cumpridos (preserva recompensa em NutryCoins além dos 30 últimos) */
+  completedFastsTotal?: number;
   onboardingCompleted?: boolean;
   recommendedProtocolId?: FastingProtocolId;
   onboardingAnswers?: FastingOnboardingAnswers;
@@ -253,6 +275,16 @@ export function sanitizeFastingState(raw: unknown): FastingState | null {
           typeof entry.targetHours === 'number' && Number.isFinite(entry.targetHours)
             ? Math.round(Math.min(48, Math.max(8, entry.targetHours)))
             : 16;
+        const status: FastingHistoryStatus =
+          entry.status === 'completed' || entry.status === 'broken'
+            ? entry.status
+            : entry.completedTarget
+              ? 'completed'
+              : 'broken';
+        const cycleKey =
+          typeof entry.cycleKey === 'string' && entry.cycleKey.trim().length > 0
+            ? entry.cycleKey.trim().slice(0, 80)
+            : undefined;
         history.push({
           id: entry.id.trim().slice(0, 80),
           protocolId: entry.protocolId as FastingProtocolId,
@@ -261,6 +293,8 @@ export function sanitizeFastingState(raw: unknown): FastingState | null {
           endedAtIso: entry.endedAtIso as string,
           durationMinutes: Math.round(entry.durationMinutes),
           completedTarget: Boolean(entry.completedTarget),
+          status,
+          ...(cycleKey ? { cycleKey } : {}),
         });
         if (history.length >= 30) break;
       }
@@ -318,6 +352,70 @@ function sanitizeFastingOnboardingAnswers(raw: unknown): FastingOnboardingAnswer
   };
 }
 
+  let routine: FastingRoutine | null | undefined;
+  if (obj.routine === null) {
+    routine = null;
+  } else if (obj.routine && typeof obj.routine === 'object' && !Array.isArray(obj.routine)) {
+    const r = obj.routine as Record<string, unknown>;
+    const rProto: FastingProtocolId =
+      typeof r.protocolId === 'string' && VALID_FASTING_PROTOCOLS.has(r.protocolId as FastingProtocolId)
+        ? (r.protocolId as FastingProtocolId)
+        : selectedProtocolId;
+    const rTarget =
+      typeof r.targetHours === 'number' && Number.isFinite(r.targetHours)
+        ? Math.round(Math.min(48, Math.max(8, r.targetHours)))
+        : customTargetHours;
+    const rStart = sanitizeTimeHHMM(r.startTime, '20:00');
+    const weekdaysSet = new Set<WeekdayIndex>();
+    if (Array.isArray(r.weekdays)) {
+      for (const wd of r.weekdays) {
+        if (typeof wd === 'number' && Number.isInteger(wd) && wd >= 0 && wd <= 6) {
+          weekdaysSet.add(wd as WeekdayIndex);
+        }
+      }
+    }
+    const weekdays: WeekdayIndex[] =
+      weekdaysSet.size > 0
+        ? Array.from(weekdaysSet).sort((a, b) => a - b)
+        : [0, 1, 2, 3, 4, 5, 6];
+    const updatedAtIso =
+      typeof r.updatedAtIso === 'string' && Number.isFinite(Date.parse(r.updatedAtIso))
+        ? r.updatedAtIso
+        : new Date().toISOString();
+    const effectiveFromIso =
+      typeof r.effectiveFromIso === 'string' && Number.isFinite(Date.parse(r.effectiveFromIso))
+        ? r.effectiveFromIso
+        : undefined;
+    routine = {
+      enabled: typeof r.enabled === 'boolean' ? r.enabled : true,
+      protocolId: rProto,
+      targetHours: rTarget,
+      startTime: rStart,
+      weekdays,
+      ...(effectiveFromIso ? { effectiveFromIso } : {}),
+      updatedAtIso,
+    };
+  }
+
+  let resolvedCycleKeys: string[] | undefined;
+  if (Array.isArray(obj.resolvedCycleKeys)) {
+    const deduped = new Set<string>();
+    for (const key of obj.resolvedCycleKeys) {
+      if (typeof key === 'string' && key.trim().length > 0) {
+        deduped.add(key.trim().slice(0, 80));
+        if (deduped.size >= 30) break;
+      }
+    }
+    resolvedCycleKeys = Array.from(deduped);
+  }
+
+  const completedFastsTotal =
+    typeof obj.completedFastsTotal === 'number' &&
+    Number.isFinite(obj.completedFastsTotal) &&
+    obj.completedFastsTotal >= 0
+      ? Math.round(obj.completedFastsTotal)
+      : undefined;
+
   const onboardingCompleted =
     typeof obj.onboardingCompleted === 'boolean' ? obj.onboardingCompleted : undefined;
   const recommendedProtocolId =
@@ -332,6 +430,9 @@ function sanitizeFastingOnboardingAnswers(raw: unknown): FastingOnboardingAnswer
     customTargetHours,
     activeSession,
     history,
+    ...(routine !== undefined ? { routine } : {}),
+    ...(resolvedCycleKeys !== undefined ? { resolvedCycleKeys } : {}),
+    ...(completedFastsTotal !== undefined ? { completedFastsTotal } : {}),
     ...(onboardingCompleted !== undefined ? { onboardingCompleted } : {}),
     ...(recommendedProtocolId !== undefined ? { recommendedProtocolId } : {}),
     ...(onboardingAnswers !== undefined ? { onboardingAnswers } : {}),
@@ -516,6 +617,64 @@ export function resolveToastDuration(
   return '2s';
 }
 
+export const DEFAULT_AVATAR_FRAME_ID = 'frame_none';
+export const MAX_PINNED_MEDALS = 3;
+
+export type FriendsDisplayMode = 'values' | 'percent';
+
+export interface FriendsPrivacySettings {
+  displayMode: FriendsDisplayMode;
+  showCalories: boolean;
+  showWater: boolean;
+  showExercises: boolean;
+  showSteps: boolean;
+}
+
+export const DEFAULT_FRIENDS_PRIVACY: FriendsPrivacySettings = {
+  displayMode: 'values',
+  showCalories: true,
+  showWater: true,
+  showExercises: true,
+  showSteps: true,
+};
+
+export function sanitizePinnedMedalIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed && !clean.includes(trimmed)) {
+        clean.push(trimmed);
+        if (clean.length >= MAX_PINNED_MEDALS) break;
+      }
+    }
+  }
+  return clean;
+}
+
+export function sanitizeFriendsPrivacy(raw: unknown): FriendsPrivacySettings {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_FRIENDS_PRIVACY };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    displayMode: obj.displayMode === 'percent' ? 'percent' : 'values',
+    showCalories:
+      typeof obj.showCalories === 'boolean'
+        ? obj.showCalories
+        : DEFAULT_FRIENDS_PRIVACY.showCalories,
+    showWater:
+      typeof obj.showWater === 'boolean' ? obj.showWater : DEFAULT_FRIENDS_PRIVACY.showWater,
+    showExercises:
+      typeof obj.showExercises === 'boolean'
+        ? obj.showExercises
+        : DEFAULT_FRIENDS_PRIVACY.showExercises,
+    showSteps:
+      typeof obj.showSteps === 'boolean' ? obj.showSteps : DEFAULT_FRIENDS_PRIVACY.showSteps,
+  };
+}
+
 export interface UserUiPreferences {
   toastDuration?: ToastDuration;
   /** @deprecated convertido automaticamente para `toastDuration` na leitura. */
@@ -527,6 +686,9 @@ export interface UserUiPreferences {
   simplifiedHouseholdMeasuresEnabled?: boolean;
   includeStepsInSummary?: boolean;
   selectedVixAvatarId?: string;
+  selectedAvatarFrameId?: string;
+  pinnedMedalIds?: string[];
+  friendsPrivacy?: FriendsPrivacySettings;
   birthDate?: ISODateString | null;
   city?: string | null;
   bottomNavItems?: BottomNavRouteId[] | null;
@@ -558,6 +720,9 @@ export interface ResolvedUserUiPreferences {
   simplifiedHouseholdMeasuresEnabled: boolean;
   includeStepsInSummary: boolean;
   selectedVixAvatarId: string;
+  selectedAvatarFrameId: string;
+  pinnedMedalIds: string[];
+  friendsPrivacy: FriendsPrivacySettings;
   birthDate: ISODateString | null;
   city: string | null;
   bottomNavItems: BottomNavRouteId[] | null;
@@ -589,6 +754,9 @@ export const DEFAULT_USER_UI_PREFERENCES: ResolvedUserUiPreferences = {
   simplifiedHouseholdMeasuresEnabled: true,
   includeStepsInSummary: true,
   selectedVixAvatarId: DEFAULT_VIX_AVATAR_ID,
+  selectedAvatarFrameId: DEFAULT_AVATAR_FRAME_ID,
+  pinnedMedalIds: [],
+  friendsPrivacy: { ...DEFAULT_FRIENDS_PRIVACY },
   birthDate: null,
   city: null,
   bottomNavItems: null,
@@ -624,6 +792,11 @@ export function resolveUserUiPreferences(
       ? raw.selectedVixAvatarId.trim()
       : DEFAULT_VIX_AVATAR_ID;
 
+  const cleanFrameId =
+    typeof raw?.selectedAvatarFrameId === 'string' && raw.selectedAvatarFrameId.trim().length > 0
+      ? raw.selectedAvatarFrameId.trim()
+      : DEFAULT_AVATAR_FRAME_ID;
+
   const cleanBirthDate =
     typeof raw?.birthDate === 'string' && isValidISODate(raw.birthDate) ? raw.birthDate : null;
 
@@ -653,6 +826,9 @@ export function resolveUserUiPreferences(
         ? raw.includeStepsInSummary
         : DEFAULT_USER_UI_PREFERENCES.includeStepsInSummary,
     selectedVixAvatarId: cleanAvatarId,
+    selectedAvatarFrameId: cleanFrameId,
+    pinnedMedalIds: sanitizePinnedMedalIds(raw?.pinnedMedalIds),
+    friendsPrivacy: sanitizeFriendsPrivacy(raw?.friendsPrivacy),
     birthDate: cleanBirthDate,
     city: cleanCity,
     bottomNavItems: sanitizeBottomNavItems(raw?.bottomNavItems),

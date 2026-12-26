@@ -1,93 +1,232 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  max-width: 860px;
+  gap: var(--space-4);
+  max-width: 980px;
   width: 100%;
   margin-inline: auto;
   min-width: 0;
 }
 
-@media (max-width: 440px) {
-  .quickActionsGrid {
-    gap: 0.55rem;
-  }
-
-  .quickCard {
-    padding: 12px 10px;
-    gap: 8px;
-  }
-
-  .quickIconCircle,
-  .quickIconMedia {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .quickTitle {
-    font-size: 0.84rem;
-    text-overflow: clip;
-  }
-}
-
-.hero {
-  position: relative;
+.profileBody {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 6px;
-  padding-top: var(--space-1);
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.vixHeroGlowWrap {
-  position: relative;
+.contentCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .profileBody {
+    display: grid;
+    grid-template-columns: minmax(300px, 350px) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .heroCard {
+    position: sticky;
+    top: 1.25rem;
+  }
+}
+
+/* ====== Hero Card Horizontal (Opção A: VIX + Nome + Medalhas + Fala Integrada) ====== */
+
+.heroCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.05rem;
+  border-radius: 20px;
+  background: var(--surface-card-midnight);
+  border: var(--border-card-midnight);
+  box-shadow: var(--shadow-card-midnight);
+  min-width: 0;
+}
+
+.heroMainRow {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  min-width: 0;
+}
+
+.heroAvatarCol {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.vixCustomizeBtn {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 2.5rem;
-  height: 2.5rem;
+.heroInfoCol {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.heroTopLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.userName {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin: 0;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.heroActionsRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.heroActionBtn {
+  width: 2.3rem;
+  height: 2.3rem;
   border-radius: 50%;
-  border: var(--border-card-midnight);
-  background: var(--surface-card-midnight);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-inset);
   color: var(--color-brand-accent-text);
-  box-shadow: var(--shadow-card-midnight);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  z-index: 4;
   transition:
     transform var(--transition-fast),
     border-color var(--transition-fast),
     background-color var(--transition-fast);
 }
 
-.vixCustomizeBtn:hover {
+.heroActionBtn:hover {
   transform: scale(1.05);
   border-color: var(--color-border-accent);
   background: var(--color-brand-soft);
 }
 
-.userName {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--color-text-primary);
-  margin: 2px 0 0;
-  letter-spacing: -0.02em;
+.pinnedMedalsShowcase {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  text-decoration: none;
+  padding: 0.22rem 0.1rem;
+  transition: transform var(--transition-fast);
 }
 
-.tapHint {
-  font-size: 0.85rem;
-  color: var(--color-text-subtle);
-  margin: 0;
+.pinnedMedalsShowcase:hover {
+  transform: translateY(-1px);
+}
+
+.pinnedMedalEmblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28));
+}
+
+/* ====== Faixa de Fala Integrada do VIX (Zero Sobreposição · Zero CLS) ====== */
+
+.speechStrip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.66rem 0.85rem;
+  border-radius: 13px;
+  background: var(--surface-panel-inset);
+  border: 1px solid var(--border-subtle);
+  min-height: 2.75rem;
+}
+
+.speechStrip::before {
+  content: '';
+  position: absolute;
+  left: 46px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: var(--surface-panel-inset);
+  border-left: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.speechStripBtn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.speechStripText {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.36;
+  color: var(--color-text-primary);
+  animation: vixSpeechFade 180ms ease-out;
+}
+
+.speechStripCta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0.24rem 0.58rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-border-accent);
+  color: var(--color-brand-accent-text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.speechStripCta:hover {
+  border-color: var(--color-brand-primary);
+}
+
+@keyframes vixSpeechFade {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speechStripText {
+    animation: none;
+  }
 }
 
 /* ====== Grade de Ações Rápidas 2x2 ====== */
@@ -118,35 +257,6 @@
 .quickCard:hover {
   border-color: var(--color-border-accent);
   transform: translateY(-1px);
-}
-
-.quickIconMedia {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-  padding: 3px;
-}
-
-.quickIconNeutral {
-  background: var(--surface-panel-inset);
-  border: 1px solid var(--border-subtle);
-}
-
-.quickIconCoin {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.34);
-  padding: 5px;
-}
-
-.quickIconMedia img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 
 .quickIconCircle {
@@ -210,7 +320,8 @@
   margin: 0;
 }
 
-.moreListCard {
+.moreListCard,
+.logoutCard {
   display: flex;
   flex-direction: column;
   border-radius: 16px;
@@ -286,4 +397,37 @@
 .navChevronDanger {
   color: rgba(248, 113, 113, 0.75);
   flex-shrink: 0;
+}
+
+@media (max-width: 440px) {
+  .heroCard {
+    padding: 0.9rem 0.92rem;
+  }
+
+  .heroMainRow {
+    gap: 0.78rem;
+  }
+
+  .userName {
+    font-size: 1.25rem;
+  }
+
+  .quickActionsGrid {
+    gap: 0.55rem;
+  }
+
+  .quickCard {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .quickIconCircle {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .quickTitle {
+    font-size: 0.84rem;
+    text-overflow: clip;
+  }
 }

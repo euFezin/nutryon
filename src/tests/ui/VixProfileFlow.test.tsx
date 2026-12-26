@@ -52,9 +52,15 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
 
     expect(await screen.findByRole('heading', { name: /^Perfil$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Fernando' })).toBeInTheDocument();
-    expect(screen.getByText(/Toque no VIX para interagir/i)).toBeInTheDocument();
+    const initialBubble = screen.getByRole('status');
+    const initialText = initialBubble.textContent?.trim() ?? '';
+    expect(initialText.length).toBeGreaterThan(3);
 
     const quickNav = screen.getByRole('navigation', { name: /Atalhos do perfil/i });
+    expect(within(quickNav).getByRole('link', { name: /Amigos/i })).toHaveAttribute(
+      'href',
+      '/amigos',
+    );
     expect(within(quickNav).getByRole('link', { name: /Medalhas/i })).toHaveAttribute(
       'href',
       '/medalhas',
@@ -63,13 +69,13 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
       'href',
       '/meu-vix',
     );
+    expect(screen.getByRole('link', { name: /Editar Perfil/i })).toHaveAttribute(
+      'href',
+      '/perfil/editar',
+    );
     expect(within(quickNav).getByRole('link', { name: /Lojinha/i })).toHaveAttribute(
       'href',
       '/loja',
-    );
-    expect(within(quickNav).getByRole('link', { name: /Editar Perfil/i })).toHaveAttribute(
-      'href',
-      '/perfil/editar',
     );
     expect(within(quickNav).getByRole('link', { name: /Evolução/i })).toHaveAttribute(
       'href',
@@ -77,7 +83,7 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     );
     expect(screen.queryByRole('link', { name: /Personalize seu VIX/i })).not.toBeInTheDocument();
 
-    // Lista limpa Mais opções
+    // Lista limpa Mais opções (sem Backup redundante e com Sair separado fora da seção)
     const moreSection = screen.getByRole('region', { name: /Mais opções/i });
     expect(within(moreSection).getByRole('button', { name: /Resumo diário/i })).toBeInTheDocument();
     expect(within(moreSection).getByRole('link', { name: /^Scores$/i })).toHaveAttribute(
@@ -92,8 +98,9 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
       'href',
       '/configuracoes',
     );
-    expect(within(moreSection).getByRole('button', { name: /Backup e dados/i })).toBeInTheDocument();
-    expect(within(moreSection).getByRole('button', { name: /Sair/i })).toBeInTheDocument();
+    expect(within(moreSection).queryByRole('button', { name: /Backup e dados/i })).not.toBeInTheDocument();
+    expect(within(moreSection).queryByRole('button', { name: /^Sair$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Sair$/i })).toBeInTheDocument();
     expect(within(moreSection).queryByRole('link', { name: /Progresso/i })).not.toBeInTheDocument();
 
     // Abre Resumo diário direto pelo hub Perfil
@@ -108,8 +115,38 @@ describe('Fluxo Perfil, Editar Perfil e Meu VIX (/perfil, /meu-vix, /perfil/edit
     const vixButton = screen.getByRole('button', { name: /Interagir com VIX/i });
     fireEvent.click(vixButton);
 
-    const bubble = await screen.findByRole('status');
-    expect(bubble.textContent?.trim().length).toBeGreaterThan(3);
+    const bubbleAfterTap = await screen.findByRole('status');
+    expect(bubbleAfterTap.textContent?.trim().length).toBeGreaterThan(3);
+    expect(bubbleAfterTap.textContent?.trim()).not.toBe(initialText);
+  });
+
+  it('exibe tela /amigos com metas diárias, incentivo e persistência de privacidade', async () => {
+    renderApp('/amigos');
+
+    expect(await screen.findByRole('heading', { name: /^Amigos$/i })).toBeInTheDocument();
+    expect(screen.getByText(/Seu cartão público/i)).toBeInTheDocument();
+    expect(screen.getByText('Lucas Andrade')).toBeInTheDocument();
+
+    // Abre detalhe do amigo e envia incentivo
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes de Lucas Andrade/i }));
+    const detailDialog = await screen.findByRole('dialog');
+    expect(within(detailDialog).getByText(/Medalhas em destaque/i)).toBeInTheDocument();
+    fireEvent.click(within(detailDialog).getByRole('button', { name: /Mandar incentivo/i }));
+    expect(
+      await within(detailDialog).findByRole('button', { name: /Incentivo enviado hoje/i }),
+    ).toBeDisabled();
+    fireEvent.click(within(detailDialog).getByRole('button', { name: /Fechar detalhes do amigo/i }));
+
+    // Altera privacidade para Apenas % e oculta Calorias
+    fireEvent.click(screen.getByRole('tab', { name: /^Privacidade$/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /Apenas %/i }));
+    fireEvent.click(screen.getByLabelText(/Calorias do dia/i));
+
+    await waitFor(async () => {
+      const prefs = await bundle.repositories.preferences.getPreferences();
+      expect(prefs.uiPreferencesByUser?.[userId]?.friendsPrivacy?.displayMode).toBe('percent');
+      expect(prefs.uiPreferencesByUser?.[userId]?.friendsPrivacy?.showCalories).toBe(false);
+    });
   });
 
   it('permite equipar avatares comuns em /meu-vix, bloqueia lendários e persiste em UserPreferences', async () => {

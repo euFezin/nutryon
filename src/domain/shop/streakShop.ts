@@ -16,8 +16,8 @@ export const DAILY_GOAL_REWARD_COINS = 5;
 export const STANDARD_SHIELD_COST_COINS = 150;
 export const REINFORCED_SHIELD_COST_COINS = 380;
 
-export type ShopCategoryTab = 'all' | 'shields' | 'flames' | 'vix';
-export type ShopItemKind = 'shield_standard' | 'shield_reinforced' | 'flame' | 'vix';
+export type ShopCategoryTab = 'all' | 'shields' | 'flames' | 'vix' | 'frames';
+export type ShopItemKind = 'shield_standard' | 'shield_reinforced' | 'flame' | 'vix' | 'frame';
 
 export interface ShopTabDefinition {
   id: ShopCategoryTab;
@@ -94,6 +94,7 @@ export interface ShopCatalogItem {
   stockLimit?: number;
   flameTier?: SelectableStreakFlameTier;
   vixAvatarId?: string;
+  frameId?: string;
 }
 
 export const SHOP_TABS: readonly ShopTabDefinition[] = [
@@ -101,6 +102,7 @@ export const SHOP_TABS: readonly ShopTabDefinition[] = [
   { id: 'shields', label: 'Escudos' },
   { id: 'flames', label: 'Chamas' },
   { id: 'vix', label: 'VIX' },
+  { id: 'frames', label: 'Bordas' },
 ];
 
 export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
@@ -213,6 +215,47 @@ export const SHOP_CATALOG: readonly ShopCatalogItem[] = [
     glowColor: 'rgba(248, 113, 113, 0.32)',
     vixAvatarId: 'vix_natalino',
   },
+
+  // Bordas do Avatar VIX
+  {
+    id: 'frame_cosmic_crown',
+    category: 'frames',
+    kind: 'frame',
+    title: 'Coroa Cósmica',
+    description:
+      'Borda cósmica violeta-dourada com coroa estelar ao redor do seu VIX no Perfil e para seus Amigos.',
+    tag: 'Lendária',
+    costCoins: 850,
+    imagePath: '',
+    glowColor: 'rgba(192, 132, 252, 0.38)',
+    frameId: 'frame_cosmic_crown',
+  },
+  {
+    id: 'frame_midnight_neon',
+    category: 'frames',
+    kind: 'frame',
+    title: 'Neon Midnight',
+    description:
+      'Borda elétrica ciano-índigo que destaca seu avatar VIX no Perfil e na lista de Amigos.',
+    tag: 'Épica',
+    costCoins: 550,
+    imagePath: '',
+    glowColor: 'rgba(56, 189, 248, 0.36)',
+    frameId: 'frame_midnight_neon',
+  },
+  {
+    id: 'frame_solar_ember',
+    category: 'frames',
+    kind: 'frame',
+    title: 'Chama Solar',
+    description:
+      'Moldura laranja-âmbar luminosa para personalizar seu VIX no Perfil e em Amigos.',
+    tag: 'Rara',
+    costCoins: 350,
+    imagePath: '',
+    glowColor: 'rgba(249, 115, 22, 0.34)',
+    frameId: 'frame_solar_ember',
+  },
 ];
 
 export interface CalculateNutryCoinsInput {
@@ -224,7 +267,11 @@ export interface CalculateNutryCoinsInput {
   equippedFlameTier?: SelectableStreakFlameTier | null;
   /** Bônus determinístico acumulado pelos graus de medalhas conquistados (v1.36.0). */
   medalBonusCoins?: number;
+  /** Total de jejuns intermitentes cumpridos (+10 NutryCoins cada, v1.37.0). */
+  completedFastsCount?: number;
 }
+
+export const FASTING_COMPLETED_REWARD_COINS = 10;
 
 export interface NutryCoinsBreakdown {
   mealSlotsCompleted: number;
@@ -232,10 +279,12 @@ export interface NutryCoinsBreakdown {
   sleepGoalDays: number;
   stepsGoalDays: number;
   exerciseActiveDays: number;
+  completedFastsCount: number;
   mealMultiplier: number;
   goalMultiplier: number;
   mealCoins: number;
   goalCoins: number;
+  fastingCoins: number;
   medalCoins: number;
   totalCoins: number;
 }
@@ -307,7 +356,12 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
     typeof input.medalBonusCoins === 'number' && Number.isFinite(input.medalBonusCoins)
       ? Math.max(0, Math.floor(input.medalBonusCoins))
       : 0;
-  const totalCoins = mealCoins + goalCoins + medalCoins;
+  const completedFastsCount =
+    typeof input.completedFastsCount === 'number' && Number.isFinite(input.completedFastsCount)
+      ? Math.max(0, Math.floor(input.completedFastsCount))
+      : 0;
+  const fastingCoins = completedFastsCount * FASTING_COMPLETED_REWARD_COINS;
+  const totalCoins = mealCoins + goalCoins + fastingCoins + medalCoins;
 
   return {
     mealSlotsCompleted,
@@ -315,10 +369,12 @@ export function calculateEarnedNutryCoins(input: CalculateNutryCoinsInput): Nutr
     sleepGoalDays,
     stepsGoalDays,
     exerciseActiveDays,
+    completedFastsCount,
     mealMultiplier,
     goalMultiplier,
     mealCoins,
     goalCoins,
+    fastingCoins,
     medalCoins,
     totalCoins,
   };

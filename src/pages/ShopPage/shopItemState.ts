@@ -22,6 +22,7 @@ const CATEGORY_LABELS: Record<ShopCatalogItem['category'], string> = {
   shields: 'Escudo de Proteção',
   flames: 'Chama de Streak',
   vix: 'Skin do Mascote VIX',
+  frames: 'Borda do Avatar',
 };
 
 export function resolveShopItemUiState(
@@ -29,6 +30,7 @@ export function resolveShopItemUiState(
   summary: ShopSummary | null,
   selectedStreakFlameTier: SelectableStreakFlameTier | null | undefined,
   selectedVixAvatarId: string,
+  selectedAvatarFrameId?: string,
 ): ShopItemUiState {
   const standardCount = summary?.streakShieldCount ?? 0;
   const reinforcedCount = summary?.reinforcedShieldCount ?? 0;
@@ -52,7 +54,8 @@ export function resolveShopItemUiState(
   const isPurchased = !isShield && purchasedItems.includes(item.id);
   const isEquipped =
     (item.kind === 'flame' && item.flameTier === selectedStreakFlameTier) ||
-    (item.kind === 'vix' && item.vixAvatarId === selectedVixAvatarId);
+    (item.kind === 'vix' && item.vixAvatarId === selectedVixAvatarId) ||
+    (item.kind === 'frame' && item.frameId === selectedAvatarFrameId);
   const canAfford = availableCoins >= item.costCoins;
   const isMutedBuy = !isPurchased && (isStockFull || !canAfford);
 

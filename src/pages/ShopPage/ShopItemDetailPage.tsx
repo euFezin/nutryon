@@ -6,6 +6,7 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { useToast } from '@/components/ui';
+import { VixAvatarBadge } from '@/components/Vix/VixAvatarBadge';
 import {
   NUTRYCOIN_IMAGE_PATH,
   SHOP_CATALOG,
@@ -26,7 +27,12 @@ export function ShopItemDetailPage() {
   const repositories = useRepositories();
   const today = useLocalDate();
   const { showToast } = useToast();
-  const { selectedVixAvatarId, selectedStreakFlameTier, updateUiPreferences } = useUiPreferences();
+  const {
+    selectedVixAvatarId,
+    selectedAvatarFrameId,
+    selectedStreakFlameTier,
+    updateUiPreferences,
+  } = useUiPreferences();
 
   const shopService = useMemo(() => new ShopService(repositories), [repositories]);
   const [summary, setSummary] = useState<ShopSummary | null>(null);
@@ -133,6 +139,7 @@ export function ShopItemDetailPage() {
     summary,
     selectedStreakFlameTier,
     selectedVixAvatarId,
+    selectedAvatarFrameId,
   );
 
   const passiveInfoText = (() => {
@@ -150,6 +157,9 @@ export function ShopItemDetailPage() {
     }
     if (uiState.isShield) {
       return `Proteção automática aplicada quando há dias sem registro (estoque ${uiState.currentStock}/${uiState.stockMax}).`;
+    }
+    if (item.kind === 'frame') {
+      return 'Borda visual que envolve seu VIX no Perfil, Meu VIX e no seu cartão de Amigos.';
     }
     return 'Skin visual para personalizar seu mascote VIX no Painel, Perfil e Meu VIX.';
   })();
@@ -179,7 +189,16 @@ export function ShopItemDetailPage() {
           aria-label={`Visualização de ${item.title}`}
         >
           <span className={styles.categoryBadge}>{uiState.categoryLabel}</span>
-          <img src={item.imagePath} alt={item.title} className={styles.heroArt} />
+          {item.kind === 'frame' ? (
+            <VixAvatarBadge
+              avatarId={selectedVixAvatarId}
+              frameId={item.frameId}
+              size="xl"
+              alt={item.title}
+            />
+          ) : (
+            <img src={item.imagePath} alt={item.title} className={styles.heroArt} />
+          )}
           <span className={styles.rarityPill}>{item.tag}</span>
         </section>
 
@@ -269,6 +288,7 @@ export function ShopItemDetailPage() {
       {confirmOpen && (
         <ShopPurchaseConfirmModal
           item={item}
+          selectedVixAvatarId={selectedVixAvatarId}
           availableCoins={availableCoins}
           busy={busy}
           onConfirm={() => void handleConfirmPurchase(item)}

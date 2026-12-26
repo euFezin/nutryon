@@ -7,11 +7,11 @@ import { useUiPreferences } from '@/app/providers/UiPreferencesContext';
 import { useAuth } from '@/app/providers/useAuth';
 import { useRepositories } from '@/app/providers/useRepositories';
 import { InternalPageHeader } from '@/components/PageHeader/InternalPageHeader';
+import { VixAvatarBadge } from '@/components/Vix/VixAvatarBadge';
 import { Button, Input, Modal, useToast } from '@/components/ui';
 import { METABOLIC_BOUNDS } from '@/domain/metabolic/calculator';
 import type { BiologicalSex, PhysicalProfile } from '@/domain/types';
 import { isValidISODate, toLocalISODate } from '@/domain/tracker/dateUtils';
-import { getVixAvatarById } from '@/domain/vix/vixCatalog';
 import { useSafeBack } from '@/hooks/useSafeBack';
 import styles from './EditProfilePage.module.css';
 
@@ -37,7 +37,8 @@ function formatBrDate(iso: string): string {
 export function EditProfilePage() {
   const handleExit = useSafeBack('/perfil');
   const { user, updateAccount, changePassword } = useAuth();
-  const { selectedVixAvatarId, birthDate, city, updateUiPreferences } = useUiPreferences();
+  const { selectedVixAvatarId, selectedAvatarFrameId, birthDate, city, updateUiPreferences } =
+    useUiPreferences();
   const repositories = useRepositories();
   const { showToast } = useToast();
 
@@ -47,7 +48,6 @@ export function EditProfilePage() {
   );
 
   const today = toLocalISODate();
-  const activeAvatar = getVixAvatarById(selectedVixAvatarId);
 
   const [activeSheet, setActiveSheet] = useState<AccountSheet>(null);
   const [savedProfile, setSavedProfile] = useState<PhysicalProfile | null>(null);
@@ -276,12 +276,16 @@ export function EditProfilePage() {
 
         <Link to="/meu-vix" className={styles.vixBanner}>
           <span className={styles.vixBannerThumb} aria-hidden="true">
-            <img src={activeAvatar.imagePath} alt="" loading="lazy" decoding="async" />
+            <VixAvatarBadge
+              avatarId={selectedVixAvatarId}
+              frameId={selectedAvatarFrameId}
+              size="sm"
+            />
           </span>
           <span className={styles.vixBannerText}>
-            <strong className={styles.vixBannerTitle}>Escolher avatar VIX</strong>
+            <strong className={styles.vixBannerTitle}>Escolher avatar e borda VIX</strong>
             <span className={styles.vixBannerDesc}>
-              Altere sua imagem de perfil escolhendo um avatar VIX que te represente.
+              Personalize o seu VIX e a borda exibida no perfil e para seus amigos.
             </span>
           </span>
           <ChevronRight size={18} className={styles.rowChevron} aria-hidden="true" />
